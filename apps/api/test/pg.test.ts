@@ -1,0 +1,232 @@
+import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { bakiyeHesapla, HAK_SATIR_TURLERI, iadeHesapla, satirGecerliMi, UygulamaHatasi } from "@akademi/shared";
+import { buildApp } from "../src/app";
+import { havuzOlustur, withTransaction, type Sql } from "../src/db";
+import { epostaNormalizeEt, pgDepolari, type Depolar } from "../src/depo";
+
+// DATABASE_TEST_URL yoksa kök .env.local'den okunur (dosya git'e girmez); hâlâ yoksa testler ATLANIR.
+if (!process.env.DATABASE_TEST_URL) {
+  try { process.loadEnvFile(resolve(import.meta.dirname, "../../../.env.local")); } catch { /* dosya yok */ }
+}
+const URL_ = process.env.DATABASE_TEST_URL;
+if (!URL_) {
+  console.warn("[pg.test] DATABASE_TEST_URL tanımlı değil: gerçek PostgreSQL testleri ATLANDI.");
+}
+
+async function hatayiYakala(p: Promise<unknown>): Promise<UygulamaHatasi> {
+  try { await p; } catch (e) { if (e instanceof UygulamaHatasi) return e; throw e; }
+  throw new Error("Hata bekleniyordu, fırlatılmadı");
+}
+
+describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST_URL)", () => {
+  let sql: Sql;
+  let d: Depolar;
+  const ek = randomUUID().slice(0, 8); // her çalıştırma benzersiz (tablolar yalnız-ekleme, silme yok)
+  let tanimId: string;
+
+  async function ogrenciVePaket(hak: number, bitisGun = 30): Promise<{ ogrenciId: string; paketId: string }> {
+    const [o] = await sql<{ id: string }[]>`
+      INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi, hesap_durumu)
+      VALUES (${"T" + ek}, 'Deneme', DATE '2012-05-01', 'girissiz') RETURNING id`;
+    const [p] = await sql<{ id: string }[]>`
+      INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+      VALUES (${o!.id}, ${tanimId}, ${hak}, ${hak * 10000}, now() - interval '1 day', now() + make_interval(days => ${bitisGun}))
+      RETURNING id`;
+    if (hak > 0) {
+      await d.hakDefteri.satirEkle({ ogrenciPaketiId: p!.id, tur: "verildi", adet: hak, odemeId: randomUUID() });
+    }
+    return { ogrenciId: o!.id, paketId: p!.id };
+  }
+
+  beforeAll(async () => {
+    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    d = pgDepolari(sql);
+    const [t] = await sql<{ id: string }[]>`
+      INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus)
+      VALUES (${"test-" + ek}, 'Test paketi', 'bireysel', 10, 60, 100000) RETURNING id`;
+    tanimId = t!.id;
+  });
+  afterAll(async () => { await sql?.end({ timeout: 5 }); });
+
+  it("hak harcama başarılı: bakiye satırlardan düşer", async () => {
+    const { paketId } = await ogrenciVePaket(3);
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(3);
+    const s = await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
+    expect(s.kalanBakiye).toBe(2);
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
+    const satirlar = await d.hakDefteri.satirlar(paketId);
+    expect(satirlar.map((x) => [x.tur, x.adet])).toEqual([["verildi", 3], ["kullanildi", -1]]);
+  });
+
+  it("sözleşme: gerçek defter satırlarıyla bakiyeHesapla/iadeHesapla çalışır, DB bakiyesiyle aynı", async () => {
+    const { paketId } = await ogrenciVePaket(10);
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "sayim hatasi" });
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "fark", adet: -1, neden: "fark geçişi" });
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "telafi", adet: 2, neden: "ders iptali" });
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "aktarim_cikis", adet: -1 });
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "sure_sonu", adet: -1 });
+    const satirlar = await d.hakDefteri.satirlar(paketId);
+    expect(satirlar.map((s) => s.adet).filter((a) => a < 0).length).toBeGreaterThanOrEqual(6); // işaretli adetler DB'den geldiği gibi
+    expect(bakiyeHesapla(satirlar)).toBe(await d.hakDefteri.bakiye(paketId));
+    expect(bakiyeHesapla(satirlar)).toBe(10 - 2 - 2 - 1 + 2 - 1 - 1);
+    // iade: bakiye 5, telafi 2 tabana girmez -> 3 ücretli kullanılmayan ders
+    const r = iadeHesapla({ odenenNetKurus: 100000n, paketDersSayisi: 10, satirlar });
+    expect(r.iadeDers).toBe(3);
+    expect(r.iadeKurus).toBe(30000n);
+  });
+
+  it("sözleşme: tür x işaret için veritabanı ile satirGecerliMi birebir aynı sonucu verir", async () => {
+    const { paketId } = await ogrenciVePaket(50);
+    for (const tur of HAK_SATIR_TURLERI) {
+      for (const adet of [1, -1]) {
+        let kabul = true;
+        try {
+          await sql`
+            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, odeme_id)
+            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${randomUUID()}, ${tur === "verildi" ? randomUUID() : null})`;
+        } catch (e) {
+          if ((e as { code?: string }).code !== "23514") throw e;
+          kabul = false;
+        }
+        expect(satirGecerliMi({ tur, adet }), `${tur} ${adet}`).toBe(kabul);
+      }
+    }
+  });
+
+  it("kaynaksız 'verildi' reddedilir, aynı ödemeye ikinci 'verildi' çakışır (B-1)", async () => {
+    const { paketId } = await ogrenciVePaket(1);
+    await expect(d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1 })).rejects.toMatchObject({
+      kod: "DOGRULAMA_HATASI",
+    });
+    const odemeId = randomUUID();
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1, odemeId });
+    await expect(d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1, odemeId })).rejects.toMatchObject({
+      kod: "CAKISMA",
+    });
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
+  });
+
+  it("yetersiz bakiye: BAKIYE_YETERSIZ (409), satır eklenmez", async () => {
+    const { paketId } = await ogrenciVePaket(1);
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
+    const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() }));
+    expect(h.kod).toBe("BAKIYE_YETERSIZ");
+    expect(h.httpDurumu).toBe(409);
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(0);
+    expect(await d.hakDefteri.satirlar(paketId)).toHaveLength(2);
+  });
+
+  it("aynı randevuda ikinci kullanım: CAKISMA, tek hak düşer", async () => {
+    const { paketId } = await ogrenciVePaket(5);
+    const randevuId = randomUUID();
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId });
+    const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId }));
+    expect(h.kod).toBe("CAKISMA");
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(4);
+  });
+
+  it("aynı randevu iki farklı pakette de ikinci kez harcanamaz (veritabanı kısıtı)", async () => {
+    const a = await ogrenciVePaket(2);
+    const b = await ogrenciVePaket(2);
+    const randevuId = randomUUID();
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: a.paketId, randevuId });
+    const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: b.paketId, randevuId }));
+    expect(h.kod).toBe("CAKISMA");
+    expect(await d.hakDefteri.bakiye(b.paketId)).toBe(2);
+  });
+
+  it("20 paralel harcama, 5 hak: tam 5 başarılı, 15 BAKIYE_YETERSIZ, bakiye 0 (negatif yok)", async () => {
+    const { paketId } = await ogrenciVePaket(5);
+    const sonuc = await Promise.allSettled(
+      Array.from({ length: 20 }, () => d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() })),
+    );
+    const basarili = sonuc.filter((r) => r.status === "fulfilled").length;
+    const reddedilen = sonuc.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    expect(basarili).toBe(5);
+    expect(reddedilen).toHaveLength(15);
+    for (const r of reddedilen) {
+      expect(r.reason).toBeInstanceOf(UygulamaHatasi);
+      expect((r.reason as UygulamaHatasi).kod).toBe("BAKIYE_YETERSIZ");
+    }
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(0);
+    const [satirSayisi] = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM paket.hak_defteri WHERE ogrenci_paketi_id = ${paketId} AND tur = 'kullanildi'`;
+    expect(satirSayisi!.n).toBe(5);
+  });
+
+  it("negatif bakiye ham satır eklemede de reddedilir (veritabanı tetikleyicisi)", async () => {
+    const { paketId } = await ogrenciVePaket(1);
+    const h = await hatayiYakala(
+      d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "test" }),
+    );
+    expect(h.kod).toBe("BAKIYE_YETERSIZ");
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(1);
+  });
+
+  it("öğrenci için harcama: bitişi en yakın paketten düşer, o bitince diğerine geçer", async () => {
+    const yakin = await ogrenciVePaket(1, 5);
+    // aynı öğrenciye ikinci (uzun ömürlü) paket
+    const [p2] = await sql<{ id: string }[]>`
+      INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+      VALUES (${yakin.ogrenciId}, ${tanimId}, 2, 20000, now() - interval '1 day', now() + interval '90 days') RETURNING id`;
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: p2!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
+    const s1 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: randomUUID() });
+    expect(s1.ogrenciPaketiId).toBe(yakin.paketId);
+    const s2 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: randomUUID() });
+    expect(s2.ogrenciPaketiId).toBe(p2!.id);
+    expect(s2.kalanBakiye).toBe(1);
+  });
+
+  it("transaction geri alma: withTransaction hata fırlatınca satır kalmaz", async () => {
+    const { paketId } = await ogrenciVePaket(2);
+    await expect(
+      withTransaction(sql, async (tx) => {
+        await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() }, tx);
+        throw new Error("iptal");
+      }),
+    ).rejects.toThrow("iptal");
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
+  });
+
+  it("denetim kaydı yazılır ve okunur; UPDATE/DELETE yasak", async () => {
+    const nesneId = randomUUID();
+    const { id } = await d.denetim.ekle({
+      aktorId: randomUUID(), aktorRol: "finans", eylem: "hak.duzeltme", nesneTur: "paket", nesneId,
+      once: { bakiye: 3 }, sonra: { bakiye: 2 }, gerekce: "test gerekçesi", istekId: "istek-" + ek,
+    });
+    const liste = await d.denetim.nesneyeGore("paket", nesneId);
+    expect(liste).toHaveLength(1);
+    expect(liste[0]).toMatchObject({ id, eylem: "hak.duzeltme", gerekce: "test gerekçesi" });
+    await expect(sql`UPDATE sistem.denetim_kaydi SET eylem = 'x' WHERE id = ${id}`).rejects.toThrow();
+    await expect(sql`DELETE FROM sistem.denetim_kaydi WHERE id = ${id}`).rejects.toThrow();
+    expect(await d.denetim.nesneyeGore("paket", nesneId)).toHaveLength(1);
+  });
+
+  it("hak defteri satırı UPDATE/DELETE ile değiştirilemez", async () => {
+    const { paketId } = await ogrenciVePaket(1);
+    const [s] = await d.hakDefteri.satirlar(paketId);
+    await expect(sql`UPDATE paket.hak_defteri SET adet = 99 WHERE id = ${s!.id}`).rejects.toThrow();
+    await expect(sql`DELETE FROM paket.hak_defteri WHERE id = ${s!.id}`).rejects.toThrow();
+  });
+
+  it("kullanıcı arama: e-posta büyük/küçük harf ve boşluktan bağımsız bulunur", async () => {
+    const eposta = `Deneme.${ek}@Örnek.test`;
+    const [k] = await sql<{ id: string }[]>`
+      INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES (${epostaNormalizeEt(eposta)}, 'Ayşe', 'Test') RETURNING id`;
+    await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k!.id}, 'finans')`;
+    const bulunan = await d.kullanici.epostaIleBul(`  ${eposta.toUpperCase()} `);
+    expect(bulunan?.id).toBe(k!.id);
+    expect(bulunan?.roller).toEqual(["finans"]);
+    expect(await d.kullanici.epostaIleBul(`yok.${ek}@ornek.test`)).toBeNull();
+  });
+
+  it("buildApp depoları enjeksiyonla alır", async () => {
+    const app = await buildApp({ depolar: d });
+    expect(app.depolar).toBe(d);
+    expect((await buildApp()).depolar).toBeUndefined();
+  });
+});

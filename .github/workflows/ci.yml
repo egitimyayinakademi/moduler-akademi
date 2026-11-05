@@ -1,0 +1,57 @@
+# Kademe 1 (PR): kurulum, tip denetimi, testler, sir taramasi.
+# Dagitim (CD) adimi YOK: VPS henuz yok (bkz. ekip/kararlar/04_kullanici_onaylari.md, madde 9).
+# Gece ve surum oncesi kademeleri (e2e, yaris testi, yedek geri yukleme) sonraki fazda eklenir.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dogrula:
+    name: Kurulum, tip denetimi, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm surumu package.json "packageManager" alanindan okunur
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Bagimliliklari kur
+        run: pnpm install --frozen-lockfile
+
+      - name: Tip denetimi
+        run: pnpm typecheck
+
+      - name: Birim testleri (apps, packages)
+        run: pnpm test
+
+      - name: Veritabani migrasyon testi (PGlite)
+        run: pnpm db:test
+
+  gitleaks:
+    name: Sir taramasi (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # gecmisi de tara
+      # Kisisel hesapta lisanssiz calisir; kurulus (organization) hesabinda GITLEAKS_LICENSE gerekir.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

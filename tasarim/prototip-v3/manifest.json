@@ -1,0 +1,11 @@
+{
+  "name": "Akademi",
+  "short_name": "Akademi",
+  "description": "Online modüler eğitim platformu",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ebe7df",
+  "theme_color": "#1a1a1a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

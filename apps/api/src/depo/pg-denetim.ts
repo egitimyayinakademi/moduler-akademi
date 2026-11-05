@@ -1,0 +1,31 @@
+import type { Baglam, Sql } from "../db/baglanti";
+import type { DenetimDeposu, DenetimGirdisi, DenetimKaydi } from "./arayuzler";
+
+export class PgDenetimDeposu implements DenetimDeposu {
+  constructor(private readonly sql: Sql) {}
+
+  async ekle(g: DenetimGirdisi, baglam?: Baglam): Promise<{ id: string }> {
+    const sql = baglam ?? this.sql;
+    const json = (v: unknown) => (v === undefined || v === null ? null : sql.json(v as never));
+    const [r] = await sql<{ id: string }[]>`
+      INSERT INTO sistem.denetim_kaydi
+        (aktor_id, aktor_rol, eylem, nesne_tur, nesne_id, once, sonra, gerekce, ip, cihaz, istek_id)
+      VALUES (${g.aktorId ?? null}, ${g.aktorRol ?? null}, ${g.eylem}, ${g.nesneTur ?? null}, ${g.nesneId ?? null},
+              ${json(g.once)}, ${json(g.sonra)}, ${g.gerekce ?? null}, ${g.ip ?? null}, ${g.cihaz ?? null}, ${g.istekId ?? null})
+      RETURNING id::text AS id`;
+    return { id: r!.id };
+  }
+
+  async nesneyeGore(nesneTur: string, nesneId: string, baglam?: Baglam): Promise<DenetimKaydi[]> {
+    const rows = await (baglam ?? this.sql)<{
+      id: string; zaman: Date; aktor_id: string | null; eylem: string; nesne_tur: string | null;
+      nesne_id: string | null; gerekce: string | null; istek_id: string | null;
+    }[]>`
+      SELECT id::text AS id, zaman, aktor_id, eylem, nesne_tur, nesne_id, gerekce, istek_id
+      FROM sistem.denetim_kaydi WHERE nesne_tur = ${nesneTur} AND nesne_id = ${nesneId} ORDER BY id`;
+    return rows.map((r) => ({
+      id: r.id, zaman: r.zaman, aktorId: r.aktor_id, eylem: r.eylem, nesneTur: r.nesne_tur,
+      nesneId: r.nesne_id, gerekce: r.gerekce, istekId: r.istek_id,
+    }));
+  }
+}

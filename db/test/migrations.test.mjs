@@ -1,0 +1,265 @@
+// Migrasyon testi: PGlite (gomulu PostgreSQL 18, WASM) ile. Calistirma: node --test db/test/
+//
+// PGlite SINIRLARI (gercek PostgreSQL'de ayrica dogrulanmalidir, burada test EDILMEZ):
+//  - Roller ve yetkiler (GRANT/REVOKE, "uygulama rolune yalniz INSERT,SELECT") yok: tek kullanici, superuser gibi calisir.
+//  - Gercek es zamanlilik yok (tek baglanti): FOR UPDATE ile seri hale getirme ve 100 paralel istek yaris testi sinanamaz.
+//  - RLS politikalari bu fazda yok; sonraki migrasyonlarla birlikte gercek PG'de sinanmali.
+//  - scripts/migrate.mjs icindeki postgres.js adaptoru (gercek baglanti) sinanamaz; yalniz calistirma mantigi sinanir.
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import { PGlite } from '@electric-sql/pglite';
+import { asagi, durum, migrasyonlariOku, yukari } from '../../scripts/migrate.mjs';
+
+/** PGlite'i migrate.mjs adaptor sozlesmesine uyarlar. */
+function adaptor(db) {
+  const sarmala = (q) => ({
+    exec: async (m) => { if (m) await q.exec(m); },
+    rows: async (m, p = []) => (await q.query(m, p)).rows,
+    run: async (m, p = []) => { await q.query(m, p); },
+  });
+  return { ...sarmala(db), tx: (fn) => db.transaction((t) => fn(sarmala(t))) };
+}
+
+async function hataVerir(db, sql, parcaMetin) {
+  await assert.rejects(
+    () => db.query(sql),
+    (e) => {
+      if (parcaMetin) assert.match(String(e.message), parcaMetin);
+      return true;
+    },
+    `Hata bekleniyordu: ${sql}`,
+  );
+}
+
+const sema = async (db) =>
+  (await db.query(`SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('kimlik','kisi','sistem','paket') ORDER BY 1`)).rows.map((r) => r.schema_name);
+
+describe('migrasyon calistirici', () => {
+  let db, a, mig;
+  before(async () => {
+    db = new PGlite();
+    a = adaptor(db);
+    mig = await migrasyonlariOku();
+  });
+  after(async () => { await db.close(); });
+
+  test('dosya cifti ve numaralandirma dogru (0001..0006, hepsi up+down)', () => {
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006']);
+    for (const m of mig) {
+      assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
+      assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
+    }
+  });
+
+  test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006']);
+    assert.deepEqual(await yukari(a, mig), []);
+    assert.deepEqual(await sema(db), ['kimlik', 'kisi', 'paket', 'sistem']);
+  });
+
+  test('tohum veri: 8 rol, izinler', async () => {
+    const r = await db.query('SELECT count(*)::int AS n FROM kimlik.rol');
+    assert.equal(r.rows[0].n, 8);
+    const hesap = await db.query(`SELECT DISTINCT hesap_turu FROM kimlik.rol ORDER BY 1`);
+    assert.deepEqual(hesap.rows.map((x) => x.hesap_turu), ['ogrenci', 'ogretmen', 'veli', 'yonetici']);
+  });
+
+  describe('kimlik', () => {
+    test('e-posta buyuk/kucuk harf duyarsiz tekil', async () => {
+      await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('Ali@Ornek.com','Ali','Yilmaz')`);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('ali@ornek.COM','Ali','Baska')`, /unique|duplicate/i);
+      // e-postasiz kullanici (girissiz) birden fazla olabilir
+      await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('A','B'), ('C','D')`);
+    });
+
+    test('kullanici_rol cokludan coka: bir kullanici iki rol, ayni rol iki kez olmaz', async () => {
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('cok@rol.com','Cok','Rol') RETURNING id`);
+      await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ($1,'ogretmen'), ($1,'veli')`, [k.id]);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ('${k.id}','veli')`, /duplicate|unique/i);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ('${k.id}','yok_rol')`, /foreign key/i);
+    });
+  });
+
+  describe('kisi', () => {
+    test('dogum_tarihi zorunlu', async () => {
+      await hataVerir(db, `INSERT INTO kisi.ogrenci_profili (ad, soyad) VALUES ('Ece','Kaya')`, /null value|not-null/i);
+    });
+
+    test('yas_sinifi 13 ve 18 sinirlarini dogru hesaplar', async () => {
+      const s = async (d, ref) => (await db.query(`SELECT kisi.yas_sinifi($1::date, $2::date) AS s`, [d, ref])).rows[0].s;
+      assert.equal(await s('2013-06-15', '2026-06-14'), 'yas_13_alti');
+      assert.equal(await s('2013-06-15', '2026-06-15'), 'yas_13_17');
+      assert.equal(await s('2008-06-15', '2026-06-14'), 'yas_13_17');
+      assert.equal(await s('2008-06-15', '2026-06-15'), 'yas_18_ustu');
+    });
+
+    test('ogrenciye 3. veli eklenemez; 2. veli gerekce ister; kapanan baglanti yer acar', async () => {
+      const kullanici = async (n) => (await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ($1,'V','V') RETURNING id`, [`veli${n}@ornek.com`])).rows[0].id;
+      const veli = async (n) => (await db.query(`INSERT INTO kisi.veli (kullanici_id) VALUES ($1) RETURNING id`, [await kullanici(n)])).rows[0].id;
+      const { rows: [o] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Ece','Kaya','2015-03-02') RETURNING id`);
+      const [v1, v2, v3] = [await veli(1), await veli(2), await veli(3)];
+
+      const baglan = (v, birincil, gerekce) =>
+        db.query(`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id, birincil, gerekce) VALUES ($1,$2,$3,$4) RETURNING id`, [v, o.id, birincil, gerekce]);
+
+      await baglan(v1, true, null);
+      await assert.rejects(() => baglan(v2, false, null), /gerekce|check/i, 'gerekcesiz ikinci veli reddedilmeli');
+      const { rows: [b2] } = await baglan(v2, false, 'Ayrı yaşayan anne, ikinci veli');
+      await assert.rejects(() => baglan(v3, false, 'Üçüncü kişi'), /en fazla 2 aktif veli/i, '3. veli reddedilmeli');
+      // ayni ogrenciye ikinci birincil veli de olmaz
+      await assert.rejects(() => baglan(v3, true, null), /en fazla 2|unique|duplicate/i);
+
+      // ikinci baglanti kapatilinca yer acilir
+      await db.query(`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE id = $1`, [b2.id]);
+      await baglan(v3, false, 'Yeni ikinci veli');
+    });
+  });
+
+  describe('sistem.denetim_kaydi (yalniz-ekleme)', () => {
+    test('INSERT calisir; UPDATE, DELETE, TRUNCATE hata verir', async () => {
+      await db.query(`INSERT INTO sistem.denetim_kaydi (eylem, nesne_tur, nesne_id, sonra) VALUES ('test.ekle','ogrenci','1','{"a":1}')`);
+      await hataVerir(db, `UPDATE sistem.denetim_kaydi SET eylem = 'x'`, /yalniz-ekleme/);
+      await hataVerir(db, `DELETE FROM sistem.denetim_kaydi`, /yalniz-ekleme/);
+      await hataVerir(db, `TRUNCATE sistem.denetim_kaydi`, /yalniz-ekleme/);
+      const r = await db.query(`SELECT count(*)::int AS n FROM sistem.denetim_kaydi`);
+      assert.equal(r.rows[0].n, 1);
+    });
+  });
+
+  describe('paket.hak_defteri (yalniz-ekleme)', () => {
+    let paketId;
+    before(async () => {
+      const { rows: [o] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Deniz','Ak','2010-01-01') RETURNING id`);
+      const { rows: [t] } = await db.query(`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES ('P10','10 Ders','bireysel',10,90,300000) RETURNING id`);
+      const { rows: [p] } = await db.query(
+        `INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+         VALUES ($1,$2,10,299999, now(), now() + interval '90 days') RETURNING id, birim_deger_kurus`, [o.id, t.id]);
+      paketId = p.id;
+      assert.equal(String(p.birim_deger_kurus), '29999', 'birim deger tam bolme (yuvarlama farki son iadeye)');
+      await db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES ($1,'verildi',10,'odeme:1:verildi')`, [paketId]);
+    });
+
+    const ekle = (tur, adet, ek = {}) =>
+      db.query(
+        `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id, idem_anahtari)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [paketId, tur, adet, ek.neden ?? null, ek.randevu ?? null, ek.iptal ?? null, ek.idem ?? null],
+      );
+
+    test('UPDATE, DELETE, TRUNCATE hata verir', async () => {
+      await hataVerir(db, `UPDATE paket.hak_defteri SET adet = 99`, /yalniz-ekleme/);
+      await hataVerir(db, `DELETE FROM paket.hak_defteri`, /yalniz-ekleme/);
+      await hataVerir(db, `TRUNCATE paket.hak_defteri`, /yalniz-ekleme/);
+    });
+
+    test('tur kumesi kilitli: tanimsiz tur reddedilir, 10 turun hepsi kabul edilir', async () => {
+      await assert.rejects(() => ekle('hediye', 1), /check|hak_defteri_tur_check/i);
+      await assert.rejects(() => ekle('VERILDI', 1), /check/i);
+      const { rows } = await db.query(`SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'hak_defteri_tur_check'`);
+      for (const t of ['verildi', 'kullanildi', 'iade', 'telafi', 'aktarim_cikis', 'aktarim_giris', 'fark', 'duzeltme', 'acilis', 'sure_sonu']) {
+        assert.match(rows[0].d, new RegExp(`'${t}'`), `${t} CHECK kumesinde yok`);
+      }
+    });
+
+    test('yon ve neden kurallari', async () => {
+      await assert.rejects(() => ekle('verildi', -1, { idem: 'yon:1' }), /hak_defteri_yon/);
+      await assert.rejects(() => ekle('kullanildi', 1, { randevu: '00000000-0000-0000-0000-0000000000a1' }), /hak_defteri_yon/);
+      await assert.rejects(() => ekle('duzeltme', 1), /hak_defteri_neden/);       // nedensiz duzeltme olmaz
+      await assert.rejects(() => ekle('kullanildi', -1), /hak_defteri_kullanildi_randevu/); // randevusuz kullanim olmaz
+    });
+
+    test('bir randevuda iki kez hak dusmez; ayni iptal ayni turde bir kez; idem tekrarsiz', async () => {
+      const r1 = '00000000-0000-0000-0000-0000000000b1';
+      await ekle('kullanildi', -1, { randevu: r1 });
+      await assert.rejects(() => ekle('kullanildi', -1, { randevu: r1 }), /unique|duplicate/i);
+      const i1 = '00000000-0000-0000-0000-0000000000c1';
+      await ekle('iade', 1, { iptal: i1 });
+      await assert.rejects(() => ekle('iade', 1, { iptal: i1 }), /unique|duplicate/i);
+      await assert.rejects(() => db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES ('${paketId}','verildi',10,'odeme:1:verildi')`), /unique|duplicate/i);
+    });
+
+    test('bakiye negatife dusemez; bakiye gorunumu satirlardan hesaplanir', async () => {
+      // simdiye kadar: +10 -1 +1 = 10
+      let { rows: [b] } = await db.query(`SELECT bakiye, toplam_eklenen, toplam_dusen FROM paket.hak_bakiye WHERE ogrenci_paketi_id = $1`, [paketId]);
+      assert.deepEqual([Number(b.bakiye), Number(b.toplam_eklenen), Number(b.toplam_dusen)], [10, 11, 1]);
+      await assert.rejects(() => ekle('sure_sonu', -11), /negatif/i);
+      await ekle('sure_sonu', -10);
+      ({ rows: [b] } = await db.query(`SELECT bakiye FROM paket.hak_bakiye WHERE ogrenci_paketi_id = $1`, [paketId]));
+      assert.equal(Number(b.bakiye), 0);
+      await assert.rejects(() => ekle('kullanildi', -1, { randevu: '00000000-0000-0000-0000-0000000000b2' }), /negatif/i);
+    });
+
+    test('tutar sutunlari bigint (kurus)', async () => {
+      const { rows } = await db.query(
+        `SELECT table_name, column_name, data_type FROM information_schema.columns
+          WHERE table_schema = 'paket' AND column_name LIKE '%kurus' ORDER BY 1, 2`);
+      assert.ok(rows.length >= 4);
+      for (const r of rows) assert.equal(r.data_type, 'bigint', `${r.table_name}.${r.column_name} bigint olmali`);
+    });
+  });
+
+
+  describe('0005 veri butunlugu ve 0006 idempotency', () => {
+    test("B-1: odemesiz/anahtarsiz 'verildi' reddedilir; ayni odeme_id tekil; 'acilis' serbest", async () => {
+      const { rows: [o] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Odeme','Test','2011-01-01') RETURNING id`);
+      const { rows: [t] } = await db.query(`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES ('P5','5 Ders','grup',5,30,100000) RETURNING id`);
+      const { rows: [p] } = await db.query(`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+        VALUES ($1,$2,5,100000, now() - interval '1 hour', now() + interval '30 days') RETURNING id`, [o.id, t.id]);
+      const ekle = (tur, adet, ek = '') => db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, ${ek ? 'odeme_id, neden' : 'neden'}) VALUES ('${p.id}','${tur}',${adet}, ${ek ? `'${ek}', 'x'` : "'x'"})`);
+      await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet) VALUES ('${p.id}','verildi',5)`, /hak_defteri_verildi_kaynak/);
+      await ekle('verildi', 5, '00000000-0000-0000-0000-00000000f001');
+      await assert.rejects(() => ekle('verildi', 5, '00000000-0000-0000-0000-00000000f001'), /unique|duplicate/i);
+      await ekle('acilis', 2);
+      // B-7: iptal pakette kullanildi reddedilir, iade serbest
+      await db.query(`UPDATE paket.ogrenci_paketi SET durum = 'iptal' WHERE id = $1`, [p.id]);
+      await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES ('${p.id}','kullanildi',-1,'00000000-0000-0000-0000-00000000f002')`, /hak harcamaya uygun degil/);
+      await db.query(`UPDATE paket.ogrenci_paketi SET durum = 'aktif', hak_surum = hak_surum WHERE id = $1`, [p.id]);
+      const { rows: [{ hs }] } = await db.query(`SELECT hak_surum AS hs FROM paket.ogrenci_paketi WHERE id = $1`, [p.id]);
+      assert.equal(Number(hs), 2, 'hak_surum her hak satirinda artar');
+    });
+
+    test('B-8: gelecek dogum tarihi reddedilir; B-4: yas_sinifi varsayilan referansi TR gunu', async () => {
+      await hataVerir(db, `INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('G','G', (timezone('Europe/Istanbul', now()))::date + 1)`, /dogum_gelecek_degil/);
+      const { rows: [r] } = await db.query(`SELECT kisi.yas_sinifi(((timezone('Europe/Istanbul', now()))::date - interval '18 years')::date) AS s`);
+      assert.equal(r.s, 'yas_18_ustu');
+    });
+
+    test('B-5: telefon normalize + tekillik; bos telefonlar serbest', async () => {
+      const n = async (t) => (await db.query(`SELECT kimlik.telefon_normalize($1) AS x`, [t])).rows[0].x;
+      assert.equal(await n('+90 (532) 111 22 33'), '905321112233');
+      assert.equal(await n('0532 111 22 33'), '905321112233');
+      assert.equal(await n('5321112233'), '905321112233');
+      assert.equal(await n('00905321112233'), '905321112233');
+      assert.equal(await n('  '), null);
+      await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+905321112233','A','B'), ('',  'C','D'), (' ', 'E','F'), (NULL, 'G','H')`);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('0532 111 22 33','X','Y')`, /kullanici_telefon_uq|unique|duplicate/i);
+    });
+
+    test('0006: sistem.idempotency_kaydi anahtar PK, tamamlandi icin durum zorunlu', async () => {
+      await db.query(`INSERT INTO sistem.idempotency_kaydi (anahtar, parmak_izi) VALUES ('k1','h')`);
+      await hataVerir(db, `INSERT INTO sistem.idempotency_kaydi (anahtar, parmak_izi) VALUES ('k1','h2')`, /unique|duplicate/i);
+      await hataVerir(db, `UPDATE sistem.idempotency_kaydi SET tamamlandi = true WHERE anahtar = 'k1'`, /idempotency_tamam_durum/);
+      await db.query(`UPDATE sistem.idempotency_kaydi SET tamamlandi = true, durum = 201, govde = '{}' WHERE anahtar = 'k1'`);
+    });
+  });
+
+  test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await sema(db), []);
+    const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
+    assert.deepEqual(kalan.rows, []);
+    const d = await durum(a, mig);
+    assert.deepEqual(d.uygulanan, []);
+    // yeniden up (down'larin temiz oldugunun kaniti)
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006']);
+  });
+
+  test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0006']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0005', '0004', '0003', '0002']);
+    assert.deepEqual((await durum(a, mig)).uygulanan, ['0001']);
+    // sha256 kaymasi
+    const bozuk = mig.map((m) => (m.surum === '0001' ? { ...m, sha256: 'x' } : m));
+    await assert.rejects(() => durum(a, bozuk), /degistirilmis/);
+  });
+});

@@ -1,0 +1,131 @@
+// QA yardimcilari: .env.local okuma, test veritabanini sifirlama/kurma, baglanti fabrikasi.
+// UYARI: Parolalar ve URL'ler asla yazdirilmaz. Yalniz akademi_test_qa veritabani kullanilir.
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postgres from 'postgres';
+
+const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const TEST_DB = 'akademi_test_qa';
+
+function envOku() {
+  const ham = readFileSync(path.join(KOK, '.env.local'), 'utf8').replace(/^\uFEFF/, '');
+  const o = {};
+  for (const satir of ham.split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(satir);
+    if (m && !satir.trim().startsWith('#')) o[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
+  }
+  return o;
+}
+const ENV = envOku();
+
+function dbAdiniKontrolEt(url) {
+  const ad = decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
+  if (ad !== TEST_DB) throw new Error(`Guvenlik: beklenen veritabani ${TEST_DB}, bulunan ${ad}`);
+  return url;
+}
+
+export function appUrl() {
+  if (!ENV.DATABASE_TEST_QA_URL) throw new Error('DATABASE_TEST_QA_URL .env.local icinde yok');
+  return dbAdiniKontrolEt(ENV.DATABASE_TEST_QA_URL);
+}
+export function migrateUrl() {
+  if (!ENV.DATABASE_MIGRATE_URL) throw new Error('DATABASE_MIGRATE_URL .env.local icinde yok');
+  const u = new URL(ENV.DATABASE_MIGRATE_URL);
+  u.pathname = '/' + TEST_DB;
+  return dbAdiniKontrolEt(u.toString());
+}
+
+/** akademi_app rolu ile baglanti (uygulamanin gordugu yetkiler). */
+export function appBaglan(opts = {}) {
+  return postgres(appUrl(), { max: 1, onnotice: () => {}, ...opts });
+}
+/** akademi_migrate rolu ile baglanti (yalniz kurulum/sifirlama). */
+export function migrateBaglan(opts = {}) {
+  return postgres(migrateUrl(), { max: 1, onnotice: () => {}, ...opts });
+}
+
+function migrateCalistir(...args) {
+  const url = migrateUrl();
+  const r = spawnSync(process.execPath, [path.join(KOK, 'scripts', 'migrate.mjs'), ...args], {
+    cwd: KOK, env: { ...process.env, DATABASE_URL: url }, encoding: 'utf8',
+  });
+  if (r.status !== 0) {
+    // cikti parola icermez ama yine de URL'yi maskele
+    const temiz = (s) => String(s).split(url).join('<url>');
+    throw new Error(`migrate ${args.join(' ')} basarisiz: ${temiz(r.stderr)}${temiz(r.stdout)}`);
+  }
+  return r.stdout;
+}
+
+/** Semayi sifirdan kurar: down (hepsi) -> up -> grants. Yalniz akademi_test_qa. */
+export async function semayiSifirla() {
+  migrateCalistir('down', '--to', '0000', '--yes');
+  migrateCalistir('up');
+  const sql = migrateBaglan();
+  try {
+    const grants = readFileSync(path.join(KOK, 'db', 'grants', 'akademi_app.sql'), 'utf8');
+    await sql.unsafe(grants);
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Her test benzersiz kimlik kullansin diye: yeni ogrenci + paket (+ bakiye) kurar. akademi_app ile. */
+export async function paketKur(sql, { bakiye = 0, dersSayisi = 10 } = {}) {
+  const sfx = Math.random().toString(36).slice(2, 10);
+  const [ogr] = await sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi)
+    VALUES (${'Test' + sfx}, 'QA', DATE '2012-06-15') RETURNING id`;
+  const [tanim] = await sql`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus)
+    VALUES (${'P-' + sfx}, 'QA paketi', 'bireysel', ${dersSayisi}, 90, 100000) RETURNING id`;
+  const [pkt] = await sql`INSERT INTO paket.ogrenci_paketi
+    (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+    VALUES (${ogr.id}, ${tanim.id}, ${dersSayisi}, 100000, now(), now() + interval '90 days') RETURNING id`;
+  if (bakiye > 0) {
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${pkt.id}, 'acilis', ${bakiye}, 'qa acilis bakiyesi')`;
+  }
+  return { ogrenciId: ogr.id, paketId: pkt.id, sfx };
+}
+
+export const uuid = () => globalThis.crypto.randomUUID();
+export async function bakiye(sql, paketId) {
+  const [r] = await sql`SELECT bakiye::int AS b FROM paket.hak_bakiye WHERE ogrenci_paketi_id = ${paketId}`;
+  return r.b;
+}
+
+/**
+ * Sema hazir degilse (6 migrasyon + grants) kurar; hazirsa dokunmaz. node --test dosyalari paralel
+ * calistigi icin kontrol/kurulum bir advisory lock altinda yapilir. QA_SIFIRLA=1 ile zorla sifirlanir.
+ * Testler benzersiz kimlik kullandigi icin her dosyada sifirlama gerekmez.
+ */
+export async function semaHazir() {
+  const m = migrateBaglan();
+  await m`SELECT pg_advisory_lock(7201199)`;
+  try {
+    let hazir = false;
+    if (!process.env.QA_SIFIRLA) {
+      try {
+        const [{ n }] = await m`SELECT count(*)::int AS n FROM public.sema_gecmisi`;
+        const [{ g }] = await m`SELECT has_table_privilege('akademi_app', 'paket.hak_defteri', 'INSERT')
+                                 AND NOT has_table_privilege('akademi_app', 'kimlik.rol_izin', 'INSERT')
+                                 AND has_table_privilege('akademi_app', 'sistem.idempotency_kaydi', 'INSERT') AS g`;
+        hazir = n === 6 && g === true;
+      } catch { hazir = false; }
+    }
+    if (!hazir) await semayiSifirla();
+  } finally {
+    await m`SELECT pg_advisory_unlock(7201199)`;
+    await m.end();
+  }
+}
+
+/** Es zamanli calistirma: n gorev ayni anda baslar; {ok, hata:[{code,msg}]} doner. */
+export async function paralel(n, gorev) {
+  const sonuc = await Promise.allSettled(Array.from({ length: n }, (_, i) => gorev(i)));
+  const ok = sonuc.filter((s) => s.status === 'fulfilled').length;
+  const hatalar = sonuc.filter((s) => s.status === 'rejected').map((s) => ({ code: s.reason?.code, msg: String(s.reason?.message ?? s.reason) }));
+  const kodlar = {};
+  for (const h of hatalar) kodlar[h.code] = (kodlar[h.code] ?? 0) + 1;
+  return { ok, hatalar, kodlar };
+}

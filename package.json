@@ -1,0 +1,23 @@
+{
+  "name": "akademi",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @akademi/web dev",
+    "dev:api": "pnpm --filter @akademi/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:test": "node --liftoff-only --test db/test/migrations.test.mjs",
+    "db:migrate": "node scripts/migrate.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "postgres": "^4.0.0"
+  }
+}

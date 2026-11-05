@@ -1,0 +1,127 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { Uygulama } from "../../app/Uygulama";
+import { genisligiAyarla, sar } from "../../test/yardimci";
+import { RandevularimMobil } from "./mobile/RandevularimMobil";
+import { RandevularimWeb } from "./web/RandevularimWeb";
+
+describe("Randevularım - WEB görünümü", () => {
+  beforeEach(() => genisligiAyarla(1280));
+
+  it("tablo + yan panel çizer", async () => {
+    sar(<RandevularimWeb />);
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Randevularım" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Randevu ayrıntısı" })).toBeInTheDocument();
+    expect(screen.getByText(/Kalan ders hakkınız/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // alt sayfa mobile özgü
+  });
+
+  it("iptal ekranında ana eylem 'Hakkımı geri ver', altında diğer ikisi; hak 4 → 5", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimWeb />);
+    await screen.findByRole("table");
+    const satirlar = screen.getAllByRole("button", { pressed: false }).filter((b) => b.className.includes("satir-dugme"));
+    await u.click(satirlar[1]!); // r2: iptal süresi açık
+    await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
+    const panel = screen.getByRole("complementary");
+    const dugmeler = within(panel).getAllByRole("button").map((b) => b.textContent);
+    expect(dugmeler.slice(0, 3)).toEqual(["Hakkımı geri ver", "Başka derse geç", "Para iadesi iste"]);
+    expect(panel).toHaveTextContent("4 → 5");
+    await u.click(within(panel).getByRole("button", { name: "Hakkımı geri ver" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");
+  });
+
+  it("süre dışı iptalde sunucu kodu Türkçe mesaja çevrilir", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimWeb />);
+    await screen.findByRole("table");
+    const satirlar = screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"));
+    await u.click(satirlar[0]!); // r1: 5 saat sonra, 24 saatlik süre geçmiş
+    await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
+    await u.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
+  });
+
+  it("para iadesi talebi ayrı akış olarak talep no döner", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimWeb />);
+    await screen.findByRole("table");
+    await u.click(screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"))[1]!);
+    await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
+    await u.click(screen.getByRole("button", { name: "Para iadesi iste" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("talep no: IT-1001");
+  });
+});
+
+describe("Randevularım - MOBİL görünümü", () => {
+  beforeEach(() => genisligiAyarla(390));
+
+  it("ajanda satırları çizer; tablo ve yan panel yok", async () => {
+    sar(<RandevularimMobil />);
+    expect((await screen.findAllByRole("heading", { level: 2 })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(screen.getAllByText("İngilizce Konuşma").length).toBeGreaterThan(0);
+  });
+
+  it("satıra dokununca alt sayfa açılır, tek ana eylem; iptal adımında 'Hakkımı geri ver' ana eylemdir", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimMobil />);
+    await screen.findAllByRole("heading", { level: 2 });
+    await u.click(screen.getAllByRole("button", { name: /Matematik/ })[0]!);
+    const sayfa = screen.getByRole("dialog", { name: "Randevu ayrıntısı" });
+    expect(within(sayfa).getAllByRole("button")).toHaveLength(1);
+    await u.click(within(sayfa).getByRole("button", { name: "İptal et" }));
+    const iptal = screen.getByRole("dialog", { name: "Randevuyu iptal et" });
+    expect(within(iptal).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Hakkımı geri ver", "Başka derse geç", "Para iadesi iste", "Vazgeç",
+    ]);
+    await u.click(within(iptal).getByRole("button", { name: "Hakkımı geri ver" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("süre dışı iptal hatası alt sayfada gösterilir", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimMobil />);
+    await screen.findAllByRole("heading", { level: 2 });
+    await u.click(screen.getAllByRole("button", { name: /İngilizce Konuşma/ })[0]!);
+    await u.click(screen.getByRole("button", { name: "İptal et" }));
+    await u.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti");
+  });
+});
+
+describe("Kabuk ile tam uygulama", () => {
+  it("web: gruplu sol menü, Randevularım tablosu", async () => {
+    genisligiAyarla(1280);
+    sar(<Uygulama />);
+    const menu = screen.getByRole("navigation", { name: "Ana menü" });
+    for (const g of ["Bugün", "Program", "Para", "Sistem"]) expect(within(menu).getByRole("heading", { name: g })).toBeInTheDocument();
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Alt gezinme" })).not.toBeInTheDocument();
+  });
+
+  it("mobil: 4 sekme + Menü alt gezinme, ajanda görünümü", async () => {
+    genisligiAyarla(390);
+    sar(<Uygulama />);
+    const alt = screen.getByRole("navigation", { name: "Alt gezinme" });
+    expect(within(alt).getAllByRole("link").map((l) => l.textContent)).toEqual(["Ana", "Ders Bul", "Randevular", "Haklarım", "Menü"]);
+    expect((await screen.findAllByRole("heading", { level: 2 })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("navigation", { name: "Ana menü" })).not.toBeInTheDocument();
+  });
+
+  it("701-1024 aralığı web düzenindedir", () => {
+    genisligiAyarla(900);
+    sar(<Uygulama />);
+    expect(screen.getByRole("navigation", { name: "Ana menü" })).toBeInTheDocument();
+  });
+
+  it("izinsiz rol ekranı göremez", () => {
+    genisligiAyarla(1280);
+    sar(<Uygulama />, { rol: "ogretmen" });
+    expect(screen.getByRole("alert")).toHaveTextContent("erişim izniniz yok");
+  });
+});

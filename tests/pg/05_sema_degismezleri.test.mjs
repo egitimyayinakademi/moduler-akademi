@@ -1,0 +1,173 @@
+// (5) Sema degismezleri: CHECK/yon kurallari, yas sinifi (DB) ve bilinen bosluklar. Her test benzersiz kimlik kullanir.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { appBaglan, migrateBaglan, semaHazir, paketKur, uuid } from './yardimci.mjs';
+
+let sql;
+before(async () => { await semaHazir(); sql = appBaglan(); });
+after(async () => { await sql.end(); });
+const kod = async (fn) => { try { await fn(); return 'YOK'; } catch (e) { return e.code; } };
+
+const satir = (c, paketId, o) => c`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id)
+  VALUES (${paketId}, ${o.tur}, ${o.adet}, ${o.neden ?? null}, ${o.randevu ?? null}, ${o.iptal ?? null})`;
+
+test('hak defteri yon kurallari: kullanildi(+), verildi(-), adet 0, bilinmeyen tur reddedilir (23514)', async () => {
+  const { paketId } = await paketKur(sql, { bakiye: 5 });
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'kullanildi', adet: 1, randevu: uuid() })), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'verildi', adet: -1 })), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'duzeltme', adet: 0, neden: 'x' })), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'bedava', adet: 1 })), '23514');
+});
+
+test('hak defteri: kullanildi randevusuz, telafi/duzeltme/fark/acilis nedensiz veya bos nedenli reddedilir', async () => {
+  const { paketId } = await paketKur(sql, { bakiye: 5 });
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'kullanildi', adet: -1 })), '23514');
+  for (const tur of ['telafi', 'fark', 'duzeltme', 'acilis']) {
+    const adet = 1;
+    assert.equal(await kod(() => satir(sql, paketId, { tur, adet })), '23514', `${tur} nedensiz`);
+    assert.equal(await kod(() => satir(sql, paketId, { tur, adet, neden: '   ' })), '23514', `${tur} bos neden`);
+    assert.equal(await kod(() => satir(sql, paketId, { tur, adet, neden: 'gerekce' })), 'YOK', `${tur} nedenli`);
+  }
+});
+
+test('hak defteri: bakiyeyi asan negatif duzeltme/fark reddedilir; adet int32 tasmasi reddedilir', async () => {
+  const { paketId } = await paketKur(sql, { bakiye: 2 });
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'duzeltme', adet: -3, neden: 'x' })), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'fark', adet: -3, neden: 'x' })), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'verildi', adet: 2147483648 })), '22003');
+});
+
+test('olmayan paket icin satir FK ile reddedilir (23503)', async () => {
+  assert.equal(await kod(() => satir(sql, uuid(), { tur: 'acilis', adet: 1, neden: 'fk' })), '23503');
+});
+
+test('bakiye gorunumu satirlardan turetilir: verildi 5, kullanildi 2, iade 1, duzeltme -1 -> 3', async () => {
+  const { paketId } = await paketKur(sql, { bakiye: 5 });
+  await satir(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: uuid() });
+  await satir(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: uuid() });
+  await satir(sql, paketId, { tur: 'iade', adet: 1, iptal: uuid() });
+  await satir(sql, paketId, { tur: 'duzeltme', adet: -1, neden: 'qa' });
+  const [b] = await sql`SELECT bakiye::int, toplam_eklenen::int AS ek, toplam_dusen::int AS du FROM paket.hak_bakiye WHERE ogrenci_paketi_id = ${paketId}`;
+  assert.deepEqual({ ...b }, { bakiye: 3, ek: 6, du: 3 });
+});
+
+test('ogrenci_paketi: negatif tutar, ters tarih, USD para birimi, sifir ders reddedilir; birim_deger = tam bolme', async () => {
+  const { ogrenciId } = await paketKur(sql);
+  const [t] = await sql`SELECT id FROM paket.paket_tanimi LIMIT 1`;
+  const ekle = (net, bas, bit, pb = 'TRY', ders = 3) => sql`INSERT INTO paket.ogrenci_paketi
+    (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, para_birimi, baslangic_at, bitis_at)
+    VALUES (${ogrenciId}, ${t.id}, ${ders}, ${net}, ${pb}, ${bas}::timestamptz, ${bit}::timestamptz) RETURNING birim_deger_kurus`;
+  assert.equal(await kod(() => ekle(-1, '2026-01-01', '2026-02-01')), '23514');
+  assert.equal(await kod(() => ekle(1000, '2026-02-01', '2026-01-01')), '23514');
+  assert.equal(await kod(() => ekle(1000, '2026-01-01', '2026-02-01', 'USD')), '23514');
+  // ders=0: uretilmis kolon (net/ders) CHECK'ten once calisir -> 22012 (sifira bolme); yine de reddedilir
+  assert.ok(['23514', '22012'].includes(await kod(() => ekle(1000, '2026-01-01', '2026-02-01', 'TRY', 0))));
+  const [ok] = await ekle(1000, '2026-01-01', '2026-02-01');
+  assert.equal(String(ok.birim_deger_kurus), '333');
+});
+
+test('ayni iptal_id iki FARKLI paketin ayni turdeki satirini engeller (belgeleme: toplu iptalde iptal_id her etkilenen kayit icin ayri olmali)', async () => {
+  const [a, b] = [await paketKur(sql, { bakiye: 1 }), await paketKur(sql, { bakiye: 1 })];
+  const iptal = uuid();
+  await satir(sql, a.paketId, { tur: 'iade', adet: 1, iptal });
+  assert.equal(await kod(() => satir(sql, b.paketId, { tur: 'iade', adet: 1, iptal })), '23505');
+});
+
+test('kisi.yas_sinifi sinir gunleri (referans tarihli): 13. ve 18. dogum gunu, yil sonu, 29 Subat', async () => {
+  const c = async (d, r) => (await sql`SELECT kisi.yas_sinifi(${d}::date, ${r}::date) AS s`)[0].s;
+  assert.equal(await c('2012-06-15', '2025-06-14'), 'yas_13_alti');
+  assert.equal(await c('2012-06-15', '2025-06-15'), 'yas_13_17');
+  assert.equal(await c('2008-06-15', '2026-06-14'), 'yas_13_17');
+  assert.equal(await c('2008-06-15', '2026-06-15'), 'yas_18_ustu');
+  assert.equal(await c('2007-12-31', '2025-12-30'), 'yas_13_17');
+  assert.equal(await c('2007-12-31', '2025-12-31'), 'yas_18_ustu');
+  // 29 Subat dogumlu: packages/shared yasHesapla artik olmayan yilda 1 Mart'ta yas alir (PLAN/TS kurali)
+  assert.equal(await c('2008-02-29', '2026-02-28'), 'yas_13_17');
+  assert.equal(await c('2008-02-29', '2026-03-01'), 'yas_18_ustu');
+  assert.equal(await c('2012-02-29', '2025-02-28'), 'yas_13_alti');
+  assert.equal(await c('2012-02-29', '2025-03-01'), 'yas_13_17');
+});
+
+// --- BILINEN BOSLUKLAR (beklenen davranis tanimli, mevcut sema saglamiyor) ---
+test('yas_sinifi varsayilan referansi oturum saat diliminden bagimsiz ve Turkiye gunune gore olmali',
+  async () => {
+    const dogum = (await sql`SELECT ((now() AT TIME ZONE 'Pacific/Kiritimati')::date - interval '18 years')::date AS d`)[0].d;
+    const sinif = async (tz) => sql.begin(async (t) => {
+      await t.unsafe(`SET LOCAL timezone = '${tz}'`);
+      return (await t`SELECT kisi.yas_sinifi(${dogum}::date) AS s`)[0].s;
+    });
+    assert.equal(await sinif('Pacific/Kiritimati'), await sinif('Etc/GMT+12'));
+  });
+
+test('gelecek dogum tarihi ogrenci profiline yazilamamali',
+  async () => {
+    assert.equal(await kod(() => sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Gelecek', 'QA', current_date + 30)`), '23514');
+  });
+
+test('suresi dolmus / iptal / beklemede pakette `kullanildi` reddedilmeli (DB ikinci kilidi)',
+  async () => {
+    const { paketId } = await paketKur(sql, { bakiye: 3 });
+    // kosullari DB'de olusturmak icin paket durumunu iptal yap (akademi_app UPDATE yetkisi var)
+    await sql`UPDATE paket.ogrenci_paketi SET durum = 'iptal' WHERE id = ${paketId}`;
+    assert.equal(await kod(() => sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES (${paketId}, 'kullanildi', -1, ${uuid()})`), '23514');
+  });
+
+test('ogrenci_paketi.net_tutar_kurus / ders_sayisi_anlik, hak satirlari olusturulduktan sonra degistirilememeli',
+  { todo: 'akademi_app ogrenci_paketi uzerinde UPDATE yetkili; tutar/ders sayisi/bitis_at sonradan degistirilebilir (iade formulu ve bitis suresi bunlara dayanir; yalniz-ekleme korumasi yok) (rapor B-11)' },
+  async () => {
+    const { paketId } = await paketKur(sql, { bakiye: 1 });
+    assert.ok(await kod(() => sql`UPDATE paket.ogrenci_paketi SET net_tutar_kurus = 1, bitis_at = now() + interval '10 years' WHERE id = ${paketId}`) !== 'YOK');
+  });
+
+test('yoklama duzeltmesi: harcanan hak geri verilip ayni randevu icin tekrar harcanabilmeli (katildi -> yapilamadi -> katildi)',
+  { todo: 'UNIQUE (randevu_id) WHERE tur=\'kullanildi\' geri almadan sonra ayni randevuda ikinci `kullanildi` satirini engeller (23505); duzeltme zinciri tanimsiz (rapor B-12)' },
+  async () => {
+    const { paketId } = await paketKur(sql, { bakiye: 2 });
+    const randevu = uuid();
+    await satir(sql, paketId, { tur: 'kullanildi', adet: -1, randevu });
+    await satir(sql, paketId, { tur: 'duzeltme', adet: 1, neden: 'ogretmen yapamadi', randevu });
+    assert.equal(await kod(() => satir(sql, paketId, { tur: 'kullanildi', adet: -1, randevu })), 'YOK');
+  });
+
+// --- 0005/0006 ek dogrulamalar ---
+test("B-1: odemesiz ve anahtarsiz 'verildi' reddedilir (23514); 'acilis' nedenle serbest", async () => {
+  const { paketId } = await paketKur(sql);
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'verildi', adet: 5 })), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'acilis', adet: 5, neden: 'devir' })), 'YOK');
+});
+
+test('B-7: bitis_at gecmis pakette `kullanildi` reddedilir (23514); `iade` hala yazilabilir', async () => {
+  const { paketId } = await paketKur(sql, { bakiye: 3 });
+  const m = migrateBaglan();
+  try { await m`UPDATE paket.ogrenci_paketi SET baslangic_at = now() - interval '10 days', bitis_at = now() - interval '1 day' WHERE id = ${paketId}`; } finally { await m.end(); }
+  assert.equal(await kod(() => sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES (${paketId}, 'kullanildi', -1, ${uuid()})`), '23514');
+  assert.equal(await kod(() => satir(sql, paketId, { tur: 'iade', adet: 1, iptal: uuid() })), 'YOK');
+});
+
+test('B-8: sinir: bugun (TR) dogum kabul, yarin reddedilir', async () => {
+  const ekle = (g) => sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi)
+    VALUES ('Sinir', 'QA', (timezone('Europe/Istanbul', now()))::date + ${g}::int)`;
+  assert.equal(await kod(() => ekle(0)), 'YOK');
+  assert.equal(await kod(() => ekle(1)), '23514');
+});
+
+test('B-5: telefon bicimleri normalize edilip tekil sayilir; bos telefonlar serbest', async () => {
+  const son = String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
+  const ekle = (tel) => sql`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad) VALUES (${`tn.${uuid()}@qa.test`}, ${tel}, 'T', 'QA')`;
+  await ekle(`+90 555 ${son.slice(0, 3)} ${son.slice(3)}`);
+  assert.equal(await kod(() => ekle(`0555${son}`)), '23505');
+  assert.equal(await kod(() => ekle(`555-${son}`.replace(/-/g, ''))), '23505');
+  assert.equal(await kod(() => ekle('')), 'YOK');
+  assert.equal(await kod(() => ekle('  ')), 'YOK');
+  assert.equal(await kod(() => ekle(null)), 'YOK');
+});
+
+test('0006: akademi_app idempotency_kaydi: INSERT + kolon UPDATE var; DELETE ve parmak_izi UPDATE yok; ayni anahtar 23505', async () => {
+  const anahtar = 'u:' + uuid();
+  await sql`INSERT INTO sistem.idempotency_kaydi (anahtar, parmak_izi) VALUES (${anahtar}, 'x')`;
+  assert.equal(await kod(() => sql`INSERT INTO sistem.idempotency_kaydi (anahtar, parmak_izi) VALUES (${anahtar}, 'y')`), '23505');
+  await sql`UPDATE sistem.idempotency_kaydi SET durum = 201, govde = '{}', icerik_turu = 'application/json', tamamlandi = true WHERE anahtar = ${anahtar}`;
+  assert.equal(await kod(() => sql`UPDATE sistem.idempotency_kaydi SET parmak_izi = 'z' WHERE anahtar = ${anahtar}`), '42501');
+  assert.equal(await kod(() => sql`DELETE FROM sistem.idempotency_kaydi WHERE anahtar = ${anahtar}`), '42501');
+  assert.equal(await kod(() => sql`UPDATE sistem.idempotency_kaydi SET tamamlandi = false, durum = NULL WHERE anahtar = ${anahtar}`), 'YOK'); // CHECK: tamamlandi=false durum NULL serbest
+});

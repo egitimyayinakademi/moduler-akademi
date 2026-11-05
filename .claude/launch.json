@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prototip",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tasarim/prototip/serve.js"],
+      "port": 5173
+    },
+    {
+      "name": "prototip-v3",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tasarim/prototip-v3/serve.js"],
+      "port": 5174
+    },
+    {
+      "name": "akademi-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["apps/web/node_modules/vite/bin/vite.js", "apps/web", "--port", "5175", "--strictPort"],
+      "port": 5175
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+/*
+ * Tasarım jetonları. Kaynak: tasarim/prototip-v3/style.css.
+ * KURAL: mavi, turkuaz, indigo ve mavimsi gri YOK (HSL ton 170-260 yasak, odak halkası dahil).
+ * Koyu palet iki yerde tanımlı (otomatik medya sorgusu + elle seçim); tokens.test.ts ikisinin aynı olduğunu doğrular.
+ */
+:root {
+  color-scheme: light;
+  --bg: #ebe7df; --surface: #ffffff; --soft: #f4f1ea; --line: #d8d2c6;
+  --ink: #1a1a1a; --muted: #5f5a53; --mi: #4b4640;
+  --fill: #1a1a1a; --on-fill: #ffffff;
+  --chrome: #1a1a1a; --on-chrome: #ffffff; --chrome-muted: #c4beb5; --chrome-raise: #3a3a3a;
+  --p1: #e4eccb; --p2: #fde7b3; --p3: #f9d3d8; --p4: #ffe3cc;
+  --ok: #1f7045; --okbg: #d6ecd9; --warn: #7f5400; --warnbg: #fde7b3; --bad: #a8233a; --badbg: #f9d3d8;
+  --today: #f0ead9; --scrim: rgba(26, 26, 26, 0.5);
+  --focus: #8a5a00;
+  --r: 26px; --rs: 16px; --tap: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #15120e; --surface: #211d18; --soft: #2c2721; --line: #4a4339;
+    --ink: #f0ebe2; --muted: #b0a696; --mi: #cfc7b9;
+    --fill: #e8b84a; --on-fill: #15120e;
+    --chrome: #2b2620; --on-chrome: #f0ebe2; --chrome-muted: #b9b0a1; --chrome-raise: #40392f;
+    --p1: #2f3420; --p2: #3d3116; --p3: #40222a; --p4: #3e2a1c;
+    --ok: #7ddba6; --okbg: #1d3527; --warn: #f0bd5e; --warnbg: #3d2f12; --bad: #ff9dab; --badbg: #43202a;
+    --today: #2e2818; --scrim: rgba(0, 0, 0, 0.62);
+    --focus: #e8b84a;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15120e; --surface: #211d18; --soft: #2c2721; --line: #4a4339;
+  --ink: #f0ebe2; --muted: #b0a696; --mi: #cfc7b9;
+  --fill: #e8b84a; --on-fill: #15120e;
+  --chrome: #2b2620; --on-chrome: #f0ebe2; --chrome-muted: #b9b0a1; --chrome-raise: #40392f;
+  --p1: #2f3420; --p2: #3d3116; --p3: #40222a; --p4: #3e2a1c;
+  --ok: #7ddba6; --okbg: #1d3527; --warn: #f0bd5e; --warnbg: #3d2f12; --bad: #ff9dab; --badbg: #43202a;
+  --today: #2e2818; --scrim: rgba(0, 0, 0, 0.62);
+  --focus: #e8b84a;
+}
