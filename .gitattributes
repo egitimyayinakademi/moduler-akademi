@@ -1,0 +1,13 @@
+# Tüm metin dosyaları her ortamda LF kalır. scripts/migrate.mjs uygulanmış
+# migrasyonların sha256 özetini karşılaştırır; CRLF'e dönüşen dosya "değiştirilmiş" sayılır.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
