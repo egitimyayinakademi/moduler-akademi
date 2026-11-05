@@ -10,8 +10,10 @@ export interface EkranTanimi {
   baslik: string;
   /** Rota yolu, "/" ile başlar. */
   yol: string;
-  /** İzin anahtarı: menü ve rota korumasının tek kaynağı. */
-  izin: string;
+  /** İzin anahtarı: rota korumasının kaynağı. null: izin aranmaz (Menü, Giriş). */
+  izin: string | null;
+  /** true: kabuğun (menünün) dışında çizilir ve rotaya eklenmez; yalnız Giriş. */
+  kabuksuz?: boolean;
   web: ComponentType;
   mobile: ComponentType;
 }

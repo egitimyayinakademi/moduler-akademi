@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defineScreen, kayitliEkranlar } from "./defineScreen";
+import { defineScreen, ekranBul, kayitliEkranlar } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
 import { WEB_MENU, MOBIL_SEKMELER } from "./navigasyon";
 
@@ -14,6 +14,12 @@ describe("web/mobil parity", () => {
       expect(typeof e.mobile, `${e.id} mobil`).toBe("function");
       expect(e.web, `${e.id}: aynı bileşen`).not.toBe(e.mobile);
     }
+  });
+
+  it("giriş ekranı kayıtlı, kabuksuz, web ve mobili ayrı", () => {
+    const giris = ekranBul("giris");
+    expect(giris?.kabuksuz).toBe(true);
+    expect(giris?.web).not.toBe(giris?.mobile);
   });
 
   it("görünüm eksik kayıt derleme zamanında hata verir (ts-expect-error) ve çalışma zamanında atar", () => {

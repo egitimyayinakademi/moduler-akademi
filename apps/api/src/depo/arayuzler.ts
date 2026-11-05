@@ -89,6 +89,7 @@ export interface KullaniciKaydi {
   soyad: string;
   durum: "davet_bekliyor" | "aktif" | "pasif" | "kilitli";
   parolaHash: string | null;
+  telefon: string | null;
   roller: string[];
 }
 
@@ -97,8 +98,82 @@ export interface KullaniciDeposu {
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
 }
 
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap";
+
+export interface KullaniciYetkisi {
+  roller: string[];
+  personelRoller: string[];
+  turler: string[];
+  izinler: string[];
+}
+
+export interface KullaniciOzeti extends KullaniciYetkisi {
+  id: string;
+  ad: string;
+  soyad: string;
+}
+
+export interface CozulmusOturum extends KullaniciYetkisi {
+  oturumId: string;
+  kullaniciId: string;
+  ad: string;
+  soyad: string;
+  yenidenDogrulamaGecerli: boolean;
+}
+
+export interface YeniKodGirdisi {
+  kullaniciId: string;
+  amac: "giris";
+  biletOzet: string;
+  kodOzet: string;
+  sureSn: number;
+}
+
+export interface KodDenemesi {
+  kodId: string;
+  kullaniciId: string;
+  kodOzet: string;
+  denemeSayisi: number;
+  eposta: string | null;
+}
+
+export interface OturumGirdisi {
+  kullaniciId: string;
+  belirtecOzet: string;
+  istemci: "web" | "mobil";
+  cihaz: string | null;
+  ip: string;
+  sureSn: number;
+}
+
+/** Yalnız özet saklar; düz belirteç/kod/bilet bu arayüze hiç girmez. Süre karşılaştırmaları DB saatiyle yapılır. */
+export interface OturumDeposu {
+  /** Önceki açık kodları geçersizler, yenisini yazar; bitiş zamanını döner. */
+  kodOlustur(girdi: YeniKodGirdisi): Promise<Date>;
+  /** Geçerli kodda deneme sayacını atomik artırır; geçersiz, süresi geçmiş veya tükenmişse null. */
+  kodDenemesi(biletOzet: string, amac: "giris", denemeSiniri: number): Promise<KodDenemesi | null>;
+  /** Tek kullanım: ilk çağıran true alır. */
+  kodTuket(kodId: string, baglam?: Baglam): Promise<boolean>;
+  oturumOlustur(girdi: OturumGirdisi, baglam?: Baglam): Promise<{ id: string }>;
+  sonGirisIsaretle(kullaniciId: string, baglam?: Baglam): Promise<void>;
+  oturumCoz(belirtecOzet: string, yenidenDogrulamaSn: number): Promise<CozulmusOturum | null>;
+  oturumIptal(oturumId: string, baglam?: Baglam): Promise<void>;
+  yenidenDogrulamaIsaretle(oturumId: string, baglam?: Baglam): Promise<void>;
+  kullaniciOzeti(kullaniciId: string, baglam?: Baglam): Promise<KullaniciOzeti | null>;
+  parolaOzeti(kullaniciId: string): Promise<string | null>;
+  /**
+   * Hesabın kayan pencerede yanlış kod sayısı (açık kodun denemeleri tam, kullanılmış kodun doğru denemesi hariç).
+   * `kilitKalanSn`: sayı limite ulaştıysa kilidin çözülmesine kalan süre, değilse null.
+   */
+  kodHataDurumu(kullaniciId: string, amac: "giris", limit: number, pencereSn: number): Promise<{ hata: number; kilitKalanSn: number | null }>;
+  sinirArtir(kapsam: SinirKapsami, anahtarOzet: string, pencereSn: number): Promise<{ sayac: number; kalanSn: number }>;
+  sinirSifirla(kapsam: SinirKapsami, anahtarOzet: string, baglam?: Baglam): Promise<void>;
+  sinirAzalt(kapsam: SinirKapsami, anahtarOzet: string, baglam?: Baglam): Promise<void>;
+}
+
 export interface Depolar {
   hakDefteri: HakDefteriDeposu;
   denetim: DenetimDeposu;
   kullanici: KullaniciDeposu;
+  oturum: OturumDeposu;
 }

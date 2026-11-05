@@ -1,4 +1,4 @@
-import type { Rol } from "./oturum";
+import type { HesapTuru, Kullanici } from "./oturumApi";
 
 export type SimgeAdi = "ev" | "takvim" | "arama" | "cuzdan" | "kisi" | "menu" | "cizelge" | "zil" | "liste";
 
@@ -7,6 +7,8 @@ export interface MenuOgesi {
   baslik: string;
   yol: string;
   simge: SimgeAdi;
+  /** Gereken izin anahtarı (packages/shared/src/yetki.ts). null: her oturumlu kullanıcı görür. */
+  izin: string | null;
 }
 
 export interface MenuGrubu {
@@ -14,47 +16,60 @@ export interface MenuGrubu {
   ogeler: MenuOgesi[];
 }
 
-const o = (id: string, baslik: string, yol: string, simge: SimgeAdi): MenuOgesi => ({ id, baslik, yol, simge });
+const o = (id: string, baslik: string, yol: string, simge: SimgeAdi, izin: string | null = null): MenuOgesi => ({ id, baslik, yol, simge, izin });
 
-/** Web: gruplu sol menü (Bugün / Program / İnsanlar / Para / Sistem). */
-export const WEB_MENU: Record<Rol, MenuGrubu[]> = {
+/** Web: gruplu sol menü (Bugün / Program / İnsanlar / Para / Sistem). Hesap türü tabloyu, izinler satırları seçer. */
+export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ogrenci: [
     { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev")] },
-    { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama"), o("randevularim", "Randevularım", "/randevularim", "takvim")] },
-    { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Haklarım", "/haklarim", "cuzdan"), o("odemelerim", "Ödemelerim", "/odemelerim", "cuzdan")] },
+    { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevularım", "/randevularim", "takvim", "randevu.kendi.goruntule")] },
+    { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule"), o("odemelerim", "Ödemelerim", "/odemelerim", "cuzdan", "odeme.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   ogretmen: [
-    { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev"), o("bugun", "Bugünkü Derslerim", "/bugun", "liste")] },
-    { baslik: "Program", ogeler: [o("program", "Ders Programım", "/program", "takvim"), o("gecmis", "Geçmiş Derslerim", "/gecmis", "liste")] },
+    { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev"), o("bugun", "Bugünkü Derslerim", "/bugun", "liste", "oturum.kendi.goruntule")] },
+    { baslik: "Program", ogeler: [o("program", "Ders Programım", "/program", "takvim", "oturum.kendi.goruntule"), o("gecmis", "Geçmiş Derslerim", "/gecmis", "liste", "oturum.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   veli: [
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
-    { baslik: "Program", ogeler: [o("program", "Ders Programı", "/program", "takvim"), o("katilim", "Katılım ve Geçmiş", "/katilim", "liste")] },
-    { baslik: "İnsanlar", ogeler: [o("ogrencilerim", "Öğrencilerim", "/ogrencilerim", "kisi")] },
-    { baslik: "Para", ogeler: [o("haklar", "Paket ve Haklar", "/haklar", "cuzdan"), o("odemeler", "Ödemeler", "/odemeler", "cuzdan")] },
+    { baslik: "Program", ogeler: [o("program", "Ders Programı", "/program", "takvim", "cocuk.randevu.goruntule"), o("katilim", "Katılım ve Geçmiş", "/katilim", "liste", "cocuk.randevu.goruntule")] },
+    { baslik: "İnsanlar", ogeler: [o("ogrencilerim", "Öğrencilerim", "/ogrencilerim", "kisi", "cocuk.goruntule")] },
+    { baslik: "Para", ogeler: [o("haklar", "Paket ve Haklar", "/haklar", "cuzdan", "cocuk.goruntule"), o("odemeler", "Ödemeler", "/odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profil ve İzinler", "/profil", "kisi")] },
   ],
   yonetici: [
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
-    { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim"), o("dersler", "Dersler", "/dersler", "liste"), o("randevular", "Randevular", "/randevular", "liste")] },
-    { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi"), o("veliler", "Veliler", "/veliler", "kisi")] },
-    { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan"), o("finans", "Finans", "/finans", "cuzdan"), o("raporlar", "Raporlar", "/raporlar", "cizelge")] },
-    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("ayarlar", "Personel ve Ayarlar", "/ayarlar", "liste")] },
+    { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
+    { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogrenci.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "ogrenci.goruntule")] },
+    { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", "finans.goruntule")] },
+    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("ayarlar", "Personel ve Ayarlar", "/ayarlar", "liste", "ayar.goruntule")] },
   ],
 };
 
 /** Mobil: rol başına sabit alt gezinme, 4 sekme + Menü (Menü ayrıca eklenir). */
-export const MOBIL_SEKMELER: Record<Rol, MenuOgesi[]> = {
-  ogrenci: [o("ana", "Ana", "/ana", "ev"), o("ders-bul", "Ders Bul", "/ders-bul", "arama"), o("randevularim", "Randevular", "/randevularim", "takvim"), o("haklarim", "Haklarım", "/haklarim", "cuzdan")],
-  ogretmen: [o("ana", "Ana", "/ana", "ev"), o("bugun", "Bugün", "/bugun", "liste"), o("program", "Program", "/program", "takvim"), o("gecmis", "Geçmiş", "/gecmis", "liste")],
-  veli: [o("genel", "Genel", "/genel", "ev"), o("ogrencilerim", "Öğrenciler", "/ogrencilerim", "kisi"), o("program", "Program", "/program", "takvim"), o("odemeler", "Ödemeler", "/odemeler", "cuzdan")],
-  yonetici: [o("genel", "Genel", "/genel", "ev"), o("takvim", "Takvim", "/takvim", "takvim"), o("randevular", "Randevular", "/randevular", "liste"), o("finans", "Finans", "/finans", "cuzdan")],
+export const MOBIL_SEKMELER: Record<HesapTuru, MenuOgesi[]> = {
+  ogrenci: [o("ana", "Ana", "/ana", "ev"), o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevular", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("haklarim", "Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule")],
+  ogretmen: [o("ana", "Ana", "/ana", "ev"), o("bugun", "Bugün", "/bugun", "liste", "oturum.kendi.goruntule"), o("program", "Program", "/program", "takvim", "oturum.kendi.goruntule"), o("gecmis", "Geçmiş", "/gecmis", "liste", "oturum.kendi.goruntule")],
+  veli: [o("genel", "Genel", "/genel", "ev"), o("ogrencilerim", "Öğrenciler", "/ogrencilerim", "kisi", "cocuk.goruntule"), o("program", "Program", "/program", "takvim", "cocuk.randevu.goruntule"), o("odemeler", "Ödemeler", "/odemeler", "cuzdan", "odeme.cocuk.goruntule")],
+  yonetici: [o("genel", "Genel", "/genel", "ev"), o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule")],
 };
 
 export const MENU_YOLU = "/menu";
 
-export function ilkYol(rol: Rol): string {
-  return WEB_MENU[rol][0]?.ogeler[0]?.yol ?? "/";
+const izinli = (k: Kullanici, oge: MenuOgesi) => oge.izin === null || k.izinler.includes(oge.izin);
+
+/** Kullanıcının izinlerine göre süzülmüş web menüsü; boş kalan grup görünmez. */
+export function webMenusu(k: Kullanici): MenuGrubu[] {
+  return WEB_MENU[k.hesapTuru]
+    .map((g) => ({ ...g, ogeler: g.ogeler.filter((oge) => izinli(k, oge)) }))
+    .filter((g) => g.ogeler.length > 0);
+}
+
+export function mobilSekmeleri(k: Kullanici): MenuOgesi[] {
+  return MOBIL_SEKMELER[k.hesapTuru].filter((oge) => izinli(k, oge));
+}
+
+export function ilkYol(k: Kullanici): string {
+  return webMenusu(k)[0]?.ogeler[0]?.yol ?? MENU_YOLU;
 }

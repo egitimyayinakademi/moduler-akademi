@@ -5,6 +5,18 @@ import { Uygulama } from "../../app/Uygulama";
 import { genisligiAyarla, sar } from "../../test/yardimci";
 import { RandevularimMobil } from "./mobile/RandevularimMobil";
 import { RandevularimWeb } from "./web/RandevularimWeb";
+import { ApiHata } from "../../shared/hata";
+import { sahteRandevuDeposu, type RandevuDeposu } from "./data/randevuDeposu";
+
+/** Arayüz süreyi açık görse de sunucu reddeder (saat farkı vb.): ret korunmalı. */
+function reddedenDepo(): RandevuDeposu {
+  return {
+    ...sahteRandevuDeposu(),
+    iptalEtVeHakkiGeriVer: async () => {
+      throw new ApiHata("IPTAL_SURESI_GECTI", { saat: 24 });
+    },
+  };
+}
 
 describe("Randevularım - WEB görünümü", () => {
   beforeEach(() => genisligiAyarla(1280));
@@ -33,12 +45,22 @@ describe("Randevularım - WEB görünümü", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");
   });
 
-  it("süre dışı iptalde sunucu kodu Türkçe mesaja çevrilir", async () => {
+  it("süresi dolmuş randevuda iptal düğmesi yok, açıklama kalır", async () => {
     const u = userEvent.setup();
     sar(<RandevularimWeb />);
     await screen.findByRole("table");
     const satirlar = screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"));
     await u.click(satirlar[0]!); // r1: 5 saat sonra, 24 saatlik süre geçmiş
+    const panel = screen.getByRole("complementary");
+    expect(within(panel).queryByRole("button")).not.toBeInTheDocument();
+    expect(panel).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
+  });
+
+  it("süre arayüzde açık görünse de sunucu reddederse Türkçe mesaj gösterilir", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimWeb />, { depo: reddedenDepo() });
+    await screen.findByRole("table");
+    await u.click(screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"))[1]!); // r2: süre açık
     await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
     await u.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
@@ -83,11 +105,22 @@ describe("Randevularım - MOBİL görünümü", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("süre dışı iptal hatası alt sayfada gösterilir", async () => {
+  it("süresi dolmuş randevuda iptal düğmesi yok, açıklama ve Kapat kalır", async () => {
     const u = userEvent.setup();
     sar(<RandevularimMobil />);
     await screen.findAllByRole("heading", { level: 2 });
-    await u.click(screen.getAllByRole("button", { name: /İngilizce Konuşma/ })[0]!);
+    await u.click(screen.getAllByRole("button", { name: /İngilizce Konuşma/ })[0]!); // r1: süre geçmiş
+    const sayfa = screen.getByRole("dialog", { name: "Randevu ayrıntısı" });
+    expect(within(sayfa).queryByRole("button", { name: "İptal et" })).not.toBeInTheDocument();
+    expect(within(sayfa).getByRole("button", { name: "Kapat" })).toBeInTheDocument();
+    expect(sayfa).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
+  });
+
+  it("sunucu reddi alt sayfada gösterilir", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimMobil />, { depo: reddedenDepo() });
+    await screen.findAllByRole("heading", { level: 2 });
+    await u.click(screen.getAllByRole("button", { name: /Matematik/ })[0]!); // r2: süre açık
     await u.click(screen.getByRole("button", { name: "İptal et" }));
     await u.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti");

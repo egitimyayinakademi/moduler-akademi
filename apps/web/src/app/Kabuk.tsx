@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from "react-router";
-import { MENU_YOLU, MOBIL_SEKMELER, WEB_MENU, type MenuOgesi } from "./navigasyon";
-import { ROL_ADI, useOturum } from "./oturum";
+import { MENU_YOLU, mobilSekmeleri, webMenusu, type MenuOgesi } from "./navigasyon";
+import { HESAP_TURU_ADI, useCikis, useOturum } from "./oturum";
 import { Simge } from "./Simge";
 import { TemaSecici } from "./tema";
 import { useYerlesim } from "./yerlesim";
@@ -12,13 +12,14 @@ export function Kabuk() {
 }
 
 function WebKabuk() {
-  const { rol, ad } = useOturum();
+  const kullanici = useOturum();
+  const { cikisYap, mesgul, hata } = useCikis();
   return (
     <div className="web-kabuk" data-yerlesim="web">
       <a className="atla" href="#icerik">İçeriğe geç</a>
       <nav className="web-menu" aria-label="Ana menü">
         <div className="marka">Akademi</div>
-        {WEB_MENU[rol].map((grup) => (
+        {webMenusu(kullanici).map((grup) => (
           <div className="menu-grubu" key={grup.baslik}>
             <h2 className="menu-grup-baslik">{grup.baslik}</h2>
             <ul>
@@ -35,10 +36,14 @@ function WebKabuk() {
         ))}
         <div className="menu-alt">
           <div className="kisi">
-            <strong>{ad}</strong>
-            <span>{ROL_ADI[rol]}</span>
+            <strong>{kullanici.adSoyad}</strong>
+            <span>{HESAP_TURU_ADI[kullanici.hesapTuru]}</span>
           </div>
           <TemaSecici />
+          {hata && <p role="alert" className="sonuc sonuc-hata">{hata}</p>}
+          <button type="button" className="menu-cikis" disabled={mesgul} onClick={() => void cikisYap()}>
+            {mesgul ? "Çıkış yapılıyor…" : "Çıkış yap"}
+          </button>
         </div>
       </nav>
       <main id="icerik" className="web-icerik" tabIndex={-1}>
@@ -49,16 +54,16 @@ function WebKabuk() {
 }
 
 function MobilKabuk() {
-  const { rol } = useOturum();
+  const kullanici = useOturum();
   const { pathname } = useLocation();
-  const sekmeler = MOBIL_SEKMELER[rol];
+  const sekmeler = mobilSekmeleri(kullanici);
   const menuAcik = pathname === MENU_YOLU;
   return (
     <div className="mobil-kabuk" data-yerlesim="mobile">
       <main id="icerik" className="mobil-icerik" tabIndex={-1}>
         <Outlet />
       </main>
-      <nav className="alt-gezinme" aria-label="Alt gezinme">
+      <nav className="alt-gezinme" aria-label="Alt gezinme" style={{ gridTemplateColumns: `repeat(${sekmeler.length + 1}, 1fr)` }}>
         {sekmeler.map((s: MenuOgesi) => (
           <NavLink key={s.id} to={s.yol} className="sekme">
             <Simge ad={s.simge} />

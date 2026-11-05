@@ -43,8 +43,8 @@ describe('migrasyon calistirici', () => {
   });
   after(async () => { await db.close(); });
 
-  test('dosya cifti ve numaralandirma dogru (0001..0006, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006']);
+  test('dosya cifti ve numaralandirma dogru (0001..0008, hepsi up+down)', () => {
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -52,7 +52,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -243,20 +243,138 @@ describe('migrasyon calistirici', () => {
     });
   });
 
+  describe('0007 oturum ve izin katalogu', () => {
+    const izinler = async (rol) => (await db.query('SELECT izin_kod FROM kimlik.rol_izin WHERE rol_kod = $1', [rol])).rows.map((r) => r.izin_kod);
+
+    test('eski izin kodlari yeni anahtarlara tasindi; iki kisi onayi kararlar/06 ile ayni', async () => {
+      const kodlar = (await db.query('SELECT kod FROM kimlik.izin')).rows.map((r) => r.kod);
+      for (const eski of ['iade.onay', 'hak.duzeltme_onay', 'ogrenci.oku', 'ogrenci.yaz', 'paket.oku', 'paket.yaz', 'kullanici.yonet']) {
+        assert.ok(!kodlar.includes(eski), eski);
+      }
+      for (const rol of ['super_yonetici', 'yonetici', 'finans']) {
+        const i = await izinler(rol);
+        assert.ok(i.includes('iade.talep') && i.includes('iade.onayla'), rol);
+      }
+      for (const rol of ['planlama', 'destek', 'ogretmen', 'ogrenci', 'veli']) {
+        const i = await izinler(rol);
+        assert.ok(!i.includes('iade.talep') && !i.includes('iade.onayla'), rol);
+      }
+      for (const rol of ['super_yonetici', 'yonetici']) {
+        const i = await izinler(rol);
+        assert.ok(i.includes('hak.duzelt') && i.includes('hak.duzelt.onayla'), rol);
+      }
+      assert.ok(!(await izinler('finans')).includes('hak.duzelt.onayla'));
+    });
+
+    test('rol_izin PLAN 3 matrisi: ornek hucreler, personel yalniz super yonetici', async () => {
+      assert.ok((await izinler('super_yonetici')).includes('personel.tam'));
+      for (const rol of ['yonetici', 'finans', 'planlama', 'destek']) {
+        assert.ok(!(await izinler(rol)).some((i) => i.startsWith('personel.')), rol);
+      }
+      const destek = await izinler('destek');
+      assert.ok(destek.includes('ogrenci.duzenle') && !destek.includes('ogrenci.tam') && !destek.includes('ayar.goruntule'));
+      assert.ok(!(await izinler('planlama')).includes('finans.goruntule'));
+      const toplam = (await db.query(`SELECT count(*)::int AS n FROM kimlik.rol_izin WHERE izin_kod IN ('veli.baglanti', 'denetim.oku')`)).rows[0].n;
+      assert.equal(toplam, 0, 'matriste olmayan izin kimseye baglanmaz');
+    });
+
+    test('0 dersli paket division by zero degil CHECK ile reddedilir; birim deger ayni hesaplanir', async () => {
+      const { rows: [o] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Sifir','Ders','2011-01-01') RETURNING id`);
+      const { rows: [t] } = await db.query(`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES ('P0','Sifir','grup',1,30,100) RETURNING id`);
+      const ekle = (ders) => db.query(`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+        VALUES ($1,$2,$3,1000, now(), now() + interval '1 day') RETURNING birim_deger_kurus`, [o.id, t.id, ders]);
+      await assert.rejects(() => ekle(0), (e) => e.code === '23514' && /ders_sayisi_anlik/.test(e.message));
+      const { rows: [p] } = await ekle(3);
+      assert.equal(String(p.birim_deger_kurus), '333');
+    });
+
+    test('oturum ve kod tablolari yalniz ozet kabul eder; kapsam kumesi kilitli', async () => {
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('oturum@ornek.com','O','T') RETURNING id`);
+      const h = 'a'.repeat(64);
+      await hataVerir(db, `INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, bitis_at) VALUES ('${k.id}','duz-belirtec','web', now())`, /belirtec_ozet/);
+      await hataVerir(db, `INSERT INTO kimlik.dogrulama_kodu (kullanici_id, amac, bilet_ozet, kod_ozet, bitis_at) VALUES ('${k.id}','giris','${h}','123456', now())`, /kod_ozet/);
+      await hataVerir(db, `INSERT INTO kimlik.giris_siniri (kapsam, anahtar_ozet, sayac, pencere_bitis) VALUES ('baska','${h}',1, now())`, /kapsam/);
+    });
+
+    test('kullanici_yetki gorunumu suresi dolan rolu saymaz', async () => {
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('yetki@ornek.com','Y','T') RETURNING id`);
+      await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod, bitis_at) VALUES ($1,'finans', now() - interval '1 day'), ($1,'veli', NULL)`, [k.id]);
+      const { rows: [y] } = await db.query('SELECT roller, personel_roller, turler, izinler FROM kimlik.kullanici_yetki WHERE kullanici_id = $1', [k.id]);
+      assert.deepEqual(y.roller, ['veli']);
+      assert.deepEqual(y.personel_roller, []);
+      assert.deepEqual(y.turler, ['veli']);
+      assert.ok(y.izinler.includes('cocuk.goruntule') && !y.izinler.includes('finans.goruntule'));
+    });
+  });
+
+  describe('0008 oturum sertlestirme', () => {
+    const h = 'b'.repeat(64);
+    let sira = 0;
+    async function kur(roller = ['finans']) {
+      sira += 1;
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ($1,'S','T') RETURNING id`, [`sert${sira}@ornek.com`]);
+      for (const r of roller) await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ($1,$2)`, [k.id, r]);
+      const { rows: [o] } = await db.query(`INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, bitis_at) VALUES ($1,$2,'web', now() + interval '1 day') RETURNING id`, [k.id, sira.toString(16).padStart(64, '0')]);
+      return { id: k.id, oturum: o.id };
+    }
+    const iptalMi = async (id) => (await db.query('SELECT iptal_at IS NOT NULL AS i FROM kimlik.oturum WHERE id = $1', [id])).rows[0].i;
+
+    test('kapsam kumesine giris_hesap_ip eklendi', async () => {
+      await db.query(`INSERT INTO kimlik.giris_siniri (kapsam, anahtar_ozet, sayac, pencere_bitis) VALUES ('giris_hesap_ip','${h}',1, now())`);
+    });
+
+    for (const set of [`durum = 'pasif'`, `durum = 'kilitli'`, `silindi_at = now()`]) {
+      test(`kullanici ${set}: oturum kalici iptal, geri donunce dirilmez`, async () => {
+        const u = await kur();
+        await db.query(`UPDATE kimlik.kullanici SET ${set} WHERE id = $1`, [u.id]);
+        assert.equal(await iptalMi(u.oturum), true);
+        await db.query(`UPDATE kimlik.kullanici SET durum = 'aktif', silindi_at = NULL WHERE id = $1`, [u.id]);
+        assert.equal(await iptalMi(u.oturum), true);
+      });
+    }
+
+    test('kullanici diger alanlari degisince ya da aktif kalinca oturum surer', async () => {
+      const u = await kur();
+      await db.query(`UPDATE kimlik.kullanici SET ad = 'Yeni', son_giris_at = now(), durum = 'aktif' WHERE id = $1`, [u.id]);
+      assert.equal(await iptalMi(u.oturum), false);
+    });
+
+    test('son rol bitince (bitis_at veya satir silme) iptal; baska rol kalirsa surer', async () => {
+      const u = await kur(['finans', 'veli']);
+      await db.query(`UPDATE kimlik.kullanici_rol SET bitis_at = now() WHERE kullanici_id = $1 AND rol_kod = 'finans'`, [u.id]);
+      assert.equal(await iptalMi(u.oturum), false, 'veli rolu kaldi');
+      await db.query(`DELETE FROM kimlik.kullanici_rol WHERE kullanici_id = $1 AND rol_kod = 'veli'`, [u.id]);
+      assert.equal(await iptalMi(u.oturum), true);
+      await db.query(`UPDATE kimlik.kullanici_rol SET bitis_at = NULL WHERE kullanici_id = $1`, [u.id]);
+      assert.equal(await iptalMi(u.oturum), true, 'rol geri verilince dirilmez');
+    });
+
+    test('rolu kendiliginden suresi dolmus hesaba rol verilince acik oturum iptal olur', async () => {
+      const u = await kur(['finans']);
+      // Sure dolmasi olaysizdir: tetikleyici calismadan bitis_at gecmise cekilir.
+      await db.query(`ALTER TABLE kimlik.kullanici_rol DISABLE TRIGGER USER`);
+      await db.query(`UPDATE kimlik.kullanici_rol SET bitis_at = now() - interval '1 day' WHERE kullanici_id = $1`, [u.id]);
+      await db.query(`ALTER TABLE kimlik.kullanici_rol ENABLE TRIGGER USER`);
+      assert.equal(await iptalMi(u.oturum), false);
+      await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ($1, 'veli')`, [u.id]);
+      assert.equal(await iptalMi(u.oturum), true);
+    });
+  });
+
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
-    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0006']);
-    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0005', '0004', '0003', '0002']);
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0008']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0007', '0006', '0005', '0004', '0003', '0002']);
     assert.deepEqual((await durum(a, mig)).uygulanan, ['0001']);
     // sha256 kaymasi
     const bozuk = mig.map((m) => (m.surum === '0001' ? { ...m, sha256: 'x' } : m));

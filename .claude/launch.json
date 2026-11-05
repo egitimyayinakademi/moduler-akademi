@@ -18,6 +18,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["apps/web/node_modules/vite/bin/vite.js", "apps/web", "--port", "5175", "--strictPort"],
       "port": 5175
+    },
+    {
+      "name": "akademi-api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["apps/api/scripts/gelistir.mjs"],
+      "port": 3001
     }
   ]
 }

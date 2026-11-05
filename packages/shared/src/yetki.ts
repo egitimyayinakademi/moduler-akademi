@@ -74,16 +74,27 @@ const TUR_IZIN: Record<Exclude<HesapTuru, "yonetici">, ReadonlySet<string>> = {
   veli: new Set(["cocuk.goruntule", "cocuk.randevu.goruntule", "odeme.cocuk.goruntule", "odeme.cocuk.yap"]),
 };
 
+/** Hesap türünün sabit izinleri (migrasyon tohumu hizalaması ve testler için). */
+export function turIzinleri(tur: Exclude<HesapTuru, "yonetici">): readonly string[] {
+  return [...TUR_IZIN[tur]].sort();
+}
+
 export interface Kimlik {
   kullaniciId: string;
   turler: readonly HesapTuru[];
   /** Yalnız "yonetici" türü olan hesapta geçerli. */
   personelRolleri?: readonly PersonelRolu[];
+  /**
+   * Veritabanından (`kimlik.rol_izin`) çözülmüş izinler. Verildiyse TEK kaynak budur: matris ayarlanabilir olduğu için
+   * gerçek oturumda karar buradan verilir. Verilmezse kod içi PLAN matrisi kullanılır (kodla gelen tohumun kaynağı).
+   */
+  izinler?: readonly string[];
 }
 
 /** Varsayılan ret: kimlik yok, izin bilinmiyor ya da verilmemişse false. */
 export function izinVarMi(kimlik: Kimlik | null | undefined, izin: IzinAnahtari): boolean {
   if (!kimlik || !izin) return false;
+  if (kimlik.izinler) return kimlik.izinler.includes(izin);
   for (const tur of kimlik.turler) {
     if (tur === "yonetici") {
       for (const rol of kimlik.personelRolleri ?? []) if (PERSONEL_IZIN[rol]?.has(izin)) return true;

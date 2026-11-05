@@ -1,0 +1,58 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { girisIstegiSemasi, kodIstegiSemasi, UygulamaHatasi, yenidenDogrulaIstegiSemasi } from "@akademi/shared";
+import { ISTEMCI_BASLIGI, oturumCereziSil, oturumCereziYaz } from "./cerez";
+import type { IstekBaglami, OturumKimligi, OturumServisi } from "./servis";
+
+function baglam(istek: FastifyRequest): IstekBaglami {
+  const ua = istek.headers["user-agent"];
+  return { ip: istek.ip, cihaz: ua ? ua.slice(0, 200) : null, istekId: String(istek.id), gunluk: istek.log };
+}
+
+export interface OturumRotaSecenekleri {
+  /** Üretimde true. */
+  guvenliCerez: boolean;
+  webKokenleri: readonly string[];
+  mobilKokenleri: readonly string[];
+}
+
+/** Sözleşme: ekip/kararlar/07_giris_oturum.md. */
+export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi, sec: OturumRotaSecenekleri): void {
+  const { guvenliCerez } = sec;
+  const web = new Set(sec.webKokenleri);
+  const mobilKoken = new Set(sec.mobilKokenleri);
+
+  app.post("/oturum/giris", { config: { acik: true } }, async (istek) => {
+    const { eposta, parola } = girisIstegiSemasi.parse(istek.body);
+    const { girisBileti } = await servis.giris(eposta, parola, baglam(istek));
+    return { durum: "kod_gerekli", girisBileti };
+  });
+
+  app.post("/oturum/kod", { config: { acik: true } }, async (istek, cevap) => {
+    const { girisBileti, kod } = kodIstegiSemasi.parse(istek.body);
+    const mobil = istek.headers[ISTEMCI_BASLIGI] === "mobil";
+    // JS'in okuyabildiği belirteç tarayıcı kökenine verilmez. Yerel istemci Origin göndermez; Capacitor kökeni ayrı listede.
+    // Reddedilen istek kod denemesi harcamaz. Her iki listede olan köken web sayılır.
+    const koken = istek.headers.origin;
+    if (mobil && koken !== undefined && (web.has(koken) || !mobilKoken.has(koken))) throw new UygulamaHatasi("KOKEN_REDDEDILDI", {});
+    const s = await servis.kodDogrula(girisBileti, kod, mobil ? "mobil" : "web", baglam(istek));
+    if (mobil) return { kullanici: s.kullanici, belirtec: s.belirtec };
+    cevap.header("Set-Cookie", oturumCereziYaz(s.belirtec, s.maxAgeSn, guvenliCerez));
+    return { kullanici: s.kullanici };
+  });
+
+  app.get("/oturum/ben", { config: { oturumGerekli: true } }, async (istek) => ({
+    kullanici: (istek.kimlik as OturumKimligi).kullanici,
+  }));
+
+  app.post("/oturum/cikis", { config: { oturumGerekli: true } }, async (istek, cevap) => {
+    await servis.cikis(istek.kimlik as OturumKimligi, baglam(istek));
+    cevap.header("Set-Cookie", oturumCereziSil(guvenliCerez));
+    return cevap.status(204).send();
+  });
+
+  app.post("/oturum/yeniden-dogrula", { config: { oturumGerekli: true } }, async (istek, cevap) => {
+    const { parola } = yenidenDogrulaIstegiSemasi.parse(istek.body);
+    await servis.yenidenDogrula(istek.kimlik as OturumKimligi, parola, baglam(istek));
+    return cevap.status(204).send();
+  });
+}

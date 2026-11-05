@@ -6,7 +6,7 @@ export const randevularimEkrani = defineScreen({
   id: "randevularim",
   baslik: "Randevularım",
   yol: "/randevularim",
-  izin: "randevu.kendi",
+  izin: "randevu.kendi.goruntule",
   web: RandevularimWeb,
   mobile: RandevularimMobil,
 });

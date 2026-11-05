@@ -7,8 +7,29 @@ const HASSAS_BASLIKLAR = new Set([
   "authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key", "x-auth-token",
   "x-csrf-token", "x-xsrf-token", "x-iyzi-signature", "x-iyzi-signature-v3", "x-hub-signature", "x-hub-signature-256",
 ]);
-const HASSAS_BASLIK_DESENI = /(token|secret|signature|api-?key|password|parola)/i;
-const HASSAS_SORGU_DESENI = /(token|secret|signature|api-?key|key|password|parola|sifre|code|kod|auth)/i;
+const HASSAS_BASLIK_DESENI = /(token|secret|signature|api-?key|password|parola|belirtec|bilet|eposta)/i;
+const HASSAS_SORGU_DESENI = /(token|secret|signature|api-?key|key|password|parola|sifre|code|kod|auth|belirtec|bilet|eposta)/i;
+
+/** Virgülle ayrılmış köken listesi (WEB_ORIGIN, MOBIL_ORIGIN). */
+export function kokenListesi(ham: string): string[] {
+  return ham.split(",").map((k) => k.trim()).filter(Boolean);
+}
+
+export const TRUST_PROXY_HATASI =
+  "Üretimde TRUST_PROXY boş bırakılamaz: vekil arkasında tüm kullanıcılar tek IP sayılır. Vekil adresini (örn. loopback) ya da bilinçli doğrudan yayın için TRUST_PROXY=yok yazın.";
+
+/**
+ * TRUST_PROXY çözümü. `yok`: bilinçli doğrudan yayın, X-Forwarded-For yok sayılır. Üretimde boş değer açılışı durdurur;
+ * geliştirmede boş `yok` ile aynıdır. Geçersiz değerleri Fastify açılışta reddeder.
+ */
+export function guvenilirVekilCoz(ham: string | undefined, uretim: boolean): string | undefined {
+  const deger = ham?.trim();
+  if (!deger) {
+    if (uretim) throw new Error(TRUST_PROXY_HATASI);
+    return undefined;
+  }
+  return deger.toLowerCase() === "yok" ? undefined : deger;
+}
 
 export function hassasBaslikMi(ad: string): boolean {
   const a = ad.toLowerCase();
@@ -80,6 +101,31 @@ export function gunlukSecenekleri(log: FastifyServerOptions["logger"] | undefine
       },
     },
   } as FastifyServerOptions["logger"];
+}
+
+/**
+ * Çerezli web istemcisi başka porttan/kökenden çağırır: yalnız izin listesindeki kökene kimlik bilgili CORS verilir.
+ * Mobil (Capacitor) kökenleri ayrı listededir ve kimlik bilgili CORS almaz: mobil oturumu çerez değil Bearer taşır.
+ * Liste boşsa hiç başlık eklenmez. `X-Istemci` özel başlık olduğu için ön kontrol (OPTIONS) burada yanıtlanır.
+ */
+export function corsKaydet(app: FastifyInstance, kokenler: readonly string[], mobilKokenler: readonly string[] = []): void {
+  if (kokenler.length === 0 && mobilKokenler.length === 0) return;
+  const web = new Set(kokenler);
+  const mobil = new Set(mobilKokenler);
+  app.addHook("onRequest", async (istek, cevap) => {
+    const koken = istek.headers.origin;
+    if (!koken || !(web.has(koken) || mobil.has(koken))) return;
+    cevap.header("Access-Control-Allow-Origin", koken);
+    if (web.has(koken)) cevap.header("Access-Control-Allow-Credentials", "true");
+    cevap.header("Vary", "Origin");
+    cevap.header("Access-Control-Expose-Headers", "Retry-After, X-Sunucu-Surum, Idempotency-Replayed");
+    if (istek.method === "OPTIONS" && istek.headers["access-control-request-method"]) {
+      cevap.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE");
+      cevap.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Istemci, X-Istemci-Surum, Idempotency-Key");
+      cevap.header("Access-Control-Max-Age", "600");
+      return cevap.status(204).send();
+    }
+  });
 }
 
 export interface GuvenlikSecenekleri {

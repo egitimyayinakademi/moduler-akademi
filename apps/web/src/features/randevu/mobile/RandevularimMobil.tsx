@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { gunAnahtar, gunBasligi, kalanSure, saatYaz } from "../../../shared/tarih";
 import { useRandevularim, type Sonuc as SonucTipi } from "../hooks";
 import { iptalSuresiGectiMi, type Randevu } from "../model";
-import { DurumRozeti, Sonuc } from "../ortak";
+import { DurumRozeti, iptalKapaliMetni, Sonuc } from "../ortak";
 
 type Sekme = "yaklasan" | "gecmis";
 type Adim = "ayrinti" | "iptal";
@@ -126,13 +126,13 @@ export function RandevularimMobil() {
                 {secili.durum === "planli" && (
                   <p className="soluk">
                     {iptalSuresiGectiMi(secili, simdi)
-                      ? "İptal süresi geçti."
+                      ? iptalKapaliMetni(secili)
                       : `İptal için ${kalanSure(secili.iptalSonu, simdi)} süreniz var.`}
                   </p>
                 )}
                 {secili.paraIadeTalebiNo && <p className="soluk">Para iadesi talebi açık ({secili.paraIadeTalebiNo}).</p>}
                 <Sonuc sonuc={sonuc} />
-                {secili.durum === "planli" ? (
+                {secili.durum === "planli" && !iptalSuresiGectiMi(secili, simdi) ? (
                   <button type="button" className="dugme dugme-tam" onClick={() => { setAdim("iptal"); setSonuc(null); }}>
                     İptal et
                   </button>

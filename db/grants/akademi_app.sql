@@ -14,3 +14,14 @@ GRANT SELECT ON kimlik.rol, kimlik.izin, kimlik.rol_izin TO akademi_app;
 -- DELETE yok (temizlik yonetim isi); anahtar/parmak_izi degistirilemez.
 GRANT SELECT, INSERT ON sistem.idempotency_kaydi TO akademi_app;
 GRANT UPDATE (durum, govde, icerik_turu, tamamlandi, bitis_at) ON sistem.idempotency_kaydi TO akademi_app;
+-- Giris ve oturum (0007): en az yetki. Satirlar silinmez (temizlik yonetim isi); ozet/kullanici/bitis kolonlari degistirilemez.
+-- Yukaridaki kimlik semasi genel GRANT'i bunlara da yetki verdigi icin once geri alinir (tablo duzeyi REVOKE kolon yetkisini de kaldirir).
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON kimlik.oturum, kimlik.dogrulama_kodu, kimlik.giris_siniri, kimlik.kullanici_yetki FROM akademi_app;
+GRANT SELECT, INSERT ON kimlik.oturum, kimlik.dogrulama_kodu, kimlik.giris_siniri TO akademi_app;
+GRANT UPDATE (son_kullanim_at, iptal_at, yeniden_dogrulama_at) ON kimlik.oturum TO akademi_app;
+GRANT UPDATE (deneme_sayisi, bitis_at, kullanildi_at) ON kimlik.dogrulama_kodu TO akademi_app;
+GRANT UPDATE (sayac, pencere_bitis) ON kimlik.giris_siniri TO akademi_app;
+GRANT SELECT ON kimlik.kullanici_yetki TO akademi_app;
+-- Yumusak silme (0008, QA B-14): kullanici silinmez (silindi_at), rol kaldirma bitis_at ile olur. Oturum iptal tetikleyicileri
+-- kimlik.oturum.iptal_at kolon yetkisiyle calisir.
+REVOKE DELETE ON kimlik.kullanici, kimlik.kullanici_rol FROM akademi_app;

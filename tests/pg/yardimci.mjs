@@ -95,7 +95,7 @@ export async function bakiye(sql, paketId) {
 }
 
 /**
- * Sema hazir degilse (6 migrasyon + grants) kurar; hazirsa dokunmaz. node --test dosyalari paralel
+ * Sema hazir degilse (8 migrasyon + grants) kurar; hazirsa dokunmaz. node --test dosyalari paralel
  * calistigi icin kontrol/kurulum bir advisory lock altinda yapilir. QA_SIFIRLA=1 ile zorla sifirlanir.
  * Testler benzersiz kimlik kullandigi icin her dosyada sifirlama gerekmez.
  */
@@ -109,8 +109,9 @@ export async function semaHazir() {
         const [{ n }] = await m`SELECT count(*)::int AS n FROM public.sema_gecmisi`;
         const [{ g }] = await m`SELECT has_table_privilege('akademi_app', 'paket.hak_defteri', 'INSERT')
                                  AND NOT has_table_privilege('akademi_app', 'kimlik.rol_izin', 'INSERT')
-                                 AND has_table_privilege('akademi_app', 'sistem.idempotency_kaydi', 'INSERT') AS g`;
-        hazir = n === 6 && g === true;
+                                 AND has_table_privilege('akademi_app', 'sistem.idempotency_kaydi', 'INSERT')
+                                 AND NOT has_table_privilege('akademi_app', 'kimlik.kullanici', 'DELETE') AS g`;
+        hazir = n === 8 && g === true;
       } catch { hazir = false; }
     }
     if (!hazir) await semayiSifirla();

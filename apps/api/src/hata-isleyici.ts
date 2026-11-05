@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { UygulamaHatasi, type HataGovdesi } from "@akademi/shared";
 
 function yanit(cevap: FastifyReply, hata: UygulamaHatasi) {
+  if (hata.kod === "COK_FAZLA_DENEME") cevap.header("Retry-After", String(hata.parametreler.retryAfter));
   return cevap.status(hata.httpDurumu).send(hata.govde());
 }
 

@@ -1,3 +1,6 @@
+/* Oturum yüklenirken ve yükleme hatasında tam ekran: kabuk henüz yok. */
+.tam-ekran-durum { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; text-align: center; color: var(--muted); font-size: 16px; }
+
 /* WEB kabuğu: gruplu sol menü. 701-1024 px: aynı düzen, daralmış (karar sonra). */
 .web-kabuk { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
 .web-menu { background: var(--chrome); color: var(--on-chrome); padding: 20px 14px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
@@ -11,8 +14,12 @@
 .menu-alt .kisi { display: grid; }
 .menu-alt .kisi span { color: var(--chrome-muted); font-size: 13px; }
 .menu-alt .tema-secici { background: var(--chrome-raise); }
-.menu-alt .tema-secici button { padding: 0 8px; font-size: 13px; }
+.menu-alt .tema-secici { display: flex; min-width: 0; }
+.menu-alt .tema-secici button { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 12px; }
 .menu-alt .tema-secici button[aria-pressed="true"] { background: var(--fill); color: var(--on-fill); }
+.menu-cikis { min-height: var(--tap); border: 0; border-radius: 999px; background: transparent; color: var(--on-chrome); font-weight: 600; text-align: left; padding: 0 10px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.menu-cikis:hover { background: var(--chrome-raise); }
+.menu-cikis:disabled { opacity: 0.6; cursor: progress; }
 .web-icerik { padding: 28px 32px 48px; min-width: 0; }
 .web-icerik:focus { outline: none; }
 

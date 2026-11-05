@@ -2,7 +2,7 @@ import { useState } from "react";
 import { gunYaz, kalanSure, saatYaz } from "../../../shared/tarih";
 import { useRandevularim, type Sonuc as SonucTipi } from "../hooks";
 import { iptalSuresiGectiMi, type Randevu } from "../model";
-import { DurumRozeti, Sonuc } from "../ortak";
+import { DurumRozeti, iptalKapaliMetni, Sonuc } from "../ortak";
 
 type Sekme = "yaklasan" | "gecmis";
 type PanelModu = "ayrinti" | "iptal";
@@ -128,11 +128,14 @@ export function RandevularimWeb() {
                 )}
               </dl>
               <Sonuc sonuc={sonuc} />
-              {secili.durum === "planli" && (
-                <button type="button" className="dugme" onClick={() => { setMod("iptal"); setSonuc(null); }}>
-                  Randevuyu iptal et
-                </button>
-              )}
+              {secili.durum === "planli" &&
+                (iptalSuresiGectiMi(secili, simdi) ? (
+                  <p className="soluk">{iptalKapaliMetni(secili)}</p>
+                ) : (
+                  <button type="button" className="dugme" onClick={() => { setMod("iptal"); setSonuc(null); }}>
+                    Randevuyu iptal et
+                  </button>
+                ))}
             </>
           )}
           {secili && mod === "iptal" && (

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   bakiyeHesapla,
+  birincilHesapTuru,
   bugunTR,
+  girisIstegiSemasi,
+  turIzinleri,
   HAK_ISARET_KURALI,
   HAK_SATIR_TURLERI,
   hakEtkisi,
@@ -255,6 +258,47 @@ describe("iki kişi onayı izinleri", () => {
   it("personelRolIzinleri onay anahtarlarını rolün matrisine göre içerir", () => {
     expect(personelRolIzinleri("finans")).toContain("iade.onayla");
     expect(personelRolIzinleri("finans")).not.toContain("hak.duzelt.onayla");
+  });
+});
+
+describe("oturum sözleşmesi", () => {
+  it("birincil hesap türü önceliği; rolsüz null", () => {
+    expect(birincilHesapTuru(["veli", "ogretmen"])).toBe("ogretmen");
+    expect(birincilHesapTuru(["ogrenci", "yonetici"])).toBe("yonetici");
+    expect(birincilHesapTuru(["ogrenci"])).toBe("ogrenci");
+    expect(birincilHesapTuru([])).toBeNull();
+  });
+  it("hata kodları HTTP durumlarıyla eşlenir", () => {
+    expect(new UygulamaHatasi("GIRIS_BASARISIZ").httpDurumu).toBe(401);
+    expect(new UygulamaHatasi("KOD_GECERSIZ").httpDurumu).toBe(401);
+    expect(new UygulamaHatasi("OTURUM_YOK").httpDurumu).toBe(401);
+    expect(new UygulamaHatasi("COK_FAZLA_DENEME").httpDurumu).toBe(429);
+    expect(new UygulamaHatasi("ISTEMCI_BASLIGI_GEREKLI").httpDurumu).toBe(403);
+  });
+  it("istek şemaları eksik veya aşırı uzun alanı reddeder", () => {
+    expect(girisIstegiSemasi.safeParse({ eposta: "a@b.test", parola: "x" }).success).toBe(true);
+    expect(girisIstegiSemasi.safeParse({ eposta: "a@b.test" }).success).toBe(false);
+    expect(girisIstegiSemasi.safeParse({ eposta: "a@b.test", parola: "x".repeat(1025) }).success).toBe(false);
+  });
+  it("e-posta biçimi: NUL, iç boşluk, eksik @/alan adı reddedilir; kenar boşluğu ve Türkçe harf geçer", () => {
+    const gecer = (eposta: string) => girisIstegiSemasi.safeParse({ eposta, parola: "x" }).success;
+    for (const e of ["a@b.test", "  a@b.test\t", "AYŞE@ornek.com.tr", "ş.ı+etiket@alt.ornek.test"]) expect(gecer(e), e).toBe(true);
+    for (const e of ["a\u0000@b.test", "a@b\u0000.test", "a@b", "@b.test", "a@", "a", "a b@c.test", "a@@b.test", "a@b@c.test", "a\u0007@b.test", " "]) expect(gecer(e), e).toBe(false);
+  });
+  it("köken reddi 403", () => {
+    expect(new UygulamaHatasi("KOKEN_REDDEDILDI").httpDurumu).toBe(403);
+  });
+});
+
+describe("izinVarMi: veritabanından çözülmüş izinler", () => {
+  it("izinler verildiyse tek kaynak odur (matris yok sayılır)", () => {
+    const k = { kullaniciId: "a", turler: ["yonetici"], personelRolleri: ["super_yonetici"], izinler: ["iade.onayla"] } as const;
+    expect(izinVarMi(k, "iade.onayla")).toBe(true);
+    expect(izinVarMi(k, "personel.tam")).toBe(false);
+    expect(izinVarMi({ kullaniciId: "a", turler: ["ogrenci"], izinler: [] }, "randevu.kendi.olustur")).toBe(false);
+  });
+  it("hesap türü izinleri dışa açık", () => {
+    expect(turIzinleri("ogretmen")).toContain("yoklama.kendi.gir");
   });
 });
 

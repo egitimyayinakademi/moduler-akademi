@@ -1,13 +1,35 @@
+import { resolve } from "node:path";
 import { buildApp } from "./app";
 import { havuzOlustur } from "./db";
 import { pgDepolari } from "./depo";
+import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
+import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
 
-const port = Number(process.env.PORT ?? 3001);
-// DATABASE_URL varsa depolar PostgreSQL'e bağlanır; yoksa DB'siz açılır (adres hiçbir zaman loglanmaz).
-const sql = process.env.DATABASE_URL ? havuzOlustur() : undefined;
-const app = await buildApp({ log: true, depolar: sql ? pgDepolari(sql) : undefined });
-if (sql) app.addHook("onClose", async () => { await sql.end({ timeout: 5 }); });
+// Karar .env.local okunmadan verilir: dosya NODE_ENV'i belirleyemez (ortamda zaten varsa ezmez, yoksa bakılmaz).
+// Yalnız açık development/test: kök .env.local okunur. Diğer her değer (tanımsız dahil) üretim sayılır.
+const uretim = !gelistirmeOrtamiMi();
+if (!uretim) {
+  try { process.loadEnvFile(resolve(import.meta.dirname, "../../../.env.local")); } catch { /* dosya yok */ }
+}
+
+// Gerçek sağlayıcı yok: development/test dışında gönderici hata fırlatır ve sunucu AÇILMAZ.
+const gonderici = kodGondericiOlustur();
+// Oturumlar veritabanında: DATABASE_URL yoksa adres içermeyen hatayla durur (adres hiçbir zaman loglanmaz).
+const sql = havuzOlustur();
+
+const app = await buildApp({
+  log: true,
+  depolar: pgDepolari(sql),
+  oturum: { gonderici, sql },
+  uretim,
+  hsts: uretim,
+  // Geliştirmede web iki porttan biriyle açılır: vite varsayılanı (5173) ve .claude/launch.json (5175).
+  webKokenleri: kokenListesi(process.env.WEB_ORIGIN?.trim() || (uretim ? "" : "http://localhost:5173,http://localhost:5175")),
+  mobilKokenleri: kokenListesi(process.env.MOBIL_ORIGIN ?? ""),
+  guvenilirVekil: guvenilirVekilCoz(process.env.TRUST_PROXY, uretim),
+});
+app.addHook("onClose", async () => { await sql.end({ timeout: 5 }); });
 for (const sinyal of ["SIGINT", "SIGTERM"] as const) {
   process.once(sinyal, () => { void app.close().then(() => process.exit(0)); });
 }
-await app.listen({ port, host: process.env.HOST ?? "127.0.0.1" });
+await app.listen({ port: Number(process.env.PORT ?? 3001), host: process.env.HOST ?? "127.0.0.1" });

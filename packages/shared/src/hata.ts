@@ -3,6 +3,12 @@ import { z } from "zod";
 /** Sunucu yalnız kod + parametre döner; kullanıcı metni istemcide üretilir. */
 export const HATA_KODLARI = [
   "KIMLIK_GEREKLI",
+  "OTURUM_YOK",
+  "GIRIS_BASARISIZ",
+  "KOD_GECERSIZ",
+  "COK_FAZLA_DENEME",
+  "ISTEMCI_BASLIGI_GEREKLI",
+  "KOKEN_REDDEDILDI",
   "YETKISIZ",
   "YENIDEN_DOGRULAMA_GEREKLI",
   "IKINCI_ONAY_GEREKLI",
@@ -24,6 +30,12 @@ export type HataKodu = (typeof HATA_KODLARI)[number];
 
 export const HTTP_DURUMU: Record<HataKodu, number> = {
   KIMLIK_GEREKLI: 401,
+  OTURUM_YOK: 401,
+  GIRIS_BASARISIZ: 401,
+  KOD_GECERSIZ: 401,
+  COK_FAZLA_DENEME: 429,
+  ISTEMCI_BASLIGI_GEREKLI: 403,
+  KOKEN_REDDEDILDI: 403,
   YETKISIZ: 403,
   YENIDEN_DOGRULAMA_GEREKLI: 403,
   IKINCI_ONAY_GEREKLI: 403,

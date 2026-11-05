@@ -9,11 +9,40 @@ const SABLONLAR = {
   RANDEVU_BULUNAMADI: "Bu randevu bulunamadı. Liste yenilendi, tekrar deneyin.",
   RANDEVU_ZATEN_IPTAL: "Bu randevu zaten iptal edilmiş.",
   IADE_TALEBI_VAR: "Bu randevu için para iadesi talebi zaten açık (talep no: {talepNo}).",
-  YETKI_YOK: "Bu işlem için yetkiniz yok.",
-  YENIDEN_DOGRULAMA_GEREKLI: "Bu işlem için kimliğinizi yeniden doğrulamanız gerekir.",
+  YETKISIZ: "Bu işlem için yetkiniz yok.",
+  // Numaralandırma yok: e-posta mı şifre mi yanlış, hesap var mı, belli edilmez.
+  GIRIS_BASARISIZ: "E-posta veya şifre eşleşmedi. Bilgilerinizi kontrol edip tekrar deneyin.",
+  KOD_GECERSIZ: "Kod doğrulanamadı. Yanlış yazılmış ya da süresi dolmuş olabilir; kontrol edin veya geri dönüp yeni kod isteyin.",
+  COK_FAZLA_DENEME: "Çok fazla deneme yapıldı. Güvenliğiniz için giriş geçici olarak durduruldu; {sure} sonra tekrar deneyin.",
+  COK_ISTEK: "Çok sık istek gönderildi. Biraz bekleyip tekrar deneyin.",
+  OTURUM_YOK: "Girişinizin süresi doldu. Devam etmek için yeniden giriş yapın.",
+  KIMLIK_GEREKLI: "Girişinizin süresi doldu. Devam etmek için yeniden giriş yapın.",
+  YENIDEN_DOGRULAMA_GEREKLI: "Bu işlem için şifrenizle kimliğinizi yeniden doğrulamanız gerekir.",
+  IKINCI_ONAY_GEREKLI: "Bu işlemi talep eden kişi onaylayamaz. Başka bir yetkilinin onayı gerekir.",
+  DOGRULAMA_HATASI: "Girdiğiniz bilgiler geçerli görünmüyor. Kontrol edip tekrar deneyin.",
+  ISTEMCI_BASLIGI_GEREKLI: "İstek güvenlik denetiminden geçemedi. Sayfayı yenileyip tekrar deneyin.",
+  KOKEN_REDDEDILDI: "İstek güvenlik denetiminden geçemedi. Sayfayı yenileyip tekrar deneyin.",
+  BULUNAMADI: "Aradığınız kayıt bulunamadı. Liste değişmiş olabilir; yenileyip tekrar deneyin.",
+  SURE_DISI_IPTAL: "İptal süresi geçti, bu randevu artık iptal edilemez.",
+  KONTENJAN_DOLU: "Bu dersin kontenjanı doldu. Başka bir ders seçebilirsiniz.",
+  CAKISMA: "Bu kayıt başka bir işlemle çakışıyor. Yenileyip tekrar deneyin.",
+  BAKIYE_YETERSIZ: "Yeterli ders hakkınız yok.",
+  IDEMPOTENCY_ANAHTARI_GEREKLI: "İşlem tamamlanamadı. Sayfayı yenileyip tekrar deneyin.",
+  IDEMPOTENCY_CAKISMASI: "Aynı işlem farklı bilgilerle tekrarlandı. Sayfayı yenileyip tekrar deneyin.",
+  IDEMPOTENCY_ISLENIYOR: "Bu işlem hâlâ sürüyor. Birkaç saniye bekleyin, tekrar göndermeyin.",
+  ISTEMCI_SURUMU_ESKI: "Uygulamanın yeni sürümü var. Devam etmek için güncelleyin.",
+  SUNUCU_HATASI: "Sunucuda bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.",
   BAGLANTI_YOK: "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
   BILINMEYEN: "Beklenmeyen bir sorun oluştu. Lütfen tekrar deneyin.",
 } as const;
+
+/** Sunucunun retryAfter (saniye) değerini okunur süreye çevirir; kod kilidinde 24 saate kadar çıkabilir. */
+function sureMetni(saniye: unknown): string {
+  if (typeof saniye !== "number" || !Number.isFinite(saniye) || saniye <= 0) return "birkaç dakika";
+  const dakika = Math.ceil(saniye / 60);
+  if (dakika < 60) return `${dakika} dakika`;
+  return `${Math.ceil(dakika / 60)} saat`;
+}
 
 export type HataKodu = keyof typeof SABLONLAR;
 
@@ -34,7 +63,8 @@ function bilinenKod(kod: string): kod is HataKodu {
 
 export function hataMetni(kod: string, parametreler: HataParametreleri = {}): string {
   const sablon = bilinenKod(kod) ? SABLONLAR[kod] : SABLONLAR.BILINMEYEN;
-  return sablon.replace(/\{(\w+)\}/g, (_, ad: string) => String(parametreler[ad] ?? ""));
+  const degerler: HataParametreleri = { ...parametreler, sure: sureMetni(parametreler.retryAfter) };
+  return sablon.replace(/\{(\w+)\}/g, (_, ad: string) => String(degerler[ad] ?? ""));
 }
 
 /** Yakalanan her hatayı kullanıcı metnine çevirir. */

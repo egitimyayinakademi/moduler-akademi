@@ -1,38 +1,118 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { oturumYokDinle } from "../shared/api";
+import { ApiHata, hataMetniDan } from "../shared/hata";
+import { gercekOturumApi, type HesapTuru, type Kullanici, type OturumApi } from "./oturumApi";
 
-/** Hesap türü (karar A-5): yönetici alt şablonları izin anahtarlarıyla ayrılır. */
-export type Rol = "ogrenci" | "ogretmen" | "veli" | "yonetici";
+export type { HesapTuru, Kullanici, OturumApi } from "./oturumApi";
 
-export const ROL_ADI: Record<Rol, string> = {
+export const HESAP_TURU_ADI: Record<HesapTuru, string> = {
   ogrenci: "Öğrenci",
   ogretmen: "Öğretmen",
   veli: "Veli",
   yonetici: "Yönetici",
 };
 
-/** Geçici izin tablosu; API gelince oturumdan okunur. */
-const IZINLER: Record<Rol, readonly string[]> = {
-  ogrenci: ["randevu.kendi", "hak.kendi", "odeme.kendi", "bildirim.kendi", "profil.kendi"],
-  ogretmen: ["ders.kendi", "bildirim.kendi", "profil.kendi"],
-  veli: ["cocuk.oku", "odeme.cocuk", "bildirim.kendi", "profil.kendi"],
-  yonetici: ["randevu.hepsi", "ders.hepsi", "kisi.hepsi", "finans.hepsi", "sistem.hepsi", "bildirim.kendi", "profil.kendi"],
-};
+/** ilk: açılışta oturum yok; sure: kullanım sırasında süresi bitti; cikis: kullanıcı çıktı. */
+export type OturumYokNedeni = "ilk" | "sure" | "cikis";
 
-export interface Oturum {
-  rol: Rol;
-  ad: string;
+export type OturumDurumu =
+  | { durum: "yukleniyor" }
+  | { durum: "hata"; mesaj: string }
+  | { durum: "yok"; neden: OturumYokNedeni }
+  | { durum: "var"; kullanici: Kullanici };
+
+interface BaglamDegeri {
+  durum: OturumDurumu;
+  api: OturumApi;
+  oturumAc: (k: Kullanici) => void;
+  cikis: () => Promise<void>;
+  yenidenYukle: () => void;
 }
 
-const Baglam = createContext<Oturum | null>(null);
+const Baglam = createContext<BaglamDegeri | null>(null);
 
-export function OturumSaglayici({ oturum, children }: { oturum: Oturum; children: ReactNode }) {
-  return <Baglam.Provider value={oturum}>{children}</Baglam.Provider>;
+/**
+ * Oturumun tek kaynağı. `oturum` verilmezse açılışta /oturum/ben ile yüklenir;
+ * testler `oturum` ile sahte kullanıcı (null = oturum yok) ve `api` ile sahte uçlar verir.
+ */
+export function OturumSaglayici({ oturum, api = gercekOturumApi, children }: { oturum?: Kullanici | null; api?: OturumApi; children: ReactNode }) {
+  const [durum, setDurum] = useState<OturumDurumu>(() => {
+    if (oturum === undefined) return { durum: "yukleniyor" };
+    return oturum ? { durum: "var", kullanici: oturum } : { durum: "yok", neden: "ilk" };
+  });
+  const [deneme, setDeneme] = useState(0);
+
+  useEffect(() => {
+    if (oturum !== undefined) return;
+    let canli = true;
+    api.ben().then(
+      (kullanici) => {
+        if (canli) setDurum({ durum: "var", kullanici });
+      },
+      (e: unknown) => {
+        if (!canli) return;
+        if (e instanceof ApiHata && e.kod === "OTURUM_YOK") setDurum({ durum: "yok", neden: "ilk" });
+        else setDurum({ durum: "hata", mesaj: hataMetniDan(e) });
+      },
+    );
+    return () => {
+      canli = false;
+    };
+  }, [api, oturum, deneme]);
+
+  // Açık bir oturumdayken herhangi bir istek 401 OTURUM_YOK alırsa girişe temiz dönüş.
+  useEffect(() => oturumYokDinle(() => setDurum((s) => (s.durum === "var" ? { durum: "yok", neden: "sure" } : s))), []);
+
+  const oturumAc = useCallback((kullanici: Kullanici) => setDurum({ durum: "var", kullanici }), []);
+
+  const cikis = useCallback(async () => {
+    try {
+      await api.cikis();
+    } catch (e) {
+      // Sunucuda oturum zaten bittiyse çıkış başarılı sayılır; diğer hatalarda çerez duruyor olabilir.
+      if (!(e instanceof ApiHata && e.kod === "OTURUM_YOK")) throw e;
+    }
+    setDurum({ durum: "yok", neden: "cikis" });
+  }, [api]);
+
+  const yenidenYukle = useCallback(() => {
+    setDurum({ durum: "yukleniyor" });
+    setDeneme((d) => d + 1);
+  }, []);
+
+  const deger = useMemo(() => ({ durum, api, oturumAc, cikis, yenidenYukle }), [durum, api, oturumAc, cikis, yenidenYukle]);
+  return <Baglam.Provider value={deger}>{children}</Baglam.Provider>;
 }
 
-export function useOturum(): Oturum {
-  const o = useContext(Baglam);
-  if (!o) throw new Error("OturumSaglayici eksik");
-  return o;
+export function useOturumBaglami(): BaglamDegeri {
+  const b = useContext(Baglam);
+  if (!b) throw new Error("OturumSaglayici eksik");
+  return b;
 }
 
-export const izinVarMi = (rol: Rol, izin: string) => IZINLER[rol].includes(izin);
+/** Yalnız oturum açıkken çizilen ağaçta kullanılır. */
+export function useOturum(): Kullanici {
+  const { durum } = useOturumBaglami();
+  if (durum.durum !== "var") throw new Error("Açık oturum yok");
+  return durum.kullanici;
+}
+
+/** Web ve mobil çıkış düğmelerinin ortak çekirdeği. */
+export function useCikis() {
+  const { cikis } = useOturumBaglami();
+  const [mesgul, setMesgul] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  const cikisYap = useCallback(async () => {
+    setMesgul(true);
+    setHata(null);
+    try {
+      await cikis();
+    } catch (e) {
+      setHata(hataMetniDan(e));
+      setMesgul(false);
+    }
+  }, [cikis]);
+  return { cikisYap, mesgul, hata };
+}
+
+export const izinVarMi = (kullanici: Kullanici, izin: string) => kullanici.izinler.includes(izin);

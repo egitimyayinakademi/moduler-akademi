@@ -1,4 +1,11 @@
-import { DURUM_METNI, DURUM_SIMGESI, type RandevuDurumu } from "./model";
+import { hataMetni } from "../../shared/hata";
+import { DURUM_METNI, DURUM_SIMGESI, type Randevu, type RandevuDurumu } from "./model";
+
+/** İptal süresi geçen randevuda düğme yerine kalan açıklama; sunucu reddiyle aynı metin. */
+export function iptalKapaliMetni(r: Randevu): string {
+  const saat = Math.round((Date.parse(r.baslangic) - Date.parse(r.iptalSonu)) / 3_600_000);
+  return hataMetni("IPTAL_SURESI_GECTI", { saat });
+}
 
 export function DurumRozeti({ durum }: { durum: RandevuDurumu }) {
   return (
