@@ -167,13 +167,13 @@ test('B-39: yonetim-pg yardimcisi giris ve kod durumlarini dogrulamali (429, 401
 });
 
 // ---- Urun ----
-test('BULGU B-36: PLAN 9 "Personel ve Yetkiler" ayri kalem olmali; Super yonetici menusunde yok', { todo: 'B-36 karar lidere/kullaniciya' }, async () => {
+test('B-36, karar 12: Personel ayri kalem; Super yonetici menusunde yok', async () => {
   const { webMenusu } = await dinamik('apps', 'web', 'src', 'app', 'navigasyon.ts');
   const y = await k.personel(['super_yonetici']);
   const ben = (await k.cag('/oturum/ben', { cerez: y.cerez })).veri.kullanici;
   const basliklar = webMenusu(ben).flatMap((g) => g.ogeler.map((o) => o.baslik));
   assert.ok(basliklar.includes('Ayarlar'));
-  assert.ok(basliklar.includes('Personel ve Yetkiler'), 'yok');
+  assert.ok(basliklar.includes('Personel'), 'yok');
 });
 
 test('menu: Ayarlar yalniz ayar.goruntule rollerinde; personel.tam yalniz Super yoneticide (PLAN 3)', async () => {
@@ -199,7 +199,7 @@ test('B-40: elde edilemeyen kullanici kimligi alani web ve mobilde yok, web akto
   } finally { await k.rolSil(rol); }
 });
 
-test('BULGU B-41: denetim yanitinda gerekce okunabilmeli (PLAN 3: gerekce zorunlu ve denetim kaydina yazilir; okuyan goremiyor)', { todo: 'B-41 urun karari: karar 08 bilincli' }, async () => {
+test('B-41, karar 13: gerekce ayrintida okunur, listede yok (PLAN 3: gerekce zorunlu ve denetim kaydina yazilir; okuyan goremiyor)', async () => {
   const rol = await k.testRolu('denetim.oku');
   try {
     const o = await k.personel([rol]);
@@ -207,7 +207,10 @@ test('BULGU B-41: denetim yanitinda gerekce okunabilmeli (PLAN 3: gerekce zorunl
     await k.dogrula(y);
     await k.put(y, IPTAL, { deger: 7, surum: 1, gerekce: 'QA gerekce okunur mu' });
     const r = await k.cag('/denetim?eylem=ayar.guncellendi&limit=1', { cerez: o.cerez });
-    assert.ok(r.metin.includes('QA gerekce okunur mu'));
+    assert.ok(!r.metin.includes('QA gerekce okunur mu'), 'listede gerekce olmamali');
+    const a = await k.cag(`/denetim/${r.veri.kayitlar[0].id}`, { cerez: o.cerez });
+    assert.equal(a.durum, 200);
+    assert.ok(a.metin.includes('QA gerekce okunur mu'), 'ayrintida gerekce olmali');
   } finally { await k.rolSil(rol); }
 });
 

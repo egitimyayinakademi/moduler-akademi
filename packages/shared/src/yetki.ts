@@ -51,10 +51,24 @@ function onayIzinleri(rol: PersonelRolu): string[] {
   return r;
 }
 
+/**
+ * Seviyeli alan dışında kalan izinler: kullanıcı kararları 04/10, 04/11, 04/16; PLAN 3 matrisinin son beş satırı.
+ * Tohum: db/migrations/0011. Değişirse ikisi birlikte güncellenir (test birebir karşılaştırır).
+ */
+export const EK_IZIN_ROLLERI: Readonly<Record<string, readonly PersonelRolu[]>> = {
+  "denetim.oku": ["super_yonetici", "yonetici"],
+  "veli.baglanti": ["super_yonetici", "yonetici", "destek"],
+  "ogretmen.goruntule": ["super_yonetici", "yonetici", "planlama", "destek"],
+  "veli.goruntule": ["super_yonetici", "yonetici", "destek", "finans"],
+  "rapor.ders.goruntule": ["super_yonetici", "yonetici", "planlama"],
+  "rapor.finans.goruntule": ["super_yonetici", "yonetici", "finans"],
+};
+
 function personelIzinleri(rol: PersonelRolu): ReadonlySet<string> {
   const k = new Set<string>();
   for (const alan of ALANLAR) for (const i of seviyedenIzinler(alan, MATRIS[rol][alan])) k.add(i);
   for (const i of onayIzinleri(rol)) k.add(i);
+  for (const [izin, roller] of Object.entries(EK_IZIN_ROLLERI)) if (roller.includes(rol)) k.add(izin);
   return k;
 }
 

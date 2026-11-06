@@ -2,18 +2,31 @@
 .dw-sayfa { display: grid; gap: 18px; }
 .dw-filtre { background: var(--surface); border-radius: var(--r); padding: 16px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 14px; align-items: end; }
 .dw-filtre-eylem { display: flex; gap: 4px; align-items: center; }
+.dw-govde { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.dw-panel { background: var(--surface); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; position: sticky; top: 20px; }
+.dw-gerekce { overflow-wrap: anywhere; white-space: pre-wrap; }
+.dw-kapat { justify-self: start; padding: 0; }
+.dw-tablo tr.secili td { background: var(--today); }
 .dw-liste { background: var(--surface); border-radius: var(--r); padding: 12px 16px; display: grid; gap: 12px; overflow-x: auto; }
 .dw-tablo th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .dw-tablo td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .dw-zaman { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dw-daha { display: flex; justify-content: center; }
 
+@media (max-width: 1024px) {
+  .dw-govde { grid-template-columns: minmax(0, 1fr); }
+  .dw-panel { position: static; }
+}
+
 /* ---- Mobil: günlere ayrılmış satırlar + filtre alt sayfası ---- */
 .dm-cipler { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .dm-cip { min-height: var(--tap); padding: 0 14px; white-space: nowrap; background: var(--fill); color: var(--on-fill); border: 0; border-radius: 999px; font-weight: 600; cursor: pointer; }
 .dm-gun h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0; }
 .dm-gun ul { display: grid; gap: 6px; }
-.dm-satir { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--surface); border-radius: var(--rs); padding: 10px 12px; }
+.dm-satir { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; min-height: var(--tap); text-align: left; background: var(--surface); border: 0; border-radius: var(--rs); padding: 10px 12px; cursor: pointer; }
+.dm-gerekce { display: grid; gap: 4px; background: var(--soft); border-radius: var(--rs); padding: 12px 14px; }
+.dm-gerekce h3 { margin: 0; font-size: 13px; color: var(--muted); }
+.dm-gerekce p { overflow-wrap: anywhere; white-space: pre-wrap; }
 .dm-saat { font-weight: 700; font-variant-numeric: tabular-nums; line-height: 24px; }
 .dm-icerik { display: grid; gap: 4px; justify-items: start; min-width: 0; }
 .dm-tarihler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -32,7 +32,7 @@ if (!SAHIP_URL) console.warn("[oturum-pg.test] DATABASE_TEST_URL/DATABASE_MIGRAT
 const UCUZ = { N: 2 ** 10, r: 8, p: 1 };
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const TEST_AYARI: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK },
 };
 const PAROLA = "Test-parola-1";
 
@@ -57,12 +57,12 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
     return { app: a, gonderici: g };
   }
 
-  async function kullanici(rol = "finans", ek: { durum?: string; parolaOzet?: string | null; rolBitis?: string } = {}) {
+  async function kullanici(rol = "finans", ek: { durum?: string; parolaOzet?: string | null; rolBitis?: string; telefon?: string | null } = {}) {
     const eposta = `t.${randomUUID().slice(0, 12)}@ornek.test`;
     const ozet = ek.parolaOzet === undefined ? await parolaOzetle(PAROLA, UCUZ) : ek.parolaOzet;
     const [k] = await sql<{ id: string }[]>`
-      INSERT INTO kimlik.kullanici (eposta, parola_hash, ad, soyad, durum)
-      VALUES (${eposta}, ${ozet}, 'Ayşe', 'Test', ${ek.durum ?? "aktif"}) RETURNING id`;
+      INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum)
+      VALUES (${eposta}, ${ek.telefon === undefined ? `+905${String(randomInt(1e9)).padStart(9, "0")}` : ek.telefon}, ${ozet}, 'Ayşe', 'Test', ${ek.durum ?? "aktif"}) RETURNING id`;
     if (rol) await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod, bitis_at) VALUES (${k!.id}, ${rol}, ${ek.rolBitis ?? null})`;
     return { id: k!.id, eposta };
   }
@@ -75,6 +75,7 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       denetim: {
         nesneyeGore: gercek.denetim.nesneyeGore.bind(gercek.denetim),
         listele: gercek.denetim.listele.bind(gercek.denetim),
+        bul: gercek.denetim.bul.bind(gercek.denetim),
         ekle: (g, b) => (g.eylem === eylem ? Promise.reject(new Error("denetim yazilamadi")) : gercek.denetim.ekle(g, b)),
       },
     };
@@ -199,11 +200,13 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
   });
 
   describe("kullanıcı numaralandırma yok", () => {
-    it("bilinmeyen e-posta, yanlış parola, pasif, parolasız ve rolsüz hesap aynı 401 gövdesi; kod gönderilmez", async () => {
+    it("bilinmeyen e-posta, yanlış parola, pasif, parolasız, rolsüz ve telefonsuz hesap aynı 401 gövdesi; kod gönderilmez", async () => {
       const dogru = await kullanici();
       const pasif = await kullanici("finans", { durum: "pasif" });
       const parolasiz = await kullanici("finans", { parolaOzet: null });
       const rolsuz = await kullanici("");
+      const telefonsuz = await kullanici("finans", { telefon: null });
+      const bosTelefon = await kullanici("finans", { telefon: "  " });
       const once = gonderici.gonderilenler.length;
       const yanitlar = [
         await girisYap(app, `yok.${randomUUID()}@ornek.test`),
@@ -211,6 +214,8 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
         await girisYap(app, pasif.eposta),
         await girisYap(app, parolasiz.eposta),
         await girisYap(app, rolsuz.eposta),
+        await girisYap(app, telefonsuz.eposta),
+        await girisYap(app, bosTelefon.eposta),
       ];
       for (const r of yanitlar) {
         expect(r.statusCode).toBe(401);
@@ -761,11 +766,16 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       for (const tur of ["ogretmen", "ogrenci", "veli"] as const) expect(await izinler(tur), tur).toEqual([...turIzinleri(tur)].sort());
     });
 
-    it("eski izin kodları yok; matriste olmayanlar kimseye bağlı değil", async () => {
+    it("eski izin kodları yok; karar 04/10-11 izinleri bağlı", async () => {
       const eski = await sql`SELECT kod FROM kimlik.izin WHERE kod IN ('iade.onay', 'hak.duzeltme_onay', 'ogrenci.oku', 'kullanici.yonet')`;
       expect(eski).toHaveLength(0);
-      const bagli = await sql`SELECT 1 FROM kimlik.rol_izin WHERE izin_kod IN ('veli.baglanti', 'denetim.oku')`;
-      expect(bagli).toHaveLength(0);
+      const bagli = await sql<{ izin_kod: string; roller: string[] }[]>`
+        SELECT izin_kod, array_agg(rol_kod ORDER BY rol_kod) AS roller FROM kimlik.rol_izin
+        WHERE izin_kod IN ('veli.baglanti', 'denetim.oku') AND rol_kod NOT LIKE 'test\\_%' GROUP BY izin_kod ORDER BY izin_kod`;
+      expect(bagli.map((b) => [b.izin_kod, b.roller])).toEqual([
+        ["denetim.oku", ["super_yonetici", "yonetici"]],
+        ["veli.baglanti", ["destek", "super_yonetici", "yonetici"]],
+      ]);
     });
 
     it("akademi_app: en az yetki (silme yok, özet/kimlik/bitiş değişmez, görünüm salt okunur, katalog kapalı)", async () => {

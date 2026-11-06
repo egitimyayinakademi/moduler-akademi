@@ -43,12 +43,13 @@ test.describe("mobil: giriş ve oturum", () => {
     await expect(page.getByRole("heading", { name: "Giriş yap" })).toBeVisible();
   });
 
-  test("yönetici Menü'sünde Ayarlar var, Denetim Kaydı yok", async ({ page }) => {
+  test("Süper yönetici Menü'sünde Personel, Ayarlar ve Denetim Kaydı ayrı kalemler (kararlar 10, 12)", async ({ page }) => {
     await page.goto("/");
     await girisYap(page, YONETICI);
     await page.getByRole("navigation", { name: "Alt gezinme" }).getByRole("link", { name: "Menü" }).tap();
     await expect(page.getByRole("link", { name: "Ayarlar" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Denetim Kaydı" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Personel", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Denetim Kaydı" })).toBeVisible();
     await page.getByRole("button", { name: "Çıkış yap" }).tap();
     await expect(page.getByRole("heading", { name: "Giriş yap" })).toBeVisible();
   });

@@ -69,14 +69,6 @@ export function useRandevularim() {
       }),
     [calistir, depo],
   );
-  const paraIadesiIste = useCallback(
-    (id: string) =>
-      calistir(async () => {
-        const { talepNo } = await depo.paraIadesiIste(id);
-        return `Para iadesi talebiniz alındı (talep no: ${talepNo}). İki ayrı yönetici onayından sonra sonuçlanır.`;
-      }),
-    [calistir, depo],
-  );
 
   return {
     durum,
@@ -87,7 +79,6 @@ export function useRandevularim() {
     yenile,
     hakkiniGeriVer,
     baskaDerseGec,
-    paraIadesiIste,
   };
 }
 

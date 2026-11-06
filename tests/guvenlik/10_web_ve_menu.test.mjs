@@ -97,18 +97,18 @@ const PLAN = readFileSync(path.join(KOK, 'PLAN.md'), 'utf8');
 const seviye = (satir, i) => new RegExp(`^\\| ${satir} \\|(.+)\\|\\s*$`, 'm').exec(PLAN)[1].split('|').map((x) => x.trim())[i];
 const ROLLER = ['Süper yön.', 'Yönetici', 'Finans', 'Planlama', 'Destek'];
 
-test('urun: "Ogretmenler", "Veliler", "Raporlar" icin PLAN 3 matrisinde satir YOK (eslesme kanitsiz)', (t) => {
+test('karar 16: Ogretmenler, Veliler, Raporlar kendi izinleriyle ve PLAN 3 matrisinde', (t) => {
   const menu = Object.fromEntries(menuYukle());
-  assert.equal(menu['Öğretmenler'], 'ogrenci.goruntule');
-  assert.equal(menu['Veliler'], 'ogrenci.goruntule');
-  assert.equal(menu['Raporlar'], 'finans.goruntule');
-  for (const ad of ['Öğretmenler', 'Veliler', 'Raporlar']) assert.doesNotMatch(PLAN, new RegExp(`^\\| ${ad} \\|`, 'm'));
+  assert.equal(menu['Öğretmenler'], 'ogretmen.goruntule');
+  assert.equal(menu['Veliler'], 'veli.goruntule');
+  assert.deepEqual(menu['Raporlar'], ['rapor.ders.goruntule', 'rapor.finans.goruntule']);
+  for (const ad of ['Öğretmenler', 'Veliler', 'Ders raporu', 'Finans raporu']) assert.ok(PLAN.includes(`| ${ad} |`), ad); // karar 16
   const gorenler = (satir) => ROLLER.filter((_, i) => seviye(satir, i) !== 'yok').join(', ');
   t.diagnostic(`Ogretmenler/Veliler gorebilen: ${gorenler('Öğrenciler')}`);
   t.diagnostic(`Raporlar gorebilen: ${gorenler('Finans ve dekont onayı')}`);
 });
 
-test('BULGU: "Personel ve Ayarlar" tek izinle: Personel "yok" olan Yonetici menude Personel gormemeli', { todo: 'B-01: menu ayar.goruntule; PLAN 3 Personel satirinda Yonetici yok, PLAN 9 iki ayri kalem' }, () => {
+test('karar 12: Personel kendi izniyle: Personel "yok" olan Yonetici menude Personel gormemeli', () => {
   const menu = menuYukle();
   assert.equal(seviye('Personel ve yetkiler', 1), 'yok');
   const personelli = menu.filter(([b]) => b.includes('Personel'));

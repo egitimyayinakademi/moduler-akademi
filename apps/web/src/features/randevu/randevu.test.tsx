@@ -30,7 +30,7 @@ describe("Randevularım - WEB görünümü", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // alt sayfa mobile özgü
   });
 
-  it("iptal ekranında ana eylem 'Hakkımı geri ver', altında diğer ikisi; hak 4 → 5", async () => {
+  it("iptal ekranında ana eylem 'Hakkımı geri ver', altında 'Başka derse geç'; para iadesi yok; hak 4 → 5", async () => {
     const u = userEvent.setup();
     sar(<RandevularimWeb />);
     await screen.findByRole("table");
@@ -39,7 +39,8 @@ describe("Randevularım - WEB görünümü", () => {
     await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
     const panel = screen.getByRole("complementary");
     const dugmeler = within(panel).getAllByRole("button").map((b) => b.textContent);
-    expect(dugmeler.slice(0, 3)).toEqual(["Hakkımı geri ver", "Başka derse geç", "Para iadesi iste"]);
+    expect(dugmeler).toEqual(["Hakkımı geri ver", "Başka derse geç", "Vazgeç"]);
+    expect(panel).not.toHaveTextContent(/para iadesi/i);
     expect(panel).toHaveTextContent("4 → 5");
     await u.click(within(panel).getByRole("button", { name: "Hakkımı geri ver" }));
     expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");
@@ -66,14 +67,13 @@ describe("Randevularım - WEB görünümü", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
   });
 
-  it("para iadesi talebi ayrı akış olarak talep no döner", async () => {
+  it("süresi geçen randevuda da para iadesi girişi yok; sahte depoda iade yöntemi kalmadı", async () => {
     const u = userEvent.setup();
     sar(<RandevularimWeb />);
     await screen.findByRole("table");
-    await u.click(screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"))[1]!);
-    await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
-    await u.click(screen.getByRole("button", { name: "Para iadesi iste" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("talep no: IT-1001");
+    await u.click(screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"))[0]!); // r1: süre geçmiş
+    expect(screen.queryByRole("button", { name: /iade/i })).not.toBeInTheDocument();
+    expect(Object.keys(sahteRandevuDeposu()).filter((a) => /para|iadesi/i.test(a))).toEqual([]);
   });
 });
 
@@ -98,7 +98,7 @@ describe("Randevularım - MOBİL görünümü", () => {
     await u.click(within(sayfa).getByRole("button", { name: "İptal et" }));
     const iptal = screen.getByRole("dialog", { name: "Randevuyu iptal et" });
     expect(within(iptal).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Hakkımı geri ver", "Başka derse geç", "Para iadesi iste", "Vazgeç",
+      "Hakkımı geri ver", "Başka derse geç", "Vazgeç",
     ]);
     await u.click(within(iptal).getByRole("button", { name: "Hakkımı geri ver" }));
     expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");

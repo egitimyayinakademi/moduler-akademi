@@ -13,6 +13,8 @@ import "./features/giris/giris.css";
 import "./features/randevu/randevu.css";
 import "./features/ayarlar/ayarlar.css";
 import "./features/denetim/denetim.css";
+import "./features/personel/personel.css";
+import "./features/davet/davet.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

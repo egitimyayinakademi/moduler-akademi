@@ -199,18 +199,28 @@ test('DB rol_izin, PLAN.md Bolum 3 matrisinden BAGIMSIZ turetilen beklentiyle bi
     });
   }
   assert.equal(satir, 11);
+  // Kullanici kararlari 10, 11, 16 (ekip/kararlar/04): uretim kodundan bagimsiz, karardan yazildi.
+  const KARAR = {
+    'denetim.oku': ['super_yonetici', 'yonetici'],
+    'veli.baglanti': ['super_yonetici', 'yonetici', 'destek'],
+    'ogretmen.goruntule': ['super_yonetici', 'yonetici', 'planlama', 'destek'],
+    'veli.goruntule': ['super_yonetici', 'yonetici', 'destek', 'finans'],
+    'rapor.ders.goruntule': ['super_yonetici', 'yonetici', 'planlama'],
+    'rapor.finans.goruntule': ['super_yonetici', 'yonetici', 'finans'],
+  };
+  for (const [izin, roller] of Object.entries(KARAR)) for (const r of roller) beklenen[r].add(izin);
   for (const r of ROLLER) {
     const db = await k.m`SELECT izin_kod FROM kimlik.rol_izin WHERE rol_kod = ${r} ORDER BY izin_kod`;
     assert.deepEqual(db.map((x) => x.izin_kod).sort(), [...beklenen[r]].sort(), r); // DB harmanlamasi degil, JS sirasi
   }
 });
 
-test('BULGU: super yonetici denetim kaydini okuyabilmeli (PLAN 13, MVP-A denetim kaydi)', { todo: 'B-01: denetim.oku hicbir role bagli degil; urun karari' }, async () => {
+test('karar 10: super yonetici denetim kaydini okuyabilir (PLAN 13, MVP-A denetim kaydi)', async () => {
   const s = await k.girisYap(await k.kullaniciEkle({ roller: ['super_yonetici'] }));
   assert.equal((await k.cag('/qa/denetim', { cerez: s.cerez })).durum, 200);
 });
 
-test('BULGU: yonetim veli-ogrenci baglantisi kurabilmeli (PLAN 4/7: "ikinci veliyi yonetim ekler")', { todo: 'B-01: veli.baglanti hicbir role bagli degil; urun karari' }, async () => {
+test('karar 11: yonetim veli-ogrenci baglantisi kurabilir (PLAN 4/7: "ikinci veliyi yonetim ekler")', async () => {
   const s = await k.girisYap(await k.kullaniciEkle({ roller: ['super_yonetici'] }));
   const r = await k.cag('/qa/veli-bagla', { yontem: 'POST', cerez: s.cerez, baslik: WEB });
   assert.equal(r.durum, 200);

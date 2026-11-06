@@ -5,7 +5,7 @@ import { BOS_FILTRE, filtreGecerli, filtreyiDenetle, useDenetim } from "../hooks
 import { EYLEM_SECENEKLERI, eylemBilgisi, NESNE_SECENEKLERI, nesneTurMetni, ozetMetni } from "../katalog";
 
 /**
- * WEB görünümü: satır içi filtreler ve tablo, imleçle "Daha fazla göster".
+ * WEB görünümü: satır içi filtreler, tablo ve seçilen kaydın yan paneli, imleçle "Daha fazla göster". Gerekçe yalnız panelde.
  * Mobil görünümle düzen paylaşmaz; `useDenetim` çekirdeğini paylaşır.
  */
 export function DenetimWeb() {
@@ -45,6 +45,7 @@ export function DenetimWeb() {
         </div>
       </form>
 
+      <div className="dw-govde">
       <section className="dw-liste" aria-label="Denetim kayıtları">
         {d.durum === "yukleniyor" && <Yukleniyor />}
         {d.durum === "hata" && <Hata tekrar={d.yenile}>{d.hata}</Hata>}
@@ -65,8 +66,12 @@ export function DenetimWeb() {
               {d.kayitlar.map((k) => {
                 const e = eylemBilgisi(k.eylem);
                 return (
-                  <tr key={k.id}>
-                    <td className="dw-zaman">{kisaTarihYaz(k.zaman)}, {saatYaz(k.zaman)}</td>
+                  <tr key={k.id} className={k.id === d.seciliId ? "secili" : undefined}>
+                    <td className="dw-zaman">
+                      <button type="button" className="satir-dugme" aria-pressed={k.id === d.seciliId} onClick={() => d.sec(k.id)}>
+                        {kisaTarihYaz(k.zaman)}, {saatYaz(k.zaman)}
+                      </button>
+                    </td>
                     <td><Etiket ton={e.ton}>{e.metin}</Etiket></td>
                     <td>{k.aktorAd ?? "Sistem"}</td>
                     <td>{nesneTurMetni(k.nesneTur)}</td>
@@ -84,6 +89,39 @@ export function DenetimWeb() {
           </div>
         )}
       </section>
+
+      <aside className="dw-panel" aria-label="Kayıt ayrıntısı">
+        {!d.seciliId && <p className="soluk">Ayrıntı ve gerekçe için listeden bir kayıt seçin.</p>}
+        {d.seciliId && !d.ayrinti && !d.ayrintiHatasi && <Yukleniyor />}
+        {d.ayrintiHatasi && <Hata tekrar={d.ayrintiTekrar}>{d.ayrintiHatasi}</Hata>}
+        {d.ayrinti && (
+          <>
+            <h2>{eylemBilgisi(d.ayrinti.eylem).metin}</h2>
+            <dl className="ayrinti">
+              <dt>Zaman</dt>
+              <dd>{kisaTarihYaz(d.ayrinti.zaman)}, {saatYaz(d.ayrinti.zaman)}</dd>
+              <dt>Kim</dt>
+              <dd>{d.ayrinti.aktorAd ?? "Sistem"}</dd>
+              {nesneTurMetni(d.ayrinti.nesneTur) && (
+                <>
+                  <dt>Kayıt</dt>
+                  <dd>{nesneTurMetni(d.ayrinti.nesneTur)}</dd>
+                </>
+              )}
+              {ozetMetni(d.ayrinti) && (
+                <>
+                  <dt>Ayrıntı</dt>
+                  <dd>{ozetMetni(d.ayrinti)}</dd>
+                </>
+              )}
+              <dt>Gerekçe</dt>
+              <dd className="dw-gerekce">{d.ayrinti.gerekce ?? "Gerekçe yazılmamış."}</dd>
+            </dl>
+            <Dugme tur="metin" className="dw-kapat" onClick={d.secimiKapat}>Paneli kapat</Dugme>
+          </>
+        )}
+      </aside>
+      </div>
     </div>
   );
 }

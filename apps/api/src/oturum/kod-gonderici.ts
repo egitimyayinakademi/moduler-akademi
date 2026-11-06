@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger } from "fastify";
+import { telefonNormalize } from "@akademi/shared";
 
 export interface KodGonderimi {
   kullaniciId: string;
@@ -8,7 +9,7 @@ export interface KodGonderimi {
   bitisAt: Date;
 }
 
-/** Doğrulama kodunu kullanıcıya ulaştırır. Gerçek SMS/WhatsApp uygulaması MVP-B'de gelir. */
+/** Doğrulama kodunu kullanıcıya ulaştırır. Pilotta kanal SMS (karar 04/14). */
 export interface KodGonderici {
   /** true ise bu uygulama üretimde kullanılamaz: sunucu açılmaz. */
   readonly yalnizGelistirme: boolean;
@@ -39,7 +40,41 @@ export class GelistirmeKodGonderici implements KodGonderici {
   }
 }
 
-/** Ortama göre gönderici. Gerçek sağlayıcı henüz yok: development/test dışında hata fırlatır. */
-export function kodGondericiOlustur(ortam: Record<string, string | undefined> = process.env): KodGonderici {
-  return new GelistirmeKodGonderici(ortam);
+/** SMS sağlayıcısı sözleşmesi. Sağlayıcı seçilmedi: gerçek HTTP uygulaması bu arayüzle eklenir (ekip/kararlar/09). */
+export interface SmsSaglayici {
+  /** `telefon` E.164. Başarısızlıkta hata fırlatır; ileti kişi verisi içerebilir, bu yüzden dışarı taşınmaz. */
+  gonder(telefon: string, metin: string): Promise<void>;
+}
+
+export function smsKodMetni(kod: string): string {
+  return `Akademi giriş kodunuz: ${kod}. Kimseyle paylaşmayın.`;
+}
+
+/** Bilerek ayrıntısız: sağlayıcı iletisi, telefon ve kod bu hatada taşınmaz, günlüğe düşemez. */
+export class KodGonderimHatasi extends Error {
+  constructor() {
+    super("KOD_GONDERILEMEDI");
+    this.name = "KodGonderimHatasi";
+  }
+}
+
+export class SmsKodGonderici implements KodGonderici {
+  readonly yalnizGelistirme = false;
+  constructor(private readonly saglayici: SmsSaglayici) {}
+
+  async gonder(g: KodGonderimi, gunluk: FastifyBaseLogger): Promise<void> {
+    const telefon = telefonNormalize(g.telefon);
+    if (!telefon) throw new KodGonderimHatasi();
+    try {
+      await this.saglayici.gonder(telefon, smsKodMetni(g.kod));
+    } catch {
+      gunluk.error({ kullaniciId: g.kullaniciId, amac: g.amac }, "sms saglayicisi hata dondu");
+      throw new KodGonderimHatasi();
+    }
+  }
+}
+
+/** Sağlayıcı verilirse SMS. Verilmezse geliştirme göndericisi: development/test dışında hata fırlatır, sunucu açılmaz. */
+export function kodGondericiOlustur(ortam: Record<string, string | undefined> = process.env, saglayici?: SmsSaglayici): KodGonderici {
+  return saglayici ? new SmsKodGonderici(saglayici) : new GelistirmeKodGonderici(ortam);
 }

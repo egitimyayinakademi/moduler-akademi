@@ -9,3 +9,5 @@ export * from "./oturum";
 export * from "./ayar";
 export * from "./denetim";
 export * from "./ice-aktarim";
+export * from "./personel";
+export * from "./veli";

@@ -1,5 +1,5 @@
 import type { Baglam, Sql } from "../db/baglanti";
-import type { DenetimDeposu, DenetimGirdisi, DenetimKaydi, DenetimOkumaKaydi, DenetimSuzgeci } from "./arayuzler";
+import type { DenetimAyrintiKaydi, DenetimDeposu, DenetimGirdisi, DenetimKaydi, DenetimOkumaKaydi, DenetimSuzgeci } from "./arayuzler";
 
 export class PgDenetimDeposu implements DenetimDeposu {
   constructor(private readonly sql: Sql) {}
@@ -52,5 +52,21 @@ export class PgDenetimDeposu implements DenetimDeposu {
       id: r.id, zaman: r.zaman, eylem: r.eylem, aktorAd: r.aktor_ad, nesneTur: r.nesne_tur,
       nesneId: r.nesne_id, once: r.once, sonra: r.sonra,
     }));
+  }
+
+  async bul(id: string, baglam?: Baglam): Promise<DenetimAyrintiKaydi | null> {
+    const [r] = await (baglam ?? this.sql)<{
+      id: string; zaman: Date; eylem: string; aktor_ad: string | null; nesne_tur: string | null;
+      nesne_id: string | null; once: unknown; sonra: unknown; gerekce: string | null;
+    }[]>`
+      SELECT d.id::text AS id, d.zaman, d.eylem, NULLIF(btrim(k.ad || ' ' || k.soyad), '') AS aktor_ad,
+             d.nesne_tur, d.nesne_id, d.once, d.sonra, d.gerekce
+      FROM sistem.denetim_kaydi d
+      LEFT JOIN kimlik.kullanici k ON k.id = d.aktor_id
+      WHERE d.id = ${id}`;
+    return r ? {
+      id: r.id, zaman: r.zaman, eylem: r.eylem, aktorAd: r.aktor_ad, nesneTur: r.nesne_tur,
+      nesneId: r.nesne_id, once: r.once, sonra: r.sonra, gerekce: r.gerekce,
+    } : null;
   }
 }

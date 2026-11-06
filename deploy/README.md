@@ -6,7 +6,7 @@ QA B-34 için örnek yapılandırma: `nginx/akademi.conf.example`. Henüz hiçbi
 
 Ekran ve API aynı yolları paylaşır. Kural `apps/web/pwa/vekil.ts` ile aynıdır.
 
-| İstek | `/oturum`, `/ayarlar`, `/denetim`, `/ice-aktarim` | Diğer yollar |
+| İstek | `/oturum`, `/ayarlar`, `/denetim`, `/ice-aktarim`, `/personel` | Diğer yollar |
 |---|---|---|
 | GET/HEAD ve `Accept` içinde `text/html` | Kabuk (`index.html`) | Kabuk (dosya varsa dosya) |
 | Geri kalan her şey | API | Dosya varsa dosya, yoksa 404 |

@@ -11,7 +11,6 @@ export interface RandevuDeposu {
   /** Süre içi iptal: randevu iptal olur, 1 ders hakkı iade edilir (K1). */
   iptalEtVeHakkiGeriVer(id: string): Promise<{ hakBakiyesi: number }>;
   baskaDerseGec(id: string): Promise<Randevu>;
-  paraIadesiIste(id: string): Promise<{ talepNo: string }>;
 }
 
 const SAAT = 3_600_000;
@@ -38,7 +37,6 @@ function yeni(id: string, dersAdi: string, ogretmen: string, simdi: Date, saatFa
 export function sahteRandevuDeposu(simdi: () => Date = () => new Date()): RandevuDeposu {
   const t0 = simdi();
   let hak = 4;
-  let sayac = 0;
   let liste: Randevu[] = [
     yeni("r1", "İngilizce Konuşma", "Elif Kaya", t0, 5, "planli"), // iptal süresi geçmiş
     yeni("r2", "Matematik", "Mert Aydın", t0, 50, "planli"),
@@ -81,14 +79,6 @@ export function sahteRandevuDeposu(simdi: () => Date = () => new Date()): Randev
       iptalEdilebilirMi(r);
       const bas = Date.parse(r.baslangic) + 48 * SAAT;
       return degistir(id, { baslangic: new Date(bas).toISOString(), iptalSonu: new Date(bas - IPTAL_SAATI * SAAT).toISOString() });
-    },
-    async paraIadesiIste(id) {
-      const r = bul(id);
-      if (r.paraIadeTalebiNo) throw new ApiHata("IADE_TALEBI_VAR", { talepNo: r.paraIadeTalebiNo });
-      sayac += 1;
-      const talepNo = `IT-${1000 + sayac}`;
-      degistir(id, { paraIadeTalebiNo: talepNo });
-      return { talepNo };
     },
   };
 }

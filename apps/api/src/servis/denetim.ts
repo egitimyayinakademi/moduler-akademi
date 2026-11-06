@@ -1,4 +1,4 @@
-import { DENETIM_LIMIT_VARSAYILAN, denetimSorguSemasi, UygulamaHatasi, type DenetimSatiri } from "@akademi/shared";
+import { DENETIM_LIMIT_VARSAYILAN, denetimSorguSemasi, UygulamaHatasi, type DenetimAyrinti, type DenetimSatiri } from "@akademi/shared";
 import type { DenetimOkumaKaydi, Depolar } from "../depo";
 
 const IMLEC_BICIMI = /^[1-9]\d{0,18}$/;
@@ -22,6 +22,7 @@ const KISA_KOD = /^[a-z0-9_]{1,40}$/;
 const tamSayiMi = (v: unknown): v is number => Number.isInteger(v);
 const degerMi = (v: unknown) => tamSayiMi(v) || (Array.isArray(v) && v.every(tamSayiMi));
 const nesneMi = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const kodListesiMi = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string" && KISA_KOD.test(x));
 
 /**
  * Yanıttaki tek "serbest" alan. İzin listesi: yalnız bilinen eylemlerden, yalnız bilinen ve biçimi denetlenen alanlar.
@@ -36,6 +37,15 @@ export function denetimOzeti(k: Pick<DenetimOkumaKaydi, "eylem" | "nesneId" | "o
   if (k.eylem === "ice_aktarim.on_izleme") {
     if (!nesneMi(sonra) || !tamSayiMi(sonra.toplam) || !tamSayiMi(sonra.gecerli) || !tamSayiMi(sonra.hatali)) return null;
     return `toplam=${sonra.toplam} gecerli=${sonra.gecerli} hatali=${sonra.hatali}`;
+  }
+  if (k.eylem === "personel.roller_degisti") {
+    if (!nesneMi(once) || !nesneMi(sonra) || !kodListesiMi(once.roller) || !kodListesiMi(sonra.roller)) return null;
+    return `${once.roller.join(",")} -> ${sonra.roller.join(",")}`;
+  }
+  if (k.eylem.startsWith("personel.") && nesneMi(sonra)) {
+    const parcalar = typeof sonra.durum === "string" && KISA_KOD.test(sonra.durum) ? [`durum=${sonra.durum}`] : [];
+    if (kodListesiMi(sonra.roller)) parcalar.push(`roller=${sonra.roller.join(",")}`);
+    return parcalar.length ? parcalar.join(" ") : null;
   }
   if (k.eylem.startsWith("oturum.") && nesneMi(sonra)) {
     const parcalar = (["neden", "kapsam"] as const).flatMap((a) => {
@@ -70,6 +80,17 @@ export class DenetimServisi {
         nesneTur: k.nesneTur, nesneId: k.nesneId, ozet: denetimOzeti(k),
       })),
       sonrakiImlec: satirlar.length > limit ? imlecUret(sayfa.at(-1)!.id) : null,
+    };
+  }
+
+  /** Biçimsiz ya da bigint dışı kimlik sorguya gitmez: bilinmeyen kayıtla aynı 404. */
+  async ayrinti(id: string): Promise<DenetimAyrinti> {
+    if (!IMLEC_BICIMI.test(id) || BigInt(id) > BIGINT_EN_COK) throw new UygulamaHatasi("BULUNAMADI", {});
+    const k = await this.d.denetim.bul(id);
+    if (!k) throw new UygulamaHatasi("BULUNAMADI", {});
+    return {
+      id: k.id, zaman: k.zaman.toISOString(), eylem: k.eylem, aktorAd: k.aktorAd,
+      nesneTur: k.nesneTur, nesneId: k.nesneId, ozet: denetimOzeti(k), gerekce: k.gerekce,
     };
   }
 }

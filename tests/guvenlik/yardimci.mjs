@@ -99,7 +99,7 @@ export class Kosum {
   /** Bu testin sinir sayaclari digerlerini etkilemesin. Yalniz akademi_test_qa. */
   async sinirlariSifirla() { await this.m`TRUNCATE kimlik.giris_siniri`; }
 
-  async kullaniciEkle({ roller = ['ogrenci'], durum = 'aktif', parolasiz = false, silinmis = false, eposta, telefon = null, rolBitti = false } = {}) {
+  async kullaniciEkle({ roller = ['ogrenci'], durum = 'aktif', parolasiz = false, silinmis = false, eposta, telefon = `905${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`, rolBitti = false } = {}) { // karar 14: giris icin telefon gerekir; telefonsuz hesap icin null verin
     const e = eposta ?? `qa-${rastgele()}@guvenlik.test`;
     const ozet = parolasiz ? null : await ortakOzet;
     const [k] = await this.m`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum, silindi_at)

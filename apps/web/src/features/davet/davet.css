@@ -1,0 +1,3 @@
+/* Yerleşim giriş ekranının gw-/gm- düzenini kullanır; burada yalnız düğme görünümlü bağlantı var. */
+.dv-baglanti { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; justify-self: start; }
+.dv-baglanti.dugme { color: var(--on-fill); }

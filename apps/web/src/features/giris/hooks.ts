@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { useLocation } from "react-router";
 import { useOturumBaglami } from "../../app/oturum";
 import { ApiHata, hataMetni, hataMetniDan } from "../../shared/hata";
 
@@ -20,6 +21,7 @@ interface AlanHatalari {
  */
 export function useGiris() {
   const { api, oturumAc, durum } = useOturumBaglami();
+  const konum = useLocation();
   const [adim, setAdim] = useState<GirisAdimi>("kimlik");
   const [eposta, setEposta] = useState("");
   const [kod, setKodHam] = useState("");
@@ -118,6 +120,8 @@ export function useGiris() {
     alanHatalari,
     hata,
     uyari: sureDoldu ? hataMetni("OTURUM_YOK") : null,
+    // Davet ekranından dönüş: yalnız bir bayrak taşınır, belirteç taşınmaz.
+    bilgi: (konum.state as { davetTamam?: unknown } | null)?.davetTamam === true && !denendi ? "Şifreniz oluşturuldu. E-postanız ve yeni şifrenizle giriş yapın." : null,
     mesgul,
     epostaRef,
     parolaRef,

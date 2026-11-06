@@ -12,6 +12,11 @@ export interface DenetimKaydi {
   ozet: string | null;
 }
 
+/** Yalnız GET /denetim/:id döner; liste yanıtında gelse bile listede gösterilmez (karar 13). */
+export interface DenetimAyrintisi extends DenetimKaydi {
+  gerekce: string | null;
+}
+
 export interface DenetimFiltresi {
   eylem: string;
   nesne: string;
@@ -64,7 +69,14 @@ async function sayfaGetir(f: DenetimFiltresi, imlec?: string): Promise<{ kayitla
   return { kayitlar: y.kayitlar as DenetimKaydi[], sonrakiImlec: typeof y.sonrakiImlec === "string" ? y.sonrakiImlec : null };
 }
 
-/** Web ve mobil denetim görünümlerinin ortak çekirdeği: filtre, imleçle sayfalama. Geç gelen eski yanıt yok sayılır. */
+async function ayrintiGetir(id: string): Promise<DenetimAyrintisi> {
+  const y = await apiGet<{ kayit?: Partial<DenetimAyrintisi> }>(`/denetim/${encodeURIComponent(id)}`);
+  const k = y?.kayit;
+  if (!k || typeof k.id !== "string" || typeof k.eylem !== "string" || typeof k.zaman !== "string") throw new ApiHata("BILINMEYEN");
+  return { ...(k as DenetimKaydi), gerekce: typeof k.gerekce === "string" && k.gerekce ? k.gerekce : null };
+}
+
+/** Web ve mobil denetim görünümlerinin ortak çekirdeği: filtre, imleçle sayfalama, kayıt ayrıntısı. Geç gelen eski yanıt yok sayılır. */
 export function useDenetim() {
   const [filtre, setFiltre] = useState<DenetimFiltresi>(BOS_FILTRE);
   const [durum, setDurum] = useState<"yukleniyor" | "hazir" | "hata">("yukleniyor");
@@ -74,6 +86,35 @@ export function useDenetim() {
   const [dahaMesgul, setDahaMesgul] = useState(false);
   const [dahaHatasi, setDahaHatasi] = useState<string | null>(null);
   const istekNo = useRef(0);
+  const [seciliId, setSeciliId] = useState<string | null>(null);
+  const [ayrinti, setAyrinti] = useState<DenetimAyrintisi | null>(null);
+  const [ayrintiHatasi, setAyrintiHatasi] = useState<string | null>(null);
+  const ayrintiNo = useRef(0);
+
+  const ayrintiYukle = useCallback(async (id: string) => {
+    const no = ++ayrintiNo.current;
+    setAyrinti(null);
+    setAyrintiHatasi(null);
+    try {
+      const k = await ayrintiGetir(id);
+      if (no === ayrintiNo.current) setAyrinti(k);
+    } catch (e) {
+      if (no === ayrintiNo.current) setAyrintiHatasi(hataMetniDan(e));
+    }
+  }, []);
+
+  const sec = useCallback((id: string) => {
+    setSeciliId(id);
+    void ayrintiYukle(id);
+  }, [ayrintiYukle]);
+
+  /** Ayrıntı ve gerekçe bellekten de kalkar; geç gelen yanıt yok sayılır. */
+  const secimiKapat = useCallback(() => {
+    ayrintiNo.current += 1;
+    setSeciliId(null);
+    setAyrinti(null);
+    setAyrintiHatasi(null);
+  }, []);
 
   const yukle = useCallback(async (f: DenetimFiltresi) => {
     const no = ++istekNo.current;
@@ -93,11 +134,13 @@ export function useDenetim() {
   }, []);
 
   useEffect(() => {
+    secimiKapat();
     void yukle(filtre);
     return () => {
       istekNo.current += 1;
+      ayrintiNo.current += 1;
     };
-  }, [filtre, yukle]);
+  }, [filtre, yukle, secimiKapat]);
 
   const dahaFazla = useCallback(async () => {
     if (!imlec || dahaMesgul) return;
@@ -128,5 +171,13 @@ export function useDenetim() {
     dahaFazla,
     dahaMesgul,
     dahaHatasi,
+    seciliId,
+    ayrinti,
+    ayrintiHatasi,
+    sec,
+    secimiKapat,
+    ayrintiTekrar: () => {
+      if (seciliId) void ayrintiYukle(seciliId);
+    },
   };
 }

@@ -8,10 +8,11 @@ const SABLONLAR = {
   IPTAL_SURESI_GECTI: "İptal süresi geçti. Randevuyu başlamadan en az {saat} saat önce iptal edebilirsiniz.",
   RANDEVU_BULUNAMADI: "Bu randevu bulunamadı. Liste yenilendi, tekrar deneyin.",
   RANDEVU_ZATEN_IPTAL: "Bu randevu zaten iptal edilmiş.",
-  IADE_TALEBI_VAR: "Bu randevu için para iadesi talebi zaten açık (talep no: {talepNo}).",
   YETKISIZ: "Bu işlem için yetkiniz yok.",
   // Numaralandırma yok: e-posta mı şifre mi yanlış, hesap var mı, belli edilmez.
   GIRIS_BASARISIZ: "E-posta veya şifre eşleşmedi. Bilgilerinizi kontrol edip tekrar deneyin.",
+  // Neden belli edilmez: süresi mi dolmuş, kullanılmış mı, hiç var mıydı.
+  DAVET_GECERSIZ: "Bu davet bağlantısı kullanılamıyor. Yeni bir bağlantı için yöneticinizle görüşün.",
   KOD_GECERSIZ: "Kod doğrulanamadı. Yanlış yazılmış ya da süresi dolmuş olabilir; kontrol edin veya geri dönüp yeni kod isteyin.",
   COK_FAZLA_DENEME: "Çok fazla deneme yapıldı. Güvenliğiniz için giriş geçici olarak durduruldu; {sure} sonra tekrar deneyin.",
   COK_ISTEK: "Çok sık istek gönderildi. Biraz bekleyip tekrar deneyin.",

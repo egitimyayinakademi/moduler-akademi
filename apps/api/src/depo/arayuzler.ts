@@ -101,11 +101,17 @@ export interface DenetimOkumaKaydi {
   sonra: unknown;
 }
 
+export interface DenetimAyrintiKaydi extends DenetimOkumaKaydi {
+  gerekce: string | null;
+}
+
 /** Yalnız ekleme ve okuma; güncelleme/silme yöntemi bilerek yok. */
 export interface DenetimDeposu {
   ekle(girdi: DenetimGirdisi, baglam?: Baglam): Promise<{ id: string }>;
   nesneyeGore(nesneTur: string, nesneId: string, baglam?: Baglam): Promise<DenetimKaydi[]>;
   listele(suzgec: DenetimSuzgeci, baglam?: Baglam): Promise<DenetimOkumaKaydi[]>;
+  /** Tek kayıt ayrıntısı. Gerekçe yalnız buradan okunur (karar 04/13); ip ve cihaz yine seçilmez. */
+  bul(id: string, baglam?: Baglam): Promise<DenetimAyrintiKaydi | null>;
 }
 
 export interface AyarKaydi {
@@ -163,7 +169,7 @@ export interface KullaniciDeposu {
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
 }
 
-export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici";
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip";
 
 export interface KullaniciYetkisi {
   roller: string[];
@@ -236,6 +242,75 @@ export interface OturumDeposu {
   sinirAzalt(kapsam: SinirKapsami, anahtarOzet: string, baglam?: Baglam): Promise<void>;
 }
 
+export type HesapDurumu = KullaniciKaydi["durum"];
+
+/** Yalnız personel rolü olan, silinmemiş hesap. Parola özeti bu tipe girmez; depodan yalnız var/yok bilgisi çıkar. */
+export interface PersonelKaydi {
+  id: string;
+  ad: string;
+  soyad: string;
+  eposta: string | null;
+  telefon: string | null;
+  /** Yalnız geçerli personel rolleri; hesabın öğretmen/veli rolü buraya girmez. */
+  roller: string[];
+  durum: HesapDurumu;
+  surum: number;
+  parolaVar: boolean;
+}
+
+export interface YeniPersonelGirdisi {
+  ad: string;
+  soyad: string;
+  eposta: string;
+  telefon: string;
+  roller: readonly string[];
+  verenId: string;
+}
+
+export interface DavetGirdisi {
+  kullaniciId: string;
+  olusturanId: string;
+  belirtecOzet: string;
+  sureSn: number;
+}
+
+export interface DavetDurumu {
+  kullaniciId: string;
+  eposta: string | null;
+  kullanildi: boolean;
+  suresiDoldu: boolean;
+  hesapDurumu: HesapDurumu;
+  hesapSilindi: boolean;
+}
+
+/** Düz davet belirteci bu arayüze girmez. Yazma yöntemleri açık işlem ister: denetim ile aynı işlemde olsunlar diye. */
+export interface PersonelDeposu {
+  listele(baglam?: Baglam): Promise<PersonelKaydi[]>;
+  /** Tüm personel yazımlarını sıraya sokar: son Süper yönetici denetimi yarışta delinmez. İşlem bitince kendiliğinden bırakılır. */
+  yazmaKilidiAl(tx: Baglam): Promise<void>;
+  /** İşlemin başında, kilit altında: istek kancadan geçtikten sonra aktör yetkisini yitirmiş olabilir. */
+  aktorIzniVar(aktorId: string, izin: string, tx: Baglam): Promise<boolean>;
+  /** Hesap satırını kilitler. Personel rolü olmayan, silinmiş ya da bilinmeyen hesap: null. */
+  kilitleVeOku(id: string, tx: Baglam): Promise<PersonelKaydi | null>;
+  /** Giriş yapabilen (aktif, parolalı, telefonlu, silinmemiş) Süper yönetici sayısı; verilen hesap hariç. */
+  digerAktifSuperSayisi(haricId: string, tx: Baglam): Promise<number>;
+  ekle(g: YeniPersonelGirdisi, tx: Baglam): Promise<string>;
+  /** Önce ekler sonra kaldırır: hesap ara durumda rolsüz kalıp oturumu düşmez. Sürümü bir artırır. */
+  rolleriDegistir(g: { kullaniciId: string; eklenecek: readonly string[]; kaldirilacak: readonly string[]; verenId: string }, tx: Baglam): Promise<void>;
+  /** Sürümü bir artırır. Oturum iptali tetikleyiciyledir (0008). */
+  durumYaz(id: string, durum: HesapDurumu, tx: Baglam): Promise<void>;
+  /** Hesabın açık davetlerini kapatır, yenisini yazar; bitişi döner. */
+  davetYaz(g: DavetGirdisi, tx: Baglam): Promise<Date>;
+  davetleriKapat(kullaniciId: string, tx: Baglam): Promise<void>;
+  davetOku(belirtecOzet: string, baglam?: Baglam): Promise<DavetDurumu | null>;
+  /** Hesap satırını kilitleyip durumunu döner; davet kabulü pasifleştirme ve yeni davetle bu kilitle sıralanır. */
+  hesapKilitle(id: string, tx: Baglam): Promise<{ durum: HesapDurumu; silindi: boolean } | null>;
+  /** Tek kullanım: geçerli davette ilk çağıran true alır. */
+  davetTuket(belirtecOzet: string, tx: Baglam): Promise<boolean>;
+  /** Parolayı yazar, hesabı etkinleştirir, sürümü artırır. */
+  davetKabulEt(kullaniciId: string, parolaOzeti: string, tx: Baglam): Promise<void>;
+}
+
 export interface Depolar {
   hakDefteri: HakDefteriDeposu;
   denetim: DenetimDeposu;
@@ -243,4 +318,5 @@ export interface Depolar {
   oturum: OturumDeposu;
   ayar: AyarDeposu;
   iceAktarim: IceAktarimDeposu;
+  personel: PersonelDeposu;
 }

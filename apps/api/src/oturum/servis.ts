@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
-import { birincilHesapTuru, UygulamaHatasi, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
+import { birincilHesapTuru, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
 import { withTransaction, type Baglam, type Sql } from "../db/baglanti";
 import { epostaNormalizeEt, type Depolar, type KullaniciYetkisi, type SinirKapsami } from "../depo";
 import type { YetkiKimligi } from "../yetki";
@@ -40,6 +40,8 @@ export const VARSAYILAN_OTURUM_AYARLARI: OturumAyarlari = {
     giris_ip: { limit: 100, pencereSn: ON_BES_DAKIKA },
     kod_ip: { limit: 100, pencereSn: ON_BES_DAKIKA },
     yeniden_hesap: { limit: 10, pencereSn: ON_BES_DAKIKA },
+    // Belirteç 256 bit: sınır tahmin için değil, parola özetleme maliyeti ve denetim şişmesi için.
+    davet_ip: { limit: 20, pencereSn: ON_BES_DAKIKA },
   },
 };
 
@@ -120,6 +122,8 @@ export class OturumServisi {
       : !parolaDogru ? "parola"
       : k.durum !== "aktif" ? "hesap_durumu"
       : k.roller.length === 0 ? "rolsuz"
+      // Kod gidecek numara yok: parolasız hesapla aynı 401 (karar 04/14). Doğru parola bile hesabın telefonsuz olduğunu öğrenemez.
+      : !telefonNormalize(k.telefon) ? "telefon_yok"
       : null;
     if (neden || !k) {
       await this.denetim("oturum.giris_basarisiz", b, { aktorId: k?.id, sonra: { neden, epostaOzet: k ? undefined : sha256(e) } });
@@ -140,8 +144,15 @@ export class OturumServisi {
       kullaniciId: k.id, amac: "giris", biletOzet: sha256(girisBileti), kodOzet: kodOzeti(girisBileti, kod),
       sureSn: this.ayar.kodSuresiSn,
     });
-    await this.gonderici.gonder({ kullaniciId: k.id, telefon: k.telefon, kod, amac: "giris", bitisAt }, b.gunluk);
-    await this.denetim("oturum.kod_gonderildi", b, { aktorId: k.id });
+    // Sağlayıcı hatası yanıtı değiştirmez: aynı 200, kullanıcı kod gelmeyince yeniden dener. Günlükte ve denetimde telefon, kod, sağlayıcı iletisi yok.
+    let gitti = true;
+    try {
+      await this.gonderici.gonder({ kullaniciId: k.id, telefon: k.telefon, kod, amac: "giris", bitisAt }, b.gunluk);
+    } catch {
+      gitti = false;
+      b.gunluk.error({ kullaniciId: k.id, amac: "giris" }, "dogrulama kodu gonderilemedi");
+    }
+    await this.denetim(gitti ? "oturum.kod_gonderildi" : "oturum.kod_gonderilemedi", b, { aktorId: k.id });
     return { girisBileti };
   }
 
@@ -196,6 +207,44 @@ export class OturumServisi {
       throw new UygulamaHatasi("KOD_GECERSIZ", {});
     }
     return { belirtec, kullanici: sonuc.kullanici, maxAgeSn };
+  }
+
+  /**
+   * POST /oturum/davet-kabul. Bilinmeyen, süresi dolmuş, kullanılmış belirteç ve pasif hesap aynı 401; neden yalnız denetimde.
+   * Parola politikası belirteç doğrulandıktan sonra denetlenir: geçersiz belirteçte yanıt parolaya bağlı değildir.
+   * Parola özeti işlem dışında üretilir (64 MiB, yüzlerce ms): satır kilidi bu sürece taşınmaz.
+   */
+  async davetKabul(belirtec: string, parola: string, b: IstekBaglami): Promise<void> {
+    await this.sinirDenetle("davet_ip", b.ip, b);
+    const ozet = sha256(belirtec);
+    const davet = await this.d.personel.davetOku(ozet);
+    const reddet = async (neden: string, kullaniciId?: string): Promise<never> => {
+      await this.denetim("oturum.davet_basarisiz", b, { nesneId: kullaniciId, sonra: { neden } });
+      throw new UygulamaHatasi("DAVET_GECERSIZ", {});
+    };
+    if (!davet) return reddet("bilinmeyen");
+    const neden = davet.kullanildi ? "kullanilmis"
+      : davet.suresiDoldu ? "suresi_dolmus"
+      : davet.hesapDurumu !== "davet_bekliyor" || davet.hesapSilindi ? "hesap_durumu"
+      : null;
+    if (neden) return reddet(neden, davet.kullaniciId);
+
+    const kural = parolaPolitikaIhlali(parola, davet.eposta);
+    if (kural) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["parola"], kural });
+    const parolaOzeti = await parolaOzetle(parola);
+
+    const yaris = await withTransaction(this.sql, async (tx) => {
+      const hesap = await this.d.personel.hesapKilitle(davet.kullaniciId, tx);
+      if (!hesap || hesap.silindi || hesap.durum !== "davet_bekliyor") return "hesap_durumu";
+      if (!(await this.d.personel.davetTuket(ozet, tx))) return "kullanilmis";
+      await this.d.personel.davetKabulEt(davet.kullaniciId, parolaOzeti, tx);
+      await this.d.denetim.ekle({
+        eylem: "personel.davet_kabul", aktorId: davet.kullaniciId, nesneTur: "kullanici", nesneId: davet.kullaniciId,
+        sonra: { durum: "aktif" }, ip: b.ip, cihaz: b.cihaz, istekId: b.istekId,
+      }, tx);
+      return null;
+    });
+    if (yaris) await reddet(yaris, davet.kullaniciId);
   }
 
   /** İstekten gerçek oturum kimliği. Süresi geçmiş, iptal edilmiş, aktif olmayan veya rolsüz: null. */

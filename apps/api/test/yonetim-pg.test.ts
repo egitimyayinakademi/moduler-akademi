@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
@@ -47,13 +47,13 @@ describe.skipIf(!SAHIP_URL)("yönetim uçları (gerçek PostgreSQL, uygulama rol
   async function kullanici(rol: string, ad = "Ayşe", soyad = "Test") {
     const eposta = `y.${randomUUID().slice(0, 12)}@ornek.test`;
     const [k] = await sql<{ id: string }[]>`
-      INSERT INTO kimlik.kullanici (eposta, parola_hash, ad, soyad, durum)
-      VALUES (${eposta}, ${await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 })}, ${ad}, ${soyad}, 'aktif') RETURNING id`;
+      INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum)
+      VALUES (${eposta}, ${`+905${String(randomInt(1e9)).padStart(9, "0")}`}, ${await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 })}, ${ad}, ${soyad}, 'aktif') RETURNING id`;
     await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k!.id}, ${rol})`;
     return { id: k!.id, eposta };
   }
 
-  /** PLAN matrisine dokunmaz: izin yalnız bu teste özel rol üzerinden verilir (denetim.oku, B-01). */
+  /** PLAN matrisine dokunmaz: izin yalnız bu teste özel rol üzerinden verilir. */
   async function testRolu(izin: string): Promise<string> {
     const kod = `test_${randomUUID().slice(0, 8)}`;
     testRolleri.push(kod);
@@ -272,8 +272,8 @@ describe.skipIf(!SAHIP_URL)("yönetim uçları (gerçek PostgreSQL, uygulama rol
       expect((await a.inject({ method: "PUT", url: `/ayarlar/${IPTAL}`, headers: b, payload: govde })).json().kod).toBe("YENIDEN_DOGRULAMA_GEREKLI");
       expect((await a.inject({ method: "POST", url: "/oturum/yeniden-dogrula", headers: b, payload: { parola: PAROLA } })).statusCode).toBe(204);
       expect((await a.inject({ method: "PUT", url: `/ayarlar/${IPTAL}`, headers: b, payload: govde })).statusCode).toBe(200);
-      // Yönetici dahil hiçbir PLAN rolü denetim.oku taşımaz.
-      expect((await a.inject({ method: "GET", url: "/denetim", headers: b })).statusCode).toBe(403);
+      // Karar 04/10: yönetici denetimi okur.
+      expect((await a.inject({ method: "GET", url: "/denetim", headers: b })).statusCode).toBe(200);
 
       const f = await kullanici("finans");
       const bf = { authorization: `Bearer ${await belirtec(f.eposta)}` };
@@ -291,10 +291,11 @@ describe.skipIf(!SAHIP_URL)("yönetim uçları (gerçek PostgreSQL, uygulama rol
     });
     const oku = (sorgu: string, id = okuyan) => app.inject({ method: "GET", url: `/denetim${sorgu}`, headers: baslik(id, false) });
 
-    it("denetim.oku hiçbir gerçek role bağlı değil (B-01); izin yokken 403, kimliksiz 401", async () => {
-      const bagli = await sql`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = 'denetim.oku' AND rol_kod NOT LIKE 'test\\_%'`;
-      expect(bagli.length).toBe(0);
-      for (const rol of ["super_yonetici", "yonetici", "finans", "destek"]) {
+    it("denetim.oku yalnız Süper ve Yönetici (karar 04/10); izin yokken 403, kimliksiz 401", async () => {
+      const bagli = await sql<{ rol_kod: string }[]>`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = 'denetim.oku' AND rol_kod NOT LIKE 'test\\_%' ORDER BY rol_kod`;
+      expect(bagli.map((b) => b.rol_kod)).toEqual(["super_yonetici", "yonetici"]);
+      for (const rol of ["super_yonetici", "yonetici"]) expect((await oku("?limit=1", (await kullanici(rol)).id)).statusCode, rol).toBe(200);
+      for (const rol of ["finans", "planlama", "destek", "ogretmen", "ogrenci", "veli"]) {
         const u = await kullanici(rol);
         const r = await oku("", u.id);
         expect(r.statusCode, rol).toBe(403);

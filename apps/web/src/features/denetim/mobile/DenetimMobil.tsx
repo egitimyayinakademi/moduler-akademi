@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { gunAnahtar, gunBasligi, kisaTarihYaz, saatYaz } from "../../../shared/tarih";
 import { AltSayfa, Bildirim, Bos, Dugme, Etiket, Girdi, Hata, Secim, Yukleniyor } from "../../../ui";
 import { BOS_FILTRE, filtreGecerli, filtreyiDenetle, useDenetim, type DenetimFiltresi, type DenetimKaydi } from "../hooks";
-import { EYLEM_SECENEKLERI, eylemBilgisi, EYLEMLER, NESNE_SECENEKLERI, NESNE_TURLERI, ozetMetni } from "../katalog";
+import { EYLEM_SECENEKLERI, eylemBilgisi, EYLEMLER, NESNE_SECENEKLERI, NESNE_TURLERI, nesneTurMetni, ozetMetni } from "../katalog";
 
 function gunlereBol(liste: DenetimKaydi[]) {
   const simdi = new Date();
@@ -27,7 +27,7 @@ function filtreCipleri(f: DenetimFiltresi): Array<{ alan: keyof DenetimFiltresi;
 }
 
 /**
- * MOBİL görünüm: günlere ayrılmış kompakt satırlar, filtre alt sayfası ve seçili filtre çipleri.
+ * MOBİL görünüm: günlere ayrılmış kompakt satırlar, filtre alt sayfası, seçili filtre çipleri ve kayıt ayrıntısı alt sayfası. Gerekçe yalnız ayrıntıda.
  * Web görünümüyle düzen paylaşmaz; `useDenetim` çekirdeğini paylaşır.
  */
 export function DenetimMobil() {
@@ -91,12 +91,14 @@ export function DenetimMobil() {
               const e = eylemBilgisi(k.eylem);
               const ozet = ozetMetni(k);
               return (
-                <li key={k.id} className="dm-satir">
-                  <span className="dm-saat">{saatYaz(k.zaman)}</span>
-                  <div className="dm-icerik">
-                    <Etiket ton={e.ton}>{e.metin}</Etiket>
-                    <span className="soluk">{k.aktorAd ?? "Sistem"}{ozet ? ` · ${ozet}` : ""}</span>
-                  </div>
+                <li key={k.id}>
+                  <button type="button" className="dm-satir" onClick={() => d.sec(k.id)}>
+                    <span className="dm-saat">{saatYaz(k.zaman)}</span>
+                    <span className="dm-icerik">
+                      <Etiket ton={e.ton}>{e.metin}</Etiket>
+                      <span className="soluk">{k.aktorAd ?? "Sistem"}{ozet ? ` · ${ozet}` : ""}</span>
+                    </span>
+                  </button>
                 </li>
               );
             })}
@@ -107,6 +109,28 @@ export function DenetimMobil() {
       {d.dahaHatasi && <Bildirim ton="hata">{d.dahaHatasi}</Bildirim>}
       {d.durum === "hazir" && d.dahaVar && (
         <Dugme tur="ikincil" tam mesgul={d.dahaMesgul} mesgulMetni="Yükleniyor…" onClick={() => void d.dahaFazla()}>Daha fazla göster</Dugme>
+      )}
+
+      {d.seciliId && (
+        <AltSayfa etiket="Kayıt ayrıntısı" kapat={d.secimiKapat}>
+          {!d.ayrinti && !d.ayrintiHatasi && <Yukleniyor />}
+          {d.ayrintiHatasi && <Hata tekrar={d.ayrintiTekrar}>{d.ayrintiHatasi}</Hata>}
+          {d.ayrinti && (
+            <>
+              <h2>{eylemBilgisi(d.ayrinti.eylem).metin}</h2>
+              <p className="soluk">
+                {kisaTarihYaz(d.ayrinti.zaman)}, {saatYaz(d.ayrinti.zaman)} · {d.ayrinti.aktorAd ?? "Sistem"}
+                {nesneTurMetni(d.ayrinti.nesneTur) ? ` · ${nesneTurMetni(d.ayrinti.nesneTur)}` : ""}
+              </p>
+              {ozetMetni(d.ayrinti) && <p>{ozetMetni(d.ayrinti)}</p>}
+              <div className="dm-gerekce">
+                <h3>Gerekçe</h3>
+                <p>{d.ayrinti.gerekce ?? "Gerekçe yazılmamış."}</p>
+              </div>
+            </>
+          )}
+          <Dugme tam onClick={d.secimiKapat}>Kapat</Dugme>
+        </AltSayfa>
       )}
 
       {filtreAcik && (

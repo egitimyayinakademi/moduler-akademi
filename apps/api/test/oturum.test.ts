@@ -3,7 +3,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { buildApp } from "../src/app";
 import { basliklariMaskele, GIZLI, guvenilirVekilCoz, kokenListesi, urlMaskele } from "../src/guvenlik";
 import {
-  cerezOku, gelistirmeOrtamiMi, GelistirmeKodGonderici, kodGondericiOlustur, kodOzeti, kodUret, OTURUM_CEREZI, oturumCereziSil, oturumCereziYaz,
+  cerezOku, gelistirmeOrtamiMi, GelistirmeKodGonderici, KodGonderimHatasi, kodGondericiOlustur, SmsKodGonderici, kodOzeti, kodUret, OTURUM_CEREZI, oturumCereziSil, oturumCereziYaz,
   ozetlerEsit, parolaDogrula, parolaOzetle, rastgeleBelirtec, sha256, uretimOrtamiMi, type KodGonderici,
 } from "../src/oturum";
 import type { Depolar } from "../src/depo";
@@ -102,6 +102,51 @@ describe("üretimde geliştirme göndericisi reddi", () => {
     const app = await buildApp({ uretim: true, depolar: sahteDepolar, oturum: { gonderici: gercek, sql: sahteSql } });
     expect((await app.inject({ method: "GET", url: "/saglik" })).statusCode).toBe(200);
   });
+  describe("SmsKodGonderici (test çifti; ağa çıkılmaz)", () => {
+    const TELEFON = "0555 123 45 67";
+    const gonderim = { kullaniciId: "k1", telefon: TELEFON, kod: "004217", amac: "giris" as const, bitisAt: new Date() };
+    const yakalayan = () => {
+      const satirlar: unknown[] = [];
+      const yaz = (...a: unknown[]) => { satirlar.push(a); };
+      return { satirlar, gunluk: { info: yaz, warn: yaz, error: yaz } as unknown as FastifyBaseLogger };
+    };
+
+    it("metin birebir, telefon E.164, üretimde kullanılabilir; günlüğe kod ve telefon yazılmaz", async () => {
+      const giden: [string, string][] = [];
+      const { satirlar, gunluk } = yakalayan();
+      const g = new SmsKodGonderici({ gonder: async (t, m) => { giden.push([t, m]); } });
+      expect(g.yalnizGelistirme).toBe(false);
+      await g.gonder(gonderim, gunluk);
+      expect(giden).toEqual([["+905551234567", "Akademi giriş kodunuz: 004217. Kimseyle paylaşmayın."]]);
+      expect(satirlar).toEqual([]);
+    });
+
+    it("sağlayıcı hatası ayrıntısız hataya döner; ileti, telefon ve kod günlüğe de hataya da geçmez", async () => {
+      const { satirlar, gunluk } = yakalayan();
+      const g = new SmsKodGonderici({ gonder: async (t, m) => { throw new Error(`saglayici reddetti ${t} ${m}`); } });
+      const hata = await g.gonder(gonderim, gunluk).catch((e: unknown) => e);
+      expect(hata).toBeInstanceOf(KodGonderimHatasi);
+      const metin = JSON.stringify([String(hata), (hata as Error).stack, (hata as Error).cause, satirlar]);
+      for (const gizli of ["004217", "5551234567", "saglayici reddetti", "paylaşmayın"]) expect(metin).not.toContain(gizli);
+    });
+
+    it("numara yok ya da çevrilemez: sağlayıcı çağrılmaz", async () => {
+      let cagri = 0;
+      const g = new SmsKodGonderici({ gonder: async () => { cagri++; } });
+      for (const telefon of [null, "", "abc", "02125551234"]) {
+        await expect(g.gonder({ ...gonderim, telefon }, yakalayan().gunluk)).rejects.toBeInstanceOf(KodGonderimHatasi);
+      }
+      expect(cagri).toBe(0);
+    });
+
+    it("üretimde sağlayıcı yoksa oluşturulamaz (bugünkü davranış); sağlayıcıyla SMS", () => {
+      expect(() => kodGondericiOlustur({ NODE_ENV: "production" })).toThrow(/sunucu açılmaz/);
+      expect(() => kodGondericiOlustur({})).toThrow(/sunucu açılmaz/);
+      expect(kodGondericiOlustur({ NODE_ENV: "production" }, { gonder: async () => {} })).toBeInstanceOf(SmsKodGonderici);
+      expect(kodGondericiOlustur({ NODE_ENV: "test" })).toBeInstanceOf(GelistirmeKodGonderici);
+    });
+  });
+
   it("kod yalnız günlüğe gider; telefon yazılmaz", async () => {
     const satirlar: unknown[] = [];
     const gunluk = { info: (o: unknown) => { satirlar.push(o); } } as unknown as FastifyBaseLogger;

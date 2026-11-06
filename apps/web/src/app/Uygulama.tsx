@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
+import { davetEkrani } from "../features/davet";
 import { girisEkrani } from "../features/giris";
 import { kayitliEkranlar, type EkranTanimi } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
@@ -17,7 +19,16 @@ function EkranGorunumu({ ekran }: { ekran: EkranTanimi }) {
     return <p role="alert" className="bos-durum">Bu ekrana erişim izniniz yok.</p>;
   }
   const Gorunum = yerlesim === "mobile" ? ekran.mobile : ekran.web;
-  return <Gorunum />;
+  const Saglayici = ekran.saglayici ?? Fragment;
+  return <Saglayici><Gorunum /></Saglayici>;
+}
+
+/** Oturumdan bağımsız, kabuksuz: belirteç adres çubuğunda oturum yanıtını beklemez. */
+function DavetKapisi() {
+  const yerlesim = useYerlesim();
+  const Gorunum = yerlesim === "mobile" ? davetEkrani.mobile : davetEkrani.web;
+  const Saglayici = davetEkrani.saglayici ?? Fragment;
+  return <Saglayici><Gorunum /></Saglayici>;
 }
 
 /** Henüz kodlanmamış menü öğeleri için sade yer tutucu. */
@@ -67,6 +78,8 @@ function GirisKapisi({ neden }: { neden: OturumYokNedeni }) {
 
 export function Uygulama() {
   const { durum, yenidenYukle } = useOturumBaglami();
+  const { pathname } = useLocation();
+  if (pathname === davetEkrani.yol) return <DavetKapisi />;
   switch (durum.durum) {
     case "yukleniyor":
       return (

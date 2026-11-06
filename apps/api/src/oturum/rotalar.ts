@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { girisIstegiSemasi, kodIstegiSemasi, UygulamaHatasi, yenidenDogrulaIstegiSemasi } from "@akademi/shared";
+import { davetKabulIstegiSemasi, girisIstegiSemasi, kodIstegiSemasi, UygulamaHatasi, yenidenDogrulaIstegiSemasi } from "@akademi/shared";
 import { ISTEMCI_BASLIGI, oturumCereziSil, oturumCereziYaz } from "./cerez";
 import type { IstekBaglami, OturumKimligi, OturumServisi } from "./servis";
 
@@ -38,6 +38,14 @@ export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi
     if (mobil) return { kullanici: s.kullanici, belirtec: s.belirtec };
     cevap.header("Set-Cookie", oturumCereziYaz(s.belirtec, s.maxAgeSn, guvenliCerez));
     return { kullanici: s.kullanici };
+  });
+
+  // Oturum açmaz: kullanıcı parolasıyla normal girişi yapar, SMS kodu da orada doğrulanır. Kimlik yok, çerez yok: başlık burada zorunlu.
+  app.post("/oturum/davet-kabul", { config: { acik: true } }, async (istek, cevap) => {
+    if (!String(istek.headers[ISTEMCI_BASLIGI] ?? "").trim()) throw new UygulamaHatasi("ISTEMCI_BASLIGI_GEREKLI", {});
+    const { belirtec, parola } = davetKabulIstegiSemasi.parse(istek.body);
+    await servis.davetKabul(belirtec, parola, baglam(istek));
+    return cevap.status(204).send();
   });
 
   app.get("/oturum/ben", { config: { oturumGerekli: true } }, async (istek) => ({

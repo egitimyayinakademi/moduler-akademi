@@ -15,8 +15,20 @@ Tarih: 2026-11-05. Onay veren: kullanıcı (sohbette "Üçünü onayla").
 | 8 | Yedek hedefi | RPO 15 dk / RTO 2 saat: WAL arşivi + günlük yedek, ikinci yurt içi sağlayıcıda şifreli kopya, aylık geri yükleme testi. |
 | 9 | Maliyet | Kademeli. Faz 0'da yalnız ücretsiz yerel geliştirme; VPS/alan adı pilot öncesi, Apple/Google/macOS CI mağaza paketi zamanı; her kalem için kullanıcıya liste ve fiyat sunulur, satın alımı kullanıcı yapar. |
 
+## Faz 0 sonu kararları (2026-11-06)
+
+| # | Konu | Onaylanan karar |
+|---|---|---|
+| 10 | Denetim kaydını okuma (`denetim.oku`) | Süper yönetici ve Yönetici. |
+| 11 | Veli bağlama (`veli.baglanti`) | Süper yönetici, Yönetici ve Destek. Her bağlama denetime yazılır, ikinci veli gerekçe ister. |
+| 12 | Personel ve Yetkiler ekranı | Faz 0'da yapılır: liste, ekleme, rol verme, pasifleştirme; yalnız Süper yönetici. Özel rol tanımı yok. "Personel" ve "Ayarlar" ayrı menü kalemidir. |
+| 13 | Denetimde gerekçe | Denetim okuyana görünür, yalnız kayıt ayrıntısında; listede ve aramada yok. Gerekçe alanında "kişi bilgisi yazmayın" uyarısı olur. |
+| 14 | Pilotta giriş kodu | SMS, MVP-A'ya alınır. Yerli sağlayıcı sözleşmesini kullanıcı yapar. Hesapta telefon zorunlu olur. WhatsApp ve diğer bildirimler MVP-B'de kalır. |
+| 15 | Para iadesi talebi | Paketlerim ekranından, paket bazında. Randevu ekranından kaldırılır; süresi geçen randevu bunu etkilemez. |
+| 16 | Menü izinleri | Öğretmenler: Süper, Yönetici, Planlama, Destek. Veliler: Süper, Yönetici, Destek, Finans. Ders raporu: Süper, Yönetici, Planlama. Finans raporu: Süper, Yönetici, Finans. Her menünün kendi izni olur; veli iletişim bilgisinde alan filtresi sunucuda uygulanır. |
+
 ## Hâlâ açık
-Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları.
+Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
 
 ## Yapılacak
 PLAN.md ve MOBIL_PLAN.md'nin bu üç karara göre güncellenmesi (lider işi; kullanıcı onayı yukarıda).

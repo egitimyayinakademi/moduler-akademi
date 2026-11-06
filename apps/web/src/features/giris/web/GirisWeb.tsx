@@ -18,6 +18,7 @@ export function GirisWeb() {
           <form key="kimlik" className="gw-form" noValidate onSubmit={(e) => void g.kimlikGonder(e)} aria-busy={g.mesgul}>
             <h1>Giriş yap</h1>
             {g.uyari && <p role="status" className="sonuc gw-uyari">{g.uyari}</p>}
+            {g.bilgi && <Bildirim ton="ok">{g.bilgi}</Bildirim>}
             {g.hata && <Bildirim ton="hata">{g.hata}</Bildirim>}
             <Girdi
               id="gw-eposta"

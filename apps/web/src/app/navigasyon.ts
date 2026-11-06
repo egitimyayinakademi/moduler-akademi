@@ -7,8 +7,8 @@ export interface MenuOgesi {
   baslik: string;
   yol: string;
   simge: SimgeAdi;
-  /** Gereken izin anahtarı (packages/shared/src/yetki.ts). null: her oturumlu kullanıcı görür. */
-  izin: string | null;
+  /** Gereken izin anahtarı (packages/shared/src/yetki.ts). Dizi: biri yeter. null: her oturumlu kullanıcı görür. */
+  izin: string | readonly string[] | null;
 }
 
 export interface MenuGrubu {
@@ -16,7 +16,7 @@ export interface MenuGrubu {
   ogeler: MenuOgesi[];
 }
 
-const o = (id: string, baslik: string, yol: string, simge: SimgeAdi, izin: string | null = null): MenuOgesi => ({ id, baslik, yol, simge, izin });
+const o = (id: string, baslik: string, yol: string, simge: SimgeAdi, izin: MenuOgesi["izin"] = null): MenuOgesi => ({ id, baslik, yol, simge, izin });
 
 /** Web: gruplu sol menü (Bugün / Program / İnsanlar / Para / Sistem). Hesap türü tabloyu, izinler satırları seçer. */
 export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
@@ -41,9 +41,9 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   yonetici: [
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
     { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
-    { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogrenci.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "ogrenci.goruntule")] },
-    { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", "finans.goruntule")] },
-    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku")] },
+    { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "veli.goruntule")] },
+    { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", ["rapor.ders.goruntule", "rapor.finans.goruntule"])] },
+    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku")] },
   ],
 };
 
@@ -57,7 +57,11 @@ export const MOBIL_SEKMELER: Record<HesapTuru, MenuOgesi[]> = {
 
 export const MENU_YOLU = "/menu";
 
-const izinli = (k: Kullanici, oge: MenuOgesi) => oge.izin === null || k.izinler.includes(oge.izin);
+function izinli(k: Kullanici, oge: MenuOgesi): boolean {
+  if (oge.izin === null) return true;
+  if (typeof oge.izin === "string") return k.izinler.includes(oge.izin);
+  return oge.izin.some((i) => k.izinler.includes(i));
+}
 
 /** Kullanıcının izinlerine göre süzülmüş web menüsü; boş kalan grup görünmez. */
 export function webMenusu(k: Kullanici): MenuGrubu[] {

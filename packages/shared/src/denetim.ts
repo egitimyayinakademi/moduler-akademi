@@ -36,3 +36,7 @@ export const denetimSatiriSemasi = z.object({
   ozet: z.string().nullable(),
 });
 export type DenetimSatiri = z.infer<typeof denetimSatiriSemasi>;
+
+/** GET /denetim/:id. Gerekçe yalnız burada döner (karar 04/13): listede ve aramada yok. */
+export const denetimAyrintiSemasi = denetimSatiriSemasi.extend({ gerekce: z.string().nullable() });
+export type DenetimAyrinti = z.infer<typeof denetimAyrintiSemasi>;

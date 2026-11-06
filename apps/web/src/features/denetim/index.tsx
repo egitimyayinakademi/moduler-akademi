@@ -2,7 +2,7 @@ import { defineScreen } from "../../app/defineScreen";
 import { DenetimMobil } from "./mobile/DenetimMobil";
 import { DenetimWeb } from "./web/DenetimWeb";
 
-/** denetim.oku henüz hiçbir role bağlı değil (kullanıcı kararı bekliyor): menü öğesi ve rota izinle kapalı kalır. */
+/** denetim.oku: Süper yönetici ve Yönetici (karar 10). Gerekçe yalnız kayıt ayrıntısında görünür (karar 13). */
 export const denetimEkrani = defineScreen({
   id: "denetim",
   baslik: "Denetim Kaydı",

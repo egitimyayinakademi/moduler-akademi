@@ -43,12 +43,12 @@ export function RandevularimMobil() {
     setSonuc(null);
   }
 
-  async function calistir(is: (id: string) => Promise<SonucTipi>, id: string, kapansin: boolean) {
+  async function calistir(is: (id: string) => Promise<SonucTipi>, id: string) {
     setMesgul(true);
     const s = await is(id);
     setMesgul(false);
     setSonuc(s);
-    if (s.tamam && kapansin) {
+    if (s.tamam) {
       setSeciliId(null);
       setAdim("ayrinti");
     }
@@ -115,7 +115,6 @@ export function RandevularimMobil() {
                       : `İptal için ${kalanSure(secili.iptalSonu, simdi)} süreniz var.`}
                   </p>
                 )}
-                {secili.paraIadeTalebiNo && <p className="soluk">Para iadesi talebi açık ({secili.paraIadeTalebiNo}).</p>}
                 <Sonuc sonuc={sonuc} />
                 {secili.durum === "planli" && !iptalSuresiGectiMi(secili, simdi) ? (
                   <Dugme tam onClick={() => { setAdim("iptal"); setSonuc(null); }}>İptal et</Dugme>
@@ -133,9 +132,8 @@ export function RandevularimMobil() {
                   <p className="soluk">{secili.ogretmen} bilgilendirilir.</p>
                 </div>
                 <Sonuc sonuc={sonuc} />
-                <Dugme tam disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id, true)}>Hakkımı geri ver</Dugme>
-                <Dugme tur="metin" tam disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id, true)}>Başka derse geç</Dugme>
-                <Dugme tur="metin" tam disabled={mesgul} onClick={() => void calistir(r.paraIadesiIste, secili.id, false)}>Para iadesi iste</Dugme>
+                <Dugme tam disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id)}>Hakkımı geri ver</Dugme>
+                <Dugme tur="metin" tam disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id)}>Başka derse geç</Dugme>
                 <Dugme tur="metin" tam onClick={() => { setAdim("ayrinti"); setSonuc(null); }}>Vazgeç</Dugme>
               </>
             )}

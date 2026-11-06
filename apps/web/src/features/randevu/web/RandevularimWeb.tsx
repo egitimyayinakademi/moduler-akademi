@@ -24,14 +24,12 @@ export function RandevularimWeb() {
   const secili: Randevu | undefined = [...r.yaklasan, ...r.gecmis].find((x) => x.id === seciliId);
   const simdi = new Date();
 
-  async function calistir(is: (id: string) => Promise<SonucTipi>, id: string, panelKapansin: boolean) {
+  async function calistir(is: (id: string) => Promise<SonucTipi>, id: string) {
     setMesgul(true);
     const s = await is(id);
     setMesgul(false);
     setSonuc(s);
-    if (s.tamam && panelKapansin) {
-      setMod("ayrinti");
-    }
+    if (s.tamam) setMod("ayrinti");
   }
 
   function sec(id: string) {
@@ -121,12 +119,6 @@ export function RandevularimWeb() {
                     </dd>
                   </>
                 )}
-                {secili.paraIadeTalebiNo && (
-                  <>
-                    <dt>Para iadesi</dt>
-                    <dd>Talep açık ({secili.paraIadeTalebiNo})</dd>
-                  </>
-                )}
               </dl>
               <Sonuc sonuc={sonuc} />
               {secili.durum === "planli" &&
@@ -153,9 +145,8 @@ export function RandevularimWeb() {
               </div>
               <Sonuc sonuc={sonuc} />
               <div className="eylemler">
-                <Dugme disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id, true)}>Hakkımı geri ver</Dugme>
-                <Dugme tur="ikincil" disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id, true)}>Başka derse geç</Dugme>
-                <Dugme tur="metin" disabled={mesgul} onClick={() => void calistir(r.paraIadesiIste, secili.id, false)}>Para iadesi iste</Dugme>
+                <Dugme disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id)}>Hakkımı geri ver</Dugme>
+                <Dugme tur="ikincil" disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id)}>Başka derse geç</Dugme>
                 <Dugme tur="metin" onClick={() => { setMod("ayrinti"); setSonuc(null); }}>Vazgeç</Dugme>
               </div>
             </>

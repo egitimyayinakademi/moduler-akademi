@@ -46,7 +46,7 @@ export function OnayOzeti({ kabuk, baslik, children, onayMetni, onayla, vazgec, 
           <MetinAlani
             ref={gerekceRef}
             etiket="Gerekçe"
-            aciklama="Denetim kaydına yazılır."
+            aciklama="Denetim kaydına yazılır. Kişi bilgisi yazmayın."
             rows={3}
             maxLength={500}
             value={gerekce.deger}

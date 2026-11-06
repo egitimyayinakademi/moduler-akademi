@@ -32,3 +32,7 @@ GRANT UPDATE (deger, surum, guncelleyen_id, guncelleme_at) ON sistem.ayar TO aka
 GRANT SELECT, INSERT ON sistem.ice_aktarim_kaydi TO akademi_app;
 -- Idempotency temizligi (0010): yalniz yonetim/migrate rolu; uygulama calistiramaz (DELETE yetkisi de yok).
 REVOKE ALL ON FUNCTION sistem.idempotency_temizle(integer) FROM akademi_app;
+-- Personel daveti (0011): yalniz ozet tutar. Eklenir ve okunur; yalniz bitis_at (gecersizlestirme) ve kullanildi_at (tek kullanim) degisir. Silme yok.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON kimlik.personel_davet FROM akademi_app;
+GRANT SELECT, INSERT ON kimlik.personel_davet TO akademi_app;
+GRANT UPDATE (bitis_at, kullanildi_at) ON kimlik.personel_davet TO akademi_app;

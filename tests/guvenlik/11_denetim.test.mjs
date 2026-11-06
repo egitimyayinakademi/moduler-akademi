@@ -19,8 +19,13 @@ before(async () => {
 after(async () => { await k.rolSil(rol); await k.ayarSifirla(); await k.durdur(); });
 beforeEach(() => k.sinirlariSifirla());
 
-test('izin: 8 PLAN rolunun hicbiri okuyamaz (kendi kaydini bile); kimliksiz 401; HEAD de kapali; test rolu okur', async () => {
-  for (const r of TUM_ROLLER) {
+test('izin (karar 10): yalniz Super yonetici ve Yonetici okur; digerleri 403; kimliksiz 401; HEAD ayni', async () => {
+  for (const r of ['super_yonetici', 'yonetici']) {
+    const s = await k.personel([r]);
+    assert.equal((await oku('', s.cerez)).durum, 200, r);
+    assert.equal((await k.cag('/denetim', { yontem: 'HEAD', cerez: s.cerez })).durum, 200, `HEAD ${r}`);
+  }
+  for (const r of TUM_ROLLER.filter((x) => !['super_yonetici', 'yonetici'].includes(x))) {
     const s = await k.personel([r]);
     const g = await oku('', s.cerez);
     assert.equal(g.durum, 403, r);

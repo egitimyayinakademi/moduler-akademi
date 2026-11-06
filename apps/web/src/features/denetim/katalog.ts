@@ -1,19 +1,28 @@
 import type { EtiketTonu } from "../../ui";
 import { ayarTanimi, birimMetni } from "../ayarlar/katalog";
+import { durumBilgisi, rollerMetni } from "../personel/katalog";
 
 /** Sunucu yalnız kod döner; okunan metin burada. Bilinmeyen kod ham gösterilmez. */
 export const EYLEMLER: Record<string, { metin: string; ton: EtiketTonu }> = {
   "ayar.guncellendi": { metin: "Ayar değiştirildi", ton: "uyari" },
+  "personel.olusturuldu": { metin: "Personel eklendi", ton: "uyari" },
+  "personel.roller_degisti": { metin: "Personel rolleri değişti", ton: "uyari" },
+  "personel.pasiflestirildi": { metin: "Personel pasifleştirildi", ton: "uyari" },
+  "personel.aktiflestirildi": { metin: "Personel aktifleştirildi", ton: "uyari" },
+  "personel.davet_yenilendi": { metin: "Davet yenilendi", ton: "notr" },
+  "personel.davet_kabul": { metin: "Davet kabul edildi", ton: "ok" },
   "ice_aktarim.on_izleme": { metin: "İçe aktarma ön izlemesi", ton: "notr" },
   "oturum.giris_basarili": { metin: "Giriş yapıldı", ton: "ok" },
   "oturum.giris_basarisiz": { metin: "Giriş denemesi başarısız", ton: "sorun" },
   "oturum.kod_gonderildi": { metin: "Doğrulama kodu gönderildi", ton: "notr" },
+  "oturum.kod_gonderilemedi": { metin: "Doğrulama kodu gönderilemedi", ton: "sorun" },
   "oturum.kod_hatasi": { metin: "Doğrulama kodu yanlış", ton: "sorun" },
   "oturum.kod_kilitlendi": { metin: "Kod girişi kilitlendi", ton: "sorun" },
   "oturum.cikis": { metin: "Çıkış yapıldı", ton: "notr" },
   "oturum.yeniden_dogrulama_basarili": { metin: "Güvenlik onayı verildi", ton: "ok" },
   "oturum.yeniden_dogrulama_basarisiz": { metin: "Güvenlik onayı başarısız", ton: "sorun" },
   "oturum.sinir_asildi": { metin: "Deneme sınırı aşıldı", ton: "sorun" },
+  "oturum.davet_basarisiz": { metin: "Davet kullanılamadı", ton: "sorun" },
 };
 
 export const eylemBilgisi = (kod: string) => EYLEMLER[kod] ?? { metin: "Diğer işlem", ton: "notr" as EtiketTonu };
@@ -46,6 +55,10 @@ const NEDEN_METNI: Record<string, string> = {
   giris_ip: "adres başına giriş sınırı",
   kod_ip: "adres başına kod sınırı",
   yeniden_hesap: "hesap başına güvenlik onayı sınırı",
+  davet_ip: "adres başına davet sınırı",
+  bilinmeyen: "bağlantı tanınmadı",
+  kullanilmis: "bağlantı daha önce kullanılmış",
+  suresi_dolmus: "bağlantının süresi dolmuş",
 };
 
 function birimli(k: { nesneId: string | null }): string {
@@ -70,6 +83,15 @@ export function ozetMetni(k: { eylem: string; nesneId: string | null; ozet: stri
   if (k.eylem === "ice_aktarim.on_izleme") {
     const m = /^toplam=(\d+) gecerli=(\d+) hatali=(\d+)$/.exec(k.ozet);
     return m ? `${m[1]} satır: ${m[2]} geçerli, ${m[3]} hatalı` : "";
+  }
+  if (k.eylem === "personel.roller_degisti") {
+    const m = /^(\S*) -> (\S*)$/.exec(k.ozet);
+    return m ? `${rollerMetni(m[1]!.split(",").filter(Boolean))} → ${rollerMetni(m[2]!.split(",").filter(Boolean))}` : "";
+  }
+  if (k.eylem.startsWith("personel.")) {
+    const durum = /(?:^| )durum=([a-z_]+)/.exec(k.ozet)?.[1];
+    const roller = /(?:^| )roller=([a-z_,]+)/.exec(k.ozet)?.[1];
+    return [durum ? durumBilgisi(durum).metin : "", roller ? rollerMetni(roller.split(",")) : ""].filter(Boolean).join(" · ");
   }
   if (k.eylem.startsWith("oturum.")) {
     return [...k.ozet.matchAll(/(?:neden|kapsam)=([a-z0-9_]+)/g)].flatMap((m) => NEDEN_METNI[m[1]!] ?? []).join(", ");

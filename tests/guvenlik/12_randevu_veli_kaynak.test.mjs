@@ -1,0 +1,128 @@
+// Faz 0 son QA: kaynak ve birim duzeyi: para iadesi temizligi, veli alan filtresi, davet belirteci kaynak kurallari, Nginx.
+// Sunucu acilmaz. Kaynak kurallari tek basina davranis kaniti degildir; davranis 12_tarayici_davet'te.
+// veli filtresi icin KARAR YOK: karar 04/16 yalniz "alan filtresi sunucuda uygulanir" der; maske tablosu backend uzmaninin varsayimi (karar 09). Bu test varsayimi degil,
+// kararla celismeyen asgari sinirlari sinar: Planlama kayit almaz; Destek ve Finans dogum tarihi almaz (04/1); beklenmeyen alan gecmez.
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { KOK, TSX_LOADER } from './yardimci.mjs';
+
+function dosyalar(kok) {
+  const c = [];
+  for (const a of readdirSync(kok)) {
+    if (a === 'node_modules' || a === 'dist') continue;
+    const y = path.join(kok, a);
+    if (statSync(y).isDirectory()) c.push(...dosyalar(y));
+    else c.push(y);
+  }
+  return c;
+}
+const oku = (g) => readFileSync(path.join(KOK, g), 'utf8');
+
+test('R1 randevu ekraninda para iadesi kalmadi: web, mobil, depo, hook, model, hata katalogu', () => {
+  const yasak = /paraIade|paraIadeTalebi|IADE_TALEBI_VAR|para iadesi|iade talebi/i;
+  const bulunan = [];
+  for (const y of dosyalar(path.join(KOK, 'apps/web/src')).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f))) {
+    if (yasak.test(readFileSync(y, 'utf8'))) bulunan.push(path.relative(KOK, y));
+  }
+  assert.deepEqual(bulunan, []);
+  for (const y of dosyalar(path.join(KOK, 'apps/web/e2e'))) {
+    assert.ok(!/paraIadesiIste|Para iadesi iste/.test(readFileSync(y, 'utf8')), path.relative(KOK, y));
+  }
+});
+
+test('R2 "hakkimi geri ver" K1 metni korunuyor (web + mobil ayri)', () => {
+  assert.match(oku('apps/web/src/features/randevu/web/RandevularimWeb.tsx'), /Hakkımı geri ver/);
+  assert.match(oku('apps/web/src/features/randevu/mobile/RandevularimMobil.tsx'), /Hakkımı geri ver/);
+});
+
+function veliCalistir(kimlikler, kayit) {
+  const kod = `import { veliKaydiniFiltrele } from ${JSON.stringify(pathToFileURL(path.join(KOK, 'packages/shared/src/veli.ts')).href)};
+    const k = ${JSON.stringify(kimlikler)};
+    const r = {};
+    for (const [a, v] of Object.entries(k)) r[a] = veliKaydiniFiltrele(v, ${JSON.stringify(kayit)});
+    console.log(JSON.stringify(r));`;
+  const c = spawnSync(process.execPath, ['--no-warnings', '--import', TSX_LOADER, '--input-type=module', '-e', kod], { cwd: path.join(KOK, 'apps/api'), encoding: 'utf8' });
+  if (c.status !== 0) throw new Error(c.stderr.slice(0, 500));
+  return JSON.parse(c.stdout);
+}
+
+test('V1 veli filtresi (UZMAN VARSAYIMI, karar yok): izin anahtarina gore; beklenmeyen alan gecmez', () => {
+  const kayit = {
+    id: 'v1', adSoyad: 'Veli Ad', telefon: '+905551234567', eposta: 'veli@ornek.test', not: 'gizli not', adres: 'gizli adres',
+    cocuklar: [{ id: 'c1', adSoyad: 'Cocuk Ad', yasSinifi: '13-17', dogumTarihi: '2012-05-05', tckn: 'gizli' }],
+  };
+  const pr = (rol) => ({ kullaniciId: 'x', turler: ['yonetici'], personelRolleri: [rol] });
+  const sonuc = veliCalistir({
+    super: pr('super_yonetici'), yonetici: pr('yonetici'), destek: pr('destek'), finans: pr('finans'), planlama: pr('planlama'),
+    ogretmen: { kullaniciId: 'x', turler: ['ogretmen'] }, veli: { kullaniciId: 'x', turler: ['veli'] }, ogrenci: { kullaniciId: 'x', turler: ['ogrenci'] },
+    bosIzin: { kullaniciId: 'x', turler: ['yonetici'], personelRolleri: ['super_yonetici'], izinler: [] },
+    yok: null,
+  }, kayit);
+  for (const a of ['planlama', 'ogretmen', 'veli', 'ogrenci', 'bosIzin', 'yok']) assert.equal(sonuc[a], null, a);
+  for (const a of ['super', 'yonetici']) {
+    assert.equal(sonuc[a].telefon, kayit.telefon);
+    assert.equal(sonuc[a].cocuklar[0].dogumTarihi, '2012-05-05');
+  }
+  // Karar 04/1 ve PLAN 4: destek yalniz yas sinifini gorur.
+  assert.equal(sonuc.destek.telefon, kayit.telefon, 'varsayim: Destek iletisimi acik');
+  assert.equal(sonuc.destek.cocuklar[0].dogumTarihi, null);
+  assert.equal(sonuc.destek.cocuklar[0].yasSinifi, '13-17');
+  // Varsayim: Finans maskeli.
+  assert.equal(sonuc.finans.iletisimMaskeli, true);
+  assert.ok(!sonuc.finans.telefon.includes('5551234'));
+  assert.ok(!sonuc.finans.eposta.includes('ornek.test'));
+  assert.equal(sonuc.finans.cocuklar[0].dogumTarihi, null);
+  for (const v of Object.values(sonuc).filter(Boolean)) {
+    const m = JSON.stringify(v);
+    for (const g of ['gizli', 'not', 'adres', 'tckn']) assert.ok(!m.includes(g), g);
+  }
+});
+
+test('V2 veli filtresi hicbir uca bagli degil: uc Faz 1; "uygulaniyor" denemez', () => {
+  const kullanan = dosyalar(path.join(KOK, 'apps/api/src')).filter((f) => readFileSync(f, 'utf8').includes('veliKaydiniFiltrele'));
+  assert.deepEqual(kullanan, []);
+});
+
+test('K1 davet belirteci kaynak kurallari: # parcasi; sorgu parametresi yok; depolama ve konsol yok; replaceState var', () => {
+  assert.match(oku('apps/web/src/features/personel/katalog.ts'), /\/davet#\$\{belirtec\}/);
+  const sonuc = ['apps/web/src/features/davet/hooks.tsx', 'apps/web/src/features/personel/hooks.tsx', 'apps/web/src/features/personel/api.ts'].map(oku).join('\n');
+  assert.ok(!/localStorage|sessionStorage|console\.|indexedDB|document\.cookie/.test(sonuc));
+  assert.ok(!/[?&]belirtec=/.test(sonuc));
+  assert.match(oku('apps/web/src/features/davet/hooks.tsx'), /replaceState/);
+});
+
+test('K2 Nginx ornek: /davet kabuga duser, API listesinde yok; sorgu dizgisi gunlukte yok; Referrer-Policy no-referrer; belirtec parcasi sunucuya gitmez', () => {
+  const n = oku('deploy/nginx/akademi.conf.example');
+  const yollar = /location ~ \^\/\(([^)]+)\)/.exec(n)[1].split('|');
+  assert.ok(!yollar.includes('davet'));
+  assert.ok(yollar.includes('personel') && yollar.includes('oturum'));
+  assert.match(n, /log_format akademi[^;]*\$gunluk_yolu/);
+  assert.ok(!/log_format akademi[^;]*\$request_uri/.test(n));
+  assert.ok(!/log_format akademi[^;]*\$http_referer/.test(n));
+  assert.match(n, /add_header Referrer-Policy "no-referrer" always;/);
+  const vekil = oku('apps/web/pwa/vekil.ts');
+  assert.ok(!/["']\/davet["']/.test(vekil));
+});
+
+test('BULGU B-51: kabuk (index.html) yaniti icin CSP yok: davet belirteci ve sifre ayni sayfada', { todo: 'B-51' }, () => {
+  const n = oku('deploy/nginx/akademi.conf.example');
+  const html = oku('apps/web/index.html');
+  assert.ok(/Content-Security-Policy/.test(n) || /Content-Security-Policy/.test(html), 'kabukta CSP tanimli degil');
+});
+
+test('BULGU B-52: PLAN 15 Faz 0 yedek altyapisi: depoda calisan yedek/geri yukleme betigi yok', { todo: 'B-52' }, () => {
+  const adaylar = [...dosyalar(path.join(KOK, 'scripts')), ...dosyalar(path.join(KOK, 'deploy'))];
+  const bulunan = adaylar.filter((f) => /pg_dump|pg_basebackup|pg_restore|archive_command/.test(readFileSync(f, 'utf8')));
+  assert.ok(bulunan.length > 0, 'yedek betigi yok');
+});
+
+test('BULGU B-53: uretimde ilk Super yonetici acilisi yok: yalniz gelistirme betigi var', { todo: 'B-53' }, () => {
+  const metin = [...dosyalar(path.join(KOK, 'scripts')), ...dosyalar(path.join(KOK, 'deploy')), path.join(KOK, 'README.md')]
+    .filter((f) => !f.endsWith('gelistirme-kullanicilari.mjs'))
+    .map((f) => readFileSync(f, 'utf8')).join('\n');
+  assert.ok(/ilk s[üu]per|s[üu]per y[öo]netici (a[çc]|olu[şs]tur)|bootstrap/i.test(metin), 'ilk Super acma yolu belgelenmemis');
+});

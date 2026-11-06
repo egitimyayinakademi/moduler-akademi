@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 /**
  * Ekran kayıt sistemi. Kural (MOBIL_PLAN 0): her ekran web ve mobil için AYRI görünüm verir.
@@ -12,8 +12,13 @@ export interface EkranTanimi {
   yol: string;
   /** İzin anahtarı: rota korumasının kaynağı. null: izin aranmaz (Menü, Giriş). */
   izin: string | null;
-  /** true: kabuğun (menünün) dışında çizilir ve rotaya eklenmez; yalnız Giriş. */
+  /** true: kabuğun (menünün) dışında çizilir ve rotaya eklenmez: Giriş, Davet. */
   kabuksuz?: boolean;
+  /**
+   * Yerleşim değişiminde (telefon yan çevrildi) yaşaması gereken ekran durumu. Görünümün üstünde kalır, web/mobil geçişinde sökülmez.
+   * Tek seferlik bilgi taşıyan ekranlar (davet bağlantısı, davet belirteci) bunu kullanır.
+   */
+  saglayici?: ComponentType<{ children: ReactNode }>;
   web: ComponentType;
   mobile: ComponentType;
 }

@@ -10,7 +10,6 @@ export interface Randevu {
   durum: RandevuDurumu;
   /** Bu zamandan sonra iptal edilemez (sunucu hesaplar, istemci yalnız gösterir). */
   iptalSonu: string;
-  paraIadeTalebiNo?: string;
 }
 
 export const DURUM_METNI: Record<RandevuDurumu, string> = {

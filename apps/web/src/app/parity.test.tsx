@@ -22,8 +22,18 @@ describe("web/mobil parity", () => {
     expect(giris?.web).not.toBe(giris?.mobile);
   });
 
-  it("Ayarlar ve Denetim kayıtlı, izinli, web ve mobili ayrı; menüde karşılıkları var", () => {
-    for (const [id, izin] of [["ayarlar", "ayar.goruntule"], ["denetim", "denetim.oku"]] as const) {
+  it("davet ekranı kayıtlı, kabuksuz, izinsiz, web ve mobili ayrı; belirteç yerleşim değişimine dayanır", () => {
+    const davet = ekranBul("davet");
+    expect(davet?.kabuksuz).toBe(true);
+    expect(davet?.izin).toBeNull();
+    expect(davet?.yol).toBe("/davet");
+    expect(davet?.web).not.toBe(davet?.mobile);
+    expect(davet?.saglayici).toBeTypeOf("function");
+  });
+
+  it("Personel, Ayarlar ve Denetim kayıtlı, izinli, web ve mobili ayrı; menüde karşılıkları var", () => {
+    expect(ekranBul("personel")?.saglayici).toBeTypeOf("function");
+    for (const [id, izin] of [["personel", "personel.goruntule"], ["ayarlar", "ayar.goruntule"], ["denetim", "denetim.oku"]] as const) {
       const e = ekranBul(id);
       expect(e?.izin).toBe(izin);
       expect(e?.web).not.toBe(e?.mobile);

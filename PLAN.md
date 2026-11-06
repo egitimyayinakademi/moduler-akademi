@@ -1,7 +1,7 @@
 # Akademi Platformu: Ürün ve Teknik Plan (v5)
 
 Durum: Planlama, prototip ve ekip analizi (Faz 0 tartışması) tamamlandı, kodlamaya geçiş öncesi.
-Son güncelleme: 2026-11-05 (ekip analizi sonrası 9 karar işlendi)
+Son güncelleme: 2026-11-06 (Faz 0 sonu kararları işlendi, kayıt: `ekip/kararlar/04_kullanici_onaylari.md` madde 10-16)
 Bu belge tek güncel kaynaktır. Eski sürümler: `arsiv/PLAN_v3_eski.md`, `arsiv/PLAN_v4_onceki.md`.
 
 **v5 değişiklikleri (kullanıcı onaylı, kayıt: `ekip/kararlar/04_kullanici_onaylari.md`):** tam doğum tarihi; yığın Vite + React SPA + ayrı Node API + worker + pg-boss (Next.js ve Redis yok); iptalde "iade" = hak iadesi, para iadesi ayrı talep; iade formülü ödenen net tutardan; süre dışı iptal reddedilir; MVP-A / MVP-B kesimi; tüm iade ve hak düzeltmelerinde iki kişi onayı; yedek hedefi RPO 15 dk / RTO 2 saat; maliyet kademeli ve her alımda kullanıcı onayı. Ekip kararlarının tamamı: `ekip/kararlar/03_faz0_karar_ozeti.md`.
@@ -27,9 +27,9 @@ Etiketler: **[KARAR]** onaylı. **[ÖNERİ]** önerilen varsayılan, onay bekliy
 ## 2. Kapsam: MVP, Sürüm 1.1 ve sonrası
 Prototip MVP'den büyük. Çıkışı geciktirmemek için kapsam bilinçli olarak bölünür. [KARAR]
 
-**MVP-A (Faz 0-2, pilot bununla başlar):** giriş (şifre + kod), roller ve yetkiler, ayarlar, denetim kaydı; takvim, ders oturumu, çakışma, randevu, yoklama; paketler, hak defteri, iptal/telafi/iade; manuel (havale/dekont) ödeme ve finans ekranları; **ödemeden önce yer tutma**; öğretmen ve öğrenci panelleri; yönetimde manuel kayıt ve satış sihirbazı (veli işlemleri pilotta yönetim tarafından öğrenci adına yapılır); CSV içe aktarım; PWA; açık/koyu tema. Hepsi web ve mobil için ayrı tasarlanır.
+**MVP-A (Faz 0-2, pilot bununla başlar):** giriş (şifre + SMS kodu), roller ve yetkiler, personel ve yetkiler ekranı, ayarlar, denetim kaydı; takvim, ders oturumu, çakışma, randevu, yoklama; paketler, hak defteri, iptal/telafi/iade; manuel (havale/dekont) ödeme ve finans ekranları; **ödemeden önce yer tutma**; öğretmen ve öğrenci panelleri; yönetimde manuel kayıt ve satış sihirbazı (veli işlemleri pilotta yönetim tarafından öğrenci adına yapılır); CSV içe aktarım; PWA; açık/koyu tema. Hepsi web ve mobil için ayrı tasarlanır.
 
-**MVP-B (Faz 3-4):** iyzico ödeme, WhatsApp/SMS/e-posta bildirimleri ve hatırlatma, min katılımcı otomatik iptali, bildirim merkezi, veli panelleri ve akışları, temel raporlar, güvenlik/yük/cihaz testleri, canlıya alma.
+**MVP-B (Faz 3-4):** iyzico ödeme, WhatsApp/e-posta ve SMS yedek kanal bildirimleri ve hatırlatma, min katılımcı otomatik iptali, bildirim merkezi, veli panelleri ve akışları, temel raporlar, güvenlik/yük/cihaz testleri, canlıya alma.
 
 **MVP kapsamı (ayrıntılı liste, A ve B toplamı):**
 - Giriş (şifre + WhatsApp/SMS kodu), roller ve yetkiler, menü gizleme, denetim kaydı, ayarlar
@@ -66,6 +66,12 @@ Hesap türleri dörttür: yönetici, öğretmen, öğrenci, veli. Yönetici tür
 | Destek talepleri | tam | tam | düzenle | düzenle | tam |
 | Ayarlar | tam | düzenle | yok | yok | yok |
 | Personel ve yetkiler | tam | yok | yok | yok | yok |
+| Denetim kaydı | görüntüle | görüntüle | yok | yok | yok |
+| Veli bağlama | tam | tam | yok | yok | tam |
+| Öğretmenler | görüntüle | görüntüle | yok | görüntüle | görüntüle |
+| Veliler | görüntüle | görüntüle | görüntüle | yok | görüntüle |
+| Ders raporu | görüntüle | görüntüle | yok | görüntüle | yok |
+| Finans raporu | görüntüle | görüntüle | görüntüle | yok | yok |
 
 Kurallar: Hassas işlemler (iade, hak düzeltme, ödeme reddi, yetki değişikliği, toplu iptal) onay özeti ister, gerekçe zorunludur ve denetim kaydına yazılır. **Tüm iade ve hak düzeltmelerinde iki farklı kişi gerekir: talep eden ≠ onaylayan (tutar fark etmez).** Hassas işlemde tek bir yeniden doğrulama adımı vardır (web: şifre/kod, mobil: biyometri). [KARAR] Kimse kendi yetkisini yükseltemez. Yetki sunucuda denetlenir; istemcide gizleme güvenlik sayılmaz. Öğretmen müsaitliğini sadece yönetim girer. [KARAR]
 
@@ -74,7 +80,7 @@ Kurallar: Hassas işlemler (iade, hak düzeltme, ödeme reddi, yetki değişikli
 2. **Ders planlama:** Ders oturumu: kurs, öğretmen, tarih, saat, süre (45/60/90), tür, min/max, rezervasyon kapanışı, tekrar (seri), link, yayın durumu (taslak veya açık). Çakışma kontrolü öğretmen ve öğrenci için, çakışan dersi ve saati göstererek.
 3. **Randevu:** Öğrenci yalnızca yönetimin planladığı açık oturumları görür. Hak varsa randevu oluşur, yoksa paket/ödeme. Onay modu ayarlanır (otomatik/manuel). Öğrenci birden fazla hak varsa hangisinin kullanılacağını görür.
 4. **Ders günü:** Hatırlatmalar. Öğretmen yoklama girer (Katıldı / Geç katıldı / Katılmadı), tüm katılım girilmeden dersi tamamlayamaz. Öğretmen dersi yapamazsa "yapılamadı" bildirir.
-5. **Öğrenci iptali:** Ücretsiz iptal süresi ayarlanabilir (varsayılan dersten 6 saat önce). Süre içinde iptalde hak iade edilir ("Hakkımı geri ver" ana eylemdir); öğrenci bunun yerine başka derse aktarım veya fark ödeyerek geçiş seçebilir; para iadesi ayrı bir talep akışıdır (madde 9). Süre dışında iptal reddedilir; yönetim istisna tanıyabilir (denetim kaydıyla). Dersine gelmeyenin ("Katılmadı") hakkı düşer. Para, hak ve bildirim üreten işlemlerde "geri al" yoktur, onay özeti ve önizleme vardır. [KARAR]
+5. **Öğrenci iptali:** Ücretsiz iptal süresi ayarlanabilir (varsayılan dersten 6 saat önce). Süre içinde iptalde hak iade edilir ("Hakkımı geri ver" ana eylemdir); öğrenci bunun yerine başka derse aktarım veya fark ödeyerek geçiş seçebilir; para iadesi ayrı bir talep akışıdır, randevu ekranında değil Paketlerim ekranında paket bazında istenir (madde 9). Süre dışında iptal reddedilir; yönetim istisna tanıyabilir (denetim kaydıyla). Dersine gelmeyenin ("Katılmadı") hakkı düşer. Para, hak ve bildirim üreten işlemlerde "geri al" yoktur, onay özeti ve önizleme vardır. [KARAR]
 6. **Akademi/öğretmen iptali:** Hak kaybolmaz, telafi hakkı otomatik tanımlanır (60 gün geçerli, ayarlanabilir). Toplu iptalde etkilenen öğrenci listesi onay öncesinde gösterilir.
 7. **Grup dersi:** Max'a ulaşınca kayıt kapanır. Dersten 24 saat önce (ayarlanabilir) min sağlanmamışsa otomatik iptal ve telafi. Kontrol süresi, ücretsiz iptal süresinden uzun olmalıdır. [KARAR]
 8. **Ödeme:** iyzico (anında onay, hak ancak doğrulanmış webhook ile) veya havale/dekont (finans/yönetim onayından sonra hak). Dekont için ara sonuçlar: eksik bilgi, tutar uyuşmazlığı, yanlış hesaba bildirim, reddet.
@@ -98,7 +104,7 @@ Kurallar: Hassas işlemler (iade, hak düzeltme, ödeme reddi, yetki değişikli
 | Çevrimdışı | Salt okunur önbellek |
 | İptal süresi kapsamı | Genel ayar; ders/paket bazlı sonra |
 
-**Açık [AÇIK]:** marka (isim, logo); pilot tarihi ve ölçek (öğrenci/öğretmen sayısı); cayma/iade hukuku ve muhasebe görüşü [DOĞRULA].
+**Açık [AÇIK]:** marka (isim, logo); pilot tarihi ve ölçek (öğrenci/öğretmen sayısı); SMS sağlayıcısının seçimi; cayma/iade hukuku ve muhasebe görüşü [DOĞRULA].
 
 Bekleyen [ÖNERİ] kalmadı.
 
@@ -125,6 +131,7 @@ Ayrıntı (kullanıcıya gösterilen açıklama ve izin verilen işlemler): prot
 ## 8. Bildirimler
 - Ana kanal WhatsApp (Business API, onaylı şablon, izin); yedek e-posta ve uygulama bildirimi; giriş kodu için SMS. Başarısızlıkta yedek kanala düşer ve yönetim uyarılır.
 - Olaylar ve alıcılar: Master Plan V3 Bölüm 9.2 (prototipte Bildirimler › Kurallar).
+- Giriş kodu pilotta SMS ile gider (MVP-A) [KARAR]; hesapta telefon zorunludur. Diğer bildirim kanalları MVP-B.
 - Hatırlatma: dersten 24 saat ve 1 saat önce (ayarlanabilir). Aynı olay için tekrar gönderilmez.
 - Bildirimlere tıklayınca ilgili ekran açılır (web ve mobilde derin bağlantı).
 
@@ -180,7 +187,7 @@ Bu kurallar kodlamada otomatik testle korunur:
 ## 15. Geliştirme fazları
 | Faz | İçerik |
 |---|---|
-| **0 Temel** (MVP-A) | Monorepo iskeleti, veritabanı, giriş (şifre + kod, yönetimde 2FA), roller ve menü gizleme, ayarlar, denetim kaydı, tasarım sistemi bileşenleri (açık ve koyu tema), PWA kabuğu, yedek ve otomatik test altyapısı, CSV içe aktarım iskeleti |
+| **0 Temel** (MVP-A) | Monorepo iskeleti, veritabanı, giriş (şifre + SMS kodu, yönetimde 2FA), roller ve menü gizleme, personel ve yetkiler ekranı, ayarlar, denetim kaydı, tasarım sistemi bileşenleri (açık ve koyu tema), PWA kabuğu, yedek ve otomatik test altyapısı, CSV içe aktarım iskeleti |
 | **1 Ders ve randevu** (MVP-A) | Kurs, öğretmen, ders oturumu sihirbazı, takvim görünümleri, çakışma, seri, min/max, randevu, link, öğretmen programı ve yoklama, ders tamamlama |
 | **2 Paket ve manuel ödeme** (MVP-A, pilot başlar) | Paketler, hak defteri, dekont ve finans ekranları, ödemeden önce yer tutma, iptal/telafi/iade (iki kişi onayı), öğrenci paneli, manuel kayıt + satış sihirbazı, mevcut verinin içe aktarımı |
 | **3 Ödeme, bildirim ve veli** (MVP-B) | iyzico, WhatsApp, SMS, e-posta, hatırlatma, min kontrolü ve otomatik iptal, bildirim merkezi, veli panelleri, temel raporlar |
@@ -191,7 +198,7 @@ Bu kurallar kodlamada otomatik testle korunur:
 ## 16. Kod dışı hazırlık işleri (şimdi başlatılabilir, onay süreleri uzun)
 - iyzico mağaza başvurusu ve sandbox hesabı
 - Meta Business doğrulaması, WhatsApp Business numarası ve şablon onayları
-- SMS sağlayıcı sözleşmesi
+- SMS sağlayıcı sözleşmesi (pilot için şart, giriş kodu MVP-A)
 - Alan adı ve Türkiye içi VPS sağlayıcı seçimi
 - Apple Developer ve Google Play hesapları (sürüm 1.1 için)
 - Mali müşavir görüşmesi (fatura, KDV) ve KVKK/hukuk görüşmesi

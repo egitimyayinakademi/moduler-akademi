@@ -258,3 +258,88 @@ describe("Denetim - izin ve çekirdek", () => {
     expect(ozetMetni({ eylem: "ayar.guncellendi", nesneId: "hatirlatma.saat", ozet: "[24,1] -> [12]" })).toBe("Ders hatırlatmaları: 24, 1 → 12 saat");
   });
 });
+
+const GEREKCE_METNI = "Dönem kuralı değişti";
+
+/** Liste yanıtı gerekçe taşısa bile listede görünmez; ayrıntı yalnız GET /denetim/:id ile gelir. */
+function ayrintiliSunucu(ayrinti: (id: string) => Response) {
+  const istekler: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (yol: string) => {
+    istekler.push(yol);
+    if (yol.startsWith("/denetim?")) return new Response(JSON.stringify({ kayitlar: [kayit({ gerekce: GEREKCE_METNI }), kayit({ id: "2", eylem: "personel.roller_degisti", nesneTur: "kullanici", nesneId: "x", ozet: "finans -> finans,destek", gerekce: GEREKCE_METNI })], sonrakiImlec: null }), { status: 200 });
+    return ayrinti(decodeURIComponent(yol.slice("/denetim/".length)));
+  }));
+  return istekler;
+}
+const ayrintiYaniti = (id: string) => new Response(JSON.stringify({ kayit: { ...kayit({ id }), gerekce: GEREKCE_METNI } }), { status: 200 });
+
+describe("Denetim ayrıntısı", () => {
+  it("özet çevirisi: personel rol ve durum kodları Türkçe", () => {
+    expect(ozetMetni({ eylem: "personel.roller_degisti", nesneId: "x", ozet: "finans -> finans,destek" })).toBe("Finans → Finans, Destek");
+    expect(ozetMetni({ eylem: "personel.olusturuldu", nesneId: "x", ozet: "durum=davet_bekliyor roller=super_yonetici" })).toBe("Davet bekliyor · Süper yönetici");
+    expect(eylemBilgisi("personel.olusturuldu").metin).toBe("Personel eklendi");
+  });
+
+  it("WEB: gerekçe listede yok; satır seçilince yan panelde GET /denetim/:id ile gelir", async () => {
+    genisligiAyarla(1280);
+    const istekler = ayrintiliSunucu(ayrintiYaniti);
+    const u = userEvent.setup();
+    sar(<DenetimWeb />, { kullanici: izinli() });
+    const tablo = await screen.findByRole("table");
+    expect(document.body).not.toHaveTextContent(GEREKCE_METNI);
+    expect(screen.queryByRole("option", { name: /gerekçe/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/gerekçe/i)).not.toBeInTheDocument();
+    expect(istekler.filter((y) => !y.startsWith("/denetim?"))).toEqual([]);
+    await u.click(within(tablo).getAllByRole("button")[0]!);
+    const panel = screen.getByRole("complementary", { name: "Kayıt ayrıntısı" });
+    await within(panel).findByText(GEREKCE_METNI);
+    expect(istekler).toContain("/denetim/1");
+    expect(tablo).not.toHaveTextContent(GEREKCE_METNI);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await u.click(within(panel).getByRole("button", { name: "Paneli kapat" }));
+    expect(document.body).not.toHaveTextContent(GEREKCE_METNI);
+  });
+
+  it("WEB: ayrıntı hatası Türkçe ve tekrar denenir; geç gelen eski yanıt yeni seçimi ezmez", async () => {
+    genisligiAyarla(1280);
+    let cagri = 0;
+    const bekleyen: Array<() => void> = [];
+    vi.stubGlobal("fetch", vi.fn(async (yol: string) => {
+      if (yol.startsWith("/denetim?")) return new Response(JSON.stringify({ kayitlar: [kayit(), kayit({ id: "2" })], sonrakiImlec: null }), { status: 200 });
+      cagri += 1;
+      if (cagri === 1) return new Response(JSON.stringify({ kod: "BULUNAMADI", parametreler: {} }), { status: 404 });
+      if (cagri === 2) {
+        await new Promise<void>((c) => bekleyen.push(c));
+        return new Response(JSON.stringify({ kayit: { ...kayit({ id: "1" }), gerekce: "eski yanit" } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ kayit: { ...kayit({ id: "2" }), gerekce: "yeni yanit" } }), { status: 200 });
+    }));
+    const u = userEvent.setup();
+    sar(<DenetimWeb />, { kullanici: izinli() });
+    const tablo = await screen.findByRole("table");
+    await u.click(within(tablo).getAllByRole("button")[0]!);
+    const panel = screen.getByRole("complementary", { name: "Kayıt ayrıntısı" });
+    expect(await within(panel).findByRole("alert")).toHaveTextContent("kayıt bulunamadı");
+    await u.click(within(panel).getByRole("button", { name: "Tekrar dene" }));
+    await u.click(within(tablo).getAllByRole("button")[1]!);
+    await within(panel).findByText("yeni yanit");
+    bekleyen.forEach((c) => c());
+    await new Promise((c) => setTimeout(c, 20));
+    expect(panel).not.toHaveTextContent("eski yanit");
+  });
+
+  it("MOBİL: gerekçe listede yok; satıra dokununca alt sayfada gelir; Kapat ile iner", async () => {
+    genisligiAyarla(390);
+    ayrintiliSunucu(ayrintiYaniti);
+    const u = userEvent.setup();
+    sar(<DenetimMobil />, { kullanici: izinli() });
+    const satir = await screen.findByRole("button", { name: /Ayar değiştirildi/ });
+    expect(document.body).not.toHaveTextContent(GEREKCE_METNI);
+    await u.click(satir);
+    const sayfa = screen.getByRole("dialog", { name: "Kayıt ayrıntısı" });
+    await within(sayfa).findByText(GEREKCE_METNI);
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    await u.click(within(sayfa).getByRole("button", { name: "Kapat" }));
+    expect(document.body).not.toHaveTextContent(GEREKCE_METNI);
+  });
+});

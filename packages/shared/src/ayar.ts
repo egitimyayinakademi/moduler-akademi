@@ -36,10 +36,13 @@ export function ayarAnahtariMi(a: string): a is AyarAnahtari {
 // Sekme ve satır sonu dışındaki kontrol karakterleri (NUL dahil) reddedilir: PostgreSQL text NUL kabul etmez.
 const KONTROL_KARAKTERI = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
+/** Hassas işlem gerekçesi: kırpılınca 3-500 karakter. */
+export const gerekceSemasi = z.string().trim().min(3).max(500).refine((g) => !KONTROL_KARAKTERI.test(g));
+
 export const ayarGuncelleIstegiSemasi = z.strictObject({
   deger: z.unknown(),
   surum: z.number().int().positive(),
-  gerekce: z.string().trim().min(3).max(500).refine((g) => !KONTROL_KARAKTERI.test(g)),
+  gerekce: gerekceSemasi,
 });
 
 export const ayarGorunumuSemasi = z.object({

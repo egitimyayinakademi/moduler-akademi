@@ -6,9 +6,10 @@ import { PgHakDefteriDeposu } from "./pg-hak-defteri";
 import { PgIceAktarimDeposu } from "./pg-ice-aktarim";
 import { PgKullaniciDeposu } from "./pg-kullanici";
 import { PgOturumDeposu } from "./pg-oturum";
+import { PgPersonelDeposu } from "./pg-personel";
 
 export * from "./arayuzler";
-export { PgAyarDeposu, PgDenetimDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgKullaniciDeposu, PgOturumDeposu };
+export { PgAyarDeposu, PgDenetimDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgKullaniciDeposu, PgOturumDeposu, PgPersonelDeposu };
 export { PgIdempotencyDeposu } from "./pg-idempotency";
 export { epostaNormalizeEt } from "./pg-kullanici";
 
@@ -20,5 +21,6 @@ export function pgDepolari(sql: Sql): Depolar {
     oturum: new PgOturumDeposu(sql),
     ayar: new PgAyarDeposu(sql),
     iceAktarim: new PgIceAktarimDeposu(sql),
+    personel: new PgPersonelDeposu(sql),
   };
 }

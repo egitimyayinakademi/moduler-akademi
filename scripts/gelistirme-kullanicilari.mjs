@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Gelistirme veritabani icin rol basina birer kullanici olusturur: <rol_kod>@gelistirme.test (8 rol).
+// Gelistirme veritabani icin rol basina birer kullanici olusturur: <rol_kod>@gelistirme.test (8 rol). Her hesaba sabit, uydurma telefon verilir
+// (giris kodu telefonsuz hesaba gitmez, karar 04/14); gelistirme gondericisi numaraya ileti atmaz.
 //
 // Kullanim: node scripts/gelistirme-kullanicilari.mjs   (kok .env.local'den DATABASE_URL okunur)
 //
@@ -24,6 +25,7 @@ const ROLLER = [
   ['super_yonetici', 'Süper Yönetici'], ['yonetici', 'Yönetici'], ['finans', 'Finans'], ['planlama', 'Planlama'],
   ['destek', 'Destek'], ['ogretmen', 'Öğretmen'], ['ogrenci', 'Öğrenci'], ['veli', 'Veli'],
 ];
+const gelistirmeTelefonu = (sira) => `+90500000000${sira + 1}`;
 
 function dur(ileti) {
   console.error(`HATA: ${ileti}`);
@@ -75,15 +77,16 @@ const ozet = await parolaOzetle(parola);
 const sql = postgres(url, { max: 1, onnotice: () => {} });
 try {
   await sql.begin(async (tx) => {
-    for (const [rol, ad] of ROLLER) {
+    for (const [sira, [rol, ad]] of ROLLER.entries()) {
       const eposta = `${rol}@gelistirme.test`;
+      const telefon = gelistirmeTelefonu(sira);
       const [mevcut] = await tx`SELECT id FROM kimlik.kullanici WHERE lower(eposta) = ${eposta}`;
       const [k] = mevcut
         ? await tx`UPDATE kimlik.kullanici
-                      SET parola_hash = ${ozet}, ad = ${ad}, soyad = 'Geliştirme', durum = 'aktif', silindi_at = NULL, guncelleme_at = now()
+                      SET parola_hash = ${ozet}, telefon = ${telefon}, ad = ${ad}, soyad = 'Geliştirme', durum = 'aktif', silindi_at = NULL, guncelleme_at = now()
                     WHERE id = ${mevcut.id} RETURNING id`
-        : await tx`INSERT INTO kimlik.kullanici (eposta, parola_hash, ad, soyad, durum)
-                   VALUES (${eposta}, ${ozet}, ${ad}, 'Geliştirme', 'aktif') RETURNING id`;
+        : await tx`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum)
+                   VALUES (${eposta}, ${telefon}, ${ozet}, ${ad}, 'Geliştirme', 'aktif') RETURNING id`;
       await tx`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, ${rol})
                ON CONFLICT (kullanici_id, rol_kod) DO UPDATE SET bitis_at = NULL`;
       await tx`UPDATE kimlik.oturum SET iptal_at = now() WHERE kullanici_id = ${k.id} AND iptal_at IS NULL`;

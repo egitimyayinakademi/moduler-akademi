@@ -70,6 +70,7 @@ describe("service worker", () => {
   const API_ORNEKLERI = [
     "/oturum/ben", "/oturum/giris", "/oturum/kod", "/oturum/cikis", "/oturum/yeniden-dogrula",
     "/ayarlar", "/ayarlar/iptal.ucretsiz_sure_saat", "/denetim", "/denetim?eylem=x&limit=50", "/ice-aktarim/ogrenci/on-izleme",
+    "/personel", "/personel/1/roller", "/oturum/davet-kabul",
     "/randevular", "/api/herhangi", "/odemeler/1",
   ];
   for (const yol of API_ORNEKLERI) {
@@ -155,7 +156,7 @@ describe("vekil", () => {
 
   it("her API yolu aynı hedefe gider ve HTML isteğinde kabuğa döner", () => {
     const a = vekilAyarlari("http://h:1");
-    expect(Object.keys(a).sort()).toEqual(["/ayarlar", "/denetim", "/ice-aktarim", "/oturum"]);
+    expect(Object.keys(a).sort()).toEqual(["/ayarlar", "/denetim", "/ice-aktarim", "/oturum", "/personel"]);
     for (const v of Object.values(a)) {
       expect(v.target).toBe("http://h:1");
       expect(v.bypass({ method: "GET", headers: { accept: "text/html" } } as never)).toBe("/index.html");

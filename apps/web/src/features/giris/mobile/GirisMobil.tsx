@@ -16,6 +16,7 @@ export function GirisMobil() {
             <h1>Giriş yap</h1>
           </header>
           {g.uyari && <p role="status" className="sonuc gm-uyari">{g.uyari}</p>}
+          {g.bilgi && <Bildirim ton="ok">{g.bilgi}</Bildirim>}
           {g.hata && <Bildirim ton="hata">{g.hata}</Bildirim>}
           <Girdi
             id="gm-eposta"
