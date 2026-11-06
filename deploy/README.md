@@ -28,6 +28,10 @@ Yeni bir API kökü eklenirse `vekil.ts` ve `akademi.conf.example` birlikte gün
 
 Sunucuda IPv6 varsa `listen [::]` satırlarını açın. Sunucuda başka bir `default_server` varsa çakışır, biri kaldırılır.
 
+## Yedek (pilot öncesi şart)
+
+Yerelde `pnpm db:yedek al` ve `pnpm db:yedek dogrula <dosya>` var, ama sunucu için yeterli değil. Pilot öncesi kurulacak (karar 8 ve 17): günlük `pg_dump` + WAL arşivi (RPO 15 dk, RTO 2 saat), ikinci yurt içi sağlayıcıda şifreli kopya, aylık otomatik geri yükleme denemesi.
+
 ## API ortamı
 
 Sırlar depoya ve bu klasöre yazılmaz, sunucudaki ortam dosyasında veya sır deposunda tutulur (`.env.example` ad listesidir).

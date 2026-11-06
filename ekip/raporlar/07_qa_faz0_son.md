@@ -166,3 +166,68 @@ Kod okuma: `0008:50` aynı `now()` kullanımını taşıyor; paralel iki rol bit
 - `tests/guvenlik/`: `12_yardimci.mjs`, `12_qa_sunucu.ts`, `12_personel`, `12_davet`, `12_izin_denetim`, `12_sms`, `12_yaris`, `12_onceki_duzeltmeler`, `12_randevu_veli_kaynak`, `12_tarayici_davet` (`.test.mjs`).
 - `tests/guvenlik/*.test.mjs` deseni bu dosyaları da içerir: `--test-concurrency=1` ile koşun; `12_tarayici_davet` Edge ister, `12_yaris` test süresince `dogrulama_kodu`na geçici tetikleyici koyar, `12_personel` Süper rollerini bitirir ve geçici `REVOKE` uygular. Yalnız `akademi_test_qa`.
 - Üretim kodu, migrasyon, mevcut test değiştirilmedi. Commit yapılmadı.
+
+## Son karar
+
+Tarih: 2026-11-06. Dal: `faz-0-temel`, 630c0bb üstüne commit edilmemiş değişiklikler. Bu bölüm, raporun başındaki "onay verilmedi" kararının yerine geçer.
+
+**Faz 0 kapsamı (PLAN 15 ve karar 17) için "bitti": EVET.** Dört engel de kapandı. Yeni Faz 0 engeli yok. Aşağıdaki dört yeni bulgu Düşük; kararı etkilemez.
+
+Onayın sınırları:
+- `scripts/yedek.mjs` hâlâ git dışı (izlenmiyor), `PLAN.md` ve karar 04 değişiklikleri commit edilmedi. Onay çalışma ağacı içindir; commit edilmeden teslim sayılmaz.
+- Regresyon paketlerini bu turda ben koşmadım (bkz. "Koşulmayanlar"). Onay, düzeltilen dört madde ve aşağıdaki koşumlara dayanır.
+
+### Engeller
+
+| No | Sonuç | Kanıt |
+|---|---|---|
+| B-42 | **Kapalı.** Sabit hatlı Süper artık sayılmıyor: A'nın B'yi pasifleştirmesi 400. Sayım JS `telefonNormalize` ile, girişle aynı işlev. Kilit sırası korunmuş: danışma kilidi, aktör izni, hedef satır kilidi, sonra sayım; `clock_timestamp()` duruyor. Giriş kuralıyla tam aynı değil: kalan fark B-56 | `12_personel` B-42 geçti; yarış için `12_personel` karşılıklı pasifleştirme geçti, kilit kod okuma. `12_yaris` koşulmadı |
+| B-44 | **Kapalı, web ve mobil.** Hata ekranında yeni bağlantı form açıyor. Form açıkken yeni bağlantı: iki şifre alanı boşalıyor, adres temiz, `history.state`, depolama ve DOM'da belirteç yok, geri ve ileri tuşu belirteci getirmiyor, gönderim yeni daveti harcıyor, eski davet dokunulmamış kalıyor. Boş parça (`#`): açık form ve belirteç korunuyor, taze açılışta "Bağlantı kullanılamıyor". Kalan yarış: B-57 | `12_tarayici_davet` 8/8; ek tek seferlik deneme F ve E, Edge ile web ve mobil geçti |
+| B-45 | **Kapalı.** `hooks.tsx:35` "Açık oturumları sürer, yeni yetkilerle çalışır" diyor; davranış ve karar 09 ile aynı (`/oturum/ben` 200, en az bir rol zorunlu olduğu için son rol tetikleyicisi çalışmaz). Pasifleştirme metni (`:41`) de doğru. Web ve mobil aynı metni kullanır | `12_personel` B-45 geçti. Test yalnız eski cümlenin yokluğuna bakıyor, yeni metni ben okudum; ekranda açıp bakmadım |
+| B-52 | **Kapalı, karar 17 kapsamında.** Yalnız yerel adres kabul ediliyor; parola komut satırında ve çıktıda yok, yalnız alt süreç ortamında; veritabanı adı biçimle sınırlı. Geri yükleme yalnız sabit adlı geçici veritabanına gidiyor, `--clean` yok, kaynak veritabanı yalnız okunuyor. `yedek/` ve `*.dump` git dışı (`git check-ignore` ile doğrulandı) | Aşağıdaki koşum |
+
+**`dogrula` kanıt mı:** Karar 17'deki "geri yükleme denemesi" için evet, tam geri yükleme güvencesi için hayır. Yedeği gerçek sunucuda hatada durarak yüklüyor. Çıktısı bağımsız sayımla aynı: `akademi_dev` üzerinde 20 tablo, 272 satır, 11 migrasyon, `db/migrations` içinde 11 dosya. Yarıya kesilmiş dosyayı reddetti (çıkış 1). Yalnız satır sayısına bakar: içerik değişimini yakalamaz. Sahiplik ve izinler yüklenmez, yani uygulama rolüyle çalıştığını göstermez. Sayım farkında başarı bildirir (B-59). Dump'ta parola özetleri ve telefonlar şifresiz durur. Bunlar sunucu yedeğinde (pilot öncesi) çözülmeli. `12_randevu_veli_kaynak` içindeki B-52 testi yalnız metin taraması; kanıt olarak saymadım.
+
+### Yeni bulgular (hepsi Düşük, Faz 0 engeli değil)
+
+| No | Bulgu | Yer | Yeniden üretme | Neden engel değil, öneri (sahip) |
+|---|---|---|---|---|
+| B-56 | E-postası `NULL` Süper giriş yapamaz ama son Süper sayımında sayılır | `apps/api/src/depo/pg-personel.ts:72-79`; giriş `pg-kullanici.ts:23`; sütun boş olabilir `0001_kimlik.up.sql:14` | Süper A'nın e-postası SQL ile `NULL` yapılır: giriş 401. A, B'yi pasifleştirir: 200 (ölçüldü). Giriş yapabilen Süper kalmaz | API e-postasız personel açmaz, yalnız elle SQL; karar 09'un listesinde e-posta yok. Sorguya `k.eposta IS NOT NULL` eklensin, Faz 1 hesap açmadan önce (backend) |
+| B-57 | Eski davet isteği yoldayken gelen yeni bağlantı kaybolur | `apps/web/src/features/davet/hooks.tsx:77-79`: yanıt, o an geçerli belirteci siler | Geçersiz A ile gönder, yanıt beklerken aynı sekmede geçerli B aç, A 401 dönsün: "Bağlantı kullanılamıyor" (web ve mobil, istek geciktirilerek ölçüldü). A başarılıysa `:74-75` aynı şekilde `/giris`e gider (kod okuma) | Zamanlaması dar; aynı bağlantı yeniden açılınca form geliyor (ölçüldü). Yanıt, isteğin kendi belirteciyle eşleşmiyorsa yok sayılsın (frontend) |
+| B-58 | `dogrula` hata yolunda geçici veritabanını silmiyor; `finally` çalışmıyor | `scripts/yedek.mjs:21-24` (`process.exit`), `:102-118` | Kesik dosyayla `dogrula`: çıkış 1, `akademi_yedek_dogrulama` kalıyor (0 → 1, ölçüldü). Sonraki geçerli `dogrula` siliyor (1 → 0, ölçüldü) | Yerel sunucu, aynı veri zaten `akademi_dev`de, yeni erişim açmıyor. Başlık yorumundaki "geçiciyi siler" hata yolunda yanlış. `dur` `try` içinde `throw` etsin, kapanışta `process.exitCode` kullanılsın (devops) |
+| B-59 | Sayım farkında `dogrula` çıkış 0 ve "Geri yükleme başarılı" der | `scripts/yedek.mjs:108-115` | `akademi_dev` yedeğini `akademi_test_qa_*.dump` adıyla kopyala, `dogrula`: 9 tablo farklı UYARI, "başarılı", çıkış 0 (ölçüldü) | Uyarı yazıyor; canlı veri yedekten sonra değişebileceği için yerelde kabul edilebilir. Aylık otomatik deneme bunu kullanamaz: yedek anında sayım kaydı alınsın, fark hata olsun (devops, pilot öncesi) |
+
+### Ne çalıştırıldı, gerçek sonuçlar
+
+Sırayla, aynı anda değil. 3001 ve 5175'e dokunulmadı, bitişte ikisi de dinliyor; 3199 ve 5298 kapalı.
+
+| Komut | Sonuç |
+|---|---|
+| `node scripts/yedek.mjs al` | Çıkış 0, 79779 bayt, 185 öğe. Dosya `yedek/` içinde duruyor |
+| `node scripts/yedek.mjs dogrula <dosya>` | Çıkış 0, 20 tablo, 272 satır, 11 migrasyon, uyarı yok, geçici veritabanı silindi. Önce ve sonra bağımsız sayım aynı: 20 / 272 / 11 |
+| `dogrula`, yarıya kesilmiş kopya | Çıkış 1 (B-58) |
+| `dogrula`, başka adla kopya | Çıkış 0 + UYARI (B-59) |
+| `node tests/pg/sifirla.mjs` | Çıkış 0 |
+| `12_personel` | 19 test: 16 geçti, 0 başarısız, 3 todo (B-43, B-46, B-47) |
+| `12_tarayici_davet` | 8 test: 8 geçti, 0 başarısız, 0 todo |
+| `12_randevu_veli_kaynak` | 9 test: 7 geçti, 0 başarısız, 2 todo (B-51, B-53) |
+| Tek seferlik ek deneme, repo dışı, `akademi_test_qa` | 7 test: 4 geçti (F, E web ve mobil), 3 başarısız ve bu bilinçli (R web, R mobil: B-57; API: B-56). Çıkış 1 |
+
+**Koşulmayanlar:** `12_davet`, `12_izin_denetim`, `12_sms`, `12_yaris`, `12_onceki_duzeltmeler`, `tests/guvenlik` `01`-`11`, `tests/pg`, `pnpm test`, `pnpm db:test`, `pnpm e2e`. Son sonuçları önceki koşumlardır, bu düzeltmelerden sonra doğrulamadım. `.env.local` içinde `POSTGRES_SUPERUSER_PASSWORD` ile salt okunur sayım yaptım; değer yazılmadı. Sunucu yedeği, gerçek geri yükleme sonrası uygulamanın çalışması denenmedi.
+
+### Pilot engelleri (MVP-A, bu kararı etkilemez): 12 madde
+
+1. SMS sağlayıcı sözleşmesi ve adaptörü (B-50 zaman aşımı, hesap başına kota)
+2. Hukuk ve muhasebe görüşü
+3. B-43 telefon ve e-posta düzeltme
+4. B-51 kabuk CSP
+5. B-53 üretimde ilk Süper
+6. B-55 kendi numarası olmayan öğrenci
+7. B-48 parola zayıflığı (değerlendirilecek)
+8. Parola sıfırlama (karar 09 açık iş 5)
+9. Sunucu yedeği: WAL, ikinci sağlayıcıda şifreli kopya, aylık otomatik deneme, RPO 15 dk / RTO 2 saat (karar 8 ve 17)
+10. Gerçek Nginx ve TLS sınaması
+11. `sistem.idempotency_temizle` zamanlaması
+12. Veli alan filtresi varsayımı ve denetim okuma izi için kullanıcı/KVKK kararı
+
+Faz 1 başlamadan: B-56 (B-42'nin kalanı), B-43, B-49, B-55 hesap açan servis yazılmadan önce kapanmalı.

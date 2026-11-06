@@ -15,7 +15,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "db:test": "node --liftoff-only --test db/test/migrations.test.mjs",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:yedek": "node scripts/yedek.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.15",

@@ -6,7 +6,7 @@ Tek güncel plan: `PLAN.md` (v5). Kullanıcı onayları: `ekip/kararlar/04_kulla
 Ana oturum = CTO/lider. Bu bir danışman heyeti değil, gerçek ürün ve yazılım ekibi: analiz eder, tasarlar, kodlar, test eder, çalıştırır. Uzmanlar `.claude/agents/` içinde: product-architect, ui-ux-designer, frontend-developer, backend-developer, data-architect, devops-engineer, qa-security-engineer.
 
 ## Durum
-Faz 0 kodlaması sürüyor (dal `faz-0-temel`). Kurulu olanlar: `apps/web` (tasarım bileşenleri, kabuk, giriş, personel, davet, ayarlar, denetim, PWA, sahte veriyle Randevularım; `pnpm e2e`), `apps/api` (rota → servis → depo; oturum, yetki, personel ve davet, ayarlar, denetim, idempotency, CSV ön izleme), `packages/shared` (iş kuralları), `db/migrations` (0001-0011), `deploy/` (örnek Nginx, sınanmadı). Ders, randevu ve ödeme uçları (Faz 1-2) henüz yok.
+Faz 0 kodlaması sürüyor (dal `faz-0-temel`). Kurulu olanlar: `apps/web` (tasarım bileşenleri, kabuk, giriş, personel, davet, ayarlar, denetim, PWA, sahte veriyle Randevularım; `pnpm e2e`), `apps/api` (rota → servis → depo; oturum, yetki, personel ve davet, ayarlar, denetim, idempotency, CSV ön izleme), `packages/shared` (iş kuralları), `db/migrations` (0001-0011), `scripts/yedek.mjs` (yerel yedek ve geri yükleme denemesi; sunucu yedeği pilot öncesi), `deploy/` (örnek Nginx, sınanmadı). Ders, randevu ve ödeme uçları (Faz 1-2) henüz yok.
 
 Yeni bir özellikte önce gereksinim ve tasarımı netleştir; plan metnini veya [KARAR] maddesini değiştiren konularda tartışıp kullanıcı onayı al (bkz. `ekip/PROTOKOL.md`), sonra kodla.
 

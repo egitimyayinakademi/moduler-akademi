@@ -187,7 +187,7 @@ Bu kurallar kodlamada otomatik testle korunur:
 ## 15. Geliştirme fazları
 | Faz | İçerik |
 |---|---|
-| **0 Temel** (MVP-A) | Monorepo iskeleti, veritabanı, giriş (şifre + SMS kodu, yönetimde 2FA), roller ve menü gizleme, personel ve yetkiler ekranı, ayarlar, denetim kaydı, tasarım sistemi bileşenleri (açık ve koyu tema), PWA kabuğu, yedek ve otomatik test altyapısı, CSV içe aktarım iskeleti |
+| **0 Temel** (MVP-A) | Monorepo iskeleti, veritabanı, giriş (şifre + SMS kodu, yönetimde 2FA), roller ve menü gizleme, personel ve yetkiler ekranı, ayarlar, denetim kaydı, tasarım sistemi bileşenleri (açık ve koyu tema), PWA kabuğu, yerel yedek ve geri yükleme denemesi (sunucu yedeği pilot öncesi, karar 17), otomatik test altyapısı, CSV içe aktarım iskeleti |
 | **1 Ders ve randevu** (MVP-A) | Kurs, öğretmen, ders oturumu sihirbazı, takvim görünümleri, çakışma, seri, min/max, randevu, link, öğretmen programı ve yoklama, ders tamamlama |
 | **2 Paket ve manuel ödeme** (MVP-A, pilot başlar) | Paketler, hak defteri, dekont ve finans ekranları, ödemeden önce yer tutma, iptal/telafi/iade (iki kişi onayı), öğrenci paneli, manuel kayıt + satış sihirbazı, mevcut verinin içe aktarımı |
 | **3 Ödeme, bildirim ve veli** (MVP-B) | iyzico, WhatsApp, SMS, e-posta, hatırlatma, min kontrolü ve otomatik iptal, bildirim merkezi, veli panelleri, temel raporlar |

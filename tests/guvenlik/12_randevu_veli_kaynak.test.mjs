@@ -114,7 +114,7 @@ test('BULGU B-51: kabuk (index.html) yaniti icin CSP yok: davet belirteci ve sif
   assert.ok(/Content-Security-Policy/.test(n) || /Content-Security-Policy/.test(html), 'kabukta CSP tanimli degil');
 });
 
-test('BULGU B-52: PLAN 15 Faz 0 yedek altyapisi: depoda calisan yedek/geri yukleme betigi yok', { todo: 'B-52' }, () => {
+test('B-52, karar 17: depoda calisan yerel yedek ve geri yukleme betigi var; sunucu yedegi pilot oncesi', () => {
   const adaylar = [...dosyalar(path.join(KOK, 'scripts')), ...dosyalar(path.join(KOK, 'deploy'))];
   const bulunan = adaylar.filter((f) => /pg_dump|pg_basebackup|pg_restore|archive_command/.test(readFileSync(f, 'utf8')));
   assert.ok(bulunan.length > 0, 'yedek betigi yok');

@@ -26,6 +26,7 @@ Tarih: 2026-11-05. Onay veren: kullanıcı (sohbette "Üçünü onayla").
 | 14 | Pilotta giriş kodu | SMS, MVP-A'ya alınır. Yerli sağlayıcı sözleşmesini kullanıcı yapar. Hesapta telefon zorunlu olur. WhatsApp ve diğer bildirimler MVP-B'de kalır. |
 | 15 | Para iadesi talebi | Paketlerim ekranından, paket bazında. Randevu ekranından kaldırılır; süresi geçen randevu bunu etkilemez. |
 | 16 | Menü izinleri | Öğretmenler: Süper, Yönetici, Planlama, Destek. Veliler: Süper, Yönetici, Destek, Finans. Ders raporu: Süper, Yönetici, Planlama. Finans raporu: Süper, Yönetici, Finans. Her menünün kendi izni olur; veli iletişim bilgisinde alan filtresi sunucuda uygulanır. |
+| 17 | Yedek altyapısı (B-52) | Faz 0'da yerel yedek ve geri yükleme denemesi (`scripts/yedek.mjs`). Sunucu tarafı (WAL arşivi, ikinci sağlayıcıda şifreli kopya, aylık otomatik deneme, RPO 15 dk / RTO 2 saat) VPS gelince, pilot öncesi şart olarak yapılır. |
 
 ## Hâlâ açık
 Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
