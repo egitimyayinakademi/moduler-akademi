@@ -113,6 +113,14 @@ describe("tasarım jetonları", () => {
     expect(bulunan).toEqual([]);
   });
 
+  it("tarayıcının varsayılan mavileri (dokunma vurgusu, seçim, form denetimi, otomatik doldurma) jetona bağlı", () => {
+    const genel = readFileSync(join(__dirname, "global.css"), "utf8");
+    expect(genel).toMatch(/-webkit-tap-highlight-color:\s*transparent/);
+    expect(genel).toMatch(/::selection\s*\{[^}]*var\(--/);
+    expect(genel).toMatch(/accent-color:\s*var\(--/);
+    expect(genel).toMatch(/:-webkit-autofill/);
+  });
+
   const ciftler: Array<[string, string, number]> = [
     ["ink", "bg", 4.5], ["ink", "surface", 4.5], ["muted", "surface", 4.5], ["muted", "bg", 4.5],
     ["mi", "soft", 4.5], ["on-fill", "fill", 4.5], ["on-chrome", "chrome", 4.5], ["chrome-muted", "chrome", 4.5],

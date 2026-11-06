@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Akademi</title>
+    <!-- PWA kabuğu. "Akademi" adı ve simge GEÇİCİ marka (PLAN 10 [AÇIK]): isim ve logo gelince değişir. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/simgeler/simge.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/simgeler/simge-192.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1a1a1a" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15120e" />
     <script>
       // Tema yanıp sönmesini önler: elle seçim varsa data-theme olarak uygula (auto ise yalnız CSS medya sorgusu çalışır).
       try {

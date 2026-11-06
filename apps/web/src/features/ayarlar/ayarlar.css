@@ -1,0 +1,28 @@
+/* ---- Web: gruplu form + yan panelde değişiklik özeti ---- */
+.ayw-sayfa { display: grid; gap: 18px; }
+.ayw-govde { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.ayw-form { display: grid; gap: 16px; }
+.ayw-grup { margin: 0; border: 0; padding: 20px; background: var(--surface); border-radius: var(--r); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; align-items: start; }
+/* float: legend'i ızgaranın parçası yapar; başlık tüm satırı alır. */
+.ayw-grup legend { float: left; grid-column: 1 / -1; width: 100%; padding: 0; font-size: 17px; font-weight: 700; }
+.ayw-panel { background: var(--surface); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; position: sticky; top: 20px; }
+.ayw-degisiklikler { display: grid; gap: 10px; }
+.ayw-degisiklikler li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; background: var(--soft); border-radius: var(--rs); padding: 8px 8px 8px 14px; }
+.ayw-degisiklikler strong { grid-column: 1; }
+.ayw-degisiklikler span { grid-column: 1; color: var(--mi); }
+.ayw-geri { grid-column: 2; grid-row: 1 / span 2; padding: 0 10px; font-size: 13px; }
+
+@media (max-width: 1024px) {
+  .ayw-govde { grid-template-columns: minmax(0, 1fr); }
+  .ayw-grup { grid-template-columns: minmax(0, 1fr); }
+  .ayw-panel { position: static; }
+}
+
+/* ---- Mobil: gruplu satırlar + tek ayar için alt sayfa ---- */
+.aym-grup h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0; }
+.aym-grup ul { display: grid; gap: 6px; }
+.aym-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 12px 8px 14px; text-align: left; background: var(--surface); border: 0; border-radius: var(--rs); cursor: pointer; }
+.aym-ad { font-weight: 600; }
+.aym-deger { display: grid; justify-items: end; gap: 2px; color: var(--mi); text-align: right; }
+.aym-ok { color: var(--muted); font-size: 20px; line-height: 1; }
+.aym-salt-deger { font-size: 22px; font-weight: 700; }

@@ -43,7 +43,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
     { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
     { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogrenci.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "ogrenci.goruntule")] },
     { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", "finans.goruntule")] },
-    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("ayarlar", "Personel ve Ayarlar", "/ayarlar", "liste", "ayar.goruntule")] },
+    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku")] },
   ],
 };
 

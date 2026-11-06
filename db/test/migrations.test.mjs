@@ -43,8 +43,8 @@ describe('migrasyon calistirici', () => {
   });
   after(async () => { await db.close(); });
 
-  test('dosya cifti ve numaralandirma dogru (0001..0008, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
+  test('dosya cifti ve numaralandirma dogru (0001..0010, hepsi up+down)', () => {
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -52,7 +52,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -361,20 +361,84 @@ describe('migrasyon calistirici', () => {
     });
   });
 
+  describe('0009 ayar ve ice aktarim', () => {
+    test('ayar tohumu PLAN varsayilanlari; denetim.oku hala hicbir role bagli degil', async () => {
+      const { rows } = await db.query('SELECT anahtar, deger, birim, surum FROM sistem.ayar ORDER BY anahtar');
+      assert.deepEqual(rows, [
+        { anahtar: 'hak.bitis_bildirim_gun', deger: [7, 1], birim: 'gun', surum: 1 },
+        { anahtar: 'hatirlatma.saat', deger: [24, 1], birim: 'saat', surum: 1 },
+        { anahtar: 'iptal.ucretsiz_sure_saat', deger: 6, birim: 'saat', surum: 1 },
+        { anahtar: 'katilim.girme_sure_saat', deger: 24, birim: 'saat', surum: 1 },
+        { anahtar: 'min_katilimci.kontrol_saat', deger: 24, birim: 'saat', surum: 1 },
+        { anahtar: 'telafi.gecerlilik_gun', deger: 60, birim: 'gun', surum: 1 },
+      ]);
+      const { rows: bagli } = await db.query(`SELECT 1 FROM kimlik.rol_izin WHERE izin_kod = 'denetim.oku'`);
+      assert.equal(bagli.length, 0);
+      const { rows: ayarRolleri } = await db.query(`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = 'ayar.duzenle' ORDER BY 1`);
+      assert.deepEqual(ayarRolleri.map((r) => r.rol_kod), ['super_yonetici', 'yonetici']);
+    });
+
+    test('ayar kisitlari: kapsam, birim, deger turu, surum', async () => {
+      await hataVerir(db, `INSERT INTO sistem.ayar (kapsam, anahtar, deger, birim) VALUES ('kurs','x.y','1','saat')`, /check/i);
+      await hataVerir(db, `INSERT INTO sistem.ayar (anahtar, deger, birim) VALUES ('x.y','1','yil')`, /check/i);
+      await hataVerir(db, `INSERT INTO sistem.ayar (anahtar, deger, birim) VALUES ('x.y','"metin"','saat')`, /check/i);
+      await hataVerir(db, `UPDATE sistem.ayar SET surum = 0 WHERE anahtar = 'hatirlatma.saat'`, /check/i);
+    });
+
+    test('ice aktarim kaydi: sayilar tutarli, ozet bicimi, kullanici zorunlu; kisi verisi sutunu yok', async () => {
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('aktarim@ornek.com','A','K') RETURNING id`);
+      const ekle = (ozet, t, g, h) => `INSERT INTO sistem.ice_aktarim_kaydi (tur, asama, dosya_ozet, dosya_bayt, toplam, gecerli, hatali, olusturan_id)
+        VALUES ('ogrenci','on_izleme','${ozet}',10,${t},${g},${h},'${k.id}')`;
+      await db.query(ekle('a'.repeat(64), 3, 2, 1));
+      await hataVerir(db, ekle('a'.repeat(64), 3, 2, 2), /ice_aktarim_sayilar/);
+      await hataVerir(db, ekle('kisa', 3, 2, 1), /check/i);
+      const { rows: sutun } = await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'sistem' AND table_name = 'ice_aktarim_kaydi'`);
+      assert.deepEqual(sutun.map((s) => s.column_name).sort(), ['asama', 'dosya_bayt', 'dosya_ozet', 'gecerli', 'hatali', 'id', 'olusma_at', 'olusturan_id', 'toplam', 'tur']);
+    });
+  });
+
+  describe('0010 on izleme siniri ve idempotency temizligi', () => {
+    test('giris_siniri on_izleme_kullanici kapsamini kabul eder, bilinmeyeni reddeder', async () => {
+      const ozet = 'a'.repeat(64);
+      await db.query(`INSERT INTO kimlik.giris_siniri (kapsam, anahtar_ozet, sayac, pencere_bitis) VALUES ('on_izleme_kullanici','${ozet}',1, now() + interval '1 minute')`);
+      await hataVerir(db, `INSERT INTO kimlik.giris_siniri (kapsam, anahtar_ozet, sayac, pencere_bitis) VALUES ('baska','${ozet}',1, now())`, /check/i);
+      await db.query(`DELETE FROM kimlik.giris_siniri WHERE anahtar_ozet = '${ozet}'`);
+    });
+
+    test('idempotency_temizle yalniz suresi dolani siler, parti sinirina uyar, gecersiz adeti reddeder', async () => {
+      const ekle = (a, bitis) => db.query(`INSERT INTO sistem.idempotency_kaydi (anahtar, parmak_izi, bitis_at) VALUES ('${a}','p', now() + interval '${bitis}')`);
+      await ekle('eski-1', '-2 hours'); await ekle('eski-2', '-1 hours'); await ekle('eski-3', '-1 minutes'); await ekle('canli', '1 hours');
+      const sil = async (sql) => (await db.query(sql)).rows[0].n;
+      assert.equal(await sil('SELECT sistem.idempotency_temizle(2) AS n'), 2);
+      const kalan = async () => (await db.query(`SELECT anahtar FROM sistem.idempotency_kaydi WHERE anahtar = 'canli' OR anahtar LIKE 'eski-%' ORDER BY anahtar`)).rows.map((r) => r.anahtar);
+      assert.deepEqual(await kalan(), ['canli', 'eski-3']);
+      assert.equal(await sil('SELECT sistem.idempotency_temizle() AS n'), 1);
+      assert.equal(await sil('SELECT sistem.idempotency_temizle() AS n'), 0);
+      assert.deepEqual(await kalan(), ['canli']);
+      await hataVerir(db, 'SELECT sistem.idempotency_temizle(0)', /pozitif/);
+      await db.query(`DELETE FROM sistem.idempotency_kaydi WHERE anahtar = 'canli'`);
+    });
+
+    test('islev PUBLIC icin calistirilamaz', async () => {
+      const { rows: [r] } = await db.query(`SELECT proacl::text AS acl FROM pg_proc WHERE proname = 'idempotency_temizle'`);
+      assert.ok(r.acl && !/(^|[{,])=X/.test(r.acl), 'PUBLIC EXECUTE kalmamali');
+    });
+  });
+
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
-    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0008']);
-    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0007', '0006', '0005', '0004', '0003', '0002']);
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0010']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002']);
     assert.deepEqual((await durum(a, mig)).uygulanan, ['0001']);
     // sha256 kaymasi
     const bozuk = mig.map((m) => (m.surum === '0001' ? { ...m, sha256: 'x' } : m));

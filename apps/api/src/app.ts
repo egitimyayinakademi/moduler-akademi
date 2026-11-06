@@ -8,6 +8,7 @@ import { istemciSurumKaydet } from "./istemci-surum";
 import { csrfKaydet } from "./oturum/cerez";
 import { GELISTIRME_GONDERICI_HATASI, uretimOrtamiMi, type KodGonderici } from "./oturum/kod-gonderici";
 import { oturumRotalariKaydet } from "./oturum/rotalar";
+import { yonetimRotalariKaydet } from "./rota";
 import { OturumServisi, VARSAYILAN_OTURUM_AYARLARI, type OturumAyarlari } from "./oturum/servis";
 import { yetkiKaydet, type KimlikCozucu } from "./yetki";
 
@@ -32,6 +33,8 @@ export interface UygulamaSecenekleri {
   idempotencyDeposu?: IdempotencyDeposu;
   /** Veritabanı depoları (bağımlılık enjeksiyonu). Verilmezse `app.depolar` tanımsız kalır. */
   depolar?: Depolar;
+  /** Yönetim rotaları (/ayarlar, /denetim, /ice-aktarim) için havuz; verilmezse `oturum.sql`. `depolar` ile birlikte açılır. */
+  sql?: Sql;
   /** Verilirse /oturum rotaları açılır; `depolar` zorunludur. */
   oturum?: OturumSecenekleri;
   /** Bunun altındaki istemci sürümleri 426 alır. */
@@ -84,6 +87,8 @@ export async function buildApp(secenekler: UygulamaSecenekleri = {}): Promise<Fa
 
   app.get("/saglik", { config: { acik: true } }, async () => ({ durum: "ok" }));
   if (servis) oturumRotalariKaydet(app, servis, { guvenliCerez: uretim, webKokenleri, mobilKokenleri });
+  const sql = secenekler.sql ?? oturum?.sql;
+  if (sql && secenekler.depolar) yonetimRotalariKaydet(app, sql, secenekler.depolar);
 
   return app;
 }

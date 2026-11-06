@@ -1,0 +1,195 @@
+# Akademi: üretim ters vekili örneği (QA B-34). Sır içermez; sır bu dosyaya yazılmaz.
+# Yer tutucular: ALAN_ADI, /SERTIFIKA/YOLU, /YAYIN/YOLU, /ACME/YOLU.
+# http bağlamına eklenir (conf.d veya sites-enabled). En az Nginx 1.19.4 (ssl_reject_handshake).
+# Bu dosya gerçek Nginx ile sınanmadı; yayından önce "nginx -t" zorunlu (deploy/README.md).
+
+# --- Yönlendirme kuralı: apps/web/pwa/vekil.ts sayfaIstegiMi ile aynı ---
+# Yalnız GET/HEAD ve Accept içinde "text/html": sayfa isteği. JSON, */*, Accept yok, POST/PUT: değil.
+# Büyük/küçük harf duyarlı, vekil.ts'deki includes() gibi.
+map "$request_method:$http_accept" $sayfa_istegi {
+    default                     0;
+    "~^(GET|HEAD):.*text/html"  1;
+}
+
+# --- Statik yanıtların önbelleği (API yanıtları kendi no-store başlığını taşır) ---
+# Başlık yalnız başarılı yanıta eklenir: 404, immutable olarak saklanamaz.
+map $uri $statik_onbellek {
+    default                 "no-cache";
+    /sw.js                  "no-cache";   # Tarayıcı yeni sürümü görebilsin.
+    /index.html             "no-cache";
+    /manifest.webmanifest   "no-cache";
+    ~^/assets/              "public, max-age=31536000, immutable";   # Vite: ad içerik özetli.
+    ~^/simgeler/            "public, max-age=86400";                 # Ad özetli değil: uzun süre verilmez.
+}
+
+# Kabuk ile API aynı adresi paylaşır: yanıt Accept'e göre değiştiği için önbellek ayırmalı.
+map $uri $statik_vary {
+    default       "";     # Boş değerli başlık gönderilmez.
+    /index.html   "Accept";
+}
+
+# --- Erişim günlüğü: sorgu dizgisi yazılmaz (API'nin urlMaskele kuralıyla uyumlu) ---
+map $request_uri $gunluk_yolu {
+    default               "-";
+    "~^(?<yol_kismi>[^?]*)"  $yol_kismi;
+}
+log_format akademi '$remote_addr [$time_iso8601] "$request_method $gunluk_yolu" '
+                   '$status $body_bytes_sent $request_time';
+
+upstream akademi_api {
+    # apps/api/src/server.ts varsayılanı: 127.0.0.1:3001. API dışarıya açılmaz.
+    server 127.0.0.1:3001;
+    keepalive 16;
+}
+
+# --- Tanınmayan alan adları: yanıt yok ---
+server {
+    listen 80 default_server;
+    # listen [::]:80 default_server;    # Sunucuda IPv6 varsa açın.
+    server_name _;
+    return 444;
+}
+server {
+    listen 443 ssl default_server;
+    # listen [::]:443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+# --- HTTP: yalnız sertifika doğrulaması ve HTTPS'e yönlendirme ---
+server {
+    listen 80;
+    # listen [::]:80;
+    server_name ALAN_ADI;
+    server_tokens off;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /ACME/YOLU;
+        default_type text/plain;
+    }
+    location / {
+        return 301 https://ALAN_ADI$request_uri;
+    }
+}
+
+# --- HTTPS: uygulama ---
+server {
+    # Nginx 1.25.1 ve üstünde "http2 on;" önerilir; bu yazım eskiler de çalışsın diye seçildi (yenilerde yalnız uyarı).
+    listen 443 ssl http2;
+    # listen [::]:443 ssl http2;
+    server_name ALAN_ADI;
+    server_tokens off;
+
+    ssl_certificate     /SERTIFIKA/YOLU/fullchain.pem;
+    ssl_certificate_key /SERTIFIKA/YOLU/privkey.pem;     # Anahtar depoya girmez; yalnız root okur.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:akademi_tls:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    root /YAYIN/YOLU/dist;    # Yalnız derleme çıktısı; depo kökü asla.
+
+    access_log /var/log/nginx/akademi.access.log akademi;
+    error_log  /var/log/nginx/akademi.error.log warn;
+
+    # API sınırı 1 MiB: Fastify varsayılanı ve ICE_AKTARIM_BAYT_SINIRI. Nginx "1m" = 1048576 bayt, aynı değer.
+    client_max_body_size 1m;
+    # CSV kişisel veri taşır: 1 MiB'a kadar gövde geçici dosyaya değil belleğe alınır.
+    client_body_buffer_size 1m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript text/javascript application/manifest+json image/svg+xml;
+
+    # add_header kalıtımı: alt blokta add_header varsa bunlar geçmez. API konumu kendininkini yazar.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Cache-Control $statik_onbellek;
+    add_header Vary $statik_vary;
+
+    # --- Ekran ve API'nin paylaştığı yollar: vekil.ts API_YOLLARI ile aynı liste ---
+    # Yeni API kökü eklenince vekil.ts ile burası birlikte güncellenir.
+    location ~ ^/(oturum|ayarlar|denetim|ice-aktarim)(/|$) {
+        if ($sayfa_istegi) {
+            rewrite ^ /index.html last;
+        }
+
+        proxy_pass http://akademi_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+
+        # TRUST_PROXY=loopback ile uyumlu. İstemcinin gönderdiği X-Forwarded-For atılır, yerine gerçek bağlantı adresi
+        # yazılır: sahte başlıkla hız sınırı aşılamaz. Önüne CDN/yük dengeleyici konursa bu satır yeniden düşünülmeli.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        # Kişisel veri içeren yanıt diske düşmez; vekil önbelleği de tanımlı değildir.
+        proxy_max_temp_file_size 0;
+        gzip off;
+
+        # API de üretimde HSTS gönderir (hsts: uretim); iki başlık olmasın diye tek kaynak Nginx. Değer API ile aynı.
+        proxy_hide_header Strict-Transport-Security;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header Vary "Accept" always;
+
+        # Sınırı aşan gövde API'ye ulaşmaz: aynı sözleşmeyle yanıtlanır (apps/api/src/hata-isleyici.ts).
+        error_page 413 = @govde_cok_buyuk;
+    }
+
+    location @govde_cok_buyuk {
+        default_type application/json;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-store" always;
+        add_header Vary "Accept" always;
+        return 400 '{"kod":"DOGRULAMA_HATASI","parametreler":{"kural":"GOVDE_COK_BUYUK"}}';
+    }
+
+    # --- Statik dosyalar ---
+    # Eksik varlık 404 döner, kabuğa düşmez: yoksa service worker HTML'i JS diye önbelleğe alabilirdi.
+    location ^~ /assets/ {
+        try_files $uri =404;
+    }
+    location ^~ /simgeler/ {
+        try_files $uri =404;
+    }
+    location = /sw.js {
+        try_files $uri =404;
+    }
+    location = /manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+        try_files $uri =404;
+    }
+    location = /index.html {
+        try_files $uri =404;
+    }
+
+    # Kök adres, Accept'ten bağımsız kabuktur.
+    location = / {
+        rewrite ^ /index.html last;
+    }
+
+    # Diğer yollar ekran yoludur (/randevularim, /menu). Sayfa isteği kabuğa düşer, gerisi 404.
+    # API listesinde olmayan yollar, /saglik dahil, dışarıya açılmaz.
+    location / {
+        try_files $uri @kabuk;
+    }
+    location @kabuk {
+        if ($sayfa_istegi = 0) {
+            return 404;
+        }
+        rewrite ^ /index.html last;
+    }
+}

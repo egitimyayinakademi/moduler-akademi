@@ -26,12 +26,21 @@ test('hata govdeleri yalniz {kod, parametreler}; girdi yansitilmaz, SQL/iz yok',
     { yol: '/oturum/giris', ham: 'x'.repeat(1_100_000), b: { 'content-type': 'application/json' } },
   ];
   for (const d of dizi) {
-    const r = await k.cag(d.yol, { yontem: 'POST', govde: d.govde, ham: d.ham, baslik: d.b ?? {} });
+    let r;
+    try {
+      r = await k.cag(d.yol, { yontem: 'POST', govde: d.govde, ham: d.ham, baslik: d.b ?? {} });
+    } catch (e) {
+      // Sinir asan govdede sunucu 400 donup baglantiyi kapatirken istemci hala yaziyor olabilir (60 denemede 2 kez olculdu).
+      // Bu durumda yanit yok, sizinti da yok; sunucunun ayakta kaldigi asagida dogrulanir.
+      if (d.ham?.length > 1_000_000 && e.cause?.code === 'ECONNRESET') continue;
+      throw e;
+    }
     assert.ok(r.durum >= 400 && r.durum < 500, `durum ${r.durum}`);
     assert.deepEqual(Object.keys(r.veri).sort(), ['kod', 'parametreler']);
     assert.ok(!r.metin.includes(canary), 'girdi yansimamali');
     assert.ok(!ICERMEZ.test(r.metin), 'ic ayrinti olmamali');
   }
+  assert.equal((await k.cag('/saglik')).durum, 200, 'buyuk govde sonrasi sunucu ayakta olmali');
 });
 
 test('SQL hatasi: 500 SUNUCU_HATASI, govdede ayrinti yok', async () => {

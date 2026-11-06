@@ -6,3 +6,6 @@ export * from "./iade";
 export * from "./yetki";
 export * from "./dort-goz";
 export * from "./oturum";
+export * from "./ayar";
+export * from "./denetim";
+export * from "./ice-aktarim";

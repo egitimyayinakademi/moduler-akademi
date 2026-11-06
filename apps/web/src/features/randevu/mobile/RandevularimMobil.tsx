@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { gunAnahtar, gunBasligi, kalanSure, saatYaz } from "../../../shared/tarih";
+import { AltSayfa, Bos, Dugme, Hata, Yukleniyor } from "../../../ui";
 import { useRandevularim, type Sonuc as SonucTipi } from "../hooks";
 import { iptalSuresiGectiMi, type Randevu } from "../model";
 import { DurumRozeti, iptalKapaliMetni, Sonuc } from "../ortak";
@@ -30,16 +31,11 @@ export function RandevularimMobil() {
   const [adim, setAdim] = useState<Adim>("ayrinti");
   const [sonuc, setSonuc] = useState<SonucTipi | null>(null);
   const [mesgul, setMesgul] = useState(false);
-  const sayfaRef = useRef<HTMLDivElement>(null);
 
   const liste = sekme === "yaklasan" ? r.yaklasan : r.gecmis;
   const secili = [...r.yaklasan, ...r.gecmis].find((x) => x.id === seciliId);
   const acik = seciliId !== null;
   const simdi = new Date();
-
-  useEffect(() => {
-    if (acik) sayfaRef.current?.focus();
-  }, [acik]);
 
   function kapat() {
     setSeciliId(null);
@@ -77,10 +73,10 @@ export function RandevularimMobil() {
       </div>
 
       {!acik && <Sonuc sonuc={sonuc} />}
-      {r.durum === "yukleniyor" && <p className="soluk" role="status">Yükleniyor…</p>}
-      {r.durum === "hata" && <p role="alert" className="sonuc sonuc-hata">{r.yuklemeHatasi}</p>}
+      {r.durum === "yukleniyor" && <Yukleniyor />}
+      {r.durum === "hata" && <Hata>{r.yuklemeHatasi}</Hata>}
       {r.durum === "hazir" && liste.length === 0 && (
-        <p className="bos-durum">{sekme === "yaklasan" ? "Yaklaşan randevunuz yok." : "Geçmiş randevunuz yok."}</p>
+        <Bos>{sekme === "yaklasan" ? "Yaklaşan randevunuz yok." : "Geçmiş randevunuz yok."}</Bos>
       )}
 
       {gunlereBol(liste).map((g) => (
@@ -104,18 +100,7 @@ export function RandevularimMobil() {
       ))}
 
       {acik && secili && (
-        <>
-          <div className="perde" onClick={kapat} aria-hidden="true" />
-          <div
-            className="alt-sayfa"
-            role="dialog"
-            aria-modal="true"
-            aria-label={adim === "iptal" ? "Randevuyu iptal et" : "Randevu ayrıntısı"}
-            tabIndex={-1}
-            ref={sayfaRef}
-            onKeyDown={(e) => e.key === "Escape" && kapat()}
-          >
-            <div className="tutamac" aria-hidden="true" />
+        <AltSayfa etiket={adim === "iptal" ? "Randevuyu iptal et" : "Randevu ayrıntısı"} kapat={kapat}>
             {adim === "ayrinti" && (
               <>
                 <h2>{secili.dersAdi}</h2>
@@ -133,11 +118,9 @@ export function RandevularimMobil() {
                 {secili.paraIadeTalebiNo && <p className="soluk">Para iadesi talebi açık ({secili.paraIadeTalebiNo}).</p>}
                 <Sonuc sonuc={sonuc} />
                 {secili.durum === "planli" && !iptalSuresiGectiMi(secili, simdi) ? (
-                  <button type="button" className="dugme dugme-tam" onClick={() => { setAdim("iptal"); setSonuc(null); }}>
-                    İptal et
-                  </button>
+                  <Dugme tam onClick={() => { setAdim("iptal"); setSonuc(null); }}>İptal et</Dugme>
                 ) : (
-                  <button type="button" className="dugme dugme-tam" onClick={kapat}>Kapat</button>
+                  <Dugme tam onClick={kapat}>Kapat</Dugme>
                 )}
               </>
             )}
@@ -150,22 +133,13 @@ export function RandevularimMobil() {
                   <p className="soluk">{secili.ogretmen} bilgilendirilir.</p>
                 </div>
                 <Sonuc sonuc={sonuc} />
-                <button type="button" className="dugme dugme-tam" disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id, true)}>
-                  Hakkımı geri ver
-                </button>
-                <button type="button" className="dugme-metin dugme-tam" disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id, true)}>
-                  Başka derse geç
-                </button>
-                <button type="button" className="dugme-metin dugme-tam" disabled={mesgul} onClick={() => void calistir(r.paraIadesiIste, secili.id, false)}>
-                  Para iadesi iste
-                </button>
-                <button type="button" className="dugme-metin dugme-tam" onClick={() => { setAdim("ayrinti"); setSonuc(null); }}>
-                  Vazgeç
-                </button>
+                <Dugme tam disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id, true)}>Hakkımı geri ver</Dugme>
+                <Dugme tur="metin" tam disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id, true)}>Başka derse geç</Dugme>
+                <Dugme tur="metin" tam disabled={mesgul} onClick={() => void calistir(r.paraIadesiIste, secili.id, false)}>Para iadesi iste</Dugme>
+                <Dugme tur="metin" tam onClick={() => { setAdim("ayrinti"); setSonuc(null); }}>Vazgeç</Dugme>
               </>
             )}
-          </div>
-        </>
+        </AltSayfa>
       )}
     </div>
   );

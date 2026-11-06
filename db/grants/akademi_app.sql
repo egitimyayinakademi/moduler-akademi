@@ -25,3 +25,10 @@ GRANT SELECT ON kimlik.kullanici_yetki TO akademi_app;
 -- Yumusak silme (0008, QA B-14): kullanici silinmez (silindi_at), rol kaldirma bitis_at ile olur. Oturum iptal tetikleyicileri
 -- kimlik.oturum.iptal_at kolon yetkisiyle calisir.
 REVOKE DELETE ON kimlik.kullanici, kimlik.kullanici_rol FROM akademi_app;
+-- Ayarlar (0009): tohum migrasyonda; uygulama satir ekleyemez/silemez, kapsam/anahtar/birim degistiremez. FOR UPDATE kolon yetkisiyle calisir.
+GRANT SELECT ON sistem.ayar TO akademi_app;
+GRANT UPDATE (deger, surum, guncelleyen_id, guncelleme_at) ON sistem.ayar TO akademi_app;
+-- Ice aktarim kaydi (0009): yalniz ekleme ve okuma.
+GRANT SELECT, INSERT ON sistem.ice_aktarim_kaydi TO akademi_app;
+-- Idempotency temizligi (0010): yalniz yonetim/migrate rolu; uygulama calistiramaz (DELETE yetkisi de yok).
+REVOKE ALL ON FUNCTION sistem.idempotency_temizle(integer) FROM akademi_app;

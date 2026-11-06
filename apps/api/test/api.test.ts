@@ -193,14 +193,104 @@ describe("idempotency uçuş kilidi", () => {
     expect(tekrar.headers["idempotency-replayed"]).toBe("true");
     expect(say).toBe(1);
   });
-  it("sahipsiz kilit süre dolunca düşer; kilit bırakılınca yeniden alınır", async () => {
+  it("sahipsiz kilit süre dolunca düşer; bırakılan kilit yeniden alınır; eski sahip yeni sahibe dokunamaz", async () => {
     let t = 1000;
     const depo = new BellekIdempotencyDeposu(100, () => t);
-    expect(await depo.kilitle("k")).toBe(true);
-    expect(await depo.kilitle("k")).toBe(false);
+    const ilk = await depo.kap("k", "p");
+    expect((await depo.kap("k", "p")).durum).toBe("isleniyor");
     t += 101;
-    expect(await depo.kilitle("k")).toBe(true);
-    await depo.kilidiBirak("k");
-    expect(await depo.kilitle("k")).toBe(true);
+    const ikinci = await depo.kap("k", "p");
+    if (ilk.durum !== "kapildi" || ikinci.durum !== "kapildi") throw new Error("kapilmali");
+    const yanit = { parmakIzi: "p", durum: 200, govde: "{}", icerikTuru: undefined };
+    expect(await depo.tamamla("k", ilk.kilit, yanit)).toBe(false);
+    await depo.birak("k", ikinci.kilit);
+    expect((await depo.kap("k", "baska")).durum).toBe("isleniyor");
+    expect((await depo.kap("k", "p")).durum).toBe("kapildi");
+  });
+  it("uzun iş kilidi uzatır: süre aşılsa da ikinci istek işlemez; bitince kayıtlı yanıt (B-20)", async () => {
+    const app = await uygulama({ idempotencyDeposu: new BellekIdempotencyDeposu(90) });
+    let say = 0;
+    app.post("/uzun", { config: { izin: "iade.duzenle", idempotent: true } }, async () => {
+      say += 1;
+      await new Promise((r) => setTimeout(r, 300));
+      return { say };
+    });
+    const h = { "x-test-kimlik": "finans", "idempotency-key": "uzun-anahtar-1" };
+    const ilk = app.inject({ method: "POST", url: "/uzun", payload: { a: 1 }, headers: h });
+    await new Promise((r) => setTimeout(r, 180));
+    const ikinci = await app.inject({ method: "POST", url: "/uzun", payload: { a: 1 }, headers: h });
+    expect(ikinci.statusCode).toBe(409);
+    expect((await ilk).json()).toEqual({ say: 1 });
+    const tekrar = await app.inject({ method: "POST", url: "/uzun", payload: { a: 1 }, headers: h });
+    expect(tekrar.headers["idempotency-replayed"]).toBe("true");
+    expect(say).toBe(1);
+    await app.close();
+  });
+  it("uzatma sahipliği korur: eski belirteç uzatamaz, tamamlanan istek uzatılamaz", async () => {
+    let t = 1000;
+    const depo = new BellekIdempotencyDeposu(100, () => t);
+    const ilk = await depo.kap("k", "p");
+    if (ilk.durum !== "kapildi") throw new Error("kapilmali");
+    t += 90;
+    const yeni = await depo.uzat("k", ilk.kilit);
+    expect(yeni).not.toBeNull();
+    t += 90;
+    expect((await depo.kap("k", "p")).durum).toBe("isleniyor");
+    expect(await depo.uzat("k", ilk.kilit)).toBeNull();
+    expect(await depo.tamamla("k", yeni!, { parmakIzi: "p", durum: 200, govde: "", icerikTuru: undefined })).toBe(true);
+    expect(await depo.uzat("k", yeni!)).toBeNull();
+  });
+  it.each([429, 408, 425, 503])("geçici %i kaydedilmez: aynı anahtarla iş yapılır (B-21)", async (durum) => {
+    const app = await uygulama();
+    let say = 0;
+    app.post("/gecici", { config: { izin: "iade.duzenle", idempotent: true } }, async (_i, c) => {
+      say += 1;
+      return say === 1 ? c.status(durum).send({ kod: "X" }) : { say };
+    });
+    const h = { "x-test-kimlik": "finans", "idempotency-key": `gecici-anahtar-${durum}` };
+    expect((await app.inject({ method: "POST", url: "/gecici", headers: h })).statusCode).toBe(durum);
+    const r = await app.inject({ method: "POST", url: "/gecici", headers: h });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers["idempotency-replayed"]).toBeUndefined();
+  });
+  it("kimliksiz idempotent rota 401: ortak anonim anahtar alanı yok, iş yapılmaz (B-22)", async () => {
+    const app = await uygulama();
+    let say = 0;
+    app.post("/acik-yaz", { config: { acik: true, idempotent: true } }, async () => ({ say: (say += 1) }));
+    const h = { "idempotency-key": "acik-anahtar-1" };
+    for (let i = 0; i < 2; i++) {
+      const r = await app.inject({ method: "POST", url: "/acik-yaz", headers: h });
+      expect(r.statusCode).toBe(401);
+      expect(r.json().kod).toBe("KIMLIK_GEREKLI");
+      expect(r.headers["idempotency-replayed"]).toBeUndefined();
+    }
+    expect(say).toBe(0);
+  });
+  it("ikili yanıt kaydedilir ve baytı baytına yeniden oynatılır; iş bir kez (B-23)", async () => {
+    const app = await uygulama();
+    let say = 0;
+    const veri = Buffer.from([0, 255, 1, 254]);
+    app.post("/ikili", { config: { izin: "iade.duzenle", idempotent: true } }, async (_i, c) => {
+      say += 1;
+      return c.type("application/octet-stream").send(veri);
+    });
+    const h = { "x-test-kimlik": "finans", "idempotency-key": "ikili-anahtar-1" };
+    await app.inject({ method: "POST", url: "/ikili", headers: h });
+    const r = await app.inject({ method: "POST", url: "/ikili", headers: h });
+    expect(r.headers["idempotency-replayed"]).toBe("true");
+    expect(r.headers["content-type"]).toContain("application/octet-stream");
+    expect(r.rawPayload.equals(veri)).toBe(true);
+    expect(say).toBe(1);
+  });
+  it("gövdesiz başarı (204) da kaydedilir: yeniden işlenmez", async () => {
+    const app = await uygulama();
+    let say = 0;
+    app.post("/bos", { config: { izin: "iade.duzenle", idempotent: true } }, async (_i, c) => { say += 1; return c.status(204).send(); });
+    const h = { "x-test-kimlik": "finans", "idempotency-key": "bos-anahtar-1" };
+    expect((await app.inject({ method: "POST", url: "/bos", headers: h })).statusCode).toBe(204);
+    const tekrar = await app.inject({ method: "POST", url: "/bos", headers: h });
+    expect(tekrar.statusCode).toBe(204);
+    expect(tekrar.headers["idempotency-replayed"]).toBe("true");
+    expect(say).toBe(1);
   });
 });

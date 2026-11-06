@@ -100,6 +100,24 @@ for (const { ad, px, Gorunum } of YERLESIMLER) {
       expect(alan).toHaveAttribute("type", "password");
     });
 
+    it("şifre yazılırken ve görünür yapılınca DOM value özniteliğine ve HTML'e yansımaz; gönderimde değer gider", async () => {
+      const u = userEvent.setup();
+      const giris = vi.fn(async () => ({ girisBileti: "b" }));
+      const { container } = ciz(sahteOturumApi({ giris }));
+      await u.type(screen.getByLabelText("E-posta"), EPOSTA);
+      const alan = screen.getByLabelText("Şifre");
+      await u.type(alan, PAROLA);
+      expect(alan).not.toHaveAttribute("value");
+      expect(container.innerHTML).not.toContain(PAROLA);
+      await u.click(screen.getByRole("button", { name: "Şifreyi göster" }));
+      expect(alan).not.toHaveAttribute("value");
+      expect(alan).toHaveValue(PAROLA);
+      await u.click(screen.getByRole("button", { name: "Devam et" }));
+      expect(giris).toHaveBeenCalledWith(EPOSTA, PAROLA);
+      expect(await screen.findByRole("heading", { name: "Kodu girin" })).toBeInTheDocument();
+      expect(container.innerHTML).not.toContain(PAROLA);
+    });
+
     it("GIRIS_BASARISIZ: hesabı ele vermeyen metin, şifre silinir, e-posta kalır", async () => {
       const u = userEvent.setup();
       ciz(sahteOturumApi({ giris: async () => { throw new ApiHata("GIRIS_BASARISIZ"); } }));

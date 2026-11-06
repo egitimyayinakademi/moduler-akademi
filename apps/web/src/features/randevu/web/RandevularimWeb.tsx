@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { gunYaz, kalanSure, saatYaz } from "../../../shared/tarih";
+import { Bos, Dugme, Hata, Yukleniyor } from "../../../ui";
 import { useRandevularim, type Sonuc as SonucTipi } from "../hooks";
 import { iptalSuresiGectiMi, type Randevu } from "../model";
 import { DurumRozeti, iptalKapaliMetni, Sonuc } from "../ortak";
@@ -62,10 +63,10 @@ export function RandevularimWeb() {
 
       <div className="rw-govde">
         <section className="rw-liste" aria-label="Randevu listesi">
-          {r.durum === "yukleniyor" && <p className="soluk" role="status">Yükleniyor…</p>}
-          {r.durum === "hata" && <p role="alert" className="sonuc sonuc-hata">{r.yuklemeHatasi}</p>}
+          {r.durum === "yukleniyor" && <Yukleniyor />}
+          {r.durum === "hata" && <Hata>{r.yuklemeHatasi}</Hata>}
           {r.durum === "hazir" && liste.length === 0 && (
-            <p className="bos-durum">{sekme === "yaklasan" ? "Yaklaşan randevunuz yok." : "Geçmiş randevunuz yok."}</p>
+            <Bos>{sekme === "yaklasan" ? "Yaklaşan randevunuz yok." : "Geçmiş randevunuz yok."}</Bos>
           )}
           {r.durum === "hazir" && liste.length > 0 && (
             <table className="rw-tablo">
@@ -132,9 +133,7 @@ export function RandevularimWeb() {
                 (iptalSuresiGectiMi(secili, simdi) ? (
                   <p className="soluk">{iptalKapaliMetni(secili)}</p>
                 ) : (
-                  <button type="button" className="dugme" onClick={() => { setMod("iptal"); setSonuc(null); }}>
-                    Randevuyu iptal et
-                  </button>
+                  <Dugme onClick={() => { setMod("iptal"); setSonuc(null); }}>Randevuyu iptal et</Dugme>
                 ))}
             </>
           )}
@@ -154,18 +153,10 @@ export function RandevularimWeb() {
               </div>
               <Sonuc sonuc={sonuc} />
               <div className="eylemler">
-                <button type="button" className="dugme" disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id, true)}>
-                  Hakkımı geri ver
-                </button>
-                <button type="button" className="dugme-ikincil" disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id, true)}>
-                  Başka derse geç
-                </button>
-                <button type="button" className="dugme-metin" disabled={mesgul} onClick={() => void calistir(r.paraIadesiIste, secili.id, false)}>
-                  Para iadesi iste
-                </button>
-                <button type="button" className="dugme-metin" onClick={() => { setMod("ayrinti"); setSonuc(null); }}>
-                  Vazgeç
-                </button>
+                <Dugme disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id, true)}>Hakkımı geri ver</Dugme>
+                <Dugme tur="ikincil" disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id, true)}>Başka derse geç</Dugme>
+                <Dugme tur="metin" disabled={mesgul} onClick={() => void calistir(r.paraIadesiIste, secili.id, false)}>Para iadesi iste</Dugme>
+                <Dugme tur="metin" onClick={() => { setMod("ayrinti"); setSonuc(null); }}>Vazgeç</Dugme>
               </div>
             </>
           )}

@@ -1,5 +1,8 @@
 import { hataMetni } from "../../shared/hata";
+import { Bildirim, Etiket, type EtiketTonu } from "../../ui";
 import { DURUM_METNI, DURUM_SIMGESI, type Randevu, type RandevuDurumu } from "./model";
+
+const DURUM_TONU: Record<RandevuDurumu, EtiketTonu> = { planli: "uyari", tamamlandi: "ok", iptal: "sorun", gelmedi: "sorun" };
 
 /** İptal süresi geçen randevuda düğme yerine kalan açıklama; sunucu reddiyle aynı metin. */
 export function iptalKapaliMetni(r: Randevu): string {
@@ -8,19 +11,11 @@ export function iptalKapaliMetni(r: Randevu): string {
 }
 
 export function DurumRozeti({ durum }: { durum: RandevuDurumu }) {
-  return (
-    <span className={`rozet rozet-${durum}`}>
-      <span aria-hidden="true">{DURUM_SIMGESI[durum]}</span> {DURUM_METNI[durum]}
-    </span>
-  );
+  return <Etiket ton={DURUM_TONU[durum]} simge={DURUM_SIMGESI[durum]}>{DURUM_METNI[durum]}</Etiket>;
 }
 
 /** İşlem sonucu: ekran okuyucuya bildirilir (hata = alert, başarı = status). */
 export function Sonuc({ sonuc }: { sonuc: { tamam: boolean; mesaj: string } | null }) {
   if (!sonuc) return null;
-  return (
-    <p role={sonuc.tamam ? "status" : "alert"} className={sonuc.tamam ? "sonuc sonuc-ok" : "sonuc sonuc-hata"}>
-      {sonuc.mesaj}
-    </p>
-  );
+  return <Bildirim ton={sonuc.tamam ? "ok" : "hata"}>{sonuc.mesaj}</Bildirim>;
 }

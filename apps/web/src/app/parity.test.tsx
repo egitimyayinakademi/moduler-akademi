@@ -22,6 +22,17 @@ describe("web/mobil parity", () => {
     expect(giris?.web).not.toBe(giris?.mobile);
   });
 
+  it("Ayarlar ve Denetim kayıtlı, izinli, web ve mobili ayrı; menüde karşılıkları var", () => {
+    for (const [id, izin] of [["ayarlar", "ayar.goruntule"], ["denetim", "denetim.oku"]] as const) {
+      const e = ekranBul(id);
+      expect(e?.izin).toBe(izin);
+      expect(e?.web).not.toBe(e?.mobile);
+      const oge = WEB_MENU.yonetici.flatMap((g) => g.ogeler).find((o) => o.id === id);
+      expect(oge?.izin).toBe(izin);
+      expect(oge?.yol).toBe(e?.yol);
+    }
+  });
+
   it("görünüm eksik kayıt derleme zamanında hata verir (ts-expect-error) ve çalışma zamanında atar", () => {
     const Bos = () => null;
     expect(() =>

@@ -1,6 +1,3 @@
-/* Ortak: alan hatası metni */
-.alan-hata { color: var(--bad); font-weight: 500; }
-
 /* ---- Web: marka alanı + ortalanmış form ---- */
 .gw-sayfa { min-height: 100vh; display: grid; grid-template-columns: minmax(240px, 5fr) 7fr; background: var(--surface); }
 .gw-marka { background: var(--chrome); color: var(--on-chrome); padding: 40px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }

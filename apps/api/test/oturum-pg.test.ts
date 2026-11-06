@@ -74,6 +74,7 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       ...gercek,
       denetim: {
         nesneyeGore: gercek.denetim.nesneyeGore.bind(gercek.denetim),
+        listele: gercek.denetim.listele.bind(gercek.denetim),
         ekle: (g, b) => (g.eylem === eylem ? Promise.reject(new Error("denetim yazilamadi")) : gercek.denetim.ekle(g, b)),
       },
     };

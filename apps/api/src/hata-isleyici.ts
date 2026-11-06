@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { UygulamaHatasi, type HataGovdesi } from "@akademi/shared";
 
 function yanit(cevap: FastifyReply, hata: UygulamaHatasi) {
-  if (hata.kod === "COK_FAZLA_DENEME") cevap.header("Retry-After", String(hata.parametreler.retryAfter));
+  if (hata.httpDurumu === 429 && hata.parametreler.retryAfter !== undefined) cevap.header("Retry-After", String(hata.parametreler.retryAfter));
   return cevap.status(hata.httpDurumu).send(hata.govde());
 }
 
@@ -18,7 +18,7 @@ export function hataIsleyiciKaydet(app: FastifyInstance): void {
     }
     const durum = (hata as FastifyError).statusCode;
     if (typeof durum === "number" && durum >= 400 && durum < 500) {
-      return yanit(cevap, new UygulamaHatasi("DOGRULAMA_HATASI", {}));
+      return yanit(cevap, new UygulamaHatasi("DOGRULAMA_HATASI", durum === 413 ? { kural: "GOVDE_COK_BUYUK" } : {}));
     }
     istek.log.error({ err: hata }, "beklenmeyen hata");
     return yanit(cevap, new UygulamaHatasi("SUNUCU_HATASI", {}));

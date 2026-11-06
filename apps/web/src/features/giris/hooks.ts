@@ -14,14 +14,14 @@ interface AlanHatalari {
 
 /**
  * Web ve mobil giriş görünümlerinin ortak çekirdeği: aynı adımlar, aynı doğrulama, farklı yerleşim.
- * Parola, kod ve giriş bileti yalnız bellekte durur; depolamaya, konsola, adrese yazılmaz.
- * Parola ilk adım geçilince, bilet geri dönülünce silinir.
+ * Kod ve giriş bileti yalnız bellekte durur; depolamaya, konsola, adrese yazılmaz.
+ * Şifre alanı denetimsizdir: değer React durumuna ve DOM `value` özniteliğine geçmez, gönderimde ref'ten okunur.
+ * Şifre ilk adım geçilince, bilet geri dönülünce silinir.
  */
 export function useGiris() {
   const { api, oturumAc, durum } = useOturumBaglami();
   const [adim, setAdim] = useState<GirisAdimi>("kimlik");
   const [eposta, setEposta] = useState("");
-  const [parola, setParola] = useState("");
   const [kod, setKodHam] = useState("");
   const [parolaGorunur, setParolaGorunur] = useState(false);
   const [alanHatalari, setAlanHatalari] = useState<AlanHatalari>({});
@@ -35,10 +35,14 @@ export function useGiris() {
 
   /** Yapıştırılan "123 456" gibi değerler de 6 rakama iner. */
   const setKod = (deger: string) => setKodHam(deger.replace(/\D/g, "").slice(0, KOD_UZUNLUGU));
+  const setParola = (deger: string) => {
+    if (parolaRef.current) parolaRef.current.value = deger;
+  };
 
   async function kimlikGonder(olay?: FormEvent) {
     olay?.preventDefault();
     if (mesgul) return;
+    const parola = parolaRef.current?.value ?? "";
     const yeni: AlanHatalari = {};
     if (!eposta.trim()) yeni.eposta = "E-posta adresinizi girin.";
     if (!parola) yeni.parola = "Şifrenizi girin.";
@@ -92,11 +96,10 @@ export function useGiris() {
     }
   }
 
-  /** Kod adımından çıkış: bilet ve kod silinir, e-posta kalır, şifre yeniden istenir (yeni kod gönderilir). */
+  /** Kod adımından çıkış: bilet ve kod silinir, e-posta kalır; şifre alanı boş açılır, yeniden istenir (yeni kod gönderilir). */
   function geri() {
     bilet.current = null;
     setKodHam("");
-    setParola("");
     setAlanHatalari({});
     setHata(null);
     setAdim("kimlik");
@@ -108,8 +111,6 @@ export function useGiris() {
     adim,
     eposta,
     setEposta,
-    parola,
-    setParola,
     kod,
     setKod,
     parolaGorunur,

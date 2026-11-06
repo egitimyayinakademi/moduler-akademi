@@ -22,7 +22,7 @@ export interface OturumAyarlari {
   yenidenDogrulamaSn: number;
   /** Hesap başına kayan pencerede yanlış kod sınırı: aşılınca hesap kod ve parola adımında kilitlenir (B-05). */
   kodHataSiniri: SinirAyari;
-  sinirlar: Record<SinirKapsami, SinirAyari>;
+  sinirlar: Record<Exclude<SinirKapsami, "on_izleme_kullanici">, SinirAyari>;
 }
 
 const ON_BES_DAKIKA = 15 * 60;
@@ -94,7 +94,7 @@ export class OturumServisi {
    * `hedef` denetim kaydında hangi hesabın hedef alındığını gösterir: hesap sayaçlarında e-posta özeti (hesap aranmaz,
    * sınır numaralandırma vermez) ya da oturumdan bilinen aktör.
    */
-  private async sinirDenetle(kapsam: SinirKapsami, anahtar: string, b: IstekBaglami, hedef: { aktorId?: string; epostaOzet?: string } = {}): Promise<void> {
+  private async sinirDenetle(kapsam: keyof OturumAyarlari["sinirlar"], anahtar: string, b: IstekBaglami, hedef: { aktorId?: string; epostaOzet?: string } = {}): Promise<void> {
     const { limit, pencereSn } = this.ayar.sinirlar[kapsam];
     const { sayac, kalanSn } = await this.d.oturum.sinirArtir(kapsam, sha256(anahtar), pencereSn);
     if (sayac <= limit) return;

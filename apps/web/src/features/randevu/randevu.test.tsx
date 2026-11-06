@@ -116,6 +116,28 @@ describe("Randevularım - MOBİL görünümü", () => {
     expect(sayfa).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
   });
 
+  it("alt sayfa odak tuzağı: Tab içeride döner, adım değişince odak içeride kalır, Escape kapatır ve odak satıra döner", async () => {
+    const u = userEvent.setup();
+    sar(<RandevularimMobil />);
+    await screen.findAllByRole("heading", { level: 2 });
+    const satir = screen.getAllByRole("button", { name: /Matematik/ })[0]!;
+    await u.click(satir);
+    const sayfa = screen.getByRole("dialog", { name: "Randevu ayrıntısı" });
+    expect(sayfa).toHaveFocus();
+    await u.tab();
+    expect(within(sayfa).getByRole("button", { name: "İptal et" })).toHaveFocus();
+    await u.tab();
+    expect(within(sayfa).getByRole("button", { name: "İptal et" })).toHaveFocus(); // tek düğme: dışarı çıkmaz
+    await u.click(within(sayfa).getByRole("button", { name: "İptal et" }));
+    const iptal = screen.getByRole("dialog", { name: "Randevuyu iptal et" });
+    expect(iptal).toHaveFocus(); // tıklanan düğme yok oldu, odak body'ye düşmedi
+    await u.tab({ shift: true });
+    expect(within(iptal).getByRole("button", { name: "Vazgeç" })).toHaveFocus();
+    await u.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(satir).toHaveFocus();
+  });
+
   it("sunucu reddi alt sayfada gösterilir", async () => {
     const u = userEvent.setup();
     sar(<RandevularimMobil />, { depo: reddedenDepo() });

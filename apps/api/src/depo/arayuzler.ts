@@ -76,10 +76,75 @@ export interface DenetimKaydi {
   istekId: string | null;
 }
 
+export interface DenetimSuzgeci {
+  eylem?: string | undefined;
+  nesneTur?: string | undefined;
+  aktorId?: string | undefined;
+  /** Dahil. */
+  baslangic?: Date | undefined;
+  /** Hariç. */
+  bitis?: Date | undefined;
+  /** İmleç: yalnız bu id'den küçükler (en yeniden eskiye). */
+  onceId?: string | undefined;
+  adet: number;
+}
+
+/** Depo içi satır. `ip`, `cihaz`, `gerekce` bilerek seçilmez; once/sonra servis izin listesinden geçmeden dışarı çıkmaz. */
+export interface DenetimOkumaKaydi {
+  id: string;
+  zaman: Date;
+  eylem: string;
+  aktorAd: string | null;
+  nesneTur: string | null;
+  nesneId: string | null;
+  once: unknown;
+  sonra: unknown;
+}
+
 /** Yalnız ekleme ve okuma; güncelleme/silme yöntemi bilerek yok. */
 export interface DenetimDeposu {
   ekle(girdi: DenetimGirdisi, baglam?: Baglam): Promise<{ id: string }>;
   nesneyeGore(nesneTur: string, nesneId: string, baglam?: Baglam): Promise<DenetimKaydi[]>;
+  listele(suzgec: DenetimSuzgeci, baglam?: Baglam): Promise<DenetimOkumaKaydi[]>;
+}
+
+export interface AyarKaydi {
+  anahtar: string;
+  deger: unknown;
+  birim: string;
+  surum: number;
+  guncelleyenId: string | null;
+  guncellemeAt: Date;
+}
+
+export interface AyarGuncellemesi {
+  anahtar: string;
+  deger: unknown;
+  guncelleyenId: string;
+}
+
+/** Satır ekleme/silme yok: anahtar kümesi migrasyonla gelir. */
+export interface AyarDeposu {
+  listele(baglam?: Baglam): Promise<AyarKaydi[]>;
+  /** Açık işlem içinde tüm genel ayarları sabit sırayla kilitler. */
+  kilitleVeListele(baglam: Baglam): Promise<AyarKaydi[]>;
+  /** Sürümü bir artırır. Sürüm denetimi çağıranın kilit altındaki işidir. */
+  guncelle(g: AyarGuncellemesi, baglam: Baglam): Promise<AyarKaydi>;
+}
+
+export interface IceAktarimGirdisi {
+  tur: "ogrenci";
+  asama: "on_izleme";
+  dosyaOzet: string;
+  dosyaBayt: number;
+  toplam: number;
+  gecerli: number;
+  hatali: number;
+  olusturanId: string;
+}
+
+export interface IceAktarimDeposu {
+  ekle(g: IceAktarimGirdisi, baglam?: Baglam): Promise<{ id: string }>;
 }
 
 export interface KullaniciKaydi {
@@ -98,7 +163,7 @@ export interface KullaniciDeposu {
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
 }
 
-export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap";
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici";
 
 export interface KullaniciYetkisi {
   roller: string[];
@@ -176,4 +241,6 @@ export interface Depolar {
   denetim: DenetimDeposu;
   kullanici: KullaniciDeposu;
   oturum: OturumDeposu;
+  ayar: AyarDeposu;
+  iceAktarim: IceAktarimDeposu;
 }

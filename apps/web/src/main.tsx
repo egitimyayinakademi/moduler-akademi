@@ -4,11 +4,15 @@ import { BrowserRouter } from "react-router";
 import { OturumSaglayici } from "./app/oturum";
 import { Uygulama } from "./app/Uygulama";
 import { RandevuDeposuSaglayici } from "./features/randevu/depoBaglami";
+import { YeniSurumBildirimi } from "./pwa/YeniSurumBildirimi";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/kabuk.css";
+import "./ui/ui.css";
 import "./features/giris/giris.css";
 import "./features/randevu/randevu.css";
+import "./features/ayarlar/ayarlar.css";
+import "./features/denetim/denetim.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -19,5 +23,6 @@ createRoot(document.getElementById("root")!).render(
         </BrowserRouter>
       </RandevuDeposuSaglayici>
     </OturumSaglayici>
+    <YeniSurumBildirimi />
   </StrictMode>,
 );

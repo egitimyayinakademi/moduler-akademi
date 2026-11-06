@@ -3,6 +3,7 @@ import { defineScreen } from "../defineScreen";
 import { ilkYol, MENU_YOLU, webMenusu } from "../navigasyon";
 import { HESAP_TURU_ADI, useCikis, useOturum } from "../oturum";
 import { TemaSecici } from "../tema";
+import { Bildirim, Dugme } from "../../ui";
 
 /** Web'de sol menü zaten sürekli açık: bu yola gelen web kullanıcısı ana ekrana döner. */
 function MenuWeb() {
@@ -38,10 +39,8 @@ function MenuMobil() {
       </section>
       <section className="mobil-menu-grup">
         <h2>Hesap</h2>
-        {hata && <p role="alert" className="sonuc sonuc-hata">{hata}</p>}
-        <button type="button" className="dugme-ikincil dugme-tam" disabled={mesgul} onClick={() => void cikisYap()}>
-          {mesgul ? "Çıkış yapılıyor…" : "Çıkış yap"}
-        </button>
+        {hata && <Bildirim ton="hata">{hata}</Bildirim>}
+        <Dugme tur="ikincil" tam mesgul={mesgul} mesgulMetni="Çıkış yapılıyor…" onClick={() => void cikisYap()}>Çıkış yap</Dugme>
       </section>
     </div>
   );

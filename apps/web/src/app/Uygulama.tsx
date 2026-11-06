@@ -6,6 +6,7 @@ import { Kabuk } from "./Kabuk";
 import { ilkYol, webMenusu } from "./navigasyon";
 import { izinVarMi, useOturum, useOturumBaglami, type OturumYokNedeni } from "./oturum";
 import { useYerlesim } from "./yerlesim";
+import { Dugme } from "../ui";
 
 void TUM_EKRANLAR; // kayıtların yüklendiğinden emin ol
 
@@ -77,7 +78,7 @@ export function Uygulama() {
       return (
         <div className="tam-ekran-durum">
           <p role="alert" className="sonuc sonuc-hata">{durum.mesaj}</p>
-          <button type="button" className="dugme" onClick={yenidenYukle}>Tekrar dene</button>
+          <Dugme onClick={yenidenYukle}>Tekrar dene</Dugme>
         </div>
       );
     case "yok":

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { buildApp } from "./app";
 import { havuzOlustur } from "./db";
-import { pgDepolari } from "./depo";
+import { pgDepolari, PgIdempotencyDeposu } from "./depo";
 import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
 import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
 
@@ -21,6 +21,7 @@ const app = await buildApp({
   log: true,
   depolar: pgDepolari(sql),
   oturum: { gonderici, sql },
+  idempotencyDeposu: new PgIdempotencyDeposu(sql),
   uretim,
   hsts: uretim,
   // Geliştirmede web iki porttan biriyle açılır: vite varsayılanı (5173) ve .claude/launch.json (5175).

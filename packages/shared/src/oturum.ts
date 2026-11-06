@@ -3,7 +3,9 @@ import { HESAP_TURLERI, type HesapTuru } from "./yetki";
 
 /** /oturum API sözleşmesi (ekip/kararlar/07_giris_oturum.md). */
 // Kenar boşlukları sunucuda kırpılır. Türkçe harf serbest; iç boşluk, kontrol karakteri (NUL dahil) ve eksik @/alan adı reddedilir.
-const EPOSTA_BICIMI = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+\.[^\s@\p{Cc}]+$/u;
+// Doğrusal (B-18): alan adının ilk karakterinden sonraki İLK noktaya kadar nokta geçmez, böylece geri izleme karesel olamaz.
+// Kabul kümesi eski "X+@X+\.X+" deseniyle birebir aynıdır (test: packages/shared/test/shared.test.ts).
+export const EPOSTA_BICIMI = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}][^\s@\p{Cc}.]*\.[^\s@\p{Cc}]+$/u;
 
 export const girisIstegiSemasi = z.object({
   eposta: z.string().min(1).max(320).refine((e) => EPOSTA_BICIMI.test(e.trim())),

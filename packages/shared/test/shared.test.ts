@@ -21,6 +21,7 @@ import {
   yasHesapla,
   yasSinifi,
   type HakSatiri,
+  EPOSTA_BICIMI,
 } from "../src/index";
 
 describe("yasSinifi sınır günleri", () => {
@@ -284,6 +285,19 @@ describe("oturum sözleşmesi", () => {
     const gecer = (eposta: string) => girisIstegiSemasi.safeParse({ eposta, parola: "x" }).success;
     for (const e of ["a@b.test", "  a@b.test\t", "AYŞE@ornek.com.tr", "ş.ı+etiket@alt.ornek.test"]) expect(gecer(e), e).toBe(true);
     for (const e of ["a\u0000@b.test", "a@b\u0000.test", "a@b", "@b.test", "a@", "a", "a b@c.test", "a@@b.test", "a@b@c.test", "a\u0007@b.test", " "]) expect(gecer(e), e).toBe(false);
+  });
+  it("e-posta biçimi doğrusal (B-18) ve kabul kümesi eski desenle birebir aynı", () => {
+    const ESKI = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+\.[^\s@\p{Cc}]+$/u;
+    // Alfabedeki tüm kısa dizgiler: nokta, @ ve boşluk konumlarının bütün birleşimleri.
+    const alfabe = ["a", ".", "@", " ", "ş", "\u0000"];
+    let dizgiler = [""];
+    for (let n = 0; n < 7; n++) dizgiler = dizgiler.flatMap((d) => alfabe.map((c) => d + c));
+    for (const d of dizgiler) if (ESKI.test(d) !== EPOSTA_BICIMI.test(d)) throw new Error(JSON.stringify(d));
+    for (const kotu of ["a@" + ".".repeat(1024 * 1024) + "@", "a@" + "b".repeat(1024 * 1024), "a".repeat(1024 * 1024), "a@b." + ".".repeat(1024 * 1024) + " "]) {
+      const t0 = performance.now();
+      expect(EPOSTA_BICIMI.test(kotu)).toBe(false);
+      expect(performance.now() - t0).toBeLessThan(250);
+    }
   });
   it("köken reddi 403", () => {
     expect(new UygulamaHatasi("KOKEN_REDDEDILDI").httpDurumu).toBe(403);

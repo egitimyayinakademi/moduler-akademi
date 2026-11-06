@@ -1,5 +1,5 @@
 import type { Baglam, Sql } from "../db/baglanti";
-import type { DenetimDeposu, DenetimGirdisi, DenetimKaydi } from "./arayuzler";
+import type { DenetimDeposu, DenetimGirdisi, DenetimKaydi, DenetimOkumaKaydi, DenetimSuzgeci } from "./arayuzler";
 
 export class PgDenetimDeposu implements DenetimDeposu {
   constructor(private readonly sql: Sql) {}
@@ -26,6 +26,31 @@ export class PgDenetimDeposu implements DenetimDeposu {
     return rows.map((r) => ({
       id: r.id, zaman: r.zaman, aktorId: r.aktor_id, eylem: r.eylem, nesneTur: r.nesne_tur,
       nesneId: r.nesne_id, gerekce: r.gerekce, istekId: r.istek_id,
+    }));
+  }
+
+  async listele(f: DenetimSuzgeci, baglam?: Baglam): Promise<DenetimOkumaKaydi[]> {
+    const sql = baglam ?? this.sql;
+    const rows = await sql<{
+      id: string; zaman: Date; eylem: string; aktor_ad: string | null; nesne_tur: string | null;
+      nesne_id: string | null; once: unknown; sonra: unknown;
+    }[]>`
+      SELECT d.id::text AS id, d.zaman, d.eylem, NULLIF(btrim(k.ad || ' ' || k.soyad), '') AS aktor_ad,
+             d.nesne_tur, d.nesne_id, d.once, d.sonra
+      FROM sistem.denetim_kaydi d
+      LEFT JOIN kimlik.kullanici k ON k.id = d.aktor_id
+      WHERE true
+        ${f.eylem !== undefined ? sql`AND d.eylem = ${f.eylem}` : sql``}
+        ${f.nesneTur !== undefined ? sql`AND d.nesne_tur = ${f.nesneTur}` : sql``}
+        ${f.aktorId !== undefined ? sql`AND d.aktor_id = ${f.aktorId}` : sql``}
+        ${f.baslangic !== undefined ? sql`AND d.zaman >= ${f.baslangic}` : sql``}
+        ${f.bitis !== undefined ? sql`AND d.zaman < ${f.bitis}` : sql``}
+        ${f.onceId !== undefined ? sql`AND d.id < ${f.onceId}` : sql``}
+      ORDER BY d.id DESC
+      LIMIT ${f.adet}`;
+    return rows.map((r) => ({
+      id: r.id, zaman: r.zaman, eylem: r.eylem, aktorAd: r.aktor_ad, nesneTur: r.nesne_tur,
+      nesneId: r.nesne_id, once: r.once, sonra: r.sonra,
     }));
   }
 }

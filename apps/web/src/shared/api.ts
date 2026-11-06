@@ -35,7 +35,7 @@ function parametreleriAyikla(ham: unknown): HataParametreleri {
   return sonuc;
 }
 
-export async function istek<T = void>(yol: string, secenek: { yontem?: "GET" | "POST"; govde?: unknown } = {}): Promise<T> {
+export async function istek<T = void>(yol: string, secenek: { yontem?: "GET" | "POST" | "PUT"; govde?: unknown } = {}): Promise<T> {
   const basliklar: Record<string, string> = { Accept: "application/json", "X-Istemci": "web" };
   const govdeVar = secenek.govde !== undefined;
   if (govdeVar) basliklar["Content-Type"] = "application/json";
@@ -77,3 +77,4 @@ export async function istek<T = void>(yol: string, secenek: { yontem?: "GET" | "
 
 export const apiGet = <T,>(yol: string) => istek<T>(yol);
 export const apiPost = <T = void,>(yol: string, govde?: unknown) => istek<T>(yol, { yontem: "POST", govde });
+export const apiPut = <T = void,>(yol: string, govde?: unknown) => istek<T>(yol, { yontem: "PUT", govde });

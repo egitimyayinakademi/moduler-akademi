@@ -10,6 +10,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @akademi/web dev",
     "dev:api": "pnpm --filter @akademi/api dev",
+    "e2e": "pnpm --filter @akademi/web e2e",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
