@@ -1,3 +1,4 @@
+import { telefonNormalize } from "@akademi/shared";
 import type { EtiketTonu } from "../../ui";
 
 /** Rol kodları: packages/shared/src/yetki.ts (PERSONEL_ROLLERI). Bir test ikisinin aynı kaldığını doğrular. Özel rol tanımı yok (karar 12). */
@@ -61,21 +62,8 @@ export interface FormHatalari {
   roller?: string;
 }
 
-/** packages/shared telefonNormalize ile aynı kabul: Türkiye'de yalnız cep (SMS gider), yabancı numara + ya da 00 ile. Web paketi shared'a bağlı değil. */
-export function telefonGecerli(ham: string): boolean {
-  const m = ham.trim();
-  if (!m || !/^\+?[0-9 ()./-]+$/.test(m)) return false;
-  const r = m.replace(/\D/g, "");
-  let e: string;
-  if (m.startsWith("+")) e = `+${r}`;
-  else if (r.startsWith("00")) e = `+${r.slice(2)}`;
-  else if (/^0[1-9]/.test(r) && r.length === 11) e = `+90${r.slice(1)}`;
-  else if (/^[1-9]/.test(r) && r.length === 10) e = `+90${r}`;
-  else if (/^90[1-9]/.test(r) && r.length === 12) e = `+${r}`;
-  else return false;
-  if (!/^\+[1-9]\d{7,14}$/.test(e)) return false;
-  return !e.startsWith("+90") || /^\+905\d{9}$/.test(e);
-}
+/** Tek kural: sunucuyla aynı kabul. Türkiye'de yalnız cep (SMS gider), yabancı numara + ya da 00 ile. */
+export const telefonGecerli = (ham: string): boolean => telefonNormalize(ham) !== null;
 
 const KURAL_METNI: Record<string, string> = {
   KENDI_ROLU: KENDI_SATIRI_METNI,

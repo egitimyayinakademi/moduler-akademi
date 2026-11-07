@@ -504,6 +504,16 @@ describe.skipIf(!SAHIP_URL)("personel, davet, denetim ayrıntısı (gerçek Post
       expect((await eylem(s.id, "pasiflestir", yetkili)).json().parametreler.kural).toBe("SON_SUPER_YONETICI");
     });
 
+    it("B-56: e-postası boş Süper giriş yapamaz, son Süper sayımında sayılmaz", async () => {
+      await superlerSifirla();
+      const s = await kullanici("super_yonetici");
+      const e = await kullanici("super_yonetici");
+      await sahip`UPDATE kimlik.kullanici SET eposta = NULL WHERE id = ${e.id}`;
+      expect((await eylem(s.id, "pasiflestir", yetkili)).json().parametreler.kural).toBe("SON_SUPER_YONETICI");
+      const r = await app.inject({ method: "POST", url: "/oturum/giris", headers: { "x-istemci": "web" }, payload: { eposta: e.eposta, parola: PAROLA } });
+      expect(r.statusCode).toBe(401);
+    });
+
     it("kilit beklerken kapatılan Süper rolü sayılmaz (işlem başı now() tuzağı), deterministik", async () => {
       await superlerSifirla();
       const [a, b] = [await kullanici("super_yonetici"), await kullanici("super_yonetici")];

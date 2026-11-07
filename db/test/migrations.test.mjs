@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { asagi, durum, migrasyonlariOku, yukari } from '../../scripts/migrate.mjs';
 
 /** PGlite'i migrate.mjs adaptor sozlesmesine uyarlar. */
@@ -32,19 +33,19 @@ async function hataVerir(db, sql, parcaMetin) {
 }
 
 const sema = async (db) =>
-  (await db.query(`SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('kimlik','kisi','sistem','paket') ORDER BY 1`)).rows.map((r) => r.schema_name);
+  (await db.query(`SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('kimlik','kisi','sistem','paket','ders') ORDER BY 1`)).rows.map((r) => r.schema_name);
 
 describe('migrasyon calistirici', () => {
   let db, a, mig;
   before(async () => {
-    db = new PGlite();
+    db = new PGlite({ extensions: { btree_gist } }); // 0012 CREATE EXTENSION btree_gist; uzanti verilmezse 0A000
     a = adaptor(db);
     mig = await migrasyonlariOku();
   });
   after(async () => { await db.close(); });
 
-  test('dosya cifti ve numaralandirma dogru (0001..0011, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011']);
+  test('dosya cifti ve numaralandirma dogru (0001..0012, hepsi up+down)', () => {
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -52,9 +53,9 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012']);
     assert.deepEqual(await yukari(a, mig), []);
-    assert.deepEqual(await sema(db), ['kimlik', 'kisi', 'paket', 'sistem']);
+    assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
 
   test('tohum veri: 8 rol, izinler', async () => {
@@ -426,6 +427,61 @@ describe('migrasyon calistirici', () => {
     });
   });
 
+  describe('0012 ders temeli', () => {
+    test('btree_gist kurulu; uuid gist EXCLUDE calisir', async () => {
+      assert.equal((await db.query(`SELECT 1 FROM pg_extension WHERE extname = 'btree_gist'`)).rows.length, 1);
+      await db.query(`CREATE TEMP TABLE gecici_ex (u uuid, r tstzrange, EXCLUDE USING gist (u WITH =, r WITH &&))`);
+      const u = '11111111-1111-4111-8111-111111111111';
+      await db.query(`INSERT INTO gecici_ex VALUES ('${u}', tstzrange('2026-01-01 10:00+00','2026-01-01 11:00+00'))`);
+      await db.query(`INSERT INTO gecici_ex VALUES ('${u}', tstzrange('2026-01-01 11:00+00','2026-01-01 12:00+00'))`);
+      await hataVerir(db, `INSERT INTO gecici_ex VALUES ('${u}', tstzrange('2026-01-01 10:30+00','2026-01-01 10:40+00'))`, /exclusion|conflict/i);
+      await db.query('DROP TABLE gecici_ex');
+    });
+
+    test('tablolar ve yaln\u0131z bu paketin kapsami: oturum, randevu yok', async () => {
+      const { rows } = await db.query(`SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema = 'ders' OR table_name = 'ogretmen_profili' ORDER BY 1`);
+      assert.deepEqual(rows.map((r) => r.t), ['ders.brans', 'ders.kurs', 'ders.ogretmen_brans', 'kisi.ogretmen_profili']);
+    });
+
+    test('izinler: yeni anahtarlar karar 04/21, 04/26, 01/6 ile', async () => {
+      const roller = async (izin) => (await db.query(`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = '${izin}' ORDER BY 1`)).rows.map((r) => r.rol_kod);
+      for (const i of ['kurs.duzenle', 'ogretmen.duzenle', 'yoklama.duzenle']) assert.deepEqual(await roller(i), ['planlama', 'super_yonetici', 'yonetici'], i);
+      assert.deepEqual(await roller('randevu.istisna'), ['super_yonetici', 'yonetici']);
+      assert.deepEqual(await roller('oturum.kendi.yapamadi'), ['ogretmen']);
+      assert.deepEqual(await roller('ogretmen.kendi.baglanti'), ['ogretmen']);
+    });
+
+    test('brans ve kurs kisitlari', async () => {
+      const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('Matematik') RETURNING id`);
+      await hataVerir(db, `INSERT INTO ders.brans (ad) VALUES ('MATEMATIK')`, /brans_ad_uq/);
+      await hataVerir(db, `INSERT INTO ders.brans (ad) VALUES (' bosluklu ')`, /brans_ad_bicim/);
+      const kurs = (ad, tur, s, mn, mx) => `INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES ('${b.id}', '${ad}', '${tur}', ${s}, ${mn}, ${mx})`;
+      await db.query(kurs('Uslu', 'grup', 60, 2, 8));
+      await hataVerir(db, kurs('USLU', 'grup', 60, 2, 8), /kurs_brans_ad_uq/);
+      await hataVerir(db, kurs('Aa', 'grup', 44, 2, 8), /check/i);
+      await hataVerir(db, kurs('Bb', 'grup', 60, 9, 8), /kurs_kontenjan/);
+      await hataVerir(db, kurs('Cc', 'bireysel', 60, 1, 2), /kurs_kontenjan/);
+      await db.query(kurs('Dd', 'bireysel', 45, 1, 1));
+      await hataVerir(db, `DELETE FROM ders.brans WHERE id = '${b.id}'`, /foreign key/i);
+    });
+
+    test('ogretmen profili ve yetkinlik; sistem.aktor_id bos metinde NULL', async () => {
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('O','T') RETURNING id`);
+      await hataVerir(db, `INSERT INTO kisi.ogretmen_profili (kullanici_id, sabit_link) VALUES ('${k.id}','http://zoom.us/j/1')`, /ogretmen_profili_sabit_link/);
+      const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id, sabit_link) VALUES ('${k.id}','https://zoom.us/j/1') RETURNING id, durum`);
+      assert.equal(p.durum, 'aktif');
+      await hataVerir(db, `INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES ('${k.id}')`, /ogretmen_profili_kullanici_uq/);
+      const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('Fizik') RETURNING id`);
+      await db.query(`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES ('${p.id}','${b.id}')`);
+      await hataVerir(db, `INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES ('${p.id}','${b.id}')`, /duplicate|unique/i);
+      await db.query(`SELECT set_config('app.aktor_id', '', false)`);
+      assert.equal((await db.query('SELECT sistem.aktor_id() AS a')).rows[0].a, null);
+      await db.query(`SELECT set_config('app.aktor_id', '${k.id}', false)`);
+      assert.equal((await db.query('SELECT sistem.aktor_id()::text AS a')).rows[0].a, k.id);
+      await db.query(`SELECT set_config('app.aktor_id', '', false)`);
+    });
+  });
+
   describe('0010 on izleme siniri ve idempotency temizligi', () => {
     test('giris_siniri on_izleme_kullanici kapsamini kabul eder, bilinmeyeni reddeder', async () => {
       const ozet = 'a'.repeat(64);
@@ -455,19 +511,20 @@ describe('migrasyon calistirici', () => {
   });
 
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
-    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0011']);
-    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002']);
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0012']);
+    assert.equal((await db.query(`SELECT 1 FROM pg_extension WHERE extname = 'btree_gist'`)).rows.length, 0, '0012 down uzantiyi kaldirir');
+    assert.deepEqual(await asagi(a, mig, { hedef: '0001' }), ['0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002']);
     assert.deepEqual((await durum(a, mig)).uygulanan, ['0001']);
     // sha256 kaymasi
     const bozuk = mig.map((m) => (m.surum === '0001' ? { ...m, sha256: 'x' } : m));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { webMenusu, WEB_MENU } from "./navigasyon";
+import { menuOgesiBul, webMenusu, WEB_MENU, yolEslesir } from "./navigasyon";
 import type { Kullanici } from "./oturumApi";
 
 type Rol = "super_yonetici" | "yonetici" | "finans" | "planlama" | "destek";
@@ -11,6 +11,7 @@ const ROLLER: Rol[] = ["super_yonetici", "yonetici", "finans", "planlama", "dest
  */
 const KARAR: Record<string, Rol[]> = {
   "denetim.oku": ["super_yonetici", "yonetici"],
+  "kurs.duzenle": ["super_yonetici", "yonetici", "planlama"],
   "personel.goruntule": ["super_yonetici"],
   "ogretmen.goruntule": ["super_yonetici", "yonetici", "planlama", "destek"],
   "veli.goruntule": ["super_yonetici", "yonetici", "destek", "finans"],
@@ -25,6 +26,7 @@ const kalemler = (izinler: readonly string[]) => webMenusu(kullanici(izinler)).f
 /** Karar tablosundan beklenen menü: kalem -> görebilen roller. */
 const BEKLENEN: Record<string, Rol[]> = {
   ogretmenler: ["super_yonetici", "yonetici", "planlama", "destek"],
+  kurslar: ["super_yonetici", "yonetici", "planlama"],
   veliler: ["super_yonetici", "yonetici", "destek", "finans"],
   raporlar: ["super_yonetici", "yonetici", "planlama", "finans"],
   personel: ["super_yonetici"],
@@ -40,6 +42,14 @@ describe("menü izinleri, kararlarla birebir", () => {
       });
     }
   }
+
+  it("iç içe yol kendi kalemine bağlanır; benzer önek karışmaz", () => {
+    expect(yolEslesir("/ogretmenler/5", "/ogretmenler")).toBe(true);
+    expect(yolEslesir("/ogretmenler", "/ogretmenler")).toBe(true);
+    expect(yolEslesir("/ogretmenlerim", "/ogretmenler")).toBe(false);
+    expect(menuOgesiBul(kullanici(["ogretmen.goruntule"]), "/ogretmenler/5")?.id).toBe("ogretmenler");
+    expect(menuOgesiBul(kullanici(["ogretmen.goruntule"]), "/yok")).toBeUndefined();
+  });
 
   it("Raporlar: iki rapor izninden biri yeter, ikisi de yoksa görünmez", () => {
     expect(kalemler(["rapor.ders.goruntule"])).toContain("raporlar");

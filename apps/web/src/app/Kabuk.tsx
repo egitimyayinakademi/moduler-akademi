@@ -1,5 +1,5 @@
-import { NavLink, Outlet, useLocation } from "react-router";
-import { MENU_YOLU, mobilSekmeleri, webMenusu, type MenuOgesi } from "./navigasyon";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { MENU_YOLU, mobilSekmeleri, webMenusu, yolEslesir, type MenuOgesi } from "./navigasyon";
 import { HESAP_TURU_ADI, useCikis, useOturum } from "./oturum";
 import { Simge } from "./Simge";
 import { TemaSecici } from "./tema";
@@ -64,7 +64,8 @@ function MobilGezinme() {
   const kullanici = useOturum();
   const { pathname } = useLocation();
   const sekmeler = mobilSekmeleri(kullanici);
-  const menuAcik = pathname === MENU_YOLU;
+  // Menüden açılan ekranda (Öğretmenler, Kurslar) etkin sekme Menü'dür.
+  const menuAcik = !sekmeler.some((s) => yolEslesir(pathname, s.yol));
   return (
     <nav className="alt-gezinme" aria-label="Alt gezinme" style={{ gridTemplateColumns: `repeat(${sekmeler.length + 1}, 1fr)` }}>
       {sekmeler.map((s: MenuOgesi) => (
@@ -73,10 +74,10 @@ function MobilGezinme() {
           <span>{s.baslik}</span>
         </NavLink>
       ))}
-      <NavLink to={MENU_YOLU} className="sekme" aria-current={menuAcik ? "page" : undefined}>
+      <Link to={MENU_YOLU} className="sekme" aria-current={menuAcik ? "page" : undefined}>
         <Simge ad="menu" />
         <span>Menü</span>
-      </NavLink>
+      </Link>
     </nav>
   );
 }

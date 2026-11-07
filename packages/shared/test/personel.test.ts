@@ -13,6 +13,11 @@ describe("izin tablosu: kullanıcı kararları 04/10, 04/11, 04/16", () => {
     "veli.goruntule": ["super_yonetici", "yonetici", "destek", "finans"],
     "rapor.ders.goruntule": ["super_yonetici", "yonetici", "planlama"],
     "rapor.finans.goruntule": ["super_yonetici", "yonetici", "finans"],
+    // Karar 04/21, 04/26, 01/6.
+    "kurs.duzenle": ["super_yonetici", "yonetici", "planlama"],
+    "ogretmen.duzenle": ["super_yonetici", "yonetici", "planlama"],
+    "yoklama.duzenle": ["super_yonetici", "yonetici", "planlama"],
+    "randevu.istisna": ["super_yonetici", "yonetici"],
     // Karar 04/12, PLAN 3: yalnız Süper yönetici.
     "personel.goruntule": ["super_yonetici"],
     "personel.duzenle": ["super_yonetici"],
@@ -102,7 +107,7 @@ describe("istek şemaları", () => {
 describe("veli kaydı alan filtresi", () => {
   const kayit = {
     id: "v1", adSoyad: "Veli Kişi", telefon: "+905551234567", eposta: "veli@kurum.test", notMetni: "gizli not",
-    cocuklar: [{ id: "c1", adSoyad: "Çocuk Kişi", yasSinifi: "13_17", dogumTarihi: "2012-06-15", adres: "gizli adres" }],
+    cocuklar: [{ id: "c1", adSoyad: "Çocuk Kişi", yasSinifi: "yas_13_17", dogumTarihi: "2012-06-15", adres: "gizli adres" }],
   } as unknown as VeliKaydi;
   const rol = (r: PersonelRolu): Kimlik => ({ kullaniciId: "k", turler: ["yonetici"], personelRolleri: [r] });
 
@@ -116,7 +121,7 @@ describe("veli kaydı alan filtresi", () => {
   it("destek: iletişim açık, doğum tarihi yok, yalnız yaş sınıfı (PLAN)", () => {
     const g = veliKaydiniFiltrele(rol("destek"), kayit)!;
     expect(g.telefon).toBe("+905551234567");
-    expect(g.cocuklar[0]).toEqual({ id: "c1", adSoyad: "Çocuk Kişi", yasSinifi: "13_17", dogumTarihi: null });
+    expect(g.cocuklar[0]).toEqual({ id: "c1", adSoyad: "Çocuk Kişi", yasSinifi: "yas_13_17", dogumTarihi: null });
   });
   it("finans: iletişim maskeli, doğum tarihi yok", () => {
     const g = veliKaydiniFiltrele(rol("finans"), kayit)!;

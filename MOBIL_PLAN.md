@@ -50,7 +50,7 @@ Hiçbir satır "mobilde yok" değildir.
 |---|---|---|
 | Gezinme | Sol menü + üst bar | Öğrenci/veli/öğretmen: alt gezinme (4 sekme + Menü). Yönetim: açılır menü, arama simgesi |
 | Tablolar | Sütunlu tablo | Satır = kart (etiket/değer), işlem düğmeleri kartın altında |
-| Takvim | Hafta ızgarası | Telefonda varsayılan **Gün**, **Hafta** yatay kaydırma, **Ay** noktalı özet; güne dokununca gün listesi |
+| Takvim | Hafta ızgarası | Telefonda varsayılan **Gün**, **Hafta** dikeyde ardışık ajanda (yatay ızgara Faz 1B, karar 31), **Ay** noktalı özet (1B); güne dokununca gün listesi |
 | Boş saate tıkla | Tıkla ile ders oluştur | Boş saate uzun bas / "+" düğmesi |
 | Sihirbazlar (ders, kayıt, satış) | Pencere | Tam ekran adımlar, ilerleme çubuğu, taslak otomatik saklanır |
 | Pencereler (modal) | Ortada kutu | Alttan açılan sayfa (bottom sheet), güvenli alan payı |

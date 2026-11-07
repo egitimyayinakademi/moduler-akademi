@@ -1,5 +1,5 @@
-import postgres from "postgres";
 import { satirGecerliMi, UygulamaHatasi } from "@akademi/shared";
+import { pgHataCevir } from "../db/pg-hata";
 import { withTransaction, type Baglam, type Sql, type TransactionSql } from "../db/baglanti";
 import type {
   HakDefteriDeposu, HakHarcamaGirdisi, HakHarcamaSonucu, HakSatiriGirdisi, HakSatiriKaydi,
@@ -13,18 +13,11 @@ const kayda = (r: SatirSatiri): HakSatiriKaydi => ({
   id: r.id, ogrenciPaketiId: r.ogrenci_paketi_id, tur: r.tur, adet: r.adet, neden: r.neden, randevuId: r.randevu_id,
 });
 
-/** PostgreSQL hatasını sözleşme hata koduna çevirir (veritabanı kısıtları ikinci kilittir). */
+/** PostgreSQL hatası sözleşme koduna tek yerde çevrilir (db/pg-hata.ts); burada yalnız paket kimliği eklenir. */
 function hataCevir(e: unknown, paketId?: string): never {
-  if (e instanceof postgres.PostgresError) {
-    // trigger paket.hak_bakiye_negatif_olmasin ve CHECK ihlali
-    if (e.code === "23514") {
-      if (/bakiye/i.test(e.message)) throw new UygulamaHatasi("BAKIYE_YETERSIZ", paketId ? { ogrenciPaketiId: paketId } : {});
-      throw new UygulamaHatasi("DOGRULAMA_HATASI", {});
-    }
-    if (e.code === "23505") throw new UygulamaHatasi("CAKISMA", { kisit: e.constraint_name ?? null });
-    if (e.code === "23503") throw new UygulamaHatasi("BULUNAMADI", {});
-  }
-  throw e;
+  const c = pgHataCevir(e);
+  if (paketId && c instanceof UygulamaHatasi && c.kod === "HAK_YOK") throw new UygulamaHatasi("HAK_YOK", { ogrenciPaketiId: paketId });
+  throw c;
 }
 
 export class PgHakDefteriDeposu implements HakDefteriDeposu {
@@ -75,7 +68,7 @@ export class PgHakDefteriDeposu implements HakDefteriDeposu {
     tx: TransactionSql, g: HakHarcamaGirdisi, paket: { durum: string; bitis_at: Date },
   ): Promise<HakHarcamaSonucu> {
     if (paket.durum !== "aktif" || paket.bitis_at.getTime() <= Date.now()) {
-      throw new UygulamaHatasi("BAKIYE_YETERSIZ", { ogrenciPaketiId: g.ogrenciPaketiId, neden: "paket_gecersiz" });
+      throw new UygulamaHatasi("HAK_YOK", { ogrenciPaketiId: g.ogrenciPaketiId, neden: "paket_gecersiz" });
     }
     const [tekrar] = await tx`
       SELECT 1 FROM paket.hak_defteri WHERE randevu_id = ${g.randevuId} AND tur = 'kullanildi'`;
@@ -83,7 +76,7 @@ export class PgHakDefteriDeposu implements HakDefteriDeposu {
     const [b] = await tx<{ bakiye: number }[]>`
       SELECT COALESCE(sum(adet), 0)::int AS bakiye FROM paket.hak_defteri WHERE ogrenci_paketi_id = ${g.ogrenciPaketiId}`;
     const mevcut = b?.bakiye ?? 0;
-    if (mevcut < 1) throw new UygulamaHatasi("BAKIYE_YETERSIZ", { ogrenciPaketiId: g.ogrenciPaketiId, bakiye: mevcut });
+    if (mevcut < 1) throw new UygulamaHatasi("HAK_YOK", { ogrenciPaketiId: g.ogrenciPaketiId, bakiye: mevcut });
     try {
       const [r] = await tx<{ id: string }[]>`
         INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id, olusturan_id)
@@ -114,7 +107,7 @@ export class PgHakDefteriDeposu implements HakDefteriDeposu {
           return { ...s, ogrenciPaketiId: p.id };
         }
       }
-      throw new UygulamaHatasi("BAKIYE_YETERSIZ", { ogrenciId: g.ogrenciId });
+      throw new UygulamaHatasi("HAK_YOK", { ogrenciId: g.ogrenciId });
     });
   }
 

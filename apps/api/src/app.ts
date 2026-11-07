@@ -26,6 +26,17 @@ export interface OturumSecenekleri {
   ayarlar?: Partial<OturumAyarlari>;
 }
 
+/** Rota tablosu satırı: izin matrisi testi uygulamanın kendi tablosundan okur (tests/guvenlik/13_matris). */
+export interface RotaBilgisi {
+  yontem: string;
+  yol: string;
+  izin?: string;
+  acik?: boolean;
+  oturumGerekli?: boolean;
+  yenidenDogrulama?: boolean;
+  idempotent?: boolean;
+}
+
 export interface UygulamaSecenekleri {
   log?: FastifyServerOptions["logger"];
   /** İstekten kimlik çıkarır. Verilmezse `oturum` varsa gerçek oturum çözücü, yoksa herkes anonim (korumalı rotalar 401). */
@@ -50,6 +61,8 @@ export interface UygulamaSecenekleri {
   mobilKokenleri?: readonly string[];
   /** Güvenilen ters vekil adresi (örn. "loopback" veya IP/CIDR listesi); verilmezse X-Forwarded-For yok sayılır. Hız sınırı gerçek IP'yi buradan görür. */
   guvenilirVekil?: string;
+  /** Yalnız test: tüm rotalar kaydedilirken çağrılır. Üretim sunucusu vermez. */
+  rotaGozlemci?: (rota: RotaBilgisi) => void;
 }
 
 export async function buildApp(secenekler: UygulamaSecenekleri = {}): Promise<FastifyInstance> {
@@ -64,6 +77,14 @@ export async function buildApp(secenekler: UygulamaSecenekleri = {}): Promise<Fa
     trustProxy: secenekler.guvenilirVekil ?? false,
   });
   app.decorate("depolar", secenekler.depolar);
+  const gozlemci = secenekler.rotaGozlemci;
+  if (gozlemci) {
+    app.addHook("onRoute", (r) => {
+      const yontemler = [r.method].flat().filter((y) => y !== "HEAD" && y !== "OPTIONS");
+      const c = (r.config ?? {}) as Partial<Omit<RotaBilgisi, "yontem" | "yol">>;
+      for (const yontem of yontemler) gozlemci({ yontem, yol: r.url, ...c });
+    });
+  }
 
   guvenlikBasliklariKaydet(app, { hsts: secenekler.hsts });
   hataIsleyiciKaydet(app);

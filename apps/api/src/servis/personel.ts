@@ -3,6 +3,7 @@ import {
   personelRollerIstegiSemasi, UygulamaHatasi, type PersonelGorunumu,
 } from "@akademi/shared";
 import { withTransaction, type Sql, type TransactionSql } from "../db/baglanti";
+import { pgHataCevir } from "../db/pg-hata";
 import { epostaNormalizeEt, type Depolar, type PersonelKaydi } from "../depo";
 import { rastgeleBelirtec, sha256 } from "../oturum/belirtec";
 import type { IslemBaglami } from "./baglam";
@@ -26,7 +27,7 @@ function gorunum(k: PersonelKaydi): PersonelGorunumu {
 }
 
 /** Biçimsiz kimlik sorguya gitmez, bilinmeyenle aynı 404. Küçük harfe iner: büyük harfli UUID "kendi hesabı" denetimini atlayamaz. */
-function kimlikCoz(ham: string): string {
+export function kimlikCoz(ham: string): string {
   if (!UUID.test(ham)) throw new UygulamaHatasi("BULUNAMADI", {});
   return ham.toLowerCase();
 }
@@ -88,12 +89,7 @@ export class PersonelServisi {
       });
       return { personel, davetBelirteci };
     } catch (e) {
-      const hata = e as { code?: string; constraint_name?: string };
-      if (hata.code === "23505") {
-        const alan = hata.constraint_name === "kullanici_telefon_uq" ? "telefon" : "eposta";
-        throw new UygulamaHatasi("CAKISMA", { alan });
-      }
-      throw e;
+      throw pgHataCevir(e);
     }
   }
 

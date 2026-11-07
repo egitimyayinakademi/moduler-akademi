@@ -1,0 +1,29 @@
+/* ---- Ortak ---- */
+.o-sayfa { display: grid; gap: 16px; }
+.o-form { display: grid; gap: 12px; }
+.o-eylem { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.o-geri { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--ink); font-weight: 600; text-decoration: none; justify-self: start; }
+.o-kirilir { overflow-wrap: anywhere; }
+.o-iletisim { display: grid; gap: 6px; justify-items: start; }
+
+/* ---- Web: tablo + detay sayfası + yan form ---- */
+.ow-ust { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ow-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.ow-govde-panelli, .ow-detay-govde:has(.yan-panel) { grid-template-columns: minmax(0, 1fr) 360px; }
+.ow-liste { background: var(--surface); border-radius: var(--r); padding: 14px 18px; display: grid; gap: 12px; overflow-x: auto; }
+.ow-liste .alan { max-width: 360px; }
+.o-tablo th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
+.o-tablo td { padding: 4px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.o-satir { display: inline-flex; align-items: center; color: var(--ink); }
+.ow-detay-govde { display: grid; grid-template-columns: minmax(0, 720px); gap: 20px; align-items: start; }
+.ow-kart { background: var(--surface); border-radius: var(--r); padding: 20px 24px; display: grid; gap: 14px; min-width: 0; }
+.ow-eylemler { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
+.ow-eylemler .dugme-metin { padding: 0 10px; }
+@media (max-width: 1024px) {
+  .ow-govde-panelli, .ow-detay-govde:has(.yan-panel) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Mobil: liste + tam ekran detay ---- */
+.om-liste { padding-bottom: 64px; }
+.om-bilgi { display: grid; gap: 12px; background: var(--surface); border-radius: var(--rs); padding: 14px; }
+.om-eylemler { display: grid; gap: 2px; }

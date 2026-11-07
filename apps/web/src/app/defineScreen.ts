@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import { lazy, type ComponentType, type ReactNode } from "react";
 
 /**
  * Ekran kayıt sistemi. Kural (MOBIL_PLAN 0): her ekran web ve mobil için AYRI görünüm verir.
@@ -10,6 +10,8 @@ export interface EkranTanimi {
   baslik: string;
   /** Rota yolu, "/" ile başlar. */
   yol: string;
+  /** Aynı ekranın iç içe yolları ("/ogretmenler/:id"). Görünüm parametreyi kendi okur; yerleşim değişse de durum yaşar. */
+  altYollar?: readonly string[];
   /** İzin anahtarı: rota korumasının kaynağı. null: izin aranmaz (Menü, Giriş). */
   izin: string | null;
   /** true: kabuğun (menünün) dışında çizilir ve rotaya eklenmez: Giriş, Davet. */
@@ -21,6 +23,12 @@ export interface EkranTanimi {
   saglayici?: ComponentType<{ children: ReactNode }>;
   web: ComponentType;
   mobile: ComponentType;
+}
+
+/** Ekran kodunu ayrı pakete alır; adlı dışa aktarım bileşene çevrilir. Yönetim ekranları öğrenci paketine binmez. */
+export function tembel<M extends object, A extends keyof M>(yukle: () => Promise<M>, ad: A) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- bileşen özelliği kaydı yapanda sınanır (EkranTanimi alanları).
+  return lazy(async () => ({ default: (await yukle())[ad] as ComponentType<any> }));
 }
 
 const kayit = new Map<string, EkranTanimi>();

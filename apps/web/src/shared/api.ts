@@ -17,6 +17,16 @@ export function oturumYokDinle(dinleyici: Dinleyici): () => void {
   };
 }
 
+/** Sunucu saatine göre şimdi (L-29). Okuma yanıtlarındaki `sunucuSaati` farkı günceller; yetki kararı değildir, yalnız düğmeyi zamanında kaldırır. */
+let saatFarkiMs = 0;
+export const sunucuSimdi = (): number => Date.now() + saatFarkiMs;
+
+function sunucuSaatiniOku(veri: unknown) {
+  if (!veri || typeof veri !== "object" || !("sunucuSaati" in veri) || typeof veri.sunucuSaati !== "string") return;
+  const an = Date.parse(veri.sunucuSaati);
+  if (Number.isFinite(an)) saatFarkiMs = an - Date.now();
+}
+
 function hataGovdesi(metin: string): { kod?: unknown; parametreler?: unknown } {
   try {
     const veri: unknown = JSON.parse(metin);
@@ -31,12 +41,23 @@ function parametreleriAyikla(ham: unknown): HataParametreleri {
   const sonuc: HataParametreleri = {};
   for (const [ad, deger] of Object.entries(ham)) {
     if (typeof deger === "string" || typeof deger === "number") sonuc[ad] = deger;
+    // Dizi metne giremez; kaç öğe olduğu metin için yeter (KATILIM_EKSIK.eksik -> eksikSayisi).
+    else if (Array.isArray(deger)) sonuc[`${ad}Sayisi`] = deger.length;
   }
   return sonuc;
 }
 
-export async function istek<T = void>(yol: string, secenek: { yontem?: "GET" | "POST" | "PUT"; govde?: unknown } = {}): Promise<T> {
-  const basliklar: Record<string, string> = { Accept: "application/json", "X-Istemci": "web" };
+export interface IstekSecenegi {
+  yontem?: "GET" | "POST" | "PUT" | "PATCH";
+  govde?: unknown;
+  /** İptal edilince AbortError atılır, kullanıcıya hata gösterilmez. */
+  signal?: AbortSignal | undefined;
+  /** Ek başlık: Idempotency-Key gibi. */
+  basliklar?: Record<string, string> | undefined;
+}
+
+export async function istek<T = void>(yol: string, secenek: IstekSecenegi = {}): Promise<T> {
+  const basliklar: Record<string, string> = { Accept: "application/json", "X-Istemci": "web", ...secenek.basliklar };
   const govdeVar = secenek.govde !== undefined;
   if (govdeVar) basliklar["Content-Type"] = "application/json";
 
@@ -47,12 +68,15 @@ export async function istek<T = void>(yol: string, secenek: { yontem?: "GET" | "
       credentials: "include",
       headers: basliklar,
       ...(govdeVar ? { body: JSON.stringify(secenek.govde) } : {}),
+      ...(secenek.signal ? { signal: secenek.signal } : {}),
     });
-  } catch {
+  } catch (e) {
+    if (secenek.signal?.aborted) throw e;
     throw new ApiHata("BAGLANTI_YOK");
   }
 
   const metin = await yanit.text().catch(() => "");
+  if (secenek.signal?.aborted) throw new DOMException("İstek iptal edildi", "AbortError");
 
   if (!yanit.ok) {
     const { kod, parametreler } = hataGovdesi(metin);
@@ -68,13 +92,16 @@ export async function istek<T = void>(yol: string, secenek: { yontem?: "GET" | "
   }
 
   if (!metin) return undefined as T;
+  let veri: unknown;
   try {
-    return JSON.parse(metin) as T;
+    veri = JSON.parse(metin);
   } catch {
     throw new ApiHata("BILINMEYEN");
   }
+  sunucuSaatiniOku(veri);
+  return veri as T;
 }
 
-export const apiGet = <T,>(yol: string) => istek<T>(yol);
-export const apiPost = <T = void,>(yol: string, govde?: unknown) => istek<T>(yol, { yontem: "POST", govde });
-export const apiPut = <T = void,>(yol: string, govde?: unknown) => istek<T>(yol, { yontem: "PUT", govde });
+export const apiGet = <T,>(yol: string, signal?: AbortSignal) => istek<T>(yol, { signal });
+export const apiPost = <T = void,>(yol: string, govde?: unknown, basliklar?: Record<string, string>) => istek<T>(yol, { yontem: "POST", govde, basliklar });
+export const apiPut = <T = void,>(yol: string, govde?: unknown, basliklar?: Record<string, string>) => istek<T>(yol, { yontem: "PUT", govde, basliklar });

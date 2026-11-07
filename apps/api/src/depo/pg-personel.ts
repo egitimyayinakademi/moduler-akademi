@@ -74,8 +74,8 @@ export class PgPersonelDeposu implements PersonelDeposu {
       FROM kimlik.kullanici k
       JOIN kimlik.kullanici_rol kr ON kr.kullanici_id = k.id AND kr.rol_kod = 'super_yonetici'
        AND (kr.bitis_at IS NULL OR kr.bitis_at > clock_timestamp())
-      WHERE k.id <> ${haricId} AND k.durum = 'aktif' AND k.silindi_at IS NULL AND k.parola_hash IS NOT NULL`;
-    // Girişle aynı kural: kod gidemeyen numara (sabit hat) girişi engeller, bu hesap "aktif Süper" sayılmaz (B-42).
+      WHERE k.id <> ${haricId} AND k.durum = 'aktif' AND k.silindi_at IS NULL AND k.parola_hash IS NOT NULL AND k.eposta IS NOT NULL`;
+    // Girişle aynı kural: giriş e-postayla yapılır (B-56), kod gidemeyen numara (sabit hat) girişi engeller (B-42). Böyle hesap "aktif Süper" sayılmaz.
     return satirlar.filter((s) => telefonNormalize(s.telefon) !== null).length;
   }
 

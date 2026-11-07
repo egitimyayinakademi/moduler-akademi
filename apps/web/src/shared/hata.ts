@@ -24,10 +24,15 @@ const SABLONLAR = {
   ISTEMCI_BASLIGI_GEREKLI: "İstek güvenlik denetiminden geçemedi. Sayfayı yenileyip tekrar deneyin.",
   KOKEN_REDDEDILDI: "İstek güvenlik denetiminden geçemedi. Sayfayı yenileyip tekrar deneyin.",
   BULUNAMADI: "Aradığınız kayıt bulunamadı. Liste değişmiş olabilir; yenileyip tekrar deneyin.",
-  SURE_DISI_IPTAL: "İptal süresi geçti, bu randevu artık iptal edilemez.",
   KONTENJAN_DOLU: "Bu dersin kontenjanı doldu. Başka bir ders seçebilirsiniz.",
   CAKISMA: "Bu kayıt başka bir işlemle çakışıyor. Yenileyip tekrar deneyin.",
-  BAKIYE_YETERSIZ: "Yeterli ders hakkınız yok.",
+  HAK_YOK: "Bu ders için geçerli hakkınız yok. Akademiyle görüşün.",
+  OGRENCI_CAKISMA: "Bu saatte başka dersiniz var.",
+  OGRETMEN_CAKISMA: "Bu öğretmenin bu saatte başka dersi var. Başka bir saat ya da öğretmen seçin.",
+  KATILIM_EKSIK: "{eksikSayisi} öğrencinin katılımı girilmedi.",
+  KATILIM_VAR: "Bu derste katılım girilmiş. Dersi tamamlayın ya da akademiyle görüşün.",
+  PLAN_ONIZLEME_ESKI: "Etkilenen öğrenciler değişti. Yeni listeyi görüp tekrar onaylayın.",
+  SUNUCU_MESGUL: "Şu an yoğunluk var. Birazdan tekrar deneyin.",
   IDEMPOTENCY_ANAHTARI_GEREKLI: "İşlem tamamlanamadı. Sayfayı yenileyip tekrar deneyin.",
   IDEMPOTENCY_CAKISMASI: "Aynı işlem farklı bilgilerle tekrarlandı. Sayfayı yenileyip tekrar deneyin.",
   IDEMPOTENCY_ISLENIYOR: "Bu işlem hâlâ sürüyor. Birkaç saniye bekleyin, tekrar göndermeyin.",
@@ -64,7 +69,7 @@ function bilinenKod(kod: string): kod is HataKodu {
 
 export function hataMetni(kod: string, parametreler: HataParametreleri = {}): string {
   const sablon = bilinenKod(kod) ? SABLONLAR[kod] : SABLONLAR.BILINMEYEN;
-  const degerler: HataParametreleri = { ...parametreler, sure: sureMetni(parametreler.retryAfter) };
+  const degerler: HataParametreleri = { eksikSayisi: "Birkaç", ...parametreler, sure: sureMetni(parametreler.retryAfter) };
   return sablon.replace(/\{(\w+)\}/g, (_, ad: string) => String(degerler[ad] ?? ""));
 }
 

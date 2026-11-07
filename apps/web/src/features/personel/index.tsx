@@ -1,7 +1,4 @@
-import { defineScreen } from "../../app/defineScreen";
-import { PersonelSaglayici } from "./hooks";
-import { PersonelMobil } from "./mobile/PersonelMobil";
-import { PersonelWeb } from "./web/PersonelWeb";
+import { defineScreen, tembel } from "../../app/defineScreen";
 
 /** Yalnız Süper yönetici (karar 12). "Personel" ve "Ayarlar" ayrı menü kalemidir. */
 export const personelEkrani = defineScreen({
@@ -9,7 +6,7 @@ export const personelEkrani = defineScreen({
   baslik: "Personel",
   yol: "/personel",
   izin: "personel.goruntule",
-  saglayici: PersonelSaglayici,
-  web: PersonelWeb,
-  mobile: PersonelMobil,
+  saglayici: tembel(() => import("./hooks"), "PersonelSaglayici"),
+  web: tembel(() => import("./web/PersonelWeb"), "PersonelWeb"),
+  mobile: tembel(() => import("./mobile/PersonelMobil"), "PersonelMobil"),
 });

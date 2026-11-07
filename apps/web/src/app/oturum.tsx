@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { oturumYokDinle } from "../shared/api";
+import { onbellekTemizle } from "../shared/sorgu";
 import { ApiHata, hataMetniDan } from "../shared/hata";
 import { gercekOturumApi, type HesapTuru, type Kullanici, type OturumApi } from "./oturumApi";
 
@@ -62,6 +63,11 @@ export function OturumSaglayici({ oturum, api = gercekOturumApi, children }: { o
 
   // Açık bir oturumdayken herhangi bir istek 401 OTURUM_YOK alırsa girişe temiz dönüş.
   useEffect(() => oturumYokDinle(() => setDurum((s) => (s.durum === "var" ? { durum: "yok", neden: "sure" } : s))), []);
+
+  // Çıkışta ve süre bitiminde bellekteki liste kalmasın; aynı sekmede giren başka kişi görmesin.
+  useEffect(() => {
+    if (durum.durum === "yok") onbellekTemizle();
+  }, [durum.durum]);
 
   const oturumAc = useCallback((kullanici: Kullanici) => setDurum({ durum: "var", kullanici }), []);
 

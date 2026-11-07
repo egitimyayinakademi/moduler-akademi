@@ -36,3 +36,79 @@
 .onay-eylem-web { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 /* Alt sayfanın altına yapışır: klavye açıkken de ana eylem görünür kalır. */
 .onay-eylem-mobil { display: grid; gap: 4px; position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); background: var(--surface); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+
+/* Faz 1 ortak bileşenler */
+/* Yan panel: web. 701-1024 px sağdan kaplar. */
+.yan-panel { background: var(--surface); border-radius: var(--r); padding: 20px; display: grid; gap: 14px; position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow-y: auto; }
+.yan-panel:focus { outline: none; }
+.yan-panel-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.yan-panel-ust .dugme-metin { padding: 0 8px; }
+@media (max-width: 1024px) {
+  .yan-panel { position: fixed; z-index: 25; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); max-height: none; border-radius: var(--r) 0 0 var(--r); box-shadow: 0 0 0 1px var(--line); }
+}
+
+/* Ajanda: mobil gruplu satır */
+.ajanda-grup h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0; }
+.ajanda-grup ul { display: grid; gap: 6px; }
+.ajanda-oge { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 12px 8px 14px; text-align: left; background: var(--surface); border: 0; border-radius: var(--rs); cursor: pointer; color: var(--ink); text-decoration: none; font: inherit; }
+.ajanda-ad { grid-column: 1; grid-row: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ajanda-oge > :not(.ajanda-ad):not(.ajanda-ok) { grid-column: 2; grid-row: 1; }
+.ajanda-ok { color: var(--muted); font-size: 20px; line-height: 1; grid-column: 3; grid-row: 1; }
+
+/* Fab: alt gezinmenin üstünde tek ana eylem */
+.fab { position: fixed; z-index: 15; right: 16px; bottom: calc(72px + var(--klavye, 0px) + env(safe-area-inset-bottom)); min-height: 52px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--fill); color: var(--on-fill); font-weight: 700; cursor: pointer; box-shadow: 0 2px 10px var(--scrim); }
+
+/* Sabit alt çubuk ve adım kabuğu: mobil tam ekran akış */
+.sabit-alt-cubuk { position: sticky; bottom: var(--klavye, 0px); z-index: 5; display: grid; gap: 4px; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+.adim-kabugu .sabit-alt-cubuk { position: static; }
+.adim-kabugu { position: fixed; inset: 0 0 var(--klavye, 0px) 0; z-index: 28; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface); }
+.adim-kabugu:focus { outline: none; }
+.adim-ust { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.adim-ust .soluk { font-size: 13px; }
+.adim-geri { flex: none; width: var(--tap); height: var(--tap); background: transparent; border: 0; border-radius: 999px; font-size: 26px; line-height: 1; cursor: pointer; }
+.adim-govde { overflow-y: auto; padding: 14px 16px; display: grid; gap: 12px; align-content: start; }
+
+/* İşaretli liste */
+.isaret-listesi { margin: 0; padding: 0; border: 0; display: grid; gap: 4px; min-width: 0; }
+.isaret-listesi legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.isaret-listesi label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: center; min-height: var(--tap); padding: 4px 10px; background: var(--soft); border-radius: var(--rs); cursor: pointer; }
+.isaret-listesi input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+.isaret-listesi label > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.isaret-listesi label .soluk { font-size: 13px; }
+
+/* Çip: salt okunur küçük etiket (branş, öğretmen) */
+.cipler { display: flex; flex-wrap: wrap; gap: 6px; }
+.cip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+
+/* Ders durumu: `faz1/03` bölüm 0 zeminleri */
+.ders-durum-kap { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ders-durumu { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; background: var(--soft); color: var(--ink); }
+.ders-durumu-taslak { background: var(--surface); border: 1.5px dashed var(--muted); }
+.ders-durumu-min_eksik { background: var(--warnbg); color: var(--warn); }
+.ders-durumu-kesinlesti, .ders-durumu-kontenjan_doldu { background: var(--okbg); color: var(--ok); }
+.ders-durumu-devam_ediyor { background: var(--fill); color: var(--on-fill); }
+.ders-durumu-tamamlandi { color: var(--muted); }
+.ders-durumu-iptal { background: var(--badbg); color: var(--bad); text-decoration: line-through; }
+
+/* Doluluk */
+.doluluk { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.doluluk-cubuk { display: inline-block; width: 56px; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.doluluk-cubuk > span { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
+.doluluk-eksik > span { background: var(--warn); }
+
+/* Alt sayfa klavyenin üstünde: iOS (visualViewport) */
+.alt-sayfa { bottom: var(--klavye, 0px); max-height: calc(85dvh - var(--klavye, 0px)); }
+
+/* Yatay telefon, genel kural, ağaç değişmez (L-19). Ekrana özgü yatay düzen yalnız yoklama ve sihirbazda. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .alt-gezinme { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .alt-gezinme .sekme { min-height: 48px; flex-direction: row; gap: 6px; }
+  .alt-gezinme .sekme[aria-current="page"] .simge { width: 40px; height: 24px; padding: 2px 8px; }
+  .mobil-icerik { padding: 10px calc(16px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  .mobil-baslik { flex-wrap: nowrap; }
+  .mobil-baslik h1 { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alt-sayfa { left: 50%; max-height: calc(100dvh - 8px - var(--klavye, 0px)); border-radius: var(--r) 0 0 0; }
+  .fab { bottom: calc(56px + var(--klavye, 0px) + env(safe-area-inset-bottom)); min-height: var(--tap); }
+  .adim-ust { padding: 2px 12px; }
+  :root[data-klavye] .sabit-alt-cubuk { display: none; }
+}

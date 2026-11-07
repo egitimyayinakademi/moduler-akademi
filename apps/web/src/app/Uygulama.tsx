@@ -1,16 +1,28 @@
-import { Fragment } from "react";
+import { Component, Fragment, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { davetEkrani } from "../features/davet";
 import { girisEkrani } from "../features/giris";
 import { kayitliEkranlar, type EkranTanimi } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
 import { Kabuk } from "./Kabuk";
-import { ilkYol, webMenusu } from "./navigasyon";
+import { ilkYol, menuOgesiBul } from "./navigasyon";
 import { izinVarMi, useOturum, useOturumBaglami, type OturumYokNedeni } from "./oturum";
 import { useYerlesim } from "./yerlesim";
-import { Dugme } from "../ui";
+import { Dugme, Hata, Yukleniyor } from "../ui";
 
 void TUM_EKRANLAR; // kayıtların yüklendiğinden emin ol
+
+/** Ekran paketi inemediyse (ağ koptu, sürüm değişti) beyaz ekran yerine yenileme önerilir. */
+class EkranHataSiniri extends Component<{ children: ReactNode }, { hata: boolean }> {
+  override state = { hata: false };
+  static getDerivedStateFromError() {
+    return { hata: true };
+  }
+  override render() {
+    if (this.state.hata) return <Hata tekrar={() => window.location.reload()}>Bu ekran yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</Hata>;
+    return this.props.children;
+  }
+}
 
 function EkranGorunumu({ ekran }: { ekran: EkranTanimi }) {
   const kullanici = useOturum();
@@ -20,7 +32,18 @@ function EkranGorunumu({ ekran }: { ekran: EkranTanimi }) {
   }
   const Gorunum = yerlesim === "mobile" ? ekran.mobile : ekran.web;
   const Saglayici = ekran.saglayici ?? Fragment;
-  return <Saglayici><Gorunum /></Saglayici>;
+  // İki sınır: yerleşim değişince inen görünüm paketi sağlayıcıyı (form, tek seferlik bağlantı) sökmez.
+  return (
+    <EkranHataSiniri>
+      <Suspense fallback={<Yukleniyor />}>
+        <Saglayici>
+          <Suspense fallback={<Yukleniyor />}>
+            <Gorunum />
+          </Suspense>
+        </Saglayici>
+      </Suspense>
+    </EkranHataSiniri>
+  );
 }
 
 /** Oturumdan bağımsız, kabuksuz: belirteç adres çubuğunda oturum yanıtını beklemez. */
@@ -35,7 +58,7 @@ function DavetKapisi() {
 function Yakinda() {
   const kullanici = useOturum();
   const { pathname } = useLocation();
-  const oge = webMenusu(kullanici).flatMap((g) => g.ogeler).find((o) => o.yol === pathname);
+  const oge = menuOgesiBul(kullanici, pathname);
   return (
     <div className="bos-durum">
       <h1>{oge?.baslik ?? "Sayfa bulunamadı"}</h1>
@@ -54,9 +77,9 @@ function OturumluRotalar() {
         <Route index element={<Navigate to={ilk} replace />} />
         {kayitliEkranlar()
           .filter((e) => !e.kabuksuz)
-          .map((e) => (
-            <Route key={e.id} path={e.yol} element={<EkranGorunumu ekran={e} />} />
-          ))}
+          .flatMap((e) => [e.yol, ...(e.altYollar ?? [])].map((yol) => (
+            <Route key={yol} path={yol} element={<EkranGorunumu ekran={e} />} />
+          )))}
         <Route path="*" element={<Yakinda />} />
       </Route>
     </Routes>

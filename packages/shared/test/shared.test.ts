@@ -26,24 +26,24 @@ import {
 
 describe("yasSinifi sınır günleri", () => {
   it("13. doğum günü öncesi 13 altı, günü 13-17", () => {
-    expect(yasSinifi("2012-06-15", "2025-06-14")).toBe("13_alti");
-    expect(yasSinifi("2012-06-15", "2025-06-15")).toBe("13_17");
+    expect(yasSinifi("2012-06-15", "2025-06-14")).toBe("yas_13_alti");
+    expect(yasSinifi("2012-06-15", "2025-06-15")).toBe("yas_13_17");
   });
   it("18. doğum günü öncesi 13-17, günü 18+", () => {
-    expect(yasSinifi("2008-06-15", "2026-06-14")).toBe("13_17");
-    expect(yasSinifi("2008-06-15", "2026-06-15")).toBe("18_ustu");
+    expect(yasSinifi("2008-06-15", "2026-06-14")).toBe("yas_13_17");
+    expect(yasSinifi("2008-06-15", "2026-06-15")).toBe("yas_18_ustu");
   });
   it("yıl sonu / yıl başı sınırı", () => {
-    expect(yasSinifi("2008-12-31", "2026-12-30")).toBe("13_17");
-    expect(yasSinifi("2008-12-31", "2026-12-31")).toBe("18_ustu");
-    expect(yasSinifi("2008-01-01", "2026-01-01")).toBe("18_ustu");
+    expect(yasSinifi("2008-12-31", "2026-12-30")).toBe("yas_13_17");
+    expect(yasSinifi("2008-12-31", "2026-12-31")).toBe("yas_18_ustu");
+    expect(yasSinifi("2008-01-01", "2026-01-01")).toBe("yas_18_ustu");
   });
   it("29 Şubat doğumlu artık olmayan yılda 1 Mart'ta yaş alır", () => {
-    expect(yasSinifi("2008-02-29", "2026-02-28")).toBe("13_17");
-    expect(yasSinifi("2008-02-29", "2026-03-01")).toBe("18_ustu");
+    expect(yasSinifi("2008-02-29", "2026-02-28")).toBe("yas_13_17");
+    expect(yasSinifi("2008-02-29", "2026-03-01")).toBe("yas_18_ustu");
   });
   it("Date girdisi ve gelecekteki doğum tarihi", () => {
-    expect(yasSinifi(new Date(Date.UTC(2000, 0, 1, 12)), new Date(Date.UTC(2026, 0, 1, 12)))).toBe("18_ustu");
+    expect(yasSinifi(new Date(Date.UTC(2000, 0, 1, 12)), new Date(Date.UTC(2026, 0, 1, 12)))).toBe("yas_18_ustu");
     expect(() => yasSinifi("2030-01-01", "2026-01-01")).toThrow();
   });
 });
@@ -57,14 +57,14 @@ describe("yaş: Europe/Istanbul günü ve tarih doğrulaması", () => {
   it("18. yaş günü 00:00 TR'de yeni sınıf (UTC günü hâlâ önceki gün)", () => {
     const gecYarisi = new Date("2026-06-14T21:00:00Z"); // TR 15 Haziran 00:00:00
     const onceki = new Date("2026-06-14T20:59:59Z"); // TR 14 Haziran 23:59:59
-    expect(yasSinifi("2008-06-15", gecYarisi)).toBe("18_ustu");
-    expect(yasSinifi("2008-06-15", onceki)).toBe("13_17");
-    expect(yasSinifi("2013-06-15", gecYarisi)).toBe("13_17");
-    expect(yasSinifi("2013-06-15", onceki)).toBe("13_alti");
+    expect(yasSinifi("2008-06-15", gecYarisi)).toBe("yas_18_ustu");
+    expect(yasSinifi("2008-06-15", onceki)).toBe("yas_13_17");
+    expect(yasSinifi("2013-06-15", gecYarisi)).toBe("yas_13_17");
+    expect(yasSinifi("2013-06-15", onceki)).toBe("yas_13_alti");
   });
   it("bugün verilmezse Türkiye bugünü kullanılır", () => {
     expect(yasHesapla("2000-01-01")).toBe(yasHesapla("2000-01-01", bugunTR()));
-    expect(yasSinifi("1990-01-01")).toBe("18_ustu");
+    expect(yasSinifi("1990-01-01")).toBe("yas_18_ustu");
   });
   it("geçersiz tarihler reddedilir", () => {
     for (const t of [

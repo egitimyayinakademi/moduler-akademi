@@ -52,8 +52,8 @@ function onayIzinleri(rol: PersonelRolu): string[] {
 }
 
 /**
- * Seviyeli alan dışında kalan izinler: kullanıcı kararları 04/10, 04/11, 04/16; PLAN 3 matrisinin son beş satırı.
- * Tohum: db/migrations/0011. Değişirse ikisi birlikte güncellenir (test birebir karşılaştırır).
+ * Seviyeli alan dışında kalan izinler: kullanıcı kararları 04/10, 04/11, 04/16, 04/21, 04/26; PLAN 3 matrisinin son beş satırı; 01/6.
+ * Tohum: db/migrations/0011, 0012. Değişirse ikisi birlikte güncellenir (test birebir karşılaştırır).
  */
 export const EK_IZIN_ROLLERI: Readonly<Record<string, readonly PersonelRolu[]>> = {
   "denetim.oku": ["super_yonetici", "yonetici"],
@@ -62,6 +62,10 @@ export const EK_IZIN_ROLLERI: Readonly<Record<string, readonly PersonelRolu[]>> 
   "veli.goruntule": ["super_yonetici", "yonetici", "destek", "finans"],
   "rapor.ders.goruntule": ["super_yonetici", "yonetici", "planlama"],
   "rapor.finans.goruntule": ["super_yonetici", "yonetici", "finans"],
+  "kurs.duzenle": ["super_yonetici", "yonetici", "planlama"],
+  "ogretmen.duzenle": ["super_yonetici", "yonetici", "planlama"],
+  "yoklama.duzenle": ["super_yonetici", "yonetici", "planlama"],
+  "randevu.istisna": ["super_yonetici", "yonetici"],
 };
 
 function personelIzinleri(rol: PersonelRolu): ReadonlySet<string> {
@@ -83,7 +87,7 @@ export function personelRolIzinleri(rol: PersonelRolu): readonly string[] {
 
 /** Öğretmen/öğrenci/veli sabit izinleri; kaynak sahipliği ayrıca servis katmanında denetlenir. */
 const TUR_IZIN: Record<Exclude<HesapTuru, "yonetici">, ReadonlySet<string>> = {
-  ogretmen: new Set(["oturum.kendi.goruntule", "yoklama.kendi.gir"]),
+  ogretmen: new Set(["oturum.kendi.goruntule", "yoklama.kendi.gir", "oturum.kendi.yapamadi", "ogretmen.kendi.baglanti"]),
   ogrenci: new Set(["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule"]),
   veli: new Set(["cocuk.goruntule", "cocuk.randevu.goruntule", "odeme.cocuk.goruntule", "odeme.cocuk.yap"]),
 };

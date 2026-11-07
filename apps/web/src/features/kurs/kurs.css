@@ -1,0 +1,35 @@
+/* ---- Ortak ---- */
+.k-sayfa { display: grid; gap: 16px; }
+.k-form { display: grid; gap: 12px; }
+.k-eylem { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.k-eylem .dugme-metin { padding: 0 10px; }
+.k-kontenjan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.alan-baslik { font-weight: 600; }
+
+/* ---- Web: iki sütun + yan form ---- */
+.kw-ust { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.kw-govde { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+.kw-govde-panelli { grid-template-columns: 220px minmax(0, 1fr) 340px; }
+.kw-branslar { display: grid; gap: 8px; }
+.kw-branslar ul { display: grid; gap: 2px; }
+.kw-branslar .dugme-metin { justify-self: start; padding: 0 12px; }
+.kw-brans { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); padding: 6px 14px; border-radius: var(--rs); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.kw-brans:hover { background: var(--soft); }
+.kw-brans[aria-current="page"] { background: var(--fill); color: var(--on-fill); font-weight: 600; }
+.kw-brans[aria-current="page"] .soluk { color: inherit; }
+.kw-icerik { background: var(--surface); border-radius: var(--r); padding: 20px 24px; display: grid; gap: 12px; min-width: 0; }
+.kw-icerik h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 8px 0 0; }
+.kw-baslik { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.kw-kurslar li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kw-kurslar li:last-child { border-bottom: 0; }
+.kw-kurs-ad { display: grid; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .kw-govde, .kw-govde-panelli { grid-template-columns: 200px minmax(0, 1fr); }
+}
+
+/* ---- Mobil: branş listesi -> ayrı sayfa ---- */
+.k-mobil { padding-bottom: 64px; }
+.k-geri { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--ink); font-weight: 600; text-decoration: none; }
+.k-ogretmenler { display: grid; gap: 8px; }
+.k-ogretmenler h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.k-alt-eylem { display: grid; gap: 2px; }

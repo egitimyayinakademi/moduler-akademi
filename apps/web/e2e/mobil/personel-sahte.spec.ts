@@ -149,12 +149,13 @@ test.describe("mobil: Davet (sahte uçlar)", () => {
     expect(govdeler).toEqual([{ belirtec: SAHTE_DAVET, parola: SIFRE }]);
   });
 
-  test("yan çevirince (yerleşim değişimi) belirteç kaybolmaz", async ({ page }) => {
+  test("yan çevirince belirteç kaybolmaz; telefon yatayda da mobil düzende kalır (L-19)", async ({ page }) => {
     const govdeler = await sahteDavetKabul(page);
     await page.goto(`/davet#${SAHTE_DAVET}`);
     await expect(page.locator('[data-yerlesim="mobile"]')).toBeVisible();
     await page.setViewportSize({ width: 812, height: 375 });
-    await expect(page.locator('[data-yerlesim="web"]')).toBeVisible();
+    await expect(page.locator('[data-yerlesim="mobile"]')).toBeVisible();
+    await expect(page.locator('[data-yerlesim="web"]')).toHaveCount(0);
     await page.getByLabel("Yeni şifre", { exact: true }).fill(SIFRE);
     await page.getByLabel("Yeni şifre (tekrar)").fill(SIFRE);
     await page.getByRole("button", { name: "Şifreyi kaydet" }).tap();

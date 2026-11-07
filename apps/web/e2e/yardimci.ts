@@ -104,6 +104,11 @@ export async function sahteAyarUclari(page: Page) {
   return durum;
 }
 
+/** Türkiye günü, bugünden `geri` gün önce: "Bugün" grubu sabit tarihe bağlı kalıp ertesi gün kırılmasın. */
+function trGunu(geri: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(Date.now() - geri * 86_400_000));
+}
+
 /** Tek sayfa: 50 kayıt + imleç; ikinci sayfa son. */
 export async function sahteDenetimUclari(page: Page) {
   const istekler: string[] = [];
@@ -114,8 +119,8 @@ export async function sahteDenetimUclari(page: Page) {
   await page.route(`${WEB_KOKU}/denetim?*`, (r) => {
     const adres = new URL(r.request().url());
     istekler.push(adres.search);
-    if (adres.searchParams.get("imlec")) return r.fulfill(json({ kayitlar: [kayit(3, "2026-11-04")], sonrakiImlec: null }));
-    return r.fulfill(json({ kayitlar: [kayit(1, "2026-11-06"), kayit(2, "2026-11-05")], sonrakiImlec: "imlec-2" }));
+    if (adres.searchParams.get("imlec")) return r.fulfill(json({ kayitlar: [kayit(3, trGunu(3))], sonrakiImlec: null }));
+    return r.fulfill(json({ kayitlar: [kayit(1, trGunu(0)), kayit(2, trGunu(1))], sonrakiImlec: "imlec-2" }));
   });
   return istekler;
 }

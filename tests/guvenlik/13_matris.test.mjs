@@ -1,0 +1,132 @@
+// Faz 1 sahiplik matrisi iskeleti (L-25, QA kapi 3). Kaynak: tartisma/faz1_qa-security-engineer "Kapsam korumasi", karar 04/16, 04/26, 01/6.
+// Rota tablosu gercek uygulamadan okunur. Asagidaki listede olmayan uc ve uc olmayan liste satiri testi KIRAR.
+// Her uc x 8 kimlik (5 personel, ogretmen, ogrenci, anonim) + veli (Faz 1'de girisi yok, yine de 403).
+// "kendi / yabanci / olmayan" eksen: Faz 1 ders/randevu uclari gelince doldurulur; simdilik "olmayan" kimlikle sinanir, kaynak sahipligi todo.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Kosum13, WEB, YOK } from './13_yardimci.mjs';
+
+const S = 'super_yonetici'; const Y = 'yonetici'; const F = 'finans'; const P = 'planlama'; const D = 'destek';
+const PERSONEL = [S, Y, F, P, D];
+const TUM_KIMLIK = [...PERSONEL, 'ogretmen', 'ogrenci', 'veli'];
+
+// [yontem, yol, izin, izinli roller, secenek]. Roller karardan yazildi, uretim kodundan degil.
+const UCLAR = [
+  // Acik ve oturum gerektiren uclar: matris disi, ayri testleri var (01_, 02_, 12_davet). Yine de listede olmak zorunda.
+  ['GET', '/saglik', null, null, { acik: true }],
+  ['POST', '/oturum/giris', null, null, { acik: true }],
+  ['POST', '/oturum/kod', null, null, { acik: true }],
+  ['POST', '/oturum/davet-kabul', null, null, { acik: true }],
+  ['GET', '/oturum/ben', null, null, { oturumGerekli: true }],
+  ['POST', '/oturum/cikis', null, null, { oturumGerekli: true }],
+  ['POST', '/oturum/yeniden-dogrula', null, null, { oturumGerekli: true }],
+  // Faz 0 yonetim
+  ['GET', '/ayarlar', 'ayar.goruntule', [S, Y]],
+  ['PUT', '/ayarlar/:anahtar', 'ayar.duzenle', [S, Y], { yeniden: true }],
+  ['GET', '/denetim', 'denetim.oku', [S, Y]],
+  ['GET', '/denetim/:id', 'denetim.oku', [S, Y]],
+  ['GET', '/personel', 'personel.goruntule', [S]],
+  ['POST', '/personel', 'personel.duzenle', [S], { yeniden: true }],
+  ['PUT', '/personel/:id/roller', 'personel.duzenle', [S], { yeniden: true }],
+  ['POST', '/personel/:id/pasiflestir', 'personel.duzenle', [S], { yeniden: true }],
+  ['POST', '/personel/:id/aktiflestir', 'personel.duzenle', [S], { yeniden: true }],
+  ['POST', '/personel/:id/davet', 'personel.duzenle', [S], { yeniden: true }],
+  ['POST', '/ice-aktarim/ogrenci/on-izleme', 'ogrenci.duzenle', [S, Y, D]],
+  // Faz 1: G-01, karar 04/26. Okuma takvim.goruntule: bes personel rolu.
+  ['GET', '/branslar', 'takvim.goruntule', PERSONEL],
+  ['POST', '/branslar', 'kurs.duzenle', [S, Y, P]],
+  ['PUT', '/branslar/:id', 'kurs.duzenle', [S, Y, P]],
+  ['POST', '/branslar/:id/pasiflestir', 'kurs.duzenle', [S, Y, P]],
+  ['GET', '/kurslar', 'takvim.goruntule', PERSONEL],
+  ['POST', '/kurslar', 'kurs.duzenle', [S, Y, P]],
+  ['PUT', '/kurslar/:id', 'kurs.duzenle', [S, Y, P]],
+  ['POST', '/kurslar/:id/pasiflestir', 'kurs.duzenle', [S, Y, P]],
+  // Faz 1: G-02, karar 04/16, 04/26, L-11. Yazma yeniden dogrulama; branslar degil.
+  ['GET', '/ogretmenler', 'ogretmen.goruntule', [S, Y, P, D]],
+  ['GET', '/ogretmenler/:id', 'ogretmen.goruntule', [S, Y, P, D]],
+  ['POST', '/ogretmenler', 'ogretmen.duzenle', [S, Y, P], { yeniden: true }],
+  ['PUT', '/ogretmenler/:id', 'ogretmen.duzenle', [S, Y, P], { yeniden: true }],
+  ['PUT', '/ogretmenler/:id/branslar', 'ogretmen.duzenle', [S, Y, P]],
+  ['POST', '/ogretmenler/:id/davet', 'ogretmen.duzenle', [S, Y, P], { yeniden: true }],
+  ['POST', '/ogretmenler/:id/pasiflestir', 'ogretmen.duzenle', [S, Y, P], { yeniden: true }],
+];
+const anahtar = (y, yol) => `${y} ${yol}`;
+const MATRIS = UCLAR.filter((u) => u[2]);
+const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':anahtar', 'iptal.ucretsiz_sure_saat');
+
+const k = new Kosum13();
+const oturum = {};
+before(async () => {
+  await k.baslat();
+  await k.sinirlariSifirla();
+  for (const rol of TUM_KIMLIK) oturum[rol] = await k.personel([rol]);
+}, { timeout: 120000 });
+after(async () => { await k.durdur(); });
+
+test('rota tablosu ve matris listesi birebir: yeni uc listede yoksa kirilir, kalkan uc listede kalamaz', async () => {
+  const gercek = await k.rotalar();
+  const gercekA = gercek.map((r) => anahtar(r.yontem, r.yol)).sort();
+  const liste = UCLAR.map((u) => anahtar(u[0], u[1])).sort();
+  assert.deepEqual(gercekA, liste);
+});
+
+test('her ucun izni, yeniden dogrulamasi ve acikligi listeyle ayni (uretim kodu sessizce gevsemez)', async () => {
+  const gercek = new Map((await k.rotalar()).map((r) => [anahtar(r.yontem, r.yol), r]));
+  for (const [y, yol, izin, , sec = {}] of UCLAR) {
+    const r = gercek.get(anahtar(y, yol));
+    assert.ok(r, anahtar(y, yol));
+    assert.equal(r.izin ?? null, izin, `${anahtar(y, yol)} izin`);
+    assert.equal(r.acik === true, sec.acik === true, `${anahtar(y, yol)} acik`);
+    assert.equal(r.oturumGerekli === true, sec.oturumGerekli === true, `${anahtar(y, yol)} oturum`);
+    assert.equal(r.yenidenDogrulama === true, sec.yeniden === true, `${anahtar(y, yol)} yeniden dogrulama`);
+  }
+});
+
+test('izinli roller veritabaniyla ayni (kararlardan yazilan liste = rol_izin)', async () => {
+  for (const [y, yol, izin, roller] of MATRIS) {
+    const db = await k.m`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = ${izin} AND rol_kod = ANY(${TUM_KIMLIK})`;
+    assert.deepEqual(db.map((x) => x.rol_kod).sort(), [...roller].sort(), anahtar(y, yol));
+  }
+});
+
+test('yeniden dogrulanmamis izinli rol, isaretli yazmalarda 403 YENIDEN_DOGRULAMA_GEREKLI; yan etki yok', { timeout: 120000 }, async () => {
+  for (const [y, yol, , roller, sec = {}] of MATRIS) {
+    if (!sec.yeniden) continue;
+    const s = oturum[roller[0]];
+    const r = await k.y(s, YOL_KUR(yol), y, {});
+    assert.equal(r.durum, 403, anahtar(y, yol));
+    assert.equal(r.veri.kod, 'YENIDEN_DOGRULAMA_GEREKLI', anahtar(y, yol));
+  }
+});
+
+test('uc x kimlik: anonim 401; izinsiz 403 izin adi sizmadan; izinli 401/403/5xx almaz (olmayan kimlik ve bos govdeyle yan etkisiz)', { timeout: 300000 }, async () => {
+  for (const rol of TUM_KIMLIK) assert.equal((await k.dogrula(oturum[rol])).durum, 204, rol);
+  const satir = [];
+  for (const [y, yol, izin, roller] of MATRIS) {
+    const gidis = YOL_KUR(yol);
+    const a = await k.cag(gidis, { yontem: y, baslik: { ...WEB, 'content-type': 'application/json' }, ...(y === 'GET' ? { baslik: WEB } : { ham: '{}' }) });
+    assert.equal(a.durum, 401, `${anahtar(y, yol)} anonim`);
+    for (const rol of TUM_KIMLIK) {
+      const r = await k.y(oturum[rol], gidis, y, y === 'GET' ? undefined : {});
+      const iz = roller.includes(rol);
+      satir.push(`${anahtar(y, yol)} ${rol}=${r.durum}`);
+      if (iz) {
+        assert.ok(![401, 403].includes(r.durum) && r.durum < 500, `${anahtar(y, yol)} ${rol} izinli ama ${r.durum} ${r.veri?.kod}`);
+      } else {
+        assert.equal(r.durum, 403, `${anahtar(y, yol)} ${rol} izinsiz ama ${r.durum}`);
+        assert.equal(r.veri.kod, 'YETKISIZ');
+        assert.ok(!r.metin.includes(izin), `${anahtar(y, yol)} govde izin adi tasiyor`);
+      }
+    }
+  }
+  assert.equal(satir.length, MATRIS.length * TUM_KIMLIK.length);
+});
+
+test('denemeler yan etki birakmadi: olmayan kimlikli yazmalar satir ve denetim yazmadi', async () => {
+  const [{ n }] = await k.m`SELECT count(*)::int AS n FROM sistem.denetim_kaydi WHERE nesne_id = ${YOK}`;
+  assert.equal(n, 0);
+});
+
+test('sahiplik ekseni', { todo: 'ders, randevu, yoklama uclari gelince: kendi / yabanci / olmayan bayt bayt ayni 404 (QA kapi 3, P4-P9)' }, () => {
+  assert.fail('kaynak sahipligi olan uc henuz yok');
+});

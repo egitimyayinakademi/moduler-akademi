@@ -9,12 +9,17 @@ import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/kabuk.css";
 import "./ui/ui.css";
+import { klavyeIzle } from "./ui/klavye";
 import "./features/giris/giris.css";
 import "./features/randevu/randevu.css";
 import "./features/ayarlar/ayarlar.css";
 import "./features/denetim/denetim.css";
 import "./features/personel/personel.css";
 import "./features/davet/davet.css";
+import "./features/kurs/kurs.css";
+import "./features/ogretmen/ogretmen.css";
+
+klavyeIzle();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

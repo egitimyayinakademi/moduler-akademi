@@ -6,13 +6,18 @@ import { RandevuDeposuSaglayici } from "../features/randevu/depoBaglami";
 import type { RandevuDeposu } from "../features/randevu/data/randevuDeposu";
 import { ApiHata } from "../shared/hata";
 
-/** jsdom'da matchMedia yok: genişliğe göre mobil/web taklidi. */
-export function genisligiAyarla(px: number) {
+/**
+ * jsdom'da matchMedia yok, screen sıfır: genişliğe göre mobil/web taklidi (L-19).
+ * Varsayılan fare ve genişlik kadar ekran; dokunmatik cihaz `dokunmatik` ve `ekran` ile verilir.
+ */
+export function genisligiAyarla(px: number, secenek: { dokunmatik?: boolean; ekran?: readonly [number, number] } = {}) {
   Object.defineProperty(window, "innerWidth", { value: px, configurable: true });
+  const [ekranG, ekranY] = secenek.ekran ?? [px, Math.max(px, 800)];
+  Object.defineProperty(window, "screen", { value: { width: ekranG, height: ekranY }, configurable: true });
   window.matchMedia = ((sorgu: string) => {
     const m = /max-width:\s*(\d+)px/.exec(sorgu);
     return {
-      matches: m ? px <= Number(m[1]) : false,
+      matches: m ? px <= Number(m[1]) : sorgu.includes("pointer: coarse") ? !!secenek.dokunmatik : false,
       media: sorgu,
       addEventListener: () => {},
       removeEventListener: () => {},

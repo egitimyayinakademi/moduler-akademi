@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
 import { UygulamaHatasi } from "@akademi/shared";
+import { gunlukHatasi } from "./db/pg-hata";
 
 export const IDEMPOTENCY_BASLIGI = "idempotency-key";
 
@@ -124,7 +125,7 @@ function kilitTut(depo: IdempotencyDeposu, anahtar: string, kilit: string, gunlu
         }
       } catch (hata) {
         // Geçici depo hatası: sonraki turda yeniden denenir.
-        gunluk.error({ err: hata }, "idempotency kilidi uzatilamadi");
+        gunluk.error(gunlukHatasi(hata), "idempotency kilidi uzatilamadi");
       }
     });
   }, Math.max(1, Math.floor(depo.kilitSuresiMs / 3)));
@@ -204,7 +205,7 @@ export function idempotencyKaydet(app: FastifyInstance, depo: IdempotencyDeposu)
       });
       if (!yazildi) istek.log.warn("idempotency yaniti yazilamadi: kilit baskasina gecmis");
     } catch (hata) {
-      istek.log.error({ err: hata }, "idempotency kaydi yazilamadi");
+      istek.log.error(gunlukHatasi(hata), "idempotency kaydi yazilamadi");
     }
     return yuk;
   });

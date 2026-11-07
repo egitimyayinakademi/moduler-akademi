@@ -47,6 +47,12 @@ export function denetimOzeti(k: Pick<DenetimOkumaKaydi, "eylem" | "nesneId" | "o
     if (kodListesiMi(sonra.roller)) parcalar.push(`roller=${sonra.roller.join(",")}`);
     return parcalar.length ? parcalar.join(" ") : null;
   }
+  if (/^(brans|kurs|ogretmen)\./.test(k.eylem) && nesneMi(sonra)) {
+    const parcalar = typeof sonra.durum === "string" && KISA_KOD.test(sonra.durum) ? [`durum=${sonra.durum}`] : [];
+    if (kodListesiMi(sonra.roller)) parcalar.push(`roller=${sonra.roller.join(",")}`);
+    if (kodListesiMi(sonra.degisen)) parcalar.push(`degisen=${sonra.degisen.join(",")}`);
+    return parcalar.length ? parcalar.join(" ") : null;
+  }
   if (k.eylem.startsWith("oturum.") && nesneMi(sonra)) {
     const parcalar = (["neden", "kapsam"] as const).flatMap((a) => {
       const v = sonra[a];

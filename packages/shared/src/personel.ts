@@ -73,7 +73,7 @@ export function parolaPolitikaIhlali(parola: string, eposta: string | null): Par
 
 // Harf ve boşluk dışı kontrol ve biçim karakteri (görünmez ad) reddedilir; iç boşluklar teke iner.
 const AD_YASAK = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}]/u;
-const adSoyadSemasi = z.string().trim().min(3).max(200)
+export const adSoyadSemasi = z.string().trim().min(3).max(200)
   .refine((a) => !AD_YASAK.test(a))
   .transform((a) => a.replace(/\s+/g, " "))
   .refine((a) => a.includes(" "));
@@ -83,6 +83,11 @@ export function adSoyadAyir(adSoyad: string): { ad: string; soyad: string } {
   const i = adSoyad.lastIndexOf(" ");
   return { ad: adSoyad.slice(0, i), soyad: adSoyad.slice(i + 1) };
 }
+
+/** Boş bırakılamaz; `epostaNormalizeEt` depoda uygulanır. */
+export const epostaSemasi = z.string().min(3).max(320).refine((e) => EPOSTA_BICIMI.test(e.trim()));
+/** Türkiye'de yalnız cep; sonuç E.164. */
+export const telefonSemasi = z.string().max(32).transform((t) => telefonNormalize(t)).refine((t): t is string => t !== null);
 
 const rollerSemasi = z.array(z.string().max(40)).min(1).max(PERSONEL_ROLLERI.length * 4)
   .transform((l) => [...new Set(l)]);
@@ -98,8 +103,8 @@ export function personelRolleriIstegiKontrol(roller: readonly string[]): void {
 
 export const personelEkleIstegiSemasi = z.strictObject({
   adSoyad: adSoyadSemasi,
-  eposta: z.string().min(3).max(320).refine((e) => EPOSTA_BICIMI.test(e.trim())),
-  telefon: z.string().max(32).transform((t) => telefonNormalize(t)).refine((t): t is string => t !== null),
+  eposta: epostaSemasi,
+  telefon: telefonSemasi,
   roller: rollerSemasi,
   gerekce: gerekceSemasi,
 });

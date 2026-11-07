@@ -207,6 +207,11 @@ test('DB rol_izin, PLAN.md Bolum 3 matrisinden BAGIMSIZ turetilen beklentiyle bi
     'veli.goruntule': ['super_yonetici', 'yonetici', 'destek', 'finans'],
     'rapor.ders.goruntule': ['super_yonetici', 'yonetici', 'planlama'],
     'rapor.finans.goruntule': ['super_yonetici', 'yonetici', 'finans'],
+    // Karar 21, 26 ve 01/6 (ekip/kararlar/10): Faz 1 personel izinleri.
+    'kurs.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
+    'ogretmen.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
+    'yoklama.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
+    'randevu.istisna': ['super_yonetici', 'yonetici'],
   };
   for (const [izin, roller] of Object.entries(KARAR)) for (const r of roller) beklenen[r].add(izin);
   for (const r of ROLLER) {

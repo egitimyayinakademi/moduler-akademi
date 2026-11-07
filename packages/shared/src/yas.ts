@@ -1,4 +1,5 @@
-export type YasSinifi = "13_alti" | "13_17" | "18_ustu";
+/** Adlar veritabanındaki `kisi.yas_sinifi()` ile aynıdır (tests/pg/06 sınır günlerinde karşılaştırır). */
+export type YasSinifi = "yas_13_alti" | "yas_13_17" | "yas_18_ustu";
 export type TarihGirdi = string | Date;
 
 export const TR_SAAT_DILIMI = "Europe/Istanbul";
@@ -62,7 +63,7 @@ export function yasHesapla(dogumTarihi: TarihGirdi, bugun: TarihGirdi = bugunTR(
 /** 13 altı / 13-17 / 18+. Doğum günü gününde yeni sınıfa geçilir. `bugun` verilmezse Türkiye bugünü. */
 export function yasSinifi(dogumTarihi: TarihGirdi, bugun: TarihGirdi = bugunTR()): YasSinifi {
   const yas = yasHesapla(dogumTarihi, bugun);
-  if (yas < 13) return "13_alti";
-  if (yas < 18) return "13_17";
-  return "18_ustu";
+  if (yas < 13) return "yas_13_alti";
+  if (yas < 18) return "yas_13_17";
+  return "yas_18_ustu";
 }

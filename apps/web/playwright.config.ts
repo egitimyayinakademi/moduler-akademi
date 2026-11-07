@@ -39,11 +39,19 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "web", testDir: "./e2e/web", use: { viewport: { width: 1280, height: 800 } } },
+    // e2e/ortak: tek senaryo + sürücü, her yerleşimde koşar. Yerleşime özgü olanlar kendi dizininde.
+    { name: "web", testDir: "./e2e", testMatch: /[\\/]e2e[\\/](web|ortak)[\\/].*\.spec\.ts$/, use: { viewport: { width: 1280, height: 800 } } },
     {
       name: "mobil",
-      testDir: "./e2e/mobil",
+      testDir: "./e2e",
+      testMatch: /[\\/]e2e[\\/](mobil|ortak)[\\/].*\.spec\.ts$/,
       use: { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    },
+    {
+      name: "mobil-yatay",
+      testDir: "./e2e",
+      testMatch: /[\\/]e2e[\\/](yatay|ortak)[\\/].*\.spec\.ts$/,
+      use: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
     },
   ],
   webServer: [

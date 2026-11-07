@@ -1,7 +1,7 @@
 # Akademi Platformu: Ürün ve Teknik Plan (v5)
 
 Durum: Planlama, prototip ve ekip analizi (Faz 0 tartışması) tamamlandı, kodlamaya geçiş öncesi.
-Son güncelleme: 2026-11-06 (Faz 0 sonu kararları işlendi, kayıt: `ekip/kararlar/04_kullanici_onaylari.md` madde 10-16)
+Son güncelleme: 2026-11-07 (Faz 0 tamam; Faz 1 kararları işlendi, kayıt: `ekip/kararlar/04_kullanici_onaylari.md` madde 18-31, `10_faz1_lider_kararlari.md`)
 Bu belge tek güncel kaynaktır. Eski sürümler: `arsiv/PLAN_v3_eski.md`, `arsiv/PLAN_v4_onceki.md`.
 
 **v5 değişiklikleri (kullanıcı onaylı, kayıt: `ekip/kararlar/04_kullanici_onaylari.md`):** tam doğum tarihi; yığın Vite + React SPA + ayrı Node API + worker + pg-boss (Next.js ve Redis yok); iptalde "iade" = hak iadesi, para iadesi ayrı talep; iade formülü ödenen net tutardan; süre dışı iptal reddedilir; MVP-A / MVP-B kesimi; tüm iade ve hak düzeltmelerinde iki kişi onayı; yedek hedefi RPO 15 dk / RTO 2 saat; maliyet kademeli ve her alımda kullanıcı onayı. Ekip kararlarının tamamı: `ekip/kararlar/03_faz0_karar_ozeti.md`.
@@ -138,7 +138,7 @@ Ayrıntı (kullanıcıya gösterilen açıklama ve izin verilen işlemler): prot
 ## 9. Ekranlar ve gezinme
 Menüler rolüne göre gizlenir.
 - **Yönetim (şimdilik 14 + Destek; hedef gruplu ~10 kalem — Bugün/Program/İnsanlar/Para/Sistem, ayrıntı tasarım turunda; "Ürün kararları", "Durum örnekleri" ve "Rol değiştir (demo)" üründen çıkar):** Genel Bakış, Takvim ve Planlama, Dersler, Randevular, Öğrenciler, Öğretmenler, Veliler, Kurslar ve Branşlar, Paketler ve Ücretler, Finans, Destek Talepleri (1.1), Bildirimler, Raporlar, Personel ve Yetkiler, Ayarlar.
-- **Öğretmen (6):** Ana Sayfam, Ders Programım, Bugünkü Derslerim, Geçmiş Derslerim, Bildirimler, Profilim.
+- **Öğretmen (5):** Bugün, Ders Programım, Geçmiş Derslerim, Bildirimler, Profilim (Ana ve Bugün birleşti, karar 31).
 - **Öğrenci (8):** Ana Sayfam, Ders Bul, Randevularım, Paketlerim ve Haklarım, Ödemelerim, Ders Geçmişim, Bildirimler, Profilim.
 - **Veli (8):** Genel Bakış, Öğrencilerim, Ders Programı, Katılım ve Ders Geçmişi, Paket ve Haklar, Ödemeler, Bildirimler, Profil ve İzinler.
 Ekran düzeyinde ayrıntılar prototipte (`tasarim/prototip-v3/`) ve Master Plan V3 Bölüm 7'dedir.
@@ -188,8 +188,8 @@ Bu kurallar kodlamada otomatik testle korunur:
 | Faz | İçerik |
 |---|---|
 | **0 Temel** (MVP-A) | Monorepo iskeleti, veritabanı, giriş (şifre + SMS kodu, yönetimde 2FA), roller ve menü gizleme, personel ve yetkiler ekranı, ayarlar, denetim kaydı, tasarım sistemi bileşenleri (açık ve koyu tema), PWA kabuğu, yerel yedek ve geri yükleme denemesi (sunucu yedeği pilot öncesi, karar 17), otomatik test altyapısı, CSV içe aktarım iskeleti |
-| **1 Ders ve randevu** (MVP-A) | Kurs, öğretmen, ders oturumu sihirbazı, takvim görünümleri, çakışma, seri, min/max, randevu, link, öğretmen programı ve yoklama, ders tamamlama |
-| **2 Paket ve manuel ödeme** (MVP-A, pilot başlar) | Paketler, hak defteri, dekont ve finans ekranları, ödemeden önce yer tutma, iptal/telafi/iade (iki kişi onayı), öğrenci paneli, manuel kayıt + satış sihirbazı, mevcut verinin içe aktarımı |
+| **1 Ders ve randevu** (MVP-A; ayrıntı `ekip/faz1/`) | Hak düşme, hak iadesi ve telafi (hak yalnız testte verilir, karar 18), asgari öğrenci ve veli kaydı, Kurs, öğretmen, ders oturumu sihirbazı, takvim görünümleri, çakışma, seri, min/max, randevu, link, öğretmen programı ve yoklama, ders tamamlama |
+| **2 Paket ve manuel ödeme** (MVP-A, pilot başlar) | Paketler ve satış, dekont ve finans ekranları, ödemeden önce yer tutma, para iadesi ve hak düzeltme (iki kişi onayı), öğrenci paneli, manuel kayıt + satış sihirbazı, mevcut verinin içe aktarımı |
 | **3 Ödeme, bildirim ve veli** (MVP-B) | iyzico, WhatsApp, SMS, e-posta, hatırlatma, min kontrolü ve otomatik iptal, bildirim merkezi, veli panelleri, temel raporlar |
 | **4 Yayına hazırlık** (MVP-B) | Güvenlik ve yetki testleri, yük ve cihaz testi, kullanıcı eğitimi, pilot (az sayıda öğrenci/öğretmen), canlıya alma |
 | **Sürüm 1.1** | Destek talepleri, kalan raporlar, toplu işlemler, öğrenci kendi kaydı, bekleme listesi, takvime ekle, Capacitor mağaza paketleri (push, biyometrik, kamera) |

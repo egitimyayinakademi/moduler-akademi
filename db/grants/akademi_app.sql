@@ -36,3 +36,7 @@ REVOKE ALL ON FUNCTION sistem.idempotency_temizle(integer) FROM akademi_app;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON kimlik.personel_davet FROM akademi_app;
 GRANT SELECT, INSERT ON kimlik.personel_davet TO akademi_app;
 GRANT UPDATE (bitis_at, kullanildi_at) ON kimlik.personel_davet TO akademi_app;
+-- Ders temeli (0012): semada ALL TABLES yok, her tablo acik. Satir silinmez (aktif/bitis_at). Ogretmen profili kisi genel GRANT'inden DELETE aliyordu, geri alinir.
+GRANT USAGE ON SCHEMA ders TO akademi_app;
+GRANT SELECT, INSERT, UPDATE ON ders.brans, ders.kurs, ders.ogretmen_brans TO akademi_app;
+REVOKE DELETE, TRUNCATE ON kisi.ogretmen_profili FROM akademi_app;

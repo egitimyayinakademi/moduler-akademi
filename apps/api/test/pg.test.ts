@@ -110,11 +110,11 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
     expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
   });
 
-  it("yetersiz bakiye: BAKIYE_YETERSIZ (409), satır eklenmez", async () => {
+  it("yetersiz bakiye: HAK_YOK (409), satır eklenmez", async () => {
     const { paketId } = await ogrenciVePaket(1);
     await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
     const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() }));
-    expect(h.kod).toBe("BAKIYE_YETERSIZ");
+    expect(h.kod).toBe("HAK_YOK");
     expect(h.httpDurumu).toBe(409);
     expect(await d.hakDefteri.bakiye(paketId)).toBe(0);
     expect(await d.hakDefteri.satirlar(paketId)).toHaveLength(2);
@@ -139,7 +139,7 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
     expect(await d.hakDefteri.bakiye(b.paketId)).toBe(2);
   });
 
-  it("20 paralel harcama, 5 hak: tam 5 başarılı, 15 BAKIYE_YETERSIZ, bakiye 0 (negatif yok)", async () => {
+  it("20 paralel harcama, 5 hak: tam 5 başarılı, 15 HAK_YOK, bakiye 0 (negatif yok)", async () => {
     const { paketId } = await ogrenciVePaket(5);
     const sonuc = await Promise.allSettled(
       Array.from({ length: 20 }, () => d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() })),
@@ -150,7 +150,7 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
     expect(reddedilen).toHaveLength(15);
     for (const r of reddedilen) {
       expect(r.reason).toBeInstanceOf(UygulamaHatasi);
-      expect((r.reason as UygulamaHatasi).kod).toBe("BAKIYE_YETERSIZ");
+      expect((r.reason as UygulamaHatasi).kod).toBe("HAK_YOK");
     }
     expect(await d.hakDefteri.bakiye(paketId)).toBe(0);
     const [satirSayisi] = await sql<{ n: number }[]>`
@@ -163,7 +163,7 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
     const h = await hatayiYakala(
       d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "test" }),
     );
-    expect(h.kod).toBe("BAKIYE_YETERSIZ");
+    expect(h.kod).toBe("HAK_YOK");
     expect(await d.hakDefteri.bakiye(paketId)).toBe(1);
   });
 

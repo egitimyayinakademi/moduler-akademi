@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiGet, apiPost, oturumYokDinle } from "./api";
-import { ApiHata } from "./hata";
+import { apiGet, apiPost, istek, oturumYokDinle, sunucuSimdi } from "./api";
+import { ApiHata, hataMetni, hataMetniDan } from "./hata";
 
 function fetchSahte(yanit: () => Response | Promise<Response>) {
   const f = vi.fn(async (_yol: string, _ayar?: RequestInit) => yanit());
@@ -47,6 +47,41 @@ describe("API istemcisi", () => {
     await expect(apiGet("/x")).rejects.toMatchObject({ kod: "BILINMEYEN" });
     fetchSahte(() => new Response("", { status: 502 }));
     await expect(apiGet("/x")).rejects.toMatchObject({ kod: "BAGLANTI_YOK" });
+  });
+
+  it("signal ve ek başlık fetch'e geçer; iptal BAGLANTI_YOK sayılmaz", async () => {
+    const f = fetchSahte(() => json({}, 200));
+    const k = new AbortController();
+    await istek("/x", { yontem: "POST", govde: {}, signal: k.signal, basliklar: { "Idempotency-Key": "a" } });
+    expect(f.mock.calls[0]![1]?.signal).toBe(k.signal);
+    expect(f.mock.calls[0]![1]?.headers).toMatchObject({ "Idempotency-Key": "a", "X-Istemci": "web" });
+
+    k.abort();
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new DOMException("iptal", "AbortError"); }));
+    await expect(apiGet("/x", k.signal)).rejects.toMatchObject({ name: "AbortError" });
+    fetchSahte(() => json({}, 200));
+    await expect(apiGet("/x", k.signal)).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("sunucuSaati farkı L-29: cihaz saati yanlışsa düzeltir; biçimsiz değer yok sayılır", async () => {
+    const ileri = new Date(Date.now() + 3_600_000).toISOString();
+    fetchSahte(() => json({ sunucuSaati: ileri }, 200));
+    await apiGet("/x");
+    expect(Math.abs(sunucuSimdi() - Date.parse(ileri))).toBeLessThan(2_000);
+    fetchSahte(() => json({ sunucuSaati: "dün" }, 200));
+    await apiGet("/x");
+    expect(Math.abs(sunucuSimdi() - Date.parse(ileri))).toBeLessThan(2_000);
+    fetchSahte(() => json({ sunucuSaati: new Date().toISOString() }, 200));
+    await apiGet("/x");
+    expect(Math.abs(sunucuSimdi() - Date.now())).toBeLessThan(2_000);
+  });
+
+  it("hata parametresindeki dizi sayıya iner (KATILIM_EKSIK)", async () => {
+    fetchSahte(() => json({ kod: "KATILIM_EKSIK", parametreler: { eksik: ["a", "b", "c"] } }, 409));
+    const hata = await apiPost("/x", {}).catch((e: unknown) => e);
+    expect((hata as ApiHata).parametreler).toEqual({ eksikSayisi: 3 });
+    expect(hataMetniDan(hata)).toBe("3 öğrencinin katılımı girilmedi.");
+    expect(hataMetni("KATILIM_EKSIK")).toBe("Birkaç öğrencinin katılımı girilmedi.");
   });
 
   it("yalnız 401 OTURUM_YOK dinleyiciye haber verir", async () => {

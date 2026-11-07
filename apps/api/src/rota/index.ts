@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { ICE_AKTARIM_BAYT_SINIRI } from "@akademi/shared";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
+import { dersRotalariKaydet } from "./ders";
 import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, PersonelServisi } from "../servis";
 
 /**
@@ -48,6 +49,8 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post<{ Params: { id: string } }>("/personel/:id/davet", personelYazma, async (istek) =>
     personel.davetYenile(istek.params.id, istek.body, islemBaglami(istek)),
   );
+
+  dersRotalariKaydet(app, sql, depolar);
 
   // text/plain Fastify'da yerleşik; text/csv yalnız bu uç için anlamlı, metin olarak ayrıştırılır.
   app.addContentTypeParser("text/csv", { parseAs: "string" }, (_istek, govde, bitti) => { bitti(null, govde); });

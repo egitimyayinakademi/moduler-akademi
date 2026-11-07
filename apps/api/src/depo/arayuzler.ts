@@ -1,4 +1,5 @@
 import type { HakSatirTuru } from "@akademi/shared";
+import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
 export interface HakSatiriKaydi {
@@ -39,7 +40,7 @@ export interface HakHarcamaSonucu {
 export interface HakDefteriDeposu {
   /** Paket bakiyesi (satırlardan). Paket yoksa BULUNAMADI. */
   bakiye(ogrenciPaketiId: string, baglam?: Baglam): Promise<number>;
-  /** Ham satır ekleme (yalnız ekleme). Kural ihlali: BAKIYE_YETERSIZ / CAKISMA / DOGRULAMA_HATASI. */
+  /** Ham satır ekleme (yalnız ekleme). Kural ihlali: HAK_YOK / CAKISMA / DOGRULAMA_HATASI. */
   satirEkle(girdi: HakSatiriGirdisi, baglam?: Baglam): Promise<HakSatiriKaydi>;
   /** Paketi kilitleyip bakiyeyi denetler, 1 hak düşer; tek transaction. */
   hakHarca(girdi: HakHarcamaGirdisi, baglam?: Baglam): Promise<HakHarcamaSonucu>;
@@ -292,7 +293,7 @@ export interface PersonelDeposu {
   aktorIzniVar(aktorId: string, izin: string, tx: Baglam): Promise<boolean>;
   /** Hesap satırını kilitler. Personel rolü olmayan, silinmiş ya da bilinmeyen hesap: null. */
   kilitleVeOku(id: string, tx: Baglam): Promise<PersonelKaydi | null>;
-  /** Giriş yapabilen (aktif, parolalı, telefonlu, silinmemiş) Süper yönetici sayısı; verilen hesap hariç. */
+  /** Giriş yapabilen (aktif, parolalı, e-postalı, telefonlu, silinmemiş) Süper yönetici sayısı; verilen hesap hariç. */
   digerAktifSuperSayisi(haricId: string, tx: Baglam): Promise<number>;
   ekle(g: YeniPersonelGirdisi, tx: Baglam): Promise<string>;
   /** Önce ekler sonra kaldırır: hesap ara durumda rolsüz kalıp oturumu düşmez. Sürümü bir artırır. */
@@ -311,6 +312,109 @@ export interface PersonelDeposu {
   davetKabulEt(kullaniciId: string, parolaOzeti: string, tx: Baglam): Promise<void>;
 }
 
+export interface BransKaydi {
+  id: string;
+  ad: string;
+  aktif: boolean;
+  surum: number;
+}
+
+export interface KursGirdisi {
+  ad: string;
+  varsayilanTur: "bireysel" | "grup";
+  varsayilanSureDk: number;
+  varsayilanMin: number;
+  varsayilanMax: number;
+}
+
+export interface KursKaydi extends KursGirdisi {
+  id: string;
+  bransId: string;
+  aktif: boolean;
+  surum: number;
+}
+
+export interface KursSuzgeci {
+  bransId?: string | undefined;
+  aktif?: boolean | undefined;
+}
+
+/** Faz 1 deposu: her yöntem zorunlu `AktorTx` alır (L-3). */
+export interface KursDeposu {
+  branslar(tx: AktorTx): Promise<BransKaydi[]>;
+  bransKilitle(id: string, tx: AktorTx): Promise<BransKaydi | null>;
+  bransEkle(ad: string, tx: AktorTx): Promise<BransKaydi>;
+  bransGuncelle(id: string, ad: string, tx: AktorTx): Promise<BransKaydi>;
+  bransPasiflestir(id: string, tx: AktorTx): Promise<BransKaydi>;
+  bransAktifKursSayisi(id: string, tx: AktorTx): Promise<number>;
+  /** Verilenlerden aktif olanları paylaşımlı kilitler; dönen kimlikler. */
+  aktifBranslariKilitle(ids: readonly string[], tx: AktorTx): Promise<string[]>;
+  kurslar(s: KursSuzgeci, tx: AktorTx): Promise<KursKaydi[]>;
+  kursKilitle(id: string, tx: AktorTx): Promise<KursKaydi | null>;
+  kursEkle(bransId: string, g: KursGirdisi, tx: AktorTx): Promise<KursKaydi>;
+  kursGuncelle(id: string, g: KursGirdisi, tx: AktorTx): Promise<KursKaydi>;
+  kursPasiflestir(id: string, tx: AktorTx): Promise<KursKaydi>;
+}
+
+export interface OgretmenKaydi {
+  /** Profil kimliği: ders_oturumu.ogretmen_id bunu tutar. */
+  id: string;
+  kullaniciId: string;
+  ad: string;
+  soyad: string;
+  durum: "aktif" | "pasif";
+  hesapDurumu: HesapDurumu;
+  surum: number;
+  baglantiVar: boolean;
+  branslar: { id: string; ad: string }[];
+}
+
+export interface OgretmenAyrintiKaydi extends OgretmenKaydi {
+  eposta: string | null;
+  telefon: string | null;
+  sabitLink: string | null;
+}
+
+export interface OgretmenHedefi extends OgretmenAyrintiKaydi {
+  /** Kilit altında okunmuş, öğretmen dışı geçerli personel rolleri (L-11). */
+  personelRoller: string[];
+}
+
+export interface OgretmenSuzgeci {
+  bransId?: string | undefined;
+  aktif?: boolean | undefined;
+}
+
+export interface YeniOgretmenGirdisi {
+  ad: string;
+  soyad: string;
+  eposta: string;
+  telefon: string;
+  verenId: string;
+}
+
+/** Faz 1 deposu: her yöntem zorunlu `AktorTx` alır (L-3). */
+export interface OgretmenDeposu {
+  listele(s: OgretmenSuzgeci, tx: AktorTx): Promise<OgretmenKaydi[]>;
+  ayrinti(id: string, tx: AktorTx): Promise<OgretmenAyrintiKaydi | null>;
+  /** Hesap ve profil satırını kilitler. Silinmiş ya da bilinmeyen: null. */
+  kilitleVeOku(id: string, tx: AktorTx): Promise<OgretmenHedefi | null>;
+  /** Davet bekleyen hesap + öğretmen rolü; hesap kimliği döner. */
+  hesapAc(g: YeniOgretmenGirdisi, tx: AktorTx): Promise<string>;
+  rolEkle(kullaniciId: string, verenId: string, tx: AktorTx): Promise<void>;
+  rolBitir(kullaniciId: string, tx: AktorTx): Promise<void>;
+  profilVarMi(kullaniciId: string, tx: AktorTx): Promise<boolean>;
+  profilEkle(kullaniciId: string, sabitLink: string | null, tx: AktorTx): Promise<string>;
+  profilPasiflestir(id: string, tx: AktorTx): Promise<void>;
+  sabitLinkYaz(id: string, sabitLink: string | null, tx: AktorTx): Promise<void>;
+  branslariDegistir(g: { ogretmenId: string; eklenecek: readonly string[]; kaldirilacak: readonly string[]; verenId: string }, tx: AktorTx): Promise<void>;
+  /** Yalnız verilen alanları yazar. Sürüm ayrı artar. */
+  hesapGuncelle(g: { kullaniciId: string; ad?: string | undefined; soyad?: string | undefined; eposta?: string | undefined; telefon?: string | undefined }, tx: AktorTx): Promise<void>;
+  surumArtir(kullaniciId: string, tx: AktorTx): Promise<void>;
+  /** B-43: açık oturumları ve kullanılmamış kodları kapatır. */
+  oturumVeKodlariKapat(kullaniciId: string, tx: AktorTx): Promise<void>;
+}
+
 export interface Depolar {
   hakDefteri: HakDefteriDeposu;
   denetim: DenetimDeposu;
@@ -319,4 +423,6 @@ export interface Depolar {
   ayar: AyarDeposu;
   iceAktarim: IceAktarimDeposu;
   personel: PersonelDeposu;
+  kurs: KursDeposu;
+  ogretmen: OgretmenDeposu;
 }

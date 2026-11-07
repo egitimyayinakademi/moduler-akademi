@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { isValidElement, createElement, type ComponentType } from "react";
 import { defineScreen, ekranBul, kayitliEkranlar } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
 import { WEB_MENU, MOBIL_SEKMELER } from "./navigasyon";
+
+/** Bileşen: işlev ya da React.lazy nesnesi. Düz nesne, dizi, eleman sayılmaz. */
+const bilesenMi = (b: unknown): boolean => {
+  if (typeof b === "function") return true;
+  return typeof b === "object" && b !== null && "$$typeof" in b && !isValidElement(b) && isValidElement(createElement(b as ComponentType));
+};
 
 describe("web/mobil parity", () => {
   it("en az bir ekran kayıtlı", () => {
@@ -10,8 +17,8 @@ describe("web/mobil parity", () => {
 
   it("kayıtlı her ekranın web ve mobil görünümü var ve ikisi farklı bileşen", () => {
     for (const e of kayitliEkranlar()) {
-      expect(typeof e.web, `${e.id} web`).toBe("function");
-      expect(typeof e.mobile, `${e.id} mobil`).toBe("function");
+      expect(bilesenMi(e.web), `${e.id} web`).toBe(true);
+      expect(bilesenMi(e.mobile), `${e.id} mobil`).toBe(true);
       expect(e.web, `${e.id}: aynı bileşen`).not.toBe(e.mobile);
     }
   });
@@ -32,8 +39,8 @@ describe("web/mobil parity", () => {
   });
 
   it("Personel, Ayarlar ve Denetim kayıtlı, izinli, web ve mobili ayrı; menüde karşılıkları var", () => {
-    expect(ekranBul("personel")?.saglayici).toBeTypeOf("function");
-    for (const [id, izin] of [["personel", "personel.goruntule"], ["ayarlar", "ayar.goruntule"], ["denetim", "denetim.oku"]] as const) {
+    expect(bilesenMi(ekranBul("personel")?.saglayici)).toBe(true);
+    for (const [id, izin] of [["personel", "personel.goruntule"], ["ayarlar", "ayar.goruntule"], ["denetim", "denetim.oku"], ["ogretmenler", "ogretmen.goruntule"], ["kurslar", "kurs.duzenle"]] as const) {
       const e = ekranBul(id);
       expect(e?.izin).toBe(izin);
       expect(e?.web).not.toBe(e?.mobile);
@@ -41,6 +48,13 @@ describe("web/mobil parity", () => {
       expect(oge?.izin).toBe(izin);
       expect(oge?.yol).toBe(e?.yol);
     }
+  });
+
+  it("Kurslar ve Öğretmenler iç içe yolu aynı ekrana bağlı; form durumu yerleşim değişimine dayanır", () => {
+    expect(ekranBul("kurslar")?.altYollar).toEqual(["/kurslar/:bransId"]);
+    expect(ekranBul("ogretmenler")?.altYollar).toEqual(["/ogretmenler/:id"]);
+    expect(bilesenMi(ekranBul("kurslar")?.saglayici)).toBe(true);
+    expect(bilesenMi(ekranBul("ogretmenler")?.saglayici)).toBe(true);
   });
 
   it("görünüm eksik kayıt derleme zamanında hata verir (ts-expect-error) ve çalışma zamanında atar", () => {

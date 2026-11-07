@@ -28,6 +28,27 @@ Tarih: 2026-11-05. Onay veren: kullanıcı (sohbette "Üçünü onayla").
 | 16 | Menü izinleri | Öğretmenler: Süper, Yönetici, Planlama, Destek. Veliler: Süper, Yönetici, Destek, Finans. Ders raporu: Süper, Yönetici, Planlama. Finans raporu: Süper, Yönetici, Finans. Her menünün kendi izni olur; veli iletişim bilgisinde alan filtresi sunucuda uygulanır. |
 | 17 | Yedek altyapısı (B-52) | Faz 0'da yerel yedek ve geri yükleme denemesi (`scripts/yedek.mjs`). Sunucu tarafı (WAL arşivi, ikinci sağlayıcıda şifreli kopya, aylık otomatik deneme, RPO 15 dk / RTO 2 saat) VPS gelince, pilot öncesi şart olarak yapılır. |
 
+## Faz 1 kararları (2026-11-07)
+
+Gerekçe ve seçenekler: `ekip/faz1/01_gereksinim.md` bölüm 8 ve 10, `03_ekranlar.md` bölüm 12, `ekip/tartisma/faz1_*`, `10_faz1_lider_kararlari.md`.
+
+| # | Konu | Onaylanan karar |
+|---|---|---|
+| 18 | Hak Faz 1'de | Hak düşme, hak iadesi ve telafi Faz 1'de. Hak yalnız geliştirme ve testte verilir; canlıda hak veren ekran yok. Para, satış, para iadesi, hak düzeltme Faz 2'de. |
+| 19 | Öğrenci girişi | Girişi olan öğrencide e-posta zorunlu. Kendi numarası yoksa (yalnız 13-17) kod birincil veliye gider; QA'nın 7 koşuluyla (`tartisma/faz1_qa-security-engineer.md`, K-2): kod hedefi değişimi yeniden doğrulama ister, 18 yaş gününde veli kanalı oturumu kapanır, ikinci veli hedef olmaz, telefon başına kota, numara gösterilmez, parola kuralı sıkılaşır (B-48), parola sıfırlama aynı kuralla tasarlanır. Karar 14'ün dar istisnasıdır; KVKK görüşüne eklenir [DOĞRULA]. |
+| 20 | Pilotta bildirim | Otomatik bildirim yok. Elle arama + takip listesi (kim arandı), öğrenci ekranında rozet; saati değişen dersi kaçıran öğrenci iş listesine düşer. Küçük pilot içindir; ölçek netleşince yeniden bakılır. |
+| 21 | Süre dışı ve "Katılmadı" istisnası | Tek kişi: Süper/Yönetici + gerekçe + yeniden doğrulama + denetim; kendi kaydı veya velisi olduğu öğrenci olamaz. Hak istisna nedeniyle işaretlenir; Faz 2 iade önizlemesi bunu ve kimin verdiğini gösterir, iki kişi onayı bunu görür. Karar 7'nin bu okuması kullanıcı onaylıdır. |
+| 22 | "Dersi yapamadım" | Telafi hemen oluşur: gerekçe + denetim. Katılım girilmiş derste reddedilir. Öğretmen başına 30 günlük sayı iş listesinde. Yanlış bildirim Faz 2'de hak düzeltmeyle (iki kişi) düzelir. |
+| 23 | Hak eşleşmesi | Branş + tür. Paket ve ders aynı branş ve türde olmalı. |
+| 24 | Ders bağlantısı | Öğrenciye yalnız kendi dersinde, 30 dk önce ve ders bitene kadar. Personelden Süper, Yönetici, Planlama, Destek görür; Finans görmez. Görüntüleme denetime yazılır, değer yazılmaz. Cihazda saklanmaz, Zoom/Meet alan adı dışı reddedilir. Zoom/Meet'te bekleme odası açılmalı [DOĞRULA]. |
+| 25 | Randevu onayı | Pilotta yalnız otomatik. |
+| 26 | Öğretmen ve kurs düzenleme | Süper, Yönetici, Planlama. |
+| 27 | Grubun kalan derslerine toplu kayıt | 1B, yalnız yönetim, her ders için ön izleme. |
+| 28 | Veli iletişim | Destek açık, Finans maskeli görür; ikisi de doğum tarihini görmez. |
+| 29 | Akademi iptalinde telafi | Para iadesi tabanına girmez (karar 4); hukuka sorulur [DOĞRULA]. |
+| 30 | Kişisel veri okuma izi | Telefon ve ders bağlantısı görüntülemeleri denetime yazılır. |
+| 31 | Ekranlar | Takvimde renk durumu anlatır; telefonda hafta dikeyde ajanda; öğretmende Ana ve Bugün tek "Bugün"; her rolde "siz"; uygun olmayan saate uyarı + "Yine de planla", çakışma her zaman engel; webde ders oluşturma tek ekran, mobilde 3 adım; takvim Pzt-Cmt, Pazar'da ders varsa sütun açılır; tablet için ayrı düzen yok. |
+
 ## Hâlâ açık
 Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
 

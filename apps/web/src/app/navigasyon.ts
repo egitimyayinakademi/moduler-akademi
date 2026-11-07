@@ -40,7 +40,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ],
   yonetici: [
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
-    { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
+    { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
     { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "veli.goruntule")] },
     { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", ["rapor.ders.goruntule", "rapor.finans.goruntule"])] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku")] },
@@ -72,6 +72,13 @@ export function webMenusu(k: Kullanici): MenuGrubu[] {
 
 export function mobilSekmeleri(k: Kullanici): MenuOgesi[] {
   return MOBIL_SEKMELER[k.hesapTuru].filter((oge) => izinli(k, oge));
+}
+
+/** Yol bu kalemin kendisi ya da altı mı: "/ogretmenler/5" Öğretmenler'e aittir. */
+export const yolEslesir = (pathname: string, yol: string): boolean => pathname === yol || pathname.startsWith(`${yol}/`);
+
+export function menuOgesiBul(k: Kullanici, pathname: string): MenuOgesi | undefined {
+  return webMenusu(k).flatMap((g) => g.ogeler).find((oge) => yolEslesir(pathname, oge.yol));
 }
 
 export function ilkYol(k: Kullanici): string {
