@@ -12,4 +12,5 @@ export * from "./ice-aktarim";
 export * from "./personel";
 export * from "./veli";
 export * from "./ders";
+export * from "./ders-oturumu";
 export * from "./ogretmen";

@@ -415,6 +415,138 @@ export interface OgretmenDeposu {
   oturumVeKodlariKapat(kullaniciId: string, tx: AktorTx): Promise<void>;
 }
 
+/** Ders oturumu satırı (liste görünümü). Bağlantı değeri yok: yalnız çözülmüş bağlantı var mı. */
+export interface OturumKaydi {
+  id: string;
+  kursId: string;
+  kursAd: string;
+  bransId: string;
+  /** Profil kimliği. */
+  ogretmenId: string;
+  ogretmenAd: string;
+  seriId: string | null;
+  seriSira: number | null;
+  seridenAyrildi: boolean;
+  /** ISO 8601, UTC. */
+  baslangicAt: string;
+  bitisAt: string;
+  sureDk: number;
+  tur: "bireysel" | "grup";
+  min: number;
+  max: number;
+  rezervasyonKapanisAt: string;
+  durum: "taslak" | "yayinda" | "tamamlandi" | "iptal";
+  planDegistiAt: string | null;
+  linkModu: "ogretmen_sabit" | "derse_ozel";
+  baglantiVar: boolean;
+  surum: number;
+}
+
+/** Ayrıntı: bağlantı değerleri burada, yalnız servis çözer ve yetkiye göre verir. Günlüğe ve denetime yazılmaz. */
+export interface OturumAyrintiKaydi extends OturumKaydi {
+  ozelLink: string | null;
+  sabitLink: string | null;
+  iptalKaynak: string | null;
+  iptalGerekce: string | null;
+  yayinlanmaAt: string | null;
+}
+
+export interface OturumListeSuzgeci {
+  /** ISO 8601 an; [bas, bit) içinde başlayan dersler. */
+  bas: string;
+  bit: string;
+  ogretmenId?: string | undefined;
+  kursId?: string | undefined;
+  durum?: OturumKaydi["durum"] | undefined;
+}
+
+export interface DersOturumuGirdisi {
+  kursId: string;
+  ogretmenId: string;
+  seriId?: string | null;
+  seriSira?: number | null;
+  baslangicAt: string;
+  sureDk: number;
+  tur: "bireysel" | "grup";
+  min: number;
+  max: number;
+  rezervasyonKapanisAt: string;
+  durum: "taslak" | "yayinda";
+  linkModu: "ogretmen_sabit" | "derse_ozel";
+  ozelLink: string | null;
+  olusturanId: string;
+}
+
+/** Güncellemede yalnız verilen alanlar yazılır; sürüm her zaman bir artar. */
+export interface OturumDegisikligi {
+  baslangicAt?: string;
+  ogretmenId?: string;
+  min?: number;
+  max?: number;
+  rezervasyonKapanisAt?: string;
+  linkModu?: "ogretmen_sabit" | "derse_ozel";
+  ozelLink?: string | null;
+  /** true: plan_degisti_at = şimdi (yayındaki dersin saati/öğretmeni değişti). */
+  planDegisti?: boolean;
+  /** true: seri bağı köken izi olarak kalır, seriden_ayrildi_at = şimdi. */
+  seridenAyril?: boolean;
+}
+
+export interface OturumCakismasi {
+  /** Girdideki sıra (0 tabanlı). */
+  indeks: number;
+  dersAd: string;
+  baslangicAt: string;
+  bitisAt: string;
+}
+
+export interface SeriTarihiKaydi {
+  sira: number;
+  baslangicAt: string;
+  bitisAt: string;
+}
+
+export interface OturumOgretmeni {
+  id: string;
+  durum: "aktif" | "pasif";
+  sabitLink: string | null;
+}
+
+/** Faz 1 deposu: her yöntem zorunlu `AktorTx` alır (L-3). Tüm "bugün/hafta" aralıkları [00:00 TR, ertesi 00:00 TR) ile kurulur, `::date` ile değil (02/10). */
+export interface DersOturumuDeposu {
+  /** Süre karşılaştırmaları için `clock_timestamp()`. */
+  simdi(tx: AktorTx): Promise<Date>;
+  /** Yerel günler (YYYY-MM-DD, bit hariç) -> mutlak anlar, Europe/Istanbul. */
+  yerelAralik(basGun: string, bitGun: string, tx: AktorTx): Promise<{ bas: string; bit: string }>;
+  listele(s: OturumListeSuzgeci, limit: number, tx: AktorTx): Promise<OturumKaydi[]>;
+  ayrinti(id: string, tx: AktorTx): Promise<OturumAyrintiKaydi | null>;
+  /** Satırı FOR NO KEY UPDATE kilitler. */
+  kilitleVeOku(id: string, tx: AktorTx): Promise<OturumAyrintiKaydi | null>;
+  /** Kursu paylaşımlı kilitler: pasifleştirmeyle sıralanır, aynı kursa ders açanlar birbirini beklemez. */
+  kursPaylasimliOku(id: string, tx: AktorTx): Promise<KursKaydi | null>;
+  /** Öğretmen profilini FOR NO KEY UPDATE kilitler: aynı öğretmene yazanlar ve pasifleştirme sıraya girer, EXCLUDE kilitlenmesi doğmaz (02/6). */
+  ogretmenKilitle(id: string, tx: AktorTx): Promise<OturumOgretmeni | null>;
+  ogretmenOku(id: string, tx: AktorTx): Promise<OturumOgretmeni | null>;
+  /** Öğretmenin kursun branşında aktif yetkinliği var mı (G-04; tetikleyici ikinci kilit). */
+  yetkinMi(ogretmenId: string, kursId: string, tx: AktorTx): Promise<boolean>;
+  /** Aynı öğretmenin iptal edilmemiş (taslak dahil) dersleriyle kesişen aralıklar; EXCLUDE ile aynı `[)` ve WHERE. */
+  cakismalar(ogretmenId: string, araliklar: readonly { bas: string; bit: string }[], haricOturumId: string | null, tx: AktorTx): Promise<OturumCakismasi[]>;
+  /** Haftalık tarihleri veritabanında hesaplar (duvar saati + Europe/Istanbul). */
+  seriTarihleri(g: { ilkGun: string; yerelSaat: string; haftaSayisi: number; sureDk: number }, tx: AktorTx): Promise<SeriTarihiKaydi[]>;
+  seriEkle(g: { kursId: string; ogretmenId: string; haftaSayisi: number; yerelSaat: string; sureDk: number; olusturanId: string }, tx: AktorTx): Promise<string>;
+  ekle(g: DersOturumuGirdisi, tx: AktorTx): Promise<OturumAyrintiKaydi>;
+  guncelle(id: string, d: OturumDegisikligi, tx: AktorTx): Promise<OturumAyrintiKaydi>;
+  yayinla(id: string, tx: AktorTx): Promise<OturumAyrintiKaydi>;
+  iptalEt(id: string, kaynak: string, gerekce: string, tx: AktorTx): Promise<OturumAyrintiKaydi>;
+  /**
+   * KANCA (P5): aktif randevu sayısı. Randevu tablosu henüz yok, bu yüzden 0 döner; randevu paketi gerçek sayıma bağlar.
+   * Servis bu değerle max indirimini, saat/öğretmen değişimini ve iptali sınırlar: P5 bağlanınca koruma kendiliğinden devreye girer.
+   */
+  randevuSayisi(oturumId: string, tx: AktorTx): Promise<number>;
+  /** G-02: öğretmenin başlangıcı şimdiden sonra olan taslak/yayında dersleri (en yakın `limit` satır) ve toplam sayı. */
+  ogretmenGelecekDersleri(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }>;
+}
+
 export interface Depolar {
   hakDefteri: HakDefteriDeposu;
   denetim: DenetimDeposu;
@@ -425,4 +557,5 @@ export interface Depolar {
   personel: PersonelDeposu;
   kurs: KursDeposu;
   ogretmen: OgretmenDeposu;
+  dersOturumu: DersOturumuDeposu;
 }

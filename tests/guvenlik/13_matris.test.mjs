@@ -49,6 +49,15 @@ const UCLAR = [
   ['PUT', '/ogretmenler/:id/branslar', 'ogretmen.duzenle', [S, Y, P]],
   ['POST', '/ogretmenler/:id/davet', 'ogretmen.duzenle', [S, Y, P], { yeniden: true }],
   ['POST', '/ogretmenler/:id/pasiflestir', 'ogretmen.duzenle', [S, Y, P], { yeniden: true }],
+  // Faz 1: G-04..G-08, G-16 (P4, karar 12). Okuma takvim.goruntule, yazma takvim.duzenle; yeniden dogrulama yok. Baglanti degeri ogretmen.goruntule ile (serviste).
+  ['GET', '/ders-oturumlari', 'takvim.goruntule', PERSONEL],
+  ['GET', '/ders-oturumlari/:id', 'takvim.goruntule', PERSONEL],
+  ['POST', '/ders-oturumlari', 'takvim.duzenle', [S, Y, P]],
+  ['PUT', '/ders-oturumlari/:id', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/ders-oturumlari/:id/yayinla', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/ders-oturumlari/:id/iptal', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/ders-serileri/onizleme', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/ders-serileri', 'takvim.duzenle', [S, Y, P]],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);

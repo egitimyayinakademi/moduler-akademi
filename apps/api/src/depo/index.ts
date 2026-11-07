@@ -2,6 +2,7 @@ import type { Sql } from "../db/baglanti";
 import type { Depolar } from "./arayuzler";
 import { PgAyarDeposu } from "./pg-ayar";
 import { PgDenetimDeposu } from "./pg-denetim";
+import { PgDersOturumuDeposu } from "./pg-ders-oturumu";
 import { PgHakDefteriDeposu } from "./pg-hak-defteri";
 import { PgIceAktarimDeposu } from "./pg-ice-aktarim";
 import { PgKullaniciDeposu } from "./pg-kullanici";
@@ -11,7 +12,7 @@ import { PgOturumDeposu } from "./pg-oturum";
 import { PgPersonelDeposu } from "./pg-personel";
 
 export * from "./arayuzler";
-export { PgAyarDeposu, PgDenetimDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgKullaniciDeposu, PgKursDeposu, PgOgretmenDeposu, PgOturumDeposu, PgPersonelDeposu };
+export { PgAyarDeposu, PgDenetimDeposu, PgDersOturumuDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgKullaniciDeposu, PgKursDeposu, PgOgretmenDeposu, PgOturumDeposu, PgPersonelDeposu };
 export { PgIdempotencyDeposu } from "./pg-idempotency";
 export { epostaNormalizeEt } from "./pg-kullanici";
 
@@ -26,5 +27,6 @@ export function pgDepolari(sql: Sql): Depolar {
     personel: new PgPersonelDeposu(sql),
     kurs: new PgKursDeposu(),
     ogretmen: new PgOgretmenDeposu(),
+    dersOturumu: new PgDersOturumuDeposu(),
   };
 }

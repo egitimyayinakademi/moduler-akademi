@@ -1,5 +1,5 @@
 import {
-  adSoyadAyir, dersGerekceIstegiSemasi, dersSuzgecSemasi, ogretmenBranslarIstegiSemasi, ogretmenEkleIstegiCoz, ogretmenGuncelleIstegiSemasi, OGRETMEN_KURALLARI,
+  adSoyadAyir, OTURUM_KURALLARI, dersGerekceIstegiSemasi, dersSuzgecSemasi, ogretmenBranslarIstegiSemasi, ogretmenEkleIstegiCoz, ogretmenGuncelleIstegiSemasi, OGRETMEN_KURALLARI,
   PERSONEL_KURALLARI, telefonNormalize, UygulamaHatasi, type OgretmenAyrintisi, type OgretmenGorunumu,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
@@ -26,7 +26,7 @@ const ayrintiGorunumu = (k: OgretmenAyrintiKaydi): OgretmenAyrintisi => ({ ...go
  */
 export class OgretmenServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "ogretmen" | "kurs" | "personel" | "denetim">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "ogretmen" | "kurs" | "personel" | "denetim" | "dersOturumu">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -193,7 +193,8 @@ export class OgretmenServisi {
 
   /**
    * Yalnız öğretmen hesabı: hesap pasif, rol biter, davet ve oturum kapanır. Personel rolü de varsa yalnız öğretmenlik biter, hesap ve diğer roller kalır.
-   * G-02 "gelecek dersi olan öğretmen pasifleşemez" ders tablosu gelince (P4) burada denetlenir: 11_faz1_cekirdek açık iş.
+   * G-02: başlangıcı gelecekte taslak/yayında dersi olan öğretmen pasifleşemez; dersler listelenir (400 OGRETMEN_GELECEK_DERS_VAR).
+   * Profil kilidi altında sayılır; ders açma da aynı profili kilitler, yarış kapalı.
    */
   async pasiflestir(idHam: string, govde: unknown, b: IslemBaglami): Promise<OgretmenGorunumu> {
     const id = kimlikCoz(idHam);
@@ -204,6 +205,10 @@ export class OgretmenServisi {
       if (k.kullaniciId === b.aktorId.toLowerCase()) throw new UygulamaHatasi("YETKISIZ", { kural: OGRETMEN_KURALLARI.kendiHesabi });
       await this.personelKapisi(k.personelRoller, b, tx);
       if (k.durum === "pasif") return gorunum(k);
+      const gelecek = await this.d.dersOturumu.ogretmenGelecekDersleri(id, 20, tx);
+      if (gelecek.toplam > 0) {
+        throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: OTURUM_KURALLARI.ogretmenGelecekDersVar, dersSayisi: gelecek.toplam, dersler: gelecek.dersler });
+      }
       await this.d.ogretmen.profilPasiflestir(id, tx);
       await this.d.ogretmen.rolBitir(k.kullaniciId, tx);
       if (k.personelRoller.length === 0) {

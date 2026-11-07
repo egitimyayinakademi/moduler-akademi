@@ -29,6 +29,10 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   ogretmen_profili_kullanici_uq: { kod: "CAKISMA", parametreler: { alan: "kullaniciId" } },
   // Sonraki paketlerin kısıtları (0013, 0014): adlar 02_veri_modeli ile aynı.
   oturum_ogretmen_cakisma: { kod: "OGRETMEN_CAKISMA" },
+  // 0013 tetikleyicisi (G-04): öğretmen kursun branşında aktif yetkinliğe sahip değil.
+  oturum_yetkinlik: { kod: "OGRETMEN_YETKIN_DEGIL" },
+  // Servis üretir: oturum_seri_sira_uq çakışması iç hatadır, kullanıcıya CAKISMA {} denmez. Diğer oturum_*/seri_* CHECK'ler varsayılan 23514 -> DOGRULAMA_HATASI.
+  oturum_seri_sira_uq: { kod: "SUNUCU_HATASI" },
   randevu_ogrenci_cakisma: { kod: "OGRENCI_CAKISMA" },
   randevu_kontenjan: { kod: "KONTENJAN_DOLU" },
 };

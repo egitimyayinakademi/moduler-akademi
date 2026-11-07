@@ -614,7 +614,18 @@ describe.skipIf(!SAHIP_URL)("kurs, branş, öğretmen (gerçek PostgreSQL, uygul
       const [y] = await sql<{ roller: string[] }[]>`SELECT roller FROM kimlik.kullanici_yetki WHERE kullanici_id = ${f.id}`;
       expect(y!.roller).toEqual(["finans"]);
     });
-    it.todo("gelecek dersi olan öğretmen pasifleşemez, dersler listelenir (G-02): ders_oturumu P4'te gelir");
+    it("gelecek dersi olan öğretmen pasifleşemez, dersler listelenir (G-02); aktif kalır", async () => {
+      const b = await bransEkle();
+      const k = await kursEkle(b.id);
+      const o = await ogretmenEkle({ branslar: [b.id] });
+      const ac = await cagir("POST", "/ders-oturumlari", r.planlama!, { kursId: k.id, ogretmenId: o.ogretmen.id, baslangicAt: new Date(Date.now() + 48 * 3_600_000).toISOString() });
+      expect(ac.statusCode, ac.body).toBe(201);
+      const c = await cagir("POST", `/ogretmenler/${o.ogretmen.id}/pasiflestir`, r.planlama!, { gerekce: GEREKCE });
+      expect(c.statusCode).toBe(400);
+      expect(c.json().parametreler).toMatchObject({ kural: "OGRETMEN_GELECEK_DERS_VAR", dersSayisi: 1 });
+      expect(c.json().parametreler.dersler[0].id).toBe(ac.json().oturum.id);
+      expect((await sql<{ durum: string }[]>`SELECT durum FROM kisi.ogretmen_profili WHERE id = ${o.ogretmen.id}`)[0]!.durum).toBe("aktif");
+    });
   });
 
   describe("uygulama rolü en az yetki (0012 + grants)", () => {
