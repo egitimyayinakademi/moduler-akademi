@@ -40,3 +40,9 @@ GRANT UPDATE (bitis_at, kullanildi_at) ON kimlik.personel_davet TO akademi_app;
 GRANT USAGE ON SCHEMA ders TO akademi_app;
 GRANT SELECT, INSERT, UPDATE ON ders.brans, ders.kurs, ders.ogretmen_brans TO akademi_app;
 REVOKE DELETE, TRUNCATE ON kisi.ogretmen_profili FROM akademi_app;
+-- Ders oturumu (0013): seri yalniz eklenir ve okunur. Oturum satiri silinmez (iptal edilir); guncellenebilir kolonlar 02/12 listesi.
+-- zaman_araligi uretilmis kolon, randevu_surum sonraki paketin tetikleyicisi (DEFINER) yazar: ikisi de uygulamaya kapali.
+GRANT SELECT, INSERT ON ders.ders_serisi TO akademi_app;
+GRANT SELECT, INSERT ON ders.ders_oturumu TO akademi_app;
+GRANT UPDATE (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at,
+  plan_degisti_at, tamamlanma_at, iptal_kaynak, iptal_gerekce, link_modu, ozel_link, surum, seriden_ayrildi_at, guncelleme_at) ON ders.ders_oturumu TO akademi_app;

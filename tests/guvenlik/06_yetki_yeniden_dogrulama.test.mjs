@@ -218,6 +218,13 @@ test('DB rol_izin, PLAN.md Bolum 3 matrisinden BAGIMSIZ turetilen beklentiyle bi
     const db = await k.m`SELECT izin_kod FROM kimlik.rol_izin WHERE rol_kod = ${r} ORDER BY izin_kod`;
     assert.deepEqual(db.map((x) => x.izin_kod).sort(), [...beklenen[r]].sort(), r); // DB harmanlamasi degil, JS sirasi
   }
+  // faz1/01 bolum 6 ve G-20: ogretmen kendi dersi ve kendi sabit baglantisi; personel rolleri bunlari ALMAZ (sahiplik serviste).
+  const og = (await k.m`SELECT izin_kod FROM kimlik.rol_izin WHERE rol_kod = 'ogretmen'`).map((x) => x.izin_kod);
+  for (const i of ['oturum.kendi.yapamadi', 'ogretmen.kendi.baglanti']) {
+    assert.ok(og.includes(i), `ogretmen: ${i}`);
+    const baska = await k.m`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = ${i} AND rol_kod <> 'ogretmen'`;
+    assert.deepEqual(baska.map((x) => x.rol_kod), [], `${i} yalniz ogretmende`);
+  }
 });
 
 test('karar 10: super yonetici denetim kaydini okuyabilir (PLAN 13, MVP-A denetim kaydi)', async () => {

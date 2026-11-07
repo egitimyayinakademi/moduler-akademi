@@ -112,8 +112,10 @@ export async function semaHazir() {
                                  AND has_table_privilege('akademi_app', 'sistem.idempotency_kaydi', 'INSERT')
                                  AND NOT has_table_privilege('akademi_app', 'kimlik.kullanici', 'DELETE')
                                  AND has_table_privilege('akademi_app', 'ders.brans', 'INSERT')
-                                 AND NOT has_table_privilege('akademi_app', 'kisi.ogretmen_profili', 'DELETE') AS g`;
-        hazir = n === 12 && g === true;
+                                 AND NOT has_table_privilege('akademi_app', 'kisi.ogretmen_profili', 'DELETE')
+                                 AND has_table_privilege('akademi_app', 'ders.ders_oturumu', 'INSERT')
+                                 AND NOT has_table_privilege('akademi_app', 'ders.ders_oturumu', 'DELETE') AS g`;
+        hazir = n === 13 && g === true;
       } catch { hazir = false; }
     }
     if (!hazir) await semayiSifirla();
