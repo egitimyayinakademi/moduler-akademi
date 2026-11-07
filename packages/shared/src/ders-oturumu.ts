@@ -54,7 +54,13 @@ const kontenjanSemasi = z.number().int().min(1).max(KONTENJAN_EN_COK);
 /** Mutlak an. Ofsetli ISO 8601; UTC'ye indirilir. Duvar saati değil: İstanbul çevirisi istemcide ya da seri girdisinde. */
 export const anSemasi = z.iso.datetime({ offset: true }).transform((s) => new Date(s).toISOString());
 /** Yerel gün (Europe/Istanbul) ve yerel duvar saati. Seri ve gün/hafta sorgusu içindir. */
-export const yerelGunSemasi = z.iso.date();
+export const YEREL_GUN_YIL_EN_AZ = 2000;
+export const YEREL_GUN_YIL_EN_COK = 2100;
+/** P4-B2: makul yıl aralığı (2000-2100); aralık dışı 400. Uç yıllar PG/JS biçim farkıyla 500 üretiyordu. */
+export const yerelGunSemasi = z.iso.date().refine((g) => {
+  const y = Number(g.slice(0, 4));
+  return y >= YEREL_GUN_YIL_EN_AZ && y <= YEREL_GUN_YIL_EN_COK;
+}, { message: "yıl aralığı dışı" });
 export const yerelSaatSemasi = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 const baglantiAlanlari = {

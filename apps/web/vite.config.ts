@@ -21,6 +21,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // P4-B3: 6 GB makinede paralel işçiyle personel.test.tsx 5 sn'yi aşıyordu. Hâlâ takılırsa: `pnpm --filter web exec vitest run --maxWorkers=1`.
+    testTimeout: 15000,
     include: ["src/**/*.test.{ts,tsx}", "pwa/**/*.test.ts"],
   },
 });

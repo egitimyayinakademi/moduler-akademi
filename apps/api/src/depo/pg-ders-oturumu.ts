@@ -195,4 +195,15 @@ export class PgDersOturumuDeposu implements DersOturumuDeposu {
       ORDER BY o.baslangic_at, o.id LIMIT ${limit}`;
     return { toplam: n!.n, dersler: rows.map((r) => ({ id: r.id, baslangicAt: iso(r.baslangic_at), kursAd: r.kurs_ad })) };
   }
+
+  async ogretmenSabitOdayaBagliDersler(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }> {
+    const [n] = await tx<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM ders.ders_oturumu
+      WHERE ogretmen_id = ${ogretmenId} AND durum = 'yayinda' AND link_modu = 'ogretmen_sabit' AND baslangic_at > clock_timestamp()`;
+    const rows = await tx<{ id: string; baslangic_at: Date; kurs_ad: string }[]>`
+      SELECT o.id, o.baslangic_at, k.ad AS kurs_ad FROM ders.ders_oturumu o JOIN ders.kurs k ON k.id = o.kurs_id
+      WHERE o.ogretmen_id = ${ogretmenId} AND o.durum = 'yayinda' AND o.link_modu = 'ogretmen_sabit' AND o.baslangic_at > clock_timestamp()
+      ORDER BY o.baslangic_at, o.id LIMIT ${limit}`;
+    return { toplam: n!.n, dersler: rows.map((r) => ({ id: r.id, baslangicAt: iso(r.baslangic_at), kursAd: r.kurs_ad })) };
+  }
 }

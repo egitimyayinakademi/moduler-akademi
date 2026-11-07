@@ -545,6 +545,8 @@ export interface DersOturumuDeposu {
   randevuSayisi(oturumId: string, tx: AktorTx): Promise<number>;
   /** G-02: öğretmenin başlangıcı şimdiden sonra olan taslak/yayında dersleri (en yakın `limit` satır) ve toplam sayı. */
   ogretmenGelecekDersleri(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }>;
+  /** P4-B1: bağlantısı yalnız öğretmenin sabit odasına dayanan (link_modu='ogretmen_sabit') yayındaki gelecek dersler. */
+  ogretmenSabitOdayaBagliDersler(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }>;
 }
 
 export interface Depolar {

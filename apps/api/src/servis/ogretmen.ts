@@ -140,6 +140,14 @@ export class OgretmenServisi {
       if (g.sabitLink !== undefined && g.sabitLink !== k.sabitLink) degisen.push("sabit_link");
       if (degisen.length === 0) return gorunum(k);
 
+      // P4-B1: sabit oda silinirse yayındaki gelecek dersler bağlantısız kalır; profil kilidi altında sayılır (ders yazımı da aynı profili kilitler).
+      if (degisen.includes("sabit_link") && (g.sabitLink ?? null) === null) {
+        const bagli = await this.d.dersOturumu.ogretmenSabitOdayaBagliDersler(id, 20, tx);
+        if (bagli.toplam > 0) {
+          throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: OTURUM_KURALLARI.baglantiYok, dersSayisi: bagli.toplam, dersler: bagli.dersler });
+        }
+      }
+
       const kimlikDegisti = degisen.includes("telefon") || degisen.includes("eposta");
       await this.d.ogretmen.hesapGuncelle({
         kullaniciId: k.kullaniciId, ad: ad?.ad, soyad: ad?.soyad,

@@ -30,6 +30,12 @@ Sahip: backend-developer. Tarih: 2026-11-07. Dal `faz-1-ders-randevu`. Dayanak: 
 6. **Gün/hafta:** `[00:00 TR, ertesi 00:00 TR)`, pazartesi başlangıçlı hafta; `baslangic_at` aralıkta olan dersler (örtüşen değil).
 7. **İptal:** `iptal_kaynak='yonetim'`; tekrar çağrı değişiklik ve ikinci denetim yazmaz. G-02: gelecekte taslak/yayında dersi olan öğretmen pasifleşmez.
 
+## QA P4 düzeltmeleri (2026-11-07, lider kararı)
+- **P4-B1 kapandı:** `PUT /ogretmenler/:id` ile `sabitLink: null` yapılırken öğretmenin YAYINDA, gelecekte, `link_modu='ogretmen_sabit'` dersi varsa 400 `DOGRULAMA_HATASI {kural: BAGLANTI_YOK, dersSayisi, dersler[20]: {id, baslangicAt, kursAd}}` (kişisel veri yok). Sayım aynı işlemde profil kilidi altında (`kilitleVeOku`), ders yazımıyla yarış kapalı. Derse özel bağlantılı dersler etkilenmez; taslak dersler engellemez (yayında bağlantı yayınla/güncelle'de denetlenir). Depo: `ogretmenSabitOdayaBagliDersler`.
+- **P4-B2 kapandı:** `yerelGunSemasi` (gun, hafta, seri `ilkGun`) yıl 2000-2100 ile sınırlı; dışı 400 `DOGRULAMA_HATASI`. `anSemasi` (baslangic, bitis, baslangicAt) değişmedi, QA taramasında 5xx yok.
+- **P4-B3 kapandı:** `apps/web/vite.config.ts` `testTimeout: 15000`. Yine de zaman aşımı olursa paketi `--maxWorkers=1` ile tek başına koş.
+- **P4-B4 AÇIK İŞ (kod yok):** branş kaldırılırken (`PUT /ogretmenler/:id/branslar`) yayındaki gelecek dersi olan öğretmen yetkinlik dışı kalabilir; şimdilik reddedilmez ve uyarı yok. Çakışma/yayın yolunda tetikleyici ve servis (`OGRETMEN_YETKIN_DEGIL`) yine korur. Öneri: Faz 1 sonuna dek yanıta `uyarilar: [{kural, dersSayisi}]` eklenmesi ya da B-1 gibi reddetme; kullanıcı arayüzü kararına bağlı.
+
 ## Açık işler
 - **Kancalar (P5):** `DersOturumuDeposu.randevuSayisi` şimdilik 0. Bağlı korumalar (max indirimi, randevulu dersin saat/öğretmen değişimi, randevulu dersin iptali) sahte sayıyla testli; gerçek randevuyla `it.todo` tekrar edilecek. Randevulu saat değişimi ve iptal P5'e kadar bilerek kapalı (L-14 önizleme/`telafiyeAlinacak`, telafi satırı).
 - Yok: "Yayından al" (yayinda→taslak), tamamlama, "yapamadım", seri toplu işlemleri, öğretmenin kendi kaydı [ÖNERİ], liste sayfalama.
