@@ -1,5 +1,5 @@
 ---
-description: Akademi yazılım ekibini (Agent Teams) kur ve Faz 0 keşif/tartışma turunu başlat
+description: [Kullanılmıyor — Agent Teams kapatıldı] Eski Faz 0 ekip başlatma komutu; yeni düzen ekip/PROTOKOL.md
 ---
 
 Agent Teams ile yedi takım arkadaşı oluştur: product-architect, ui-ux-designer, frontend-developer, backend-developer, data-architect, devops-engineer, qa-security-engineer (tanımlar `.claude/agents/` içinde). Sen CTO/lider olarak koordine et; `CLAUDE.md` ve `ekip/PROTOKOL.md` kurallarına uy. Takım arkadaşları birbirleriyle doğrudan mesajlaşıp tartışsın.
