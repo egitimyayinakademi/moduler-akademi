@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-11-07. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-11-08. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -18,8 +18,8 @@ Son güncelleme: 2026-11-07. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kural
 
 ## Durum
 - Faz 0 bitti, QA onaylı.
-- Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. Bitenler: API çekirdeği, kurs/branş ve öğretmen uçları, web altyapısı, Kurslar ve Öğretmenler ekranları.
-- Henüz yok: ders oturumu, randevu, yoklama ve ödeme uçları.
+- Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. Bitenler: P1-P3 (çekirdek, kurs/branş, öğretmen), P4 (migrasyon 0013, ders oturumu/seri/takvim uçları, karar 12), QA kapısı P4 geçti (rapor 10; tests/pg 80/84 geçti, tests/guvenlik 353/365 geçti, kalanı todo).
+- Sırada P5: hak defteri ve randevu tabloları (0014, finans gözden geçirme zorunlu). Henüz yok: randevu, yoklama ve ödeme uçları; "yayından al", ders tamamlama (G-19) ve "yapamadım" (G-20) Faz 1 kapısında zorunlu.
 - Faz 1'de zorunlu kapanacaklar: B-43, B-46, B-49, B-51, B-55, B-56 (K-2 seçilirse B-48). Ayrıntı: karar 10, L-24.
 
 ## Açık (kullanıcıya ait)
