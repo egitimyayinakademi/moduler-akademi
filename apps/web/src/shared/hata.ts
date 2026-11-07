@@ -29,6 +29,7 @@ const SABLONLAR = {
   HAK_YOK: "Bu ders için geçerli hakkınız yok. Akademiyle görüşün.",
   OGRENCI_CAKISMA: "Bu saatte başka dersiniz var.",
   OGRETMEN_CAKISMA: "Bu öğretmenin bu saatte başka dersi var. Başka bir saat ya da öğretmen seçin.",
+  OGRETMEN_YETKIN_DEGIL: "Bu öğretmen bu dersin branşında henüz yetkin görünmüyor. Başka bir öğretmen seçin ya da akademiyle görüşün.",
   KATILIM_EKSIK: "{eksikSayisi} öğrencinin katılımı girilmedi.",
   KATILIM_VAR: "Bu derste katılım girilmiş. Dersi tamamlayın ya da akademiyle görüşün.",
   PLAN_ONIZLEME_ESKI: "Etkilenen öğrenciler değişti. Yeni listeyi görüp tekrar onaylayın.",

@@ -9,6 +9,9 @@ describe("hata kodu + parametre -> Türkçe metin", () => {
       expect(hataMetni(kod), kod).not.toContain(kod);
     }
   });
+  it("öğretmen yetkinlik hatası kendi metnini taşır", () => {
+    expect(hataMetni("OGRETMEN_YETKIN_DEGIL")).toContain("Başka bir öğretmen");
+  });
   it("deneme sınırı metni sunucunun verdiği süreyi gösterir", () => {
     expect(hataMetni("COK_FAZLA_DENEME", { retryAfter: 90 })).toContain("2 dakika sonra");
     expect(hataMetni("COK_FAZLA_DENEME", { retryAfter: 86400 })).toContain("24 saat sonra");
