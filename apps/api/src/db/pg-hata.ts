@@ -35,6 +35,10 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   oturum_seri_sira_uq: { kod: "SUNUCU_HATASI" },
   randevu_ogrenci_cakisma: { kod: "OGRENCI_CAKISMA" },
   randevu_kontenjan: { kod: "KONTENJAN_DOLU" },
+  // 0014 tetikleyicileri (rapor 11_data_0014): ders yayında değil/kapanış geçti; max indirimi; yoklamasız tamamlama.
+  randevu_oturum_kapali: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "RANDEVU_KAPALI" } },
+  oturum_max_alti: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "MAX_RANDEVUDAN_AZ" } },
+  oturum_yoklama_eksik: { kod: "KATILIM_EKSIK" },
 };
 
 /**

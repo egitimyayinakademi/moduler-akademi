@@ -5,7 +5,7 @@ import { DersOturumuServisi, islemBaglami } from "../servis";
 
 /**
  * G-04..G-08, G-16. Sözleşme: ekip/kararlar/12_faz1_ders_oturumu.md. Okuma `takvim.goruntule`, yazma `takvim.duzenle`.
- * Bu uçlar idempotent değil ve yeniden doğrulama istemez: ders yazmaları hesaba/ikinci etkene dokunmaz; çift gönderim öğretmen çakışmasına takılır.
+ * Bu uçlar idempotent değil ve yeniden doğrulama istemez: ders yazmaları hesaba dokunmaz; çift gönderim öğretmen çakışmasına takılır, iptal/yayından al durum korumalıdır.
  * Bağlantı değeri yalnız ayrıntıda, `ogretmen.goruntule` izni olana (servis); liste ve yazma yanıtlarında yok.
  */
 export function dersOturumuRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Depolar): void {
@@ -22,9 +22,13 @@ export function dersOturumuRotalariKaydet(app: FastifyInstance, sql: Sql, depola
   app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/yayinla", yaz, async (istek) => ({
     oturum: await oturum.yayinla(istek.params.id, istek.body, islemBaglami(istek)),
   }));
-  app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/iptal", yaz, async (istek) => ({
-    oturum: await oturum.iptalEt(istek.params.id, istek.body, islemBaglami(istek)),
+  app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/yayindan-al", yaz, async (istek) => ({
+    oturum: await oturum.yayindanAl(istek.params.id, istek.body, islemBaglami(istek)),
   }));
+  // Randevulu ders iptali her randevuyu telafiye alır (hak etkisi var). Anahtar zorunlu değil: durum korumalı, ikinci çağrı "zaten iptal" ile değişiklik yazmaz, ikinci telafi üretmez.
+  app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/iptal", yaz, async (istek) =>
+    oturum.iptalEt(istek.params.id, istek.body, islemBaglami(istek)),
+  );
 
   app.post("/ders-serileri/onizleme", yaz, async (istek) => oturum.seriOnizle(istek.body, islemBaglami(istek)));
   app.post("/ders-serileri", yaz, async (istek, cevap) => cevap.status(201).send(await oturum.seriOlustur(istek.body, islemBaglami(istek))));

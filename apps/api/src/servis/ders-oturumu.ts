@@ -1,6 +1,6 @@
 import {
-  gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_YONETIM, OTURUM_KURALLARI, oturumGuncelleIstegiSemasi, oturumIptalIstegiSemasi, oturumOlusturIstegiSemasi,
-  oturumSuzgecSemasi, oturumYayinlaIstegiSemasi, SAAT_DEGISIKLIGI_SERBEST_SAAT, seriOlusturIstegiSemasi, seriOnizlemeIstegiSemasi, TAKVIM_EN_COK_GUN,
+  AYAR_TANIMLARI, gunEkle, haftaBasi, HAK_NEDENLERI, OTURUM_IPTAL_KAYNAGI_YONETIM, OTURUM_KURALLARI, oturumGuncelleIstegiSemasi, oturumIptalIstegiSemasi,
+  oturumOlusturIstegiSemasi, oturumSuzgecSemasi, oturumYayinlaIstegiSemasi, oturumYayindanAlIstegiSemasi, RANDEVU_KURALLARI, SAAT_DEGISIKLIGI_SERBEST_SAAT, seriOlusturIstegiSemasi, seriOnizlemeIstegiSemasi, TAKVIM_EN_COK_GUN,
   TAKVIM_EN_COK_SATIR, UygulamaHatasi, type OturumAyrintisi, type OturumGorunumu, type OturumSuzgeci, type SeriOnizlemesi, type SeriSonucu,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
@@ -24,7 +24,7 @@ const ekle = (iso: string, ms: number) => new Date(an(iso) + ms).toISOString();
 const gorunum = (k: OturumKaydi): OturumGorunumu => ({
   id: k.id, kursId: k.kursId, kursAd: k.kursAd, bransId: k.bransId, ogretmenId: k.ogretmenId, ogretmenAd: k.ogretmenAd, seriId: k.seriId, seriSira: k.seriSira,
   seridenAyrildi: k.seridenAyrildi, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur, min: k.min, max: k.max,
-  rezervasyonKapanisAt: k.rezervasyonKapanisAt, durum: k.durum, planDegistiAt: k.planDegistiAt, linkModu: k.linkModu, baglantiVar: k.baglantiVar, surum: k.surum,
+  rezervasyonKapanisAt: k.rezervasyonKapanisAt, durum: k.durum, planDegistiAt: k.planDegistiAt, linkModu: k.linkModu, baglantiVar: k.baglantiVar, surum: k.surum, randevuSayisi: k.randevuSayisi,
 });
 
 /** Derse özel bağlantı sabit odadan önce gelir (G-16, [KARAR]). */
@@ -42,11 +42,12 @@ interface Cozulmus {
  * G-04..G-08, G-16. Yazmalar öğretmen profilini kilitler (02/6): aynı öğretmene yazanlar sıraya girer, EXCLUDE kilitlenmesi doğmaz ve
  * pasifleştirme ile yarış kapanır. Aynı öğretmene çakışma ayrıntılı yanıt için ön denetimle bulunur, veritabanı EXCLUDE'u son kapıdır.
  * Saat karşılaştırmaları `clock_timestamp()` ile (veritabanı saati). Değişiklik ve denetim aynı işlemde; denetimde bağlantı değeri ve kişi verisi yok.
- * Randevu yok (P5): `randevuSayisi` kancası 0 döner, ona bağlı korumalar (max, saat/öğretmen değişimi, iptal) P5'te kendiliğinden devreye girer.
+ * Randevu (P7): `randevuSayisi` gerçek sayımdır; max indirimi ve saat/öğretmen değişimi yer tutan randevu varken kapalı, yayından alma randevu 0 ister,
+ * ders iptali her randevuyu telafiye alır (hak/finans etkisi: karar 13).
  */
 export class DersOturumuServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "dersOturumu" | "personel" | "denetim">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "dersOturumu" | "personel" | "denetim" | "randevu" | "hakDefteri" | "ayar">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -244,24 +245,61 @@ export class DersOturumuServisi {
     });
   }
 
+  /** Yayında -> taslak (G-07). Yer tutan randevu 0 ve ders başlamamış olmalı; tekrar çağrı değişiklik yapmaz. Kilit sırası yayinla ile aynı. */
+  async yayindanAl(idHam: string, govde: unknown, b: IslemBaglami): Promise<OturumGorunumu> {
+    const id = kimlikCoz(idHam);
+    const g = oturumYayindanAlIstegiSemasi.parse(govde);
+    return this.yazim(b, async (tx) => {
+      const dep = this.d.dersOturumu;
+      const once = await dep.ayrinti(id, tx);
+      if (!once) throw new UygulamaHatasi("BULUNAMADI", {});
+      const ogretmen = await dep.ogretmenKilitle(once.ogretmenId, tx);
+      const o = await dep.kilitleVeOku(id, tx);
+      if (!ogretmen || !o) throw new UygulamaHatasi("BULUNAMADI", {});
+      if (o.surum !== g.surum) throw new UygulamaHatasi("CAKISMA", { guncelSurum: o.surum });
+      if (o.durum === "taslak") return gorunum(o);
+      if (o.durum !== "yayinda") throw dogrulama(OTURUM_KURALLARI.durumUygunDegil, { durum: o.durum });
+      if (an(o.baslangicAt) <= (await dep.simdi(tx)).getTime()) throw dogrulama(OTURUM_KURALLARI.oturumBaslamis);
+      const randevu = await dep.randevuSayisi(id, tx);
+      if (randevu > 0) throw dogrulama(RANDEVU_KURALLARI.randevuVar, { mevcut: randevu });
+      const y = await dep.yayindanAl(id, tx);
+      await this.denetle("ders_oturumu.yayindan_alindi", "ders_oturumu", id, b, tx, { sonra: { durum: "taslak" } });
+      return gorunum(y);
+    });
+  }
+
   /**
-   * Taslak/yayındaki ders iptal edilir, geri dönüş yok (01/4); satır silinmez. Gerekçe zorunlu. Zaten iptal: değişiklik yok.
-   * Randevusu olan ders telafi satırları (P5) olmadan iptal edilmez: kanca, o pakete kadar sessiz hak kaybını önler.
+   * Taslak/yayındaki ders iptal edilir, geri dönüş yok (01/4); satır silinmez. Gerekçe zorunlu. Zaten iptal: değişiklik yok (ikinci telafi yazılmaz).
+   * Yer tutan her randevu aynı işlemde telafiye alınır (G-11): iptal olayı (kaynak `akademi`, gerekçe), randevu `telafi_bekliyor`, 0 TL telafi paketi (bitiş = şimdi +
+   * `telafi.gecerlilik_gun`) ve `telafi` +1. Kilit sırası oturum -> randevular (id) -> yeni paketler; öğrenci profili alınmaz (L-8). Eşzamanlı randevu oturum kilidinde
+   * sıraya girer ve iptalden sonra `RANDEVU_KAPALI` alır. Para iadesi yok (karar 04/4, 04/29 [DOĞRULA]).
    */
-  async iptalEt(idHam: string, govde: unknown, b: IslemBaglami): Promise<OturumGorunumu> {
+  async iptalEt(idHam: string, govde: unknown, b: IslemBaglami): Promise<{ oturum: OturumGorunumu; telafiSayisi: number }> {
     const id = kimlikCoz(idHam);
     const { gerekce } = oturumIptalIstegiSemasi.parse(govde);
     return this.yazim(b, async (tx) => {
       const dep = this.d.dersOturumu;
       const o = await dep.kilitleVeOku(id, tx);
       if (!o) throw new UygulamaHatasi("BULUNAMADI", {});
-      if (o.durum === "iptal") return gorunum(o);
+      if (o.durum === "iptal") return { oturum: gorunum(o), telafiSayisi: 0 };
       if (o.durum !== "taslak" && o.durum !== "yayinda") throw dogrulama(OTURUM_KURALLARI.durumUygunDegil, { durum: o.durum });
-      const randevu = await dep.randevuSayisi(id, tx);
-      if (randevu > 0) throw dogrulama(OTURUM_KURALLARI.randevuVarIptal, { mevcut: randevu });
+      const randevular = await this.d.randevu.oturumRandevulariniKilitle(id, tx);
+      const ayar = (await this.d.ayar.listele(tx)).find((a) => a.anahtar === "telafi.gecerlilik_gun")?.deger;
+      const gun = typeof ayar === "number" && Number.isInteger(ayar) ? ayar : (AYAR_TANIMLARI["telafi.gecerlilik_gun"].varsayilan as number);
       const y = await dep.iptalEt(id, OTURUM_IPTAL_KAYNAGI_YONETIM, gerekce, tx);
-      await this.denetle("ders_oturumu.iptal_edildi", "ders_oturumu", id, b, tx, { sonra: { durum: "iptal", kaynak: OTURUM_IPTAL_KAYNAGI_YONETIM }, gerekce });
-      return gorunum(y);
+      for (const r of randevular) {
+        const olay = await this.d.randevu.iptalOlayiEkle({ randevuId: r.id, oturumId: id, olusturanId: b.aktorId, kaynak: "akademi", gerekce }, tx);
+        await this.d.randevu.durumDegistir(r.id, "telafi_bekliyor", tx);
+        const paket = await this.d.randevu.telafiPaketiEkle({ ogrenciId: r.ogrenciId, tur: o.tur, bransId: o.bransId, randevuId: r.id, gunSayisi: gun }, tx);
+        await this.d.hakDefteri.satirEkle({
+          ogrenciPaketiId: paket.id, tur: "telafi", adet: 1, neden: HAK_NEDENLERI.dersIptali, randevuId: r.id, iptalId: olay, gecerlilikBitis: paket.bitisAt, olusturanId: b.aktorId,
+        }, tx);
+      }
+      await this.denetle("ders_oturumu.iptal_edildi", "ders_oturumu", id, b, tx, {
+        sonra: { durum: "iptal", kaynak: OTURUM_IPTAL_KAYNAGI_YONETIM, telafiSayisi: randevular.length }, gerekce,
+      });
+      // Yanıttaki randevuSayisi telafiye alınanlar düştükten sonraki hâl (yer tutan 0).
+      return { oturum: gorunum((await dep.ayrinti(id, tx)) ?? y), telafiSayisi: randevular.length };
     });
   }
 

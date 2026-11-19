@@ -7,7 +7,7 @@ import type {
 interface Satir {
   id: string; kurs_id: string; kurs_ad: string; brans_id: string; ogretmen_id: string; ogretmen_ad: string; seri_id: string | null; seri_sira: number | null;
   seriden_ayrildi: boolean; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: OturumKaydi["tur"]; min_kontenjan: number; max_kontenjan: number;
-  rezervasyon_kapanis_at: Date; durum: OturumKaydi["durum"]; plan_degisti_at: Date | null; link_modu: OturumKaydi["linkModu"]; baglanti_var: boolean; surum: number;
+  rezervasyon_kapanis_at: Date; durum: OturumKaydi["durum"]; plan_degisti_at: Date | null; link_modu: OturumKaydi["linkModu"]; baglanti_var: boolean; surum: number; randevu_sayisi: number;
 }
 interface AyrintiSatiri extends Satir {
   ozel_link: string | null; sabit_link: string | null; iptal_kaynak: string | null; iptal_gerekce: string | null; yayinlanma_at: Date | null;
@@ -18,7 +18,7 @@ const kayit = (r: Satir): OturumKaydi => ({
   id: r.id, kursId: r.kurs_id, kursAd: r.kurs_ad, bransId: r.brans_id, ogretmenId: r.ogretmen_id, ogretmenAd: r.ogretmen_ad, seriId: r.seri_id, seriSira: r.seri_sira,
   seridenAyrildi: r.seriden_ayrildi, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), sureDk: r.sure_dk, tur: r.tur, min: r.min_kontenjan, max: r.max_kontenjan,
   rezervasyonKapanisAt: iso(r.rezervasyon_kapanis_at), durum: r.durum, planDegistiAt: r.plan_degisti_at ? iso(r.plan_degisti_at) : null, linkModu: r.link_modu,
-  baglantiVar: r.baglanti_var, surum: r.surum,
+  baglantiVar: r.baglanti_var, surum: r.surum, randevuSayisi: r.randevu_sayisi,
 });
 const ayrinti = (r: AyrintiSatiri): OturumAyrintiKaydi => ({
   ...kayit(r), ozelLink: r.ozel_link, sabitLink: r.sabit_link, iptalKaynak: r.iptal_kaynak, iptalGerekce: r.iptal_gerekce,
@@ -29,7 +29,8 @@ const ayrinti = (r: AyrintiSatiri): OturumAyrintiKaydi => ({
 const SECIM = (tx: AktorTx) => tx`
   o.id, o.kurs_id, k.ad AS kurs_ad, k.brans_id, o.ogretmen_id, btrim(ku.ad || ' ' || ku.soyad) AS ogretmen_ad, o.seri_id, o.seri_sira,
   o.seriden_ayrildi_at IS NOT NULL AS seriden_ayrildi, o.baslangic_at, o.bitis_at, o.sure_dk, o.tur, o.min_kontenjan, o.max_kontenjan,
-  o.rezervasyon_kapanis_at, o.durum, o.plan_degisti_at, o.link_modu, (o.link_modu = 'derse_ozel' OR p.sabit_link IS NOT NULL) AS baglanti_var, o.surum`;
+  o.rezervasyon_kapanis_at, o.durum, o.plan_degisti_at, o.link_modu, (o.link_modu = 'derse_ozel' OR p.sabit_link IS NOT NULL) AS baglanti_var, o.surum,
+  (SELECT count(*)::int FROM ders.randevu rr WHERE rr.oturum_id = o.id AND rr.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) AS randevu_sayisi`;
 const AYRINTI_SECIM = (tx: AktorTx) => tx`${SECIM(tx)}, o.ozel_link, p.sabit_link, o.iptal_kaynak, o.iptal_gerekce, o.yayinlanma_at`;
 const KAYNAK = (tx: AktorTx) => tx`
   FROM ders.ders_oturumu o
@@ -180,9 +181,17 @@ export class PgDersOturumuDeposu implements DersOturumuDeposu {
     return (await this.ayrinti(id, tx))!;
   }
 
-  /** KANCA: randevu tablosu P5'te gelir. O zamana kadar 0; bkz. arayüz notu. */
-  async randevuSayisi(_oturumId: string, _tx: AktorTx): Promise<number> {
-    return 0;
+  /** Yer tutan randevu sayısı: DB tetikleyicisi (kontenjan) ile aynı küme. */
+  async randevuSayisi(oturumId: string, tx: AktorTx): Promise<number> {
+    const [r] = await tx<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')`;
+    return r!.n;
+  }
+
+  async yayindanAl(id: string, tx: AktorTx): Promise<OturumAyrintiKaydi> {
+    await tx`
+      UPDATE ders.ders_oturumu SET durum = 'taslak', yayinlanma_at = NULL, surum = surum + 1, guncelleme_at = now() WHERE id = ${id}`;
+    return (await this.ayrinti(id, tx))!;
   }
 
   async ogretmenGelecekDersleri(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }> {

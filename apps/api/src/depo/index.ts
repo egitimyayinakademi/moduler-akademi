@@ -10,9 +10,10 @@ import { PgKursDeposu } from "./pg-kurs";
 import { PgOgretmenDeposu } from "./pg-ogretmen";
 import { PgOturumDeposu } from "./pg-oturum";
 import { PgPersonelDeposu } from "./pg-personel";
+import { PgRandevuDeposu } from "./pg-randevu";
 
 export * from "./arayuzler";
-export { PgAyarDeposu, PgDenetimDeposu, PgDersOturumuDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgKullaniciDeposu, PgKursDeposu, PgOgretmenDeposu, PgOturumDeposu, PgPersonelDeposu };
+export { PgAyarDeposu, PgDenetimDeposu, PgDersOturumuDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgKullaniciDeposu, PgKursDeposu, PgOgretmenDeposu, PgOturumDeposu, PgPersonelDeposu, PgRandevuDeposu };
 export { PgIdempotencyDeposu } from "./pg-idempotency";
 export { epostaNormalizeEt } from "./pg-kullanici";
 
@@ -28,5 +29,6 @@ export function pgDepolari(sql: Sql): Depolar {
     kurs: new PgKursDeposu(),
     ogretmen: new PgOgretmenDeposu(),
     dersOturumu: new PgDersOturumuDeposu(),
+    randevu: new PgRandevuDeposu(),
   };
 }

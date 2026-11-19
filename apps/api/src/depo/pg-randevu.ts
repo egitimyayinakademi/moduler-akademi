@@ -1,0 +1,249 @@
+import type { AktorTx } from "../db/aktor";
+import type { DersBulKaydi, RandevuDeposu, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi, SecilenHak } from "./arayuzler";
+
+const iso = (d: Date): string => d.toISOString();
+/** `kisi.yas_sinifi` varsayılanı `current_date` (veritabanı saat dilimi) kullanır; Türkiye günü açıkça verilir (02/10). */
+const BUGUN_TR = (tx: AktorTx) => tx`(clock_timestamp() AT TIME ZONE 'Europe/Istanbul')::date`;
+
+interface OgrenciSatiri { id: string; kullanici_id: string | null; hesap_durumu: RandevuOgrencisi["hesapDurumu"]; yas_sinifi: RandevuOgrencisi["yasSinifi"] }
+const ogrenci = (r: OgrenciSatiri): RandevuOgrencisi => ({ id: r.id, kullaniciId: r.kullanici_id, hesapDurumu: r.hesap_durumu, yasSinifi: r.yas_sinifi });
+
+interface OzetSatiri {
+  id: string; oturum_id: string; kurs_ad: string; ogretmen_ad: string; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: "bireysel" | "grup";
+  durum: RandevuKaydi["durum"]; katilim: string | null; iptal_sonu_at: Date; iptal_edilebilir: boolean; olusma_at: Date;
+  telafi_durum: "bekliyor" | "kullanildi" | "suresi_doldu" | null; telafi_bitis: Date | null;
+  ogrenci_id: string; ogrenci_ad: string; yas_sinifi: RandevuOgrencisi["yasSinifi"];
+}
+const ozet = (r: OzetSatiri): RandevuOzetKaydi => ({
+  id: r.id, oturumId: r.oturum_id, kursAd: r.kurs_ad, ogretmenAd: r.ogretmen_ad, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), sureDk: r.sure_dk,
+  tur: r.tur, durum: r.durum, katilim: r.katilim, iptalSonuAt: iso(r.iptal_sonu_at), iptalEdilebilir: r.iptal_edilebilir, olusmaAt: iso(r.olusma_at),
+  telafi: r.telafi_durum && r.telafi_bitis ? { durum: r.telafi_durum, bitisAt: iso(r.telafi_bitis) } : null,
+  ogrenciId: r.ogrenci_id, ogrenciAd: r.ogrenci_ad, yasSinifi: r.yas_sinifi,
+});
+
+/** Listeler için ortak gövde. Telafi durumu telafi paketinden türer (L-7): bakiye, bitiş. Başka öğrencinin verisi yalnız personel listesinde (ad, yaş sınıfı). */
+const OZET_SECIM = (tx: AktorTx) => tx`
+  r.id, r.oturum_id, k.ad AS kurs_ad, btrim(ou.ad || ' ' || ou.soyad) AS ogretmen_ad, o.baslangic_at, o.bitis_at, o.sure_dk, o.tur, r.durum, kg.katilim,
+  r.iptal_sonu_at, (r.durum = 'onaylandi' AND r.iptal_sonu_at > clock_timestamp()) AS iptal_edilebilir, r.olusma_at,
+  CASE WHEN tp.id IS NULL THEN NULL WHEN tp.bakiye >= 1 AND tp.bitis_at <= clock_timestamp() THEN 'suresi_doldu' WHEN tp.bakiye >= 1 THEN 'bekliyor' ELSE 'kullanildi' END AS telafi_durum,
+  tp.bitis_at AS telafi_bitis,
+  r.ogrenci_id, btrim(op.ad || ' ' || op.soyad) AS ogrenci_ad, kisi.yas_sinifi(op.dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi`;
+const OZET_KAYNAK = (tx: AktorTx) => tx`
+  FROM ders.randevu r
+  JOIN ders.ders_oturumu o ON o.id = r.oturum_id
+  JOIN ders.kurs k ON k.id = o.kurs_id
+  JOIN kisi.ogretmen_profili ogp ON ogp.id = o.ogretmen_id
+  JOIN kimlik.kullanici ou ON ou.id = ogp.kullanici_id
+  JOIN kisi.ogrenci_profili op ON op.id = r.ogrenci_id
+  LEFT JOIN ders.katilim_gorunumu kg ON kg.randevu_id = r.id
+  LEFT JOIN LATERAL (
+    SELECT p.id, p.bitis_at, COALESCE((SELECT sum(h.adet) FROM paket.hak_defteri h WHERE h.ogrenci_paketi_id = p.id), 0)::int AS bakiye
+    FROM paket.ogrenci_paketi p WHERE p.kaynak_randevu_id = r.id ORDER BY p.olusma_at DESC, p.id DESC LIMIT 1
+  ) tp ON r.durum = 'telafi_bekliyor'`;
+
+/**
+ * Zorunlu `AktorTx` (L-3). Hak yazımı (`kullanildi`, `iade`, `telafi`) hak defteri deposundan geçer; burada yalnız randevu tabloları, telafi paketi ve okumalar var.
+ * Kilit sırası (L-8, 02/6): öğrenci profili -> oturum/randevu -> öğrenci paketi -> ekleme tabloları.
+ */
+export class PgRandevuDeposu implements RandevuDeposu {
+  async ogrenciKilitleKendi(kullaniciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null> {
+    const [r] = await tx<OgrenciSatiri[]>`
+      SELECT id, kullanici_id, hesap_durumu, kisi.yas_sinifi(dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi
+      FROM kisi.ogrenci_profili WHERE kullanici_id = ${kullaniciId} AND silindi_at IS NULL FOR NO KEY UPDATE`;
+    return r ? ogrenci(r) : null;
+  }
+
+  async ogrenciKilitle(ogrenciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null> {
+    const [r] = await tx<OgrenciSatiri[]>`
+      SELECT id, kullanici_id, hesap_durumu, kisi.yas_sinifi(dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi
+      FROM kisi.ogrenci_profili WHERE id = ${ogrenciId} AND silindi_at IS NULL FOR NO KEY UPDATE`;
+    return r ? ogrenci(r) : null;
+  }
+
+  async ogrenciOkuKendi(kullaniciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null> {
+    const [r] = await tx<OgrenciSatiri[]>`
+      SELECT id, kullanici_id, hesap_durumu, kisi.yas_sinifi(dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi
+      FROM kisi.ogrenci_profili WHERE kullanici_id = ${kullaniciId} AND silindi_at IS NULL`;
+    return r ? ogrenci(r) : null;
+  }
+
+  async yerTutanVarMi(ogrenciId: string, oturumId: string, tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ v: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM ders.randevu WHERE ogrenci_id = ${ogrenciId} AND oturum_id = ${oturumId}
+        AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) AS v`;
+    return r!.v;
+  }
+
+  async ogrenciCakismasi(ogrenciId: string, bas: string, bit: string, tx: AktorTx) {
+    const [r] = await tx<{ ders_ad: string; baslangic_at: Date; bitis_at: Date }[]>`
+      SELECT k.ad AS ders_ad, o.baslangic_at, o.bitis_at
+      FROM ders.randevu r JOIN ders.ders_oturumu o ON o.id = r.oturum_id JOIN ders.kurs k ON k.id = o.kurs_id
+      WHERE r.ogrenci_id = ${ogrenciId} AND r.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')
+        AND r.zaman_araligi && tstzrange(${bas}::timestamptz, ${bit}::timestamptz, '[)')
+      ORDER BY o.baslangic_at LIMIT 1`;
+    return r ? { dersAd: r.ders_ad, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at) } : null;
+  }
+
+  async yerTutanSayisi(oturumId: string, tx: AktorTx): Promise<number> {
+    const [r] = await tx<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')`;
+    return r!.n;
+  }
+
+  async hakSec(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string; dersBaslangicAt: string }, tx: AktorTx): Promise<SecilenHak | null> {
+    // 1) Uyan paketler `id` sırasıyla kilitlenir (aynı sıra: hak defteri tetikleyicisi, hakHarca). Kilit altında hesap: eşzamanlı yazan yok.
+    const kilitli = await tx<{ id: string }[]>`
+      SELECT p.id FROM paket.ogrenci_paketi p JOIN paket.paket_tanimi t ON t.id = p.paket_tanimi_id
+      WHERE p.ogrenci_id = ${g.ogrenciId} AND p.durum = 'aktif'
+        AND p.baslangic_at <= clock_timestamp() AND p.bitis_at > clock_timestamp() AND ${g.dersBaslangicAt}::timestamptz < p.bitis_at
+        AND COALESCE(p.ders_turu, t.tur) = ${g.tur} AND (p.brans_id IS NULL OR p.brans_id = ${g.bransId})
+      ORDER BY p.id FOR UPDATE OF p`;
+    if (kilitli.length === 0) return null;
+    const ids = kilitli.map((x) => x.id);
+    // 2) Bakiyesi olanlar içinde bitişi en yakın (karar 04, [KARAR]); eşitlikte id.
+    const [s] = await tx<{ id: string; bitis_at: Date; telafi: boolean }[]>`
+      SELECT p.id, p.bitis_at, (p.kaynak_randevu_id IS NOT NULL) AS telafi
+      FROM paket.ogrenci_paketi p
+      WHERE p.id = ANY(${ids}::uuid[])
+        AND COALESCE((SELECT sum(h.adet) FROM paket.hak_defteri h WHERE h.ogrenci_paketi_id = p.id), 0) >= 1
+      ORDER BY p.bitis_at, p.id LIMIT 1`;
+    return s ? { ogrenciPaketiId: s.id, bitisAt: iso(s.bitis_at), telafi: s.telafi } : null;
+  }
+
+  async ekle(g: { oturumId: string; ogrenciId: string; dersBaslangicAt: string; iptalSaat: number; olusturanId: string }, tx: AktorTx): Promise<string> {
+    // zaman_araligi yer tutucu: BEFORE INSERT tetikleyicisi oturumdan kopyalar. iptal_sonu_at randevu anında yazılır (G-14): ayar sonradan değişse de eskisi etkilenmez.
+    const [r] = await tx<{ id: string }[]>`
+      INSERT INTO ders.randevu (oturum_id, ogrenci_id, zaman_araligi, durum, iptal_sonu_at, olusturan_id)
+      VALUES (${g.oturumId}, ${g.ogrenciId}, 'empty'::tstzrange, 'onaylandi',
+              ${g.dersBaslangicAt}::timestamptz - make_interval(hours => ${g.iptalSaat}::int), ${g.olusturanId})
+      RETURNING id`;
+    return r!.id;
+  }
+
+  async kilitleVeOku(id: string, ogrenciId: string | null, tx: AktorTx): Promise<RandevuKaydi | null> {
+    const [r] = await tx<{
+      id: string; oturum_id: string; ogrenci_id: string; durum: RandevuKaydi["durum"]; iptal_sonu_at: Date; baslangic_at: Date; tur: RandevuKaydi["tur"]; brans_id: string;
+    }[]>`
+      SELECT r.id, r.oturum_id, r.ogrenci_id, r.durum, r.iptal_sonu_at, o.baslangic_at, o.tur, k.brans_id
+      FROM ders.randevu r JOIN ders.ders_oturumu o ON o.id = r.oturum_id JOIN ders.kurs k ON k.id = o.kurs_id
+      WHERE r.id = ${id} AND (${ogrenciId}::uuid IS NULL OR r.ogrenci_id = ${ogrenciId}::uuid)
+      FOR NO KEY UPDATE OF r`;
+    return r ? {
+      id: r.id, oturumId: r.oturum_id, ogrenciId: r.ogrenci_id, durum: r.durum, iptalSonuAt: iso(r.iptal_sonu_at), baslangicAt: iso(r.baslangic_at),
+      tur: r.tur, bransId: r.brans_id,
+    } : null;
+  }
+
+  async ogrenciKimligi(id: string, tx: AktorTx): Promise<string | null> {
+    const [r] = await tx<{ ogrenci_id: string }[]>`SELECT ogrenci_id FROM ders.randevu WHERE id = ${id}`;
+    return r ? r.ogrenci_id : null;
+  }
+
+  async ogrenciyleIliskili(aktorId: string, ogrenciId: string, tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ v: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM kisi.ogrenci_profili WHERE id = ${ogrenciId} AND kullanici_id = ${aktorId})
+          OR EXISTS (SELECT 1 FROM kisi.veli v JOIN kisi.veli_ogrenci vo ON vo.veli_id = v.id
+                     WHERE v.kullanici_id = ${aktorId} AND vo.ogrenci_id = ${ogrenciId} AND vo.bitis_at IS NULL) AS v`;
+    return r!.v;
+  }
+
+  async durumDegistir(id: string, durum: RandevuKaydi["durum"], tx: AktorTx): Promise<void> {
+    await tx`
+      UPDATE ders.randevu SET durum = ${durum},
+        iptal_at = CASE WHEN ${durum}::text IN ('iptal','telafi_bekliyor') THEN clock_timestamp() ELSE iptal_at END, guncelleme_at = now()
+      WHERE id = ${id}`;
+  }
+
+  async iptalOlayiEkle(g: { randevuId: string; oturumId: string; olusturanId: string; kaynak: string; gerekce: string | null }, tx: AktorTx): Promise<string> {
+    const [r] = await tx<{ id: string }[]>`
+      INSERT INTO ders.iptal_olayi (randevu_id, oturum_id, olusturan_id, kaynak, gerekce)
+      VALUES (${g.randevuId}, ${g.oturumId}, ${g.olusturanId}, ${g.kaynak}, ${g.gerekce}) RETURNING id`;
+    return r!.id;
+  }
+
+  async harcananPaket(randevuId: string, tx: AktorTx): Promise<string | null> {
+    const [r] = await tx<{ paket: string | null; neg: number; poz: number }[]>`
+      SELECT (SELECT ogrenci_paketi_id FROM paket.hak_defteri WHERE randevu_id = ${randevuId} AND adet < 0 ORDER BY harcama_no DESC LIMIT 1) AS paket,
+             count(*) FILTER (WHERE adet < 0)::int AS neg, count(*) FILTER (WHERE adet > 0)::int AS poz
+      FROM paket.hak_defteri WHERE randevu_id = ${randevuId}`;
+    return r && r.paket && r.neg > r.poz ? r.paket : null;
+  }
+
+  async telafiPaketiEkle(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string; randevuId: string; gunSayisi: number }, tx: AktorTx): Promise<{ id: string; bitisAt: Date }> {
+    const kod = g.tur === "bireysel" ? "TELAFI_BIREYSEL" : "TELAFI_GRUP";
+    const [r] = await tx<{ id: string; bitis_at: Date }[]>`
+      INSERT INTO paket.ogrenci_paketi
+        (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, durum, ders_turu, brans_id, kaynak_randevu_id)
+      SELECT ${g.ogrenciId}, t.id, 1, 0, now(), clock_timestamp() + make_interval(days => ${g.gunSayisi}::int), 'aktif', ${g.tur}, ${g.bransId}, ${g.randevuId}
+      FROM paket.paket_tanimi t WHERE t.kod = ${kod}
+      RETURNING id, bitis_at`;
+    return { id: r!.id, bitisAt: r!.bitis_at };
+  }
+
+  async oturumRandevulariniKilitle(oturumId: string, tx: AktorTx): Promise<{ id: string; ogrenciId: string }[]> {
+    const rows = await tx<{ id: string; ogrenci_id: string }[]>`
+      SELECT id, ogrenci_id FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi') ORDER BY id FOR NO KEY UPDATE`;
+    return rows.map((x) => ({ id: x.id, ogrenciId: x.ogrenci_id }));
+  }
+
+  async oku(id: string, tx: AktorTx): Promise<RandevuOzetKaydi | null> {
+    const [r] = await tx<OzetSatiri[]>`SELECT ${OZET_SECIM(tx)} ${OZET_KAYNAK(tx)} WHERE r.id = ${id}`;
+    return r ? ozet(r) : null;
+  }
+
+  async ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]> {
+    const rows = kapsam === "yaklasan"
+      ? await tx<OzetSatiri[]>`
+          SELECT ${OZET_SECIM(tx)} ${OZET_KAYNAK(tx)}
+          WHERE r.ogrenci_id = ${ogrenciId} AND r.durum = 'onaylandi' AND o.bitis_at > clock_timestamp()
+          ORDER BY o.baslangic_at, r.id LIMIT ${limit}`
+      : await tx<OzetSatiri[]>`
+          SELECT ${OZET_SECIM(tx)} ${OZET_KAYNAK(tx)}
+          WHERE r.ogrenci_id = ${ogrenciId} AND NOT (r.durum = 'onaylandi' AND o.bitis_at > clock_timestamp())
+          ORDER BY o.baslangic_at DESC, r.id LIMIT ${limit}`;
+    return rows.map(ozet);
+  }
+
+  async oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]> {
+    const rows = await tx<OzetSatiri[]>`
+      SELECT ${OZET_SECIM(tx)} ${OZET_KAYNAK(tx)} WHERE r.oturum_id = ${oturumId} ORDER BY r.olusma_at, r.id LIMIT ${limit}`;
+    return rows.map(ozet);
+  }
+
+  async dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]> {
+    const rows = await tx<{
+      oturum_id: string; kurs_id: string; kurs_ad: string; ogretmen_ad: string; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: "bireysel" | "grup";
+      min_kontenjan: number; max_kontenjan: number; kalan_yer: number; rezervasyon_kapanis_at: Date; benim: boolean; cakisiyor: boolean;
+      hak_bitis: Date | null; hak_telafi: boolean | null; iptal_sonu: Date;
+    }[]>`
+      SELECT o.id AS oturum_id, o.kurs_id, k.ad AS kurs_ad, btrim(ou.ad || ' ' || ou.soyad) AS ogretmen_ad, o.baslangic_at, o.bitis_at, o.sure_dk, o.tur,
+        o.min_kontenjan, o.max_kontenjan, greatest(0, o.max_kontenjan - sayi.n)::int AS kalan_yer, o.rezervasyon_kapanis_at,
+        EXISTS (SELECT 1 FROM ders.randevu b WHERE b.oturum_id = o.id AND b.ogrenci_id = ${g.ogrenciId} AND b.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) AS benim,
+        EXISTS (SELECT 1 FROM ders.randevu c WHERE c.ogrenci_id = ${g.ogrenciId} AND c.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')
+          AND c.oturum_id <> o.id AND c.zaman_araligi && o.zaman_araligi) AS cakisiyor,
+        h.bitis_at AS hak_bitis, h.telafi AS hak_telafi,
+        o.baslangic_at - make_interval(hours => ${g.iptalSaat}::int) AS iptal_sonu
+      FROM ders.ders_oturumu o
+      JOIN ders.kurs k ON k.id = o.kurs_id
+      JOIN kisi.ogretmen_profili ogp ON ogp.id = o.ogretmen_id
+      JOIN kimlik.kullanici ou ON ou.id = ogp.kullanici_id
+      CROSS JOIN LATERAL (SELECT count(*)::int AS n FROM ders.randevu y WHERE y.oturum_id = o.id AND y.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) sayi
+      LEFT JOIN LATERAL (
+        SELECT p.bitis_at, (p.kaynak_randevu_id IS NOT NULL) AS telafi
+        FROM paket.ogrenci_paketi p JOIN paket.paket_tanimi t ON t.id = p.paket_tanimi_id
+        WHERE p.ogrenci_id = ${g.ogrenciId} AND p.durum = 'aktif' AND p.baslangic_at <= clock_timestamp() AND p.bitis_at > clock_timestamp()
+          AND o.baslangic_at < p.bitis_at AND COALESCE(p.ders_turu, t.tur) = o.tur AND (p.brans_id IS NULL OR p.brans_id = k.brans_id)
+          AND COALESCE((SELECT sum(x.adet) FROM paket.hak_defteri x WHERE x.ogrenci_paketi_id = p.id), 0) >= 1
+        ORDER BY p.bitis_at, p.id LIMIT 1
+      ) h ON true
+      WHERE o.durum = 'yayinda' AND o.baslangic_at > clock_timestamp() AND o.rezervasyon_kapanis_at > clock_timestamp()
+        AND o.baslangic_at >= ${g.bas}::timestamptz AND o.baslangic_at < ${g.bit}::timestamptz
+        AND (${g.kursId ?? null}::uuid IS NULL OR o.kurs_id = ${g.kursId ?? null}::uuid)
+      ORDER BY o.baslangic_at, o.id LIMIT ${limit}`;
+    return rows.map((r) => ({
+      oturumId: r.oturum_id, kursId: r.kurs_id, kursAd: r.kurs_ad, ogretmenAd: r.ogretmen_ad, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), sureDk: r.sure_dk,
+      tur: r.tur, min: r.min_kontenjan, max: r.max_kontenjan, kalanYer: r.kalan_yer, rezervasyonKapanisAt: iso(r.rezervasyon_kapanis_at), benimRandevum: r.benim,
+      cakisiyor: r.cakisiyor, hakBitisAt: r.hak_bitis ? iso(r.hak_bitis) : null, hakTelafi: r.hak_telafi === true, iptalSonuAt: iso(r.iptal_sonu),
+    }));
+  }
+}

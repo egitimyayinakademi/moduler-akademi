@@ -14,3 +14,4 @@ export * from "./veli";
 export * from "./ders";
 export * from "./ders-oturumu";
 export * from "./ogretmen";
+export * from "./randevu";

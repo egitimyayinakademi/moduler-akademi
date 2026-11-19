@@ -58,6 +58,16 @@ const UCLAR = [
   ['POST', '/ders-oturumlari/:id/iptal', 'takvim.duzenle', [S, Y, P]],
   ['POST', '/ders-serileri/onizleme', 'takvim.duzenle', [S, Y, P]],
   ['POST', '/ders-serileri', 'takvim.duzenle', [S, Y, P]],
+  // Faz 1 P7: randevu (karar 13). Yazma uclari Idempotency-Key ister (matris testi anahtarsiz 400 alir, 401/403/5xx degil). Istisna: yalniz Super/Yonetici + yeniden dogrulama (04/21).
+  ['POST', '/ders-oturumlari/:id/yayindan-al', 'takvim.duzenle', [S, Y, P]],
+  ['GET', '/ders-bul', 'randevu.kendi.goruntule', ['ogrenci']],
+  ['GET', '/randevularim', 'randevu.kendi.goruntule', ['ogrenci']],
+  ['POST', '/randevularim', 'randevu.kendi.olustur', ['ogrenci']],
+  ['POST', '/randevularim/:id/iptal', 'randevu.kendi.iptal', ['ogrenci']],
+  ['GET', '/randevular', 'randevu.goruntule', PERSONEL],
+  ['POST', '/randevular', 'randevu.duzenle', [S, Y, P, D]],
+  ['POST', '/randevular/:id/iptal', 'randevu.duzenle', [S, Y, P, D]],
+  ['POST', '/randevular/:id/istisna', 'randevu.istisna', [S, Y], { yeniden: true }],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);

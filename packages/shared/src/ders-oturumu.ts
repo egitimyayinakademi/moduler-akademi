@@ -41,7 +41,7 @@ export const OTURUM_KURALLARI = {
   randevuluDegisiklik: "RANDEVULU_DEGISIKLIK",
   /** 400: max mevcut randevu sayısının altına inemez (+`mevcut`). */
   maxRandevudanAz: "MAX_RANDEVUDAN_AZ",
-  /** 400: randevusu olan ders iptali telafi akışı (P5) gelene kadar kapalı. */
+  /** Kullanımdan kalktı (P7): randevulu ders artık iptal edilir, randevular telafiye alınır. Sabit uyumluluk için duruyor. */
   randevuVarIptal: "RANDEVU_VAR_IPTAL",
   /** 400 (`POST /ogretmenler/:id/pasiflestir`, G-02): öğretmenin başlangıcı gelecekte taslak/yayında dersi var; `dersSayisi` ve en yakın 20 `dersler[{id,baslangicAt,kursAd}]` döner. */
   ogretmenGelecekDersVar: "OGRETMEN_GELECEK_DERS_VAR",
@@ -116,6 +116,8 @@ export type OturumGuncelleIstegi = z.infer<typeof oturumGuncelleIstegiSemasi>;
 
 export const oturumYayinlaIstegiSemasi = z.strictObject({ surum: z.number().int().positive() });
 export const oturumIptalIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
+/** Yayından al (G-07): yayında -> taslak, yer tutan randevu 0 ve ders başlamamış olmalı. */
+export const oturumYayindanAlIstegiSemasi = z.strictObject({ surum: z.number().int().positive() });
 
 const seriAlanlari = {
   ...ortakAlanlar,
@@ -182,6 +184,8 @@ export const oturumGorunumuSemasi = z.object({
   /** Bağlantı değeri değil: çözülmüş bir bağlantı var mı. Değer yalnız ayrıntıda, yetkiye göre. */
   baglantiVar: z.boolean(),
   surum: z.number(),
+  /** Yer tutan randevu sayısı (G-10): onay bekliyor, onaylandı, tamamlandı, katılmadı. */
+  randevuSayisi: z.number(),
 });
 export type OturumGorunumu = z.infer<typeof oturumGorunumuSemasi>;
 

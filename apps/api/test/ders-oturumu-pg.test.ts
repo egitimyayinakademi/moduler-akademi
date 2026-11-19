@@ -337,7 +337,7 @@ describe.skipIf(!SAHIP_URL)("ders oturumu, seri, takvim (gerçek PostgreSQL, uyg
       expect(t.json().oturum.ogretmenId).toBe(bId);
     });
 
-    it("randevu kancası: yayında max randevu sayısının altına inmez; randevulu dersin saati ve iptali kapalı (P5'e kadar)", async () => {
+    it("randevuSayisi kancası (sahte sayım): max randevu sayısının altına inmez; randevulu dersin saati değişmez (gerçek randevulu sürüm: randevu-pg.test.ts)", async () => {
       const h = await hazirla();
       const o = await olustur(h, { baslangicAt: sonra(100), durum: "yayinda" });
       const a = await uygulama({ depolar: depoSar({ randevuSayisi: (async () => 3) as never }) });
@@ -346,10 +346,8 @@ describe.skipIf(!SAHIP_URL)("ders oturumu, seri, takvim (gerçek PostgreSQL, uyg
       expect(dus.json().parametreler).toMatchObject({ kural: "MAX_RANDEVUDAN_AZ", mevcut: 3 });
       expect((await cagir("PUT", `/ders-oturumlari/${o.id}`, r.planlama!, { surum: 1, max: 3 }, a)).statusCode).toBe(200);
       expect((await cagir("PUT", `/ders-oturumlari/${o.id}`, r.planlama!, { surum: 2, baslangicAt: sonra(120) }, a)).json().parametreler.kural).toBe("RANDEVULU_DEGISIKLIK");
-      expect((await cagir("POST", `/ders-oturumlari/${o.id}/iptal`, r.planlama!, { gerekce: GEREKCE }, a)).json().parametreler.kural).toBe("RANDEVU_VAR_IPTAL");
       await a.close();
     });
-    it.todo("gerçek randevu tablosu (P5): max indirimi, saat değişimi ve iptal gerçek sayıma bağlanınca bu kanca testleri gerçek randevularla yinelenir");
   });
 
   describe("yayınlama ve iptal (G-07, G-11, 01/4)", () => {
