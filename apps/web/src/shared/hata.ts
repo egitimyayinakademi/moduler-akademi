@@ -43,6 +43,22 @@ const SABLONLAR = {
   BILINMEYEN: "Beklenmeyen bir sorun oluştu. Lütfen tekrar deneyin.",
 } as const;
 
+/**
+ * `parametreler.kural` ile gelen randevu kuralları (kararlar/13). Kural bilinirse kodun genel metni yerine bu kullanılır.
+ * Başka kişinin verisi (ad, saat) yok; `mevcut` yalnız sayı.
+ */
+const KURAL_SABLONLARI: Record<string, string> = {
+  ZATEN_RANDEVU: "Bu derste zaten randevunuz var. Randevularım sayfasından görebilirsiniz.",
+  RANDEVU_KAPALI: "Bu ders artık randevuya açık değil. Başka bir ders seçebilirsiniz.",
+  OGRENCI_PASIF: "Öğrenci hesabı şu an pasif olduğu için randevu işlemi yapılamıyor. Akademiyle görüşün.",
+  RANDEVU_DURUMU_UYGUN_DEGIL: "Bu randevu mevcut durumunda bu işleme uygun değil. Liste yenilendi, kontrol edip tekrar deneyin.",
+  RANDEVU_VAR: "Bu derste randevusu olan öğrenciler var. Önce randevuları iptal edin ya da dersi iptal edin.",
+  KENDI_KAYDI: "Kendi kaydınız ya da velisi olduğunuz öğrenci için istisna veremezsiniz. Başka bir yetkili yapabilir.",
+  MAX_RANDEVUDAN_AZ: "Kontenjan, mevcut randevu sayısı ({mevcut}) altına indirilemez. Daha yüksek bir sayı girin.",
+  RANDEVULU_DEGISIKLIK: "Randevusu olan dersin saati ya da öğretmeni henüz değiştirilemez. Dersi iptal edip yenisini açabilirsiniz.",
+  OTURUM_BASLAMIS: "Bu ders başladığı için saati ve öğretmeni değiştirilemez.",
+};
+
 /** Sunucunun retryAfter (saniye) değerini okunur süreye çevirir; kod kilidinde 24 saate kadar çıkabilir. */
 function sureMetni(saniye: unknown): string {
   if (typeof saniye !== "number" || !Number.isFinite(saniye) || saniye <= 0) return "birkaç dakika";
@@ -69,8 +85,10 @@ function bilinenKod(kod: string): kod is HataKodu {
 }
 
 export function hataMetni(kod: string, parametreler: HataParametreleri = {}): string {
-  const sablon = bilinenKod(kod) ? SABLONLAR[kod] : SABLONLAR.BILINMEYEN;
-  const degerler: HataParametreleri = { eksikSayisi: "Birkaç", ...parametreler, sure: sureMetni(parametreler.retryAfter) };
+  const kural = parametreler.kural;
+  const kuralSablonu = typeof kural === "string" && Object.prototype.hasOwnProperty.call(KURAL_SABLONLARI, kural) ? KURAL_SABLONLARI[kural] : undefined;
+  const sablon = kuralSablonu ?? (bilinenKod(kod) ? SABLONLAR[kod] : SABLONLAR.BILINMEYEN);
+  const degerler: HataParametreleri = { eksikSayisi: "Birkaç", mevcut: "mevcut", ...parametreler, sure: sureMetni(parametreler.retryAfter) };
   return sablon.replace(/\{(\w+)\}/g, (_, ad: string) => String(degerler[ad] ?? ""));
 }
 

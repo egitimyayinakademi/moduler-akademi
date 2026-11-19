@@ -38,6 +38,24 @@ describe("hata kodu + parametre -> Türkçe metin", () => {
     expect(m).toMatch(/E-posta veya şifre/);
     expect(m).not.toMatch(/bulunamadı|kayıtlı|hesap|yok/i);
   });
+  it("randevu kuralları kendi metnini taşır, kural adı sızmaz", () => {
+    const durumlar: [string, string][] = [
+      ["CAKISMA", "ZATEN_RANDEVU"], ["DOGRULAMA_HATASI", "RANDEVU_KAPALI"], ["DOGRULAMA_HATASI", "OGRENCI_PASIF"],
+      ["DOGRULAMA_HATASI", "RANDEVU_DURUMU_UYGUN_DEGIL"], ["DOGRULAMA_HATASI", "RANDEVU_VAR"], ["YETKISIZ", "KENDI_KAYDI"],
+      ["DOGRULAMA_HATASI", "MAX_RANDEVUDAN_AZ"], ["DOGRULAMA_HATASI", "RANDEVULU_DEGISIKLIK"], ["DOGRULAMA_HATASI", "OTURUM_BASLAMIS"],
+    ];
+    const gorulen = new Set<string>();
+    for (const [kod, kural] of durumlar) {
+      const m = hataMetni(kod, { kural, mevcut: 4 });
+      expect(m, kural).not.toBe(hataMetni(kod));
+      expect(m, kural).not.toContain(kural);
+      expect(m, kural).not.toContain("{");
+      gorulen.add(m);
+    }
+    expect(gorulen.size).toBe(durumlar.length);
+    expect(hataMetni("DOGRULAMA_HATASI", { kural: "MAX_RANDEVUDAN_AZ", mevcut: 4 })).toContain("(4)");
+    expect(hataMetni("DOGRULAMA_HATASI", { kural: "BILINMEYEN_KURAL" })).toBe(hataMetni("DOGRULAMA_HATASI"));
+  });
   it("ApiHata ve düz Error işlenir", () => {
     expect(hataMetniDan(new ApiHata("RANDEVU_BULUNAMADI"))).toContain("bulunamadı");
     expect(hataMetniDan(new Error("TypeError: x is undefined"))).toBe(hataMetni("BILINMEYEN"));
