@@ -30,9 +30,9 @@ test('uuid WITH = gist calisir: 02/3 EXCLUDE kaliplari kurulabilir, [) sinir deg
   });
 });
 
-test('ders semasi: randevu tablolari henuz YOK (kapsam: 0012 + 0013 oturum/seri, 11_faz1_cekirdek)', async () => {
+test('ders semasi tablolari: 0012 + 0013 oturum/seri + 0014 randevu/iptal_olayi/yoklama (uygunluk/izin 1B: yok)', async () => {
   const t = await mig`SELECT table_name FROM information_schema.tables WHERE table_schema = 'ders' ORDER BY 1`;
-  assert.deepEqual(t.map((x) => x.table_name), ['brans', 'ders_oturumu', 'ders_serisi', 'kurs', 'ogretmen_brans']);
+  assert.deepEqual(t.map((x) => x.table_name), ['brans', 'ders_oturumu', 'ders_serisi', 'iptal_olayi', 'katilim_gorunumu', 'kurs', 'ogretmen_brans', 'randevu', 'yoklama']);
 });
 
 test('uygulama rolu: ders ve profil tablolarinda silme yok; kolon/tablo yetkisi', async () => {

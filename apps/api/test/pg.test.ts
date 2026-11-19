@@ -40,6 +40,27 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
     return { ogrenciId: o!.id, paketId: p!.id };
   }
 
+  // 0014: hak defteri artik GERCEK randevu ister (FK + paket/randevu ayni ogrenci + tur uyumu). Surec basina bir kurs/ogretmen, her randevu yeni saat dilimi.
+  let rvKurs: { kursId: string; ogretmenId: string } | null = null;
+  let rvSira = 0;
+  async function randevu(ogrenciId: string): Promise<string> {
+    if (!rvKurs) {
+      const [b] = await sql<{ id: string }[]>`INSERT INTO ders.brans (ad) VALUES (${"PG Brans " + ek}) RETURNING id`;
+      const [k] = await sql<{ id: string }[]>`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max)
+        VALUES (${b!.id}, ${"PG Kurs " + ek}, 'bireysel', 60, 1, 1) RETURNING id`;
+      const [u] = await sql<{ id: string }[]>`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('PG', 'Ogretmen') RETURNING id`;
+      const [p] = await sql<{ id: string }[]>`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u!.id}) RETURNING id`;
+      await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p!.id}, ${b!.id})`;
+      rvKurs = { kursId: k!.id, ogretmenId: p!.id };
+    }
+    const bas = new Date(Math.ceil((Date.now() + 2 * 864e5) / 6e4) * 6e4 + rvSira++ * 90 * 6e4);
+    const [o] = await sql<{ id: string }[]>`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+      VALUES (${rvKurs.kursId}, ${rvKurs.ogretmenId}, ${bas}, 60, ${new Date(bas.getTime() + 36e5)}, 'bireysel', 1, 1, ${new Date(bas.getTime() - 36e5)}, 'yayinda', now()) RETURNING id`;
+    const [r] = await sql<{ id: string }[]>`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at)
+      VALUES (${o!.id}, ${ogrenciId}, 'onaylandi', ${new Date(bas.getTime() - 864e5)}) RETURNING id`;
+    return r!.id;
+  }
+
   beforeAll(async () => {
     sql = havuzOlustur({ url: URL_!, enFazla: 25 });
     d = pgDepolari(sql);
@@ -51,9 +72,9 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   afterAll(async () => { await sql?.end({ timeout: 5 }); });
 
   it("hak harcama başarılı: bakiye satırlardan düşer", async () => {
-    const { paketId } = await ogrenciVePaket(3);
+    const { paketId, ogrenciId } = await ogrenciVePaket(3);
     expect(await d.hakDefteri.bakiye(paketId)).toBe(3);
-    const s = await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
+    const s = await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) });
     expect(s.kalanBakiye).toBe(2);
     expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
     const satirlar = await d.hakDefteri.satirlar(paketId);
@@ -61,9 +82,9 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   });
 
   it("sözleşme: gerçek defter satırlarıyla bakiyeHesapla/iadeHesapla çalışır, DB bakiyesiyle aynı", async () => {
-    const { paketId } = await ogrenciVePaket(10);
-    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
-    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
+    const { paketId, ogrenciId } = await ogrenciVePaket(10);
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) });
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "sayim hatasi" });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "fark", adet: -1, neden: "fark geçişi" });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "telafi", adet: 2, neden: "ders iptali" });
@@ -80,14 +101,16 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   });
 
   it("sözleşme: tür x işaret için veritabanı ile satirGecerliMi birebir aynı sonucu verir", async () => {
-    const { paketId } = await ogrenciVePaket(50);
+    const { paketId, ogrenciId } = await ogrenciVePaket(50);
     for (const tur of HAK_SATIR_TURLERI) {
       for (const adet of [1, -1]) {
         let kabul = true;
+        // randevu yalniz 'kullanildi' icin gerekir (CHECK); 0014 sonrasi randevulu satir gercek randevu ister
+        const rv = tur === "kullanildi" ? await randevu(ogrenciId) : null;
         try {
           await sql`
             INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, odeme_id)
-            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${randomUUID()}, ${tur === "verildi" ? randomUUID() : null})`;
+            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${tur === "verildi" ? randomUUID() : null})`;
         } catch (e) {
           if ((e as { code?: string }).code !== "23514") throw e;
           kabul = false;
@@ -111,9 +134,9 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   });
 
   it("yetersiz bakiye: HAK_YOK (409), satır eklenmez", async () => {
-    const { paketId } = await ogrenciVePaket(1);
-    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() });
-    const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() }));
+    const { paketId, ogrenciId } = await ogrenciVePaket(1);
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) });
+    const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) }));
     expect(h.kod).toBe("HAK_YOK");
     expect(h.httpDurumu).toBe(409);
     expect(await d.hakDefteri.bakiye(paketId)).toBe(0);
@@ -121,8 +144,8 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   });
 
   it("aynı randevuda ikinci kullanım: CAKISMA, tek hak düşer", async () => {
-    const { paketId } = await ogrenciVePaket(5);
-    const randevuId = randomUUID();
+    const { paketId, ogrenciId } = await ogrenciVePaket(5);
+    const randevuId = await randevu(ogrenciId);
     await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId });
     const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId }));
     expect(h.kod).toBe("CAKISMA");
@@ -131,8 +154,12 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
 
   it("aynı randevu iki farklı pakette de ikinci kez harcanamaz (veritabanı kısıtı)", async () => {
     const a = await ogrenciVePaket(2);
-    const b = await ogrenciVePaket(2);
-    const randevuId = randomUUID();
+    const [pb] = await sql<{ id: string }[]>`
+      INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+      VALUES (${a.ogrenciId}, ${tanimId}, 2, 20000, now() - interval '1 day', now() + interval '30 days') RETURNING id`;
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: pb!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
+    const b = { paketId: pb!.id };
+    const randevuId = await randevu(a.ogrenciId);
     await d.hakDefteri.hakHarca({ ogrenciPaketiId: a.paketId, randevuId });
     const h = await hatayiYakala(d.hakDefteri.hakHarca({ ogrenciPaketiId: b.paketId, randevuId }));
     expect(h.kod).toBe("CAKISMA");
@@ -140,9 +167,11 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   });
 
   it("20 paralel harcama, 5 hak: tam 5 başarılı, 15 HAK_YOK, bakiye 0 (negatif yok)", async () => {
-    const { paketId } = await ogrenciVePaket(5);
+    const { paketId, ogrenciId } = await ogrenciVePaket(5);
+    const rvler: string[] = [];
+    for (let i = 0; i < 20; i++) rvler.push(await randevu(ogrenciId));
     const sonuc = await Promise.allSettled(
-      Array.from({ length: 20 }, () => d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() })),
+      rvler.map((randevuId) => d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId })),
     );
     const basarili = sonuc.filter((r) => r.status === "fulfilled").length;
     const reddedilen = sonuc.filter((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -174,18 +203,19 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
       INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
       VALUES (${yakin.ogrenciId}, ${tanimId}, 2, 20000, now() - interval '1 day', now() + interval '90 days') RETURNING id`;
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: p2!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
-    const s1 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: randomUUID() });
+    const s1 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: await randevu(yakin.ogrenciId) });
     expect(s1.ogrenciPaketiId).toBe(yakin.paketId);
-    const s2 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: randomUUID() });
+    const s2 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: await randevu(yakin.ogrenciId) });
     expect(s2.ogrenciPaketiId).toBe(p2!.id);
     expect(s2.kalanBakiye).toBe(1);
   });
 
   it("transaction geri alma: withTransaction hata fırlatınca satır kalmaz", async () => {
-    const { paketId } = await ogrenciVePaket(2);
+    const { paketId, ogrenciId } = await ogrenciVePaket(2);
+    const rvId = await randevu(ogrenciId);
     await expect(
       withTransaction(sql, async (tx) => {
-        await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: randomUUID() }, tx);
+        await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: rvId }, tx);
         throw new Error("iptal");
       }),
     ).rejects.toThrow("iptal");

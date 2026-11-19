@@ -189,34 +189,16 @@ test('yetkiler: DELETE/TRUNCATE yok; zaman_araligi, tur, seri_id, randevu_surum,
   await sql`UPDATE ders.ders_oturumu SET surum = surum + 1, guncelleme_at = now() WHERE id = ${o.id}`;
 });
 
-test('down/up: islem icinde 0013 geri alinir ve yeniden kurulur; sonda geri sarilir (sema degismez)', async () => {
+// 0014 (randevu) 0013'e bagimlidir: geri alma ters sirada olmali. 0013 down/up'in mutlu yolu PGlite'ta (pnpm db:test, db/test/migrations.test.mjs) ve tests/pg/08'de
+// (0014 down/up) kapsanir; gercek PG'de ortak test verisinde zincirli hak satiri bulunabildigi icin 0014 down kasten durur (bkz. 08).
+test('down sirasi: 0014 uygulanmisken 0013 down BAGIMLILIKLA durur (2BP01), sema bozulmaz', async () => {
   const dosya = (ad) => readFileSync(new URL(`../../db/migrations/${ad}`, import.meta.url), 'utf8');
-  const down = dosya('0013_ders_oturumu.down.sql'); const up = dosya('0013_ders_oturumu.up.sql');
   const GERI = new Error('geri-sar');
-  const say = async (t) => (await t`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'ders' AND table_name IN ('ders_oturumu','ders_serisi')`)[0].n;
   await assert.rejects(() => mig.begin(async (t) => {
     await t`SET LOCAL lock_timeout = '10s'`;
-    assert.equal(await say(t), 2);
-    await t.unsafe(down);
-    assert.equal(await say(t), 0);
-    assert.equal((await t`SELECT count(*)::int AS n FROM pg_proc WHERE proname = 'oturum_yetkinlik_denetle'`)[0].n, 0);
-    assert.equal((await t`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'ders' AND table_name IN ('brans','kurs','ogretmen_brans')`)[0].n, 3, '0012 tablolari bozulmamali');
-    await t.unsafe(up);
-    assert.equal(await say(t), 2);
-    // yeniden kurulan EXCLUDE calisir
-    const [b] = await t`INSERT INTO ders.brans (ad) VALUES (${'DU ' + rastgele()}) RETURNING id`;
-    const [k] = await t`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${b.id}, 'kk', 'grup', 60, 1, 5) RETURNING id`;
-    const [u] = await t`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('d', 'u') RETURNING id`;
-    const [p] = await t`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u.id}) RETURNING id`;
-    await t`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p.id}, ${b.id})`;
-    const ek = () => t`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at)
-      VALUES (${k.id}, ${p.id}, ${dk(0)}, 60, ${dk(60)}, 'grup', 1, 5, ${dk(-60)})`;
-    await ek();
-    await t`SAVEPOINT s`;
-    await assert.rejects(ek, (e) => e.code === '23P01');
-    await t`ROLLBACK TO s`;
+    await t.unsafe(dosya('0013_ders_oturumu.down.sql'));
     throw GERI;
-  }), (e) => e === GERI);
-  const [{ n }] = await mig`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'ders' AND table_name IN ('ders_oturumu','ders_serisi')`;
-  assert.equal(n, 2);
+  }), (e) => e.code === '2BP01');
+  const [{ n }] = await mig`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'ders' AND table_name IN ('ders_oturumu','ders_serisi','randevu')`;
+  assert.equal(n, 3);
 });

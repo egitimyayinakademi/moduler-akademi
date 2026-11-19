@@ -46,3 +46,12 @@ GRANT SELECT, INSERT ON ders.ders_serisi TO akademi_app;
 GRANT SELECT, INSERT ON ders.ders_oturumu TO akademi_app;
 GRANT UPDATE (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at,
   plan_degisti_at, tamamlanma_at, iptal_kaynak, iptal_gerekce, link_modu, ozel_link, surum, seriden_ayrildi_at, guncelleme_at) ON ders.ders_oturumu TO akademi_app;
+-- Randevu ve yoklama zinciri (0014): randevu eklenir/okunur, yalniz durum ve iptal alanlari guncellenir (zaman_araligi tetikleyicide, DEFINER). Silme yok.
+-- iptal_olayi ve yoklama yalniz ekleme (tetikleyiciler ikinci kilit). Katilim gorunumu salt okunur.
+GRANT SELECT, INSERT ON ders.randevu, ders.iptal_olayi, ders.yoklama TO akademi_app;
+GRANT UPDATE (durum, iptal_sonu_at, iptal_at, guncelleme_at) ON ders.randevu TO akademi_app;
+GRANT SELECT ON ders.katilim_gorunumu TO akademi_app;
+-- Ogrenci paketi (B-11, L-5): satin alinan paketin tutar/sure/ogrenci alanlari uygulamadan degistirilemez, silinemez. Yalniz hak_surum (bakiye tetikleyicisi) ve durum.
+-- (kisi/paket genel GRANT'i yukarida UPDATE/DELETE verdigi icin once geri alinir; tablo duzeyi REVOKE kolon yetkisini de kaldirir.)
+REVOKE UPDATE, DELETE ON paket.ogrenci_paketi FROM akademi_app;
+GRANT UPDATE (hak_surum, durum) ON paket.ogrenci_paketi TO akademi_app;

@@ -32,6 +32,24 @@ async function hataVerir(db, sql, parcaMetin) {
   );
 }
 
+let _rvSira = 0;
+/** Gercek randevu: brans+kurs+ogretmen+yayinda oturum (gelecek, benzersiz saat) + randevu. tur 'bireysel' | 'grup'. Doner { randevuId, oturumId, iptal(kaynak) }. */
+async function randevuOlustur(db, ogrenciId, tur = 'bireysel') {
+  const n = ++_rvSira;
+  const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('T Brans ${n}') RETURNING id`);
+  const { rows: [k] } = await db.query(`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES ('${b.id}', 'T Kurs ${n}', '${tur}', 60, 1, ${tur === 'grup' ? 5 : 1}) RETURNING id`);
+  const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('T', 'Ogr ${n}') RETURNING id`);
+  const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES ('${u.id}') RETURNING id`);
+  await db.query(`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES ('${p.id}', '${b.id}')`);
+  const { rows: [o] } = await db.query(`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+    VALUES ('${k.id}', '${p.id}', now() + interval '2 days' + make_interval(hours => ${n}), 60, now() + interval '2 days 1 hour' + make_interval(hours => ${n}), '${tur}', 1, ${tur === 'grup' ? 5 : 1}, now() + interval '1 day', 'yayinda', now()) RETURNING id`);
+  const { rows: [r] } = await db.query(`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ('${o.id}', '${ogrenciId}', 'onaylandi', now() + interval '1 day') RETURNING id`);
+  return {
+    randevuId: r.id, oturumId: o.id, bransId: b.id,
+    iptal: async (kaynak = 'ogrenci') => (await db.query(`INSERT INTO ders.iptal_olayi (randevu_id, oturum_id, kaynak, gerekce) VALUES ('${r.id}', '${o.id}', '${kaynak}', 'test') RETURNING id`)).rows[0].id,
+  };
+}
+
 const sema = async (db) =>
   (await db.query(`SELECT schema_name FROM information_schema.schemata WHERE schema_name IN ('kimlik','kisi','sistem','paket','ders') ORDER BY 1`)).rows.map((r) => r.schema_name);
 
@@ -44,8 +62,8 @@ describe('migrasyon calistirici', () => {
   });
   after(async () => { await db.close(); });
 
-  test('dosya cifti ve numaralandirma dogru (0001..0013, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013']);
+  test('dosya cifti ve numaralandirma dogru (0001..0014, hepsi up+down)', () => {
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -53,7 +71,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -128,14 +146,14 @@ describe('migrasyon calistirici', () => {
   });
 
   describe('paket.hak_defteri (yalniz-ekleme)', () => {
-    let paketId;
+    let paketId; let ogrenciId;
     before(async () => {
       const { rows: [o] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Deniz','Ak','2010-01-01') RETURNING id`);
       const { rows: [t] } = await db.query(`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES ('P10','10 Ders','bireysel',10,90,300000) RETURNING id`);
       const { rows: [p] } = await db.query(
         `INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
          VALUES ($1,$2,10,299999, now(), now() + interval '90 days') RETURNING id, birim_deger_kurus`, [o.id, t.id]);
-      paketId = p.id;
+      paketId = p.id; ogrenciId = o.id;
       assert.equal(String(p.birim_deger_kurus), '29999', 'birim deger tam bolme (yuvarlama farki son iadeye)');
       await db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES ($1,'verildi',10,'odeme:1:verildi')`, [paketId]);
     });
@@ -164,16 +182,17 @@ describe('migrasyon calistirici', () => {
 
     test('yon ve neden kurallari', async () => {
       await assert.rejects(() => ekle('verildi', -1, { idem: 'yon:1' }), /hak_defteri_yon/);
-      await assert.rejects(() => ekle('kullanildi', 1, { randevu: '00000000-0000-0000-0000-0000000000a1' }), /hak_defteri_yon/);
+      const rv = await randevuOlustur(db, ogrenciId);
+      await assert.rejects(() => ekle('kullanildi', 1, { randevu: rv.randevuId }), /hak_defteri_yon|harcanmamis/); // 0014 tetikleyicisi CHECK'ten once calisir
       await assert.rejects(() => ekle('duzeltme', 1), /hak_defteri_neden/);       // nedensiz duzeltme olmaz
       await assert.rejects(() => ekle('kullanildi', -1), /hak_defteri_kullanildi_randevu/); // randevusuz kullanim olmaz
     });
 
     test('bir randevuda iki kez hak dusmez; ayni iptal ayni turde bir kez; idem tekrarsiz', async () => {
-      const r1 = '00000000-0000-0000-0000-0000000000b1';
+      const r1 = (await randevuOlustur(db, ogrenciId)).randevuId;
       await ekle('kullanildi', -1, { randevu: r1 });
       await assert.rejects(() => ekle('kullanildi', -1, { randevu: r1 }), /unique|duplicate/i);
-      const i1 = '00000000-0000-0000-0000-0000000000c1';
+      const i1 = await (await randevuOlustur(db, ogrenciId)).iptal();
       await ekle('iade', 1, { iptal: i1 });
       await assert.rejects(() => ekle('iade', 1, { iptal: i1 }), /unique|duplicate/i);
       await assert.rejects(() => db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES ('${paketId}','verildi',10,'odeme:1:verildi')`), /unique|duplicate/i);
@@ -187,7 +206,8 @@ describe('migrasyon calistirici', () => {
       await ekle('sure_sonu', -10);
       ({ rows: [b] } = await db.query(`SELECT bakiye FROM paket.hak_bakiye WHERE ogrenci_paketi_id = $1`, [paketId]));
       assert.equal(Number(b.bakiye), 0);
-      await assert.rejects(() => ekle('kullanildi', -1, { randevu: '00000000-0000-0000-0000-0000000000b2' }), /negatif/i);
+      const rNeg = (await randevuOlustur(db, ogrenciId)).randevuId;
+      await assert.rejects(() => ekle('kullanildi', -1, { randevu: rNeg }), /negatif/i);
     });
 
     test('tutar sutunlari bigint (kurus)', async () => {
@@ -206,6 +226,7 @@ describe('migrasyon calistirici', () => {
       const { rows: [t] } = await db.query(`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES ('P5','5 Ders','grup',5,30,100000) RETURNING id`);
       const { rows: [p] } = await db.query(`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
         VALUES ($1,$2,5,100000, now() - interval '1 hour', now() + interval '30 days') RETURNING id`, [o.id, t.id]);
+      const f2 = (await randevuOlustur(db, o.id, 'grup')).randevuId;
       const ekle = (tur, adet, ek = '') => db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, ${ek ? 'odeme_id, neden' : 'neden'}) VALUES ('${p.id}','${tur}',${adet}, ${ek ? `'${ek}', 'x'` : "'x'"})`);
       await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet) VALUES ('${p.id}','verildi',5)`, /hak_defteri_verildi_kaynak/);
       await ekle('verildi', 5, '00000000-0000-0000-0000-00000000f001');
@@ -213,7 +234,7 @@ describe('migrasyon calistirici', () => {
       await ekle('acilis', 2);
       // B-7: iptal pakette kullanildi reddedilir, iade serbest
       await db.query(`UPDATE paket.ogrenci_paketi SET durum = 'iptal' WHERE id = $1`, [p.id]);
-      await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES ('${p.id}','kullanildi',-1,'00000000-0000-0000-0000-00000000f002')`, /hak harcamaya uygun degil/);
+      await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES ('${p.id}','kullanildi',-1,'${f2}')`, /hak harcamaya uygun degil/);
       await db.query(`UPDATE paket.ogrenci_paketi SET durum = 'aktif', hak_surum = hak_surum WHERE id = $1`, [p.id]);
       const { rows: [{ hs }] } = await db.query(`SELECT hak_surum AS hs FROM paket.ogrenci_paketi WHERE id = $1`, [p.id]);
       assert.equal(Number(hs), 2, 'hak_surum her hak satirinda artar');
@@ -438,9 +459,9 @@ describe('migrasyon calistirici', () => {
       await db.query('DROP TABLE gecici_ex');
     });
 
-    test('tablolar ve yaln\u0131z bu paketin kapsami: randevu yok, oturum ve seri 0013', async () => {
+    test('ders semasi tablolari (0012 + 0013 + 0014: randevu, iptal olayi, yoklama; uygunluk/izin 1B yok)', async () => {
       const { rows } = await db.query(`SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema = 'ders' OR table_name = 'ogretmen_profili' ORDER BY 1`);
-      assert.deepEqual(rows.map((r) => r.t), ['ders.brans', 'ders.ders_oturumu', 'ders.ders_serisi', 'ders.kurs', 'ders.ogretmen_brans', 'kisi.ogretmen_profili']);
+      assert.deepEqual(rows.map((r) => r.t), ['ders.brans', 'ders.ders_oturumu', 'ders.ders_serisi', 'ders.iptal_olayi', 'ders.katilim_gorunumu', 'ders.kurs', 'ders.ogretmen_brans', 'ders.randevu', 'ders.yoklama', 'kisi.ogretmen_profili']);
     });
 
     test('izinler: yeni anahtarlar karar 04/21, 04/26, 01/6 ile', async () => {
@@ -529,18 +550,118 @@ describe('migrasyon calistirici', () => {
     });
   });
 
+  // Ayri PGlite ornegi: zincirli hak satirlari (kullanildi, iade, kullanildi) 0014 down'u kasten durdurur; ana ornegin tam geri alma testi temiz kalsin.
+  describe('0014 randevu', () => {
+    let db; let db14; let ogr; let paket;
+    before(async () => {
+      db14 = new PGlite({ extensions: { btree_gist } });
+      db = db14;
+      await yukari(adaptor(db14), mig);
+      ({ rows: [ogr] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Rand','Evu','2012-01-01') RETURNING id`));
+      const { rows: [t] } = await db.query(`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES ('P14','14 Ders','bireysel',10,90,100000) RETURNING id`);
+      ({ rows: [paket] } = await db.query(`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
+        VALUES ('${ogr.id}','${t.id}',10,100000, now() - interval '1 hour', now() + interval '90 days') RETURNING id`));
+      await db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES ('${paket.id}','verildi',10,'odeme:14')`);
+    });
+    const defter = (tur, adet, ek = {}, p = paket.id) => db.query(
+      `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING harcama_no`,
+      [p, tur, adet, ek.neden ?? null, ek.randevu ?? null, ek.iptal ?? null]);
+
+    test('kontenjan, ogrenci cakismasi ([) sinir), kapali ders ve saat kaydirma', async () => {
+      const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('K14') RETURNING id`);
+      const { rows: [k] } = await db.query(`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES ('${b.id}','K14k','grup',60,1,5) RETURNING id`);
+      const ogretmen = async (n) => {
+        const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('O', 'T${n}') RETURNING id`);
+        const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES ('${u.id}') RETURNING id`);
+        await db.query(`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES ('${p.id}','${b.id}')`);
+        return p.id;
+      };
+      const oturum = async (n, bas, bit, max, durum = 'yayinda') => (await db.query(`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+        VALUES ('${k.id}','${await ogretmen(n)}','${bas}', 60, '${bit}', 'grup', 1, ${max}, '${bas}'::timestamptz - interval '1 hour', '${durum}', ${durum === 'taslak' ? 'NULL' : "'2031-01-01'"}) RETURNING id`)).rows[0].id;
+      const rv = (o, og) => db.query(`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ('${o}','${og}','onaylandi','2031-01-01')`);
+      const yeni = async () => (await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Y','Og','2012-01-01') RETURNING id`)).rows[0].id;
+      const o1 = await oturum(1, '2031-05-01 10:00+00', '2031-05-01 11:00+00', 1);
+      await rv(o1, ogr.id);
+      const baskaOgr = await yeni();
+      await hataVerir(db, `INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ('${o1}','${baskaOgr}','onaylandi','2031-01-01')`, /kontenjan dolu/);
+      await rv(await oturum(2, '2031-05-01 11:00+00', '2031-05-01 12:00+00', 5), ogr.id); // bitisik
+      const kesisen = await oturum(3, '2031-05-01 10:30+00', '2031-05-01 11:30+00', 5);
+      await hataVerir(db, `INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ('${kesisen}','${ogr.id}','onaylandi','2031-01-01')`, /randevu_ogrenci_cakisma/);
+      const taslak = await oturum(4, '2031-06-01 10:00+00', '2031-06-01 11:00+00', 5, 'taslak');
+      await hataVerir(db, `INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ('${taslak}','${ogr.id}','onaylandi','2031-01-01')`, /rezervasyona kapali/);
+      await db.query(`UPDATE ders.ders_oturumu SET baslangic_at = '2031-05-01 13:00+00', bitis_at = '2031-05-01 14:00+00', rezervasyon_kapanis_at = '2031-05-01 12:00+00' WHERE id = '${o1}'`);
+      const { rows: [z] } = await db.query(`SELECT r.zaman_araligi = o.zaman_araligi AS esit FROM ders.randevu r JOIN ders.ders_oturumu o ON o.id = r.oturum_id WHERE o.id = '${o1}'`);
+      assert.equal(z.esit, true);
+    });
+
+    test('cift harcama engeli, harcama_no zinciri (kullanildi:1, iade:1, kullanildi:2, duzeltme:2), cift donus, baska ogrenci, hayali randevu', async () => {
+      const rv = await randevuOlustur(db, ogr.id);
+      assert.equal((await defter('kullanildi', -1, { randevu: rv.randevuId })).rows[0].harcama_no, 1);
+      await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES ('${paket.id}','kullanildi',-1,'${rv.randevuId}')`, /hak_defteri_randevu_harcama_uq|unique|duplicate/i);
+      const i1 = await rv.iptal(); const i2 = await rv.iptal();
+      assert.equal((await defter('iade', 1, { randevu: rv.randevuId, iptal: i1 })).rows[0].harcama_no, 1);
+      await assert.rejects(() => defter('iade', 1, { randevu: rv.randevuId, iptal: i2 }), /hak_defteri_randevu_donus_uq|unique|duplicate/i);
+      assert.equal((await defter('kullanildi', -1, { randevu: rv.randevuId })).rows[0].harcama_no, 2);
+      assert.equal((await defter('duzeltme', 1, { randevu: rv.randevuId, neden: 'duzeltme' })).rows[0].harcama_no, 2);
+      const { rows: [{ net }] } = await db.query(`SELECT sum(adet)::int AS net FROM paket.hak_defteri WHERE randevu_id = $1`, [rv.randevuId]);
+      assert.equal(net, 0);
+      // zincirli satir varken 0014 down eski tekil indeksi kuramaz: HATAYLA DURUR, veri bozulmaz
+      await assert.rejects(() => asagi(adaptor(db14), mig, { adim: 1 }), /unique|duplicate|hak_defteri_randevu_kullanim_uq/i);
+      assert.equal((await db.query(`SELECT count(*)::int AS n FROM paket.hak_defteri WHERE randevu_id = $1`, [rv.randevuId])).rows[0].n, 4);
+      const { rows: [dig] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Baska','Og','2012-01-01') RETURNING id`);
+      const r2 = await randevuOlustur(db, dig.id);
+      await assert.rejects(() => defter('kullanildi', -1, { randevu: r2.randevuId }), /ayni ogrencinin degil/);
+      await assert.rejects(() => defter('kullanildi', -1, { randevu: '00000000-0000-0000-0000-00000000dead' }), /randevu bulunamadi/);
+    });
+
+    test('telafi: 0 TL paket satiri, kaynak randevu; ozgun paket bakiyesi degismez; kullanilabilir_hak; telafi tanimlari pasif', async () => {
+      const bak = async (id) => Number((await db.query(`SELECT bakiye FROM paket.hak_bakiye WHERE ogrenci_paketi_id = $1`, [id])).rows[0].bakiye);
+      const rv = await randevuOlustur(db, ogr.id);
+      await defter('kullanildi', -1, { randevu: rv.randevuId });
+      const once = await bak(paket.id);
+      const iptal = await rv.iptal('akademi');
+      const { rows: [tn] } = await db.query(`SELECT id FROM paket.paket_tanimi WHERE kod = 'TELAFI_BIREYSEL'`);
+      const { rows: [tp] } = await db.query(`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu, kaynak_randevu_id)
+        VALUES ($1,$2,1,0, now(), now() + interval '60 days', 'bireysel', $3) RETURNING id, birim_deger_kurus`, [ogr.id, tn.id, rv.randevuId]);
+      assert.equal(String(tp.birim_deger_kurus), '0');
+      await defter('telafi', 1, { randevu: rv.randevuId, iptal, neden: 'akademi iptali' }, tp.id);
+      assert.equal(await bak(paket.id), once); // ozgun paket bakiyesi telafiden etkilenmez
+      assert.equal(await bak(tp.id), 1);
+      const { rows } = await db.query(`SELECT telafi, bakiye FROM paket.kullanilabilir_hak WHERE ogrenci_paketi_id = $1`, [tp.id]);
+      assert.deepEqual(rows.map((r) => [r.telafi, Number(r.bakiye)]), [[true, 1]]);
+      const { rows: tanimlar } = await db.query(`SELECT kod, aktif, fiyat_kurus FROM paket.paket_tanimi WHERE kod LIKE 'TELAFI_%' ORDER BY kod`);
+      assert.deepEqual(tanimlar.map((r) => [r.kod, r.aktif, Number(r.fiyat_kurus)]), [['TELAFI_BIREYSEL', false, 0], ['TELAFI_GRUP', false, 0]]);
+    });
+
+    test('yoklama zinciri: surum atanir (istemci degeri ezilir), surum>1 yalniz duzeltme+gerekce; yoklama ve iptal olayi yalniz ekleme', async () => {
+      const rv = await randevuOlustur(db, ogr.id);
+      const { rows: [g] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Y','G') RETURNING id`);
+      const y = (durum, duzeltme, gerekce) => db.query(`INSERT INTO ders.yoklama (randevu_id, surum, durum, duzeltme, gerekce, giren_id) VALUES ($1, 99, $2, $3, $4, $5) RETURNING surum`, [rv.randevuId, durum, duzeltme, gerekce, g.id]);
+      assert.equal((await y('katildi', false, null)).rows[0].surum, 1);
+      await assert.rejects(() => y('katilmadi', false, null), /yoklama_surum_duzeltme/);
+      await assert.rejects(() => y('katilmadi', true, null), /yoklama_duzeltme_gerekce/);
+      assert.equal((await y('katilmadi', true, 'yanlis')).rows[0].surum, 2);
+      await hataVerir(db, `UPDATE ders.yoklama SET durum = 'katildi'`, /yalniz-ekleme/);
+      await hataVerir(db, `DELETE FROM ders.yoklama`, /yalniz-ekleme/);
+      await rv.iptal();
+      await hataVerir(db, `UPDATE ders.iptal_olayi SET gerekce = 'x'`, /yalniz-ekleme/);
+    });
+    after(async () => { await db14.close(); });
+  });
+
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0014']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0013']);
     await asagi(a, mig, { adim: 1 });
     assert.equal((await db.query(`SELECT 1 FROM pg_extension WHERE extname = 'btree_gist'`)).rows.length, 0, '0012 down uzantiyi kaldirir');

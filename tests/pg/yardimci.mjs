@@ -61,7 +61,12 @@ function migrateCalistir(...args) {
 
 /** Semayi sifirdan kurar: down (hepsi) -> up -> grants. Yalniz akademi_test_qa. */
 export async function semayiSifirla() {
-  migrateCalistir('down', '--to', '0000', '--yes');
+  // 0014 down, zincirli hak satiri (kullanildi, iade, kullanildi) varsa eski tekil indeksi kuramaz ve HATAYLA DURUR (veri korunur). Test veritabaninda
+  // bu beklenen bir durumdur: yalniz akademi_test_qa icin DROP SCHEMA ... CASCADE ile sert sifirlanir (DROP, yalniz-ekleme tetikleyicisini atlar).
+  try { migrateCalistir('down', '--to', '0000', '--yes'); } catch {
+    const m = migrateBaglan();
+    try { await m.unsafe('DROP SCHEMA IF EXISTS ders, paket, sistem, kisi, kimlik CASCADE; DROP EXTENSION IF EXISTS btree_gist; DROP TABLE IF EXISTS public.sema_gecmisi;'); } finally { await m.end(); }
+  }
   migrateCalistir('up');
   const sql = migrateBaglan();
   try {
@@ -88,6 +93,40 @@ export async function paketKur(sql, { bakiye = 0, dersSayisi = 10 } = {}) {
   return { ogrenciId: ogr.id, paketId: pkt.id, sfx };
 }
 
+const _randevuBaglam = new Map(); let _randevuSira = 0;
+/**
+ * Gercek randevu kurar (hak defteri artik randevu_id/iptal_id icin FK ister; hayali uuid yok). Surec basina bir kurs+ogretmen, her cagri yeni saat dilimi
+ * (90 dk arayla, simdi+2 gun'den baslar). tur 'bireysel' (max 1) veya 'grup' (max 5). Doner: { randevuId, oturumId, baslangicAt }.
+ */
+export async function randevuKur(sql, ogrenciId, { tur = 'bireysel', durum = 'onaylandi' } = {}) {
+  const sfx = Math.random().toString(36).slice(2, 10);
+  let b = _randevuBaglam.get(tur);
+  if (!b) {
+    const [br] = await sql`INSERT INTO ders.brans (ad) VALUES (${'QA Brans ' + sfx}) RETURNING id`;
+    const [k] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max)
+      VALUES (${br.id}, ${'QA Kurs ' + sfx}, ${tur}, 60, 1, ${tur === 'grup' ? 5 : 1}) RETURNING id`;
+    const [u] = await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('QA', 'Ogretmen') RETURNING id`;
+    const [p] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u.id}) RETURNING id`;
+    await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p.id}, ${br.id})`;
+    b = { bransId: br.id, kursId: k.id, ogretmenId: p.id };
+    _randevuBaglam.set(tur, b);
+  }
+  const bas = new Date(Math.ceil((Date.now() + 2 * 864e5) / 6e4) * 6e4 + _randevuSira++ * 90 * 6e4);
+  const bit = new Date(bas.getTime() + 60 * 6e4);
+  const kapanis = new Date(bas.getTime() - 60 * 6e4);
+  const [o] = await sql`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+    VALUES (${b.kursId}, ${b.ogretmenId}, ${bas.toISOString()}, 60, ${bit.toISOString()}, ${tur}, 1, ${tur === 'grup' ? 5 : 1}, ${kapanis.toISOString()}, 'yayinda', now()) RETURNING id`;
+  const [r] = await sql`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at)
+    VALUES (${o.id}, ${ogrenciId}, ${durum}, ${new Date(bas.getTime() - 24 * 36e5).toISOString()}) RETURNING id`;
+  return { randevuId: r.id, oturumId: o.id, baslangicAt: bas, bransId: b.bransId, kursId: b.kursId, ogretmenId: b.ogretmenId };
+}
+
+/** Yalniz ekleme iptal olayi (hak_defteri.iptal_id FK'si icin gercek kimlik). */
+export async function iptalKur(sql, { randevuId, oturumId }, kaynak = 'ogrenci') {
+  const [i] = await sql`INSERT INTO ders.iptal_olayi (randevu_id, oturum_id, kaynak, gerekce) VALUES (${randevuId}, ${oturumId}, ${kaynak}, 'qa iptal gerekcesi') RETURNING id`;
+  return i.id;
+}
+
 export const uuid = () => globalThis.crypto.randomUUID();
 export async function bakiye(sql, paketId) {
   const [r] = await sql`SELECT bakiye::int AS b FROM paket.hak_bakiye WHERE ogrenci_paketi_id = ${paketId}`;
@@ -95,7 +134,7 @@ export async function bakiye(sql, paketId) {
 }
 
 /**
- * Sema hazir degilse (12 migrasyon + grants) kurar; hazirsa dokunmaz. node --test dosyalari paralel
+ * Sema hazir degilse (14 migrasyon + grants) kurar; hazirsa dokunmaz. node --test dosyalari paralel
  * calistigi icin kontrol/kurulum bir advisory lock altinda yapilir. QA_SIFIRLA=1 ile zorla sifirlanir.
  * Testler benzersiz kimlik kullandigi icin her dosyada sifirlama gerekmez.
  */
@@ -114,8 +153,11 @@ export async function semaHazir() {
                                  AND has_table_privilege('akademi_app', 'ders.brans', 'INSERT')
                                  AND NOT has_table_privilege('akademi_app', 'kisi.ogretmen_profili', 'DELETE')
                                  AND has_table_privilege('akademi_app', 'ders.ders_oturumu', 'INSERT')
-                                 AND NOT has_table_privilege('akademi_app', 'ders.ders_oturumu', 'DELETE') AS g`;
-        hazir = n === 13 && g === true;
+                                 AND NOT has_table_privilege('akademi_app', 'ders.ders_oturumu', 'DELETE')
+                                 AND has_table_privilege('akademi_app', 'ders.randevu', 'INSERT')
+                                 AND NOT has_table_privilege('akademi_app', 'ders.randevu', 'DELETE')
+                                 AND NOT has_table_privilege('akademi_app', 'paket.ogrenci_paketi', 'DELETE') AS g`;
+        hazir = n === 14 && g === true;
       } catch { hazir = false; }
     }
     if (!hazir) await semayiSifirla();

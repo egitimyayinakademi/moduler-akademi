@@ -1,7 +1,7 @@
 // (1) akademi_app yetki testleri - gercek PostgreSQL, akademi_test_qa.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { appBaglan, migrateBaglan, semaHazir, paketKur, uuid } from './yardimci.mjs';
+import { appBaglan, migrateBaglan, semaHazir, paketKur, randevuKur, uuid } from './yardimci.mjs';
 
 let sql; let mig;
 before(async () => { await semaHazir(); sql = appBaglan(); mig = migrateBaglan(); });
@@ -54,9 +54,10 @@ for (const tablo of ['paket.hak_defteri', 'sistem.denetim_kaydi']) {
 }
 
 test('hak_defteri: INSERT ve SELECT calisir; eklenen satir UPDATE/DELETE ile degistirilemez', async () => {
-  const { paketId } = await paketKur(sql, { bakiye: 2 });
+  const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 2 });
+  const { randevuId } = await randevuKur(sql, ogrenciId);
   const [satir] = await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id)
-                             VALUES (${paketId}, 'kullanildi', -1, ${uuid()}) RETURNING id`;
+                             VALUES (${paketId}, 'kullanildi', -1, ${randevuId}) RETURNING id`;
   const [oku] = await sql`SELECT adet FROM paket.hak_defteri WHERE id = ${satir.id}`;
   assert.equal(oku.adet, -1);
   assert.equal(await kod(() => sql`UPDATE paket.hak_defteri SET adet = -5 WHERE id = ${satir.id}`), YETKI_YOK);
