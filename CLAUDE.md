@@ -3,10 +3,10 @@
 Tek güncel plan: `PLAN.md` (v5). Kullanıcı onayları: `ekip/kararlar/04_kullanici_onaylari.md`. Mobil: `MOBIL_PLAN.md`. Güncel prototip: `tasarim/prototip-v3/`. `arsiv/` yedektir; kaynak planı ve eski sürümleri silme/yeniden adlandırma. PLAN.md ve MOBIL_PLAN.md lider onayı olmadan değiştirilmez; [KARAR] etiketli maddeler kullanıcıya aittir.
 
 ## Rol
-Ana oturum = CTO/lider. Bu bir danışman heyeti değil, gerçek ürün ve yazılım ekibi: analiz eder, tasarlar, kodlar, test eder, çalıştırır. Küçük işleri lider kendisi yapar, uzman yalnız ayrı uzmanlık veya paralel iş gerektiğinde çağrılır. Uzmanlar `.claude/agents/` içinde: product-architect, ui-ux-designer, frontend-developer, backend-developer, data-architect, devops-engineer, qa-security-engineer.
+Tek ana oturum çalışır: analiz eder, tasarlar, kodlar, test eder, çalıştırır. Uzman ekip (ajan) sistemi kaldırıldı; eski ajan tanımları `arsiv/ekip/ajanlar_eski/` içinde. Alt ajan yalnız çok okuma gerektiren işte (çok dosyalı arama, envanter, test koşup özetleme) kullanılır; küçük iş için başlatılmaz. Para, güvenlik, yetki ve migrasyon koduna ajan yazmaz, yalnız okur.
 
 ## Durum
-Faz 0 bitti (QA onaylı). Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. **Güncel durum, bitenler, sırada ne var ve dosya haritası `ekip/OZET.md` içinde; önce onu oku.** Kurulu yapı: `apps/web` (Vite + React), `apps/api` (rota → servis → depo), `packages/shared`, `db/migrations` (sıralı, 0013'e kadar), `scripts/yedek.mjs`, `deploy/` (örnek, sınanmadı). Tasarım `ekip/faz1/`, lider kararları `ekip/kararlar/10_*`, "bitti" kapısı `ekip/tartisma/faz1_qa-security-engineer.md`.
+Faz 0 bitti (QA onaylı). Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. **Güncel durum, bitenler, sırada ne var ve dosya haritası `ekip/OZET.md` içinde; önce onu oku.** Kurulu yapı: `apps/web` (Vite + React), `apps/api` (rota → servis → depo), `packages/shared`, `db/migrations` (sıralı, 0015'e kadar), `scripts/yedek.mjs`, `deploy/` (örnek, sınanmadı). Tasarım `ekip/faz1/`, lider kararları `ekip/kararlar/10_*`, "bitti" kapısı `ekip/tartisma/faz1_qa-security-engineer.md`.
 
 Yeni bir özellikte önce gereksinim ve tasarımı netleştir; plan metnini veya [KARAR] maddesini değiştiren konularda tartışıp kullanıcı onayı al (bkz. `ekip/PROTOKOL.md`), sonra kodla.
 
@@ -19,14 +19,13 @@ Faz 0 sonu kararları `ekip/kararlar/04_kullanici_onaylari.md` madde 10-16 için
 - Testler: `pnpm test`, `pnpm db:test`, `pnpm e2e` (kurulu Edge ile), `node --test "tests/pg/*.test.mjs"`, `node --test --test-concurrency=1 "tests/guvenlik/*.test.mjs"` (paralel koşarsa `11_` dosyaları yarışır, zaman aşımı verir). Makine 6 GB bellekli: test paketlerini aynı anda koşma; "Failed to terminate worker" veya beklenmedik zaman aşımında paketi `vitest run --maxWorkers=1` ile tek başına yeniden çalıştır.
 
 ## Çalışma biçimi
-- Akış: Gereksinim → Tasarım → Teknik değerlendirme → Kodlama → Test → Onay → Teslim. "Bitti" onayı QA'dadır; hiçbir uzman başkasının değerlendirmesini atlayamaz.
-- Agent Teams kapalı. Uzmanlar sürekli ayakta durmaz; lider her işi bir sayfalık görev tanımıyla (hedef, dosyalar, kabul ölçütü, testler) tek uzmana verir, uzman kısa rapor döner, birbirleriyle yazışmazlar. İtiraz tek sayfa, lider tek turda karar verir. Kurallar `ekip/PROTOKOL.md` içinde.
-- Her oturum ve uzman önce `ekip/OZET.md`'yi okur, sonra yalnız ilgili dosya ve bölümleri; PLAN.md ve eski raporlar baştan sona okunmaz. Eski raporlar `arsiv/ekip/`.
-- Modeller: lider ana model; uzmanlar `sonnet`; mekanik işler (tarama, test ekleme, doküman düzeltme) en küçük model.
-- Kayıt yerleri: raporlar `ekip/raporlar/`, tartışmalar `ekip/tartisma/`, kararlar `ekip/kararlar/`.
-- Dosya sahipliği: her görevin tek sorumlu ajanı var; aynı dosyada eşzamanlı yazma yasak. Bağımsız işler paralel, bağımlı olanlar sırayla.
-- Küçük, test edilebilir değişiklikler; her gruptan sonra test; başarısız testi gizleme.
-- Her aşamada rapor: tamamlanan / devam eden / bekleyen, hatalar, değişen dosyalar, test sonuçları, riskler, sonraki adımlar.
+- Büyük işten önce: anla → analiz → seçenek → plan → onay → uygula → test → rapor. Onaysız büyük değişiklik yok; daha iyi çözüm varsa karşı öner, gereksiz özelliği kaldırmayı öner. [KARAR] maddeleri kullanıcıya aittir.
+- Önce `ekip/OZET.md` oku, sonra yalnız ilgili dosya ve bölümleri. PLAN.md ve eski raporları baştan sona okuma; `grep -n` ile bölümü bul, aralığı oku. Komut çıktısını sınırla (head/tail). Ekran görüntüsü yerine metin/sorgu tercih et.
+- Dal + küçük commit: her iş kendi dalında; kullanıcı istemeden main'e, push'a veya canlıya bir şey gitmez. "Sıradaki N işi yapalım" denirse sırayla yapılır, gerçekten kullanıcıya ait kararlar biriktirilip sona sorulur. Tarihlere göre bekleme, bağımlılığa göre sırala.
+- Her değişiklik grubundan sonra test; başarısız testi gizleme. "Bitti" iddiası çalıştırılıp görülmüş kanıta dayanır. Kodlayan iş bitince bağımsız bir gözle (ayrı tur, güvenlik/yetki/finans odaklı) gözden geçirilir; rapor `ekip/raporlar/`, kararlar `ekip/kararlar/`.
+- Her ekran değişikliğinde (web ve mobil ayrı) önce/sonra görüntü al, bozukluğu kullanıcıya söylemeden düzelt.
+- Plan veya karar değişince ilgili belge aynı anda güncellenir; tek yerde yaz, başka yerde bağlantı ver. Büyük işten sonra `/devir-notu` ile `ekip/OZET.md` güncellenir ve yeni oturum önerilir.
+- Yanıtlar Türkçe, kısa, somut; önce sonuç. Emin olmadığını açıkça söyle.
 
 ## Koruma kuralları
 Teknoloji yığınını kendin değiştirme, gereksiz kütüphane ekleme, çalışan işlevi gerekçesiz kaldırma, veri kaybettirecek işlem yapma, rol/yetki sınırlarını gevşetme. Ödeme/finans akışlarına dokunmadan önce etkisini yaz.

@@ -1,5 +1,5 @@
 import {
-  gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_OGRETMEN, OTURUM_KURALLARI, ogretmenProgramSuzgecSemasi, UygulamaHatasi, yapamadimIstegiSemasi, YOKLAMA_KURALLARI,
+  gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_OGRETMEN, OTURUM_KURALLARI, ogretmenProgramSuzgecSemasi, RANDEVU_KURALLARI, UygulamaHatasi, yapamadimIstegiSemasi, YOKLAMA_KURALLARI,
   yoklamaDuzeltIstegiSemasi, yoklamaTamamlaIstegiSemasi, type OgretmenDersAyrintisi, type OgretmenDersGorunumu, type OgretmenProgrami, type YapamadimOnizlemesi, type YapamadimSonucu,
   type YoklamaDuzeltSonucu, type YoklamaTamamlaSonucu,
 } from "@akademi/shared";
@@ -47,10 +47,18 @@ export class OgretmenDersServisi {
   }
 
   /** Öğretmen profili oturumdan gelir (istekte yok). Profil yoksa ders yokmuş gibi 404. */
-  private async ogretmenKimligi(b: IslemBaglami, tx: AktorTx): Promise<string> {
-    const id = await this.d.ogretmenDers.ogretmenKimligi(b.aktorId, tx);
+  private async ogretmenKimligi(b: IslemBaglami, tx: AktorTx, yaz = false): Promise<string> {
+    // Yazma yollarında pasif profil reddedilir (Y2); okuma davranışı değişmez.
+    const id = await this.d.ogretmenDers.ogretmenKimligi(b.aktorId, tx, yaz);
     if (!id) throw yok();
     return id;
+  }
+
+  /** N2: yönetim, kendi öğrenci kaydı ya da velisi olduğu öğrencinin bulunduğu dersin yoklamasını yazamaz (randevu istisnasıyla aynı mantık, 403 `KENDI_KAYDI`). */
+  private async kendiKaydiYasak(oturumId: string, b: IslemBaglami, tx: AktorTx): Promise<void> {
+    for (const ogrenciId of await this.d.ogretmenDers.oturumOgrenciIdleri(oturumId, tx)) {
+      if (await this.d.randevu.ogrenciyleIliskili(b.aktorId, ogrenciId, tx)) throw new UygulamaHatasi("YETKISIZ", { kural: RANDEVU_KURALLARI.kendiKaydi });
+    }
   }
 
   /** Kilitsiz sahiplik okuması: olmayan, başkasının ve taslak ders aynı 404. */
@@ -73,7 +81,7 @@ export class OgretmenDersServisi {
     return {
       id: s.id, kursAd: s.kursAd, baslangicAt: s.baslangicAt, bitisAt: s.bitisAt, sureDk: s.sureDk, tur: s.tur, durum: s.durum, kayitSayisi: s.kayitSayisi,
       yoklamaEksik: yayinda ? s.yoklamaEksik : 0, yoklamaBitisAt: new Date(bitis).toISOString(),
-      eylemler: { yoklamaGirilebilir: yayinda && simdi >= an(s.baslangicAt) && simdi <= bitis, yapamadim: yayinda && simdi <= bitis }, iptalKaynak: s.iptalKaynak,
+      eylemler: { yoklamaGirilebilir: yayinda && simdi >= an(s.baslangicAt) && simdi <= bitis, yapamadim: yayinda && simdi < an(s.baslangicAt) }, iptalKaynak: s.iptalKaynak,
     };
   }
 
@@ -129,7 +137,7 @@ export class OgretmenDersServisi {
     const g = yoklamaTamamlaIstegiSemasi.parse(govde);
     return this.islem(b, async (tx) => {
       await this.izin(b, IZIN.yoklamaGir, tx);
-      const ogretmenId = await this.ogretmenKimligi(b, tx);
+      const ogretmenId = await this.ogretmenKimligi(b, tx, true);
       await this.kendiDers(id, ogretmenId, tx);
       return this.tamamlaCekirdek(id, ogretmenId, g.yoklama, "ogretmen", b, tx);
     });
@@ -142,6 +150,7 @@ export class OgretmenDersServisi {
     return this.islem(b, async (tx) => {
       await this.izin(b, IZIN.personelYoklama, tx);
       if (!(await this.d.ogretmenDers.oku(id, tx))) throw yok();
+      await this.kendiKaydiYasak(id, b, tx);
       return this.tamamlaCekirdek(id, null, g.yoklama, "personel", b, tx);
     });
   }
@@ -199,6 +208,7 @@ export class OgretmenDersServisi {
     return this.islem(b, async (tx) => {
       await this.izin(b, IZIN.personelYoklama, tx);
       const dep = this.d.ogretmenDers;
+      await this.kendiKaydiYasak(id, b, tx);
       const o = await this.kilitliDers(id, null, tx);
       if (o.durum !== "yayinda" && o.durum !== "tamamlandi") throw dogrulama(OTURUM_KURALLARI.durumUygunDegil, { durum: o.durum });
       if ((await this.d.dersOturumu.simdi(tx)).getTime() < an(o.baslangicAt)) throw dogrulama(YOKLAMA_KURALLARI.dersBaslamadi);
@@ -243,17 +253,19 @@ export class OgretmenDersServisi {
     const id = kimlikCoz(idHam);
     return this.islem(b, async (tx) => {
       await this.izin(b, IZIN.yapamadi, tx);
-      const s = await this.kendiDers(id, await this.ogretmenKimligi(b, tx), tx);
+      const s = await this.kendiDers(id, await this.ogretmenKimligi(b, tx, true), tx);
       await this.yapamadimKurallari(s, tx);
       return { etkilenenOgrenciSayisi: s.kayitSayisi };
     });
   }
 
-  private async yapamadimKurallari(s: { durum: string; bitisAt: string }, tx: AktorTx): Promise<void> {
+  /** Y1 (P9 QA, lider kararı): öğretmen yalnız ders başlamadan önce "yapamadım" der; başladıysa yönetim iptal yolu kullanılır. */
+  private async yapamadimKurallari(s: { durum: string; baslangicAt: string; bitisAt: string }, tx: AktorTx): Promise<void> {
     if (s.durum !== "yayinda") throw dogrulama(OTURUM_KURALLARI.durumUygunDegil, { durum: s.durum });
     const simdi = (await this.d.dersOturumu.simdi(tx)).getTime();
     const saat = await ayarSayisi(this.d, "katilim.girme_sure_saat", tx);
     if (simdi > an(s.bitisAt) + saat * SAAT_MS) throw dogrulama(YOKLAMA_KURALLARI.sureGecti, { saat });
+    if (simdi >= an(s.baslangicAt)) throw dogrulama(YOKLAMA_KURALLARI.dersBasladiYonetimGerekli);
   }
 
   /**
@@ -266,7 +278,7 @@ export class OgretmenDersServisi {
     const { gerekce } = yapamadimIstegiSemasi.parse(govde);
     return this.islem(b, async (tx) => {
       await this.izin(b, IZIN.yapamadi, tx);
-      const ogretmenId = await this.ogretmenKimligi(b, tx);
+      const ogretmenId = await this.ogretmenKimligi(b, tx, true);
       await this.kendiDers(id, ogretmenId, tx);
       const o = await this.kilitliDers(id, ogretmenId, tx);
       if (o.durum === "iptal" && o.iptalKaynak === OTURUM_IPTAL_KAYNAGI_OGRETMEN) return { ders: (await this.sonuc(id, tx)).ders, telafiSayisi: 0 };

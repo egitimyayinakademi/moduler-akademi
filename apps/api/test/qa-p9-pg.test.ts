@@ -387,8 +387,12 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       const rd = await randevu(o.id, diger);
       await zamanla(o.id, 30);
       const x = await istek("POST", `/ders-oturumlari/${o.id}/tamamla`, kendi.id, { yoklama: hepsi([rb, rd]) });
-      // BEKLENEN (güvenli): 403 kendi kaydı. Gözlenen kanıt rapora yazılır.
+      // N2: kendi kaydı olan derste yönetim yoklaması 403 (KENDI_KAYDI); yoklama-duzelt de aynı.
       ekle(`[QA B5] personel kendi öğrenci kaydını içeren dersi tamamladı: HTTP ${x.statusCode}`);
+      expect(x.statusCode, x.body).toBe(403); expect(x.json().parametreler).toMatchObject({ kural: "KENDI_KAYDI" });
+      const x2 = await istek("POST", `/ders-oturumlari/${o.id}/yoklama-duzelt`, kendi.id, { gerekce: GEREKCE, yoklama: hepsi([rb, rd]) });
+      expect(x2.statusCode, x2.body).toBe(403);
+      expect((await randevuDurum(rb.id)), "yazı olmamalı").toBe("onaylandi");
       const defter = await hesap([ben.id]);
       expect(defter.m.telafi).toBeUndefined(); // her durumda finans etkisi yok
       expect(defter.toplam).toBe(3);
@@ -540,7 +544,14 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       const oku = await istek("GET", `/ogretmen/dersler/${k.o.id}`, k.h.ogretmen.kid);
       const y = await istek("POST", `/ogretmen/dersler/${k.o.id}/yapamadim`, k.h.ogretmen.kid, { gerekce: "pasif öğretmen denemesi" });
       ekle(`[QA E1] pasif öğretmen profili: ayrıntı HTTP ${oku.statusCode}, yapamadım HTTP ${y.statusCode}, randevu durumu ${await randevuDurum(k.rv[0]!.id)}`);
-      expect(y.statusCode).toBeLessThan(500);
+      expect(oku.statusCode).toBe(200); // okuma davranışı değişmedi
+      expect(y.statusCode).toBe(404);
+      expect(await randevuDurum(k.rv[0]!.id)).toBe("onaylandi");
+      await zamanla(k.o.id, 30);
+      const t = await istek("POST", `/ogretmen/dersler/${k.o.id}/tamamla`, k.h.ogretmen.kid, { yoklama: hepsi(k.rv) });
+      expect(t.statusCode).toBe(404);
+      const on = await istek("GET", `/ogretmen/dersler/${k.o.id}/yapamadim-onizleme`, k.h.ogretmen.kid);
+      expect(on.statusCode).toBe(404);
     }, 60_000);
 
     it("E2 öğretmen ders başladıktan/bittikten SONRA (pencere içinde, yoklama girmeden) 'yapamadım' ile tüm katılımcılara telafi üretebiliyor mu (finans kanıtı)", async () => {
@@ -550,15 +561,40 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       const once = await hesap(ids);
       const y = await istek("POST", `/ogretmen/dersler/${k.o.id}/yapamadim`, k.h.ogretmen.kid, { gerekce: "ders yapıldı ama yapamadım diyorum" });
       const s = await hesap(ids);
-      ekle(`[QA E2] bitmiş dersten sonra yapamadım: HTTP ${y.statusCode}, telafiSayisi ${y.json().telafiSayisi}, hak toplamı ${once.toplam} -> ${s.toplam}`);
-      expect(y.statusCode).toBeLessThan(500);
+      ekle(`[QA E2] bitmiş dersten sonra yapamadım: HTTP ${y.statusCode}, hak toplamı ${once.toplam} -> ${s.toplam}`);
+      expect(y.statusCode, y.body).toBe(400);
+      expect(y.json().parametreler).toMatchObject({ kural: "DERS_BASLADI_YONETIM_GEREKLI" });
+      expect(s.toplam).toBe(once.toplam);
+      expect((await istek("GET", `/ogretmen/dersler/${k.o.id}/yapamadim-onizleme`, k.h.ogretmen.kid)).statusCode).toBe(400);
+      // yönetim yolu başlamış derste de çalışır
+      const yi = await istek("POST", `/ders-oturumlari/${k.o.id}/iptal`, r.planlama!, { gerekce: GEREKCE });
+      expect(yi.statusCode, yi.body).toBe(200); expect(yi.json().telafiSayisi).toBe(3);
+      expect((await hesap(ids)).toplam).toBe(once.toplam + 3);
     }, 60_000);
+
+    it("Y1 başlamadan önce öğretmen 'yapamadım' diyebilir; neden alanı kaynağı taşır (N3) ve yapamadım/plan itirazı etkilenenler listesinde görünür (N4)", async () => {
+      const k = await kurulu(2, 100);
+      const y = await istek("POST", `/ogretmen/dersler/${k.o.id}/yapamadim`, k.h.ogretmen.kid, { gerekce: "Hastayım" });
+      expect(y.statusCode, y.body).toBe(200); expect(y.json().telafiSayisi).toBe(2);
+      const nedenler = await sahip<{ neden: string }[]>`SELECT h.neden FROM paket.hak_defteri h JOIN ders.randevu r ON r.id = h.randevu_id WHERE r.oturum_id = ${k.o.id} AND h.tur = 'telafi'`;
+      expect(nedenler.map((x) => x.neden)).toEqual(["ogretmen_yapamadi", "ogretmen_yapamadi"]);
+      const p = await kurulu(2, 100);
+      expect((await istek("PUT", `/ders-oturumlari/${p.o.id}`, r.planlama!, { surum: await surum(p.o.id), baslangicAt: sonra(110) })).statusCode).toBe(200);
+      const it = await istek("POST", `/randevularim/${p.rv[0]!.id}/plan-itirazi`, p.rv[0]!.og.kid, {});
+      expect(it.statusCode, it.body).toBe(200);
+      const [nd] = await sahip<{ neden: string }[]>`SELECT neden FROM paket.hak_defteri WHERE randevu_id = ${p.rv[0]!.id} AND tur = 'telafi'`;
+      expect(nd!.neden).toBe("plan_itirazi");
+      const et = await istek("GET", `/ders-oturumlari/${p.o.id}/etkilenenler`, r.planlama!);
+      expect(et.statusCode, et.body).toBe(200);
+      const l = et.json().ogrenciler ?? et.json().etkilenenler ?? et.json();
+      expect(JSON.stringify(l)).toContain("plan_itirazi");
+    }, 90_000);
   });
 
   // ---------------------------------------------------------------- D. İş kuralları
   describe("D. iş kuralları", () => {
     const kalemler = (turler: ("yoklama_eksik" | "min_alti" | "yapamadi" | "plan_degisti")[]) =>
-      aktorIslemiKur(sql)({ aktorId: r.planlama! }, (tx) => d.isListesi.kalemler({ turler, girmeSaat: 24, minKontrolSaat: 24, geriGun: 14, limit: 1_000_000 }, tx));
+      aktorIslemiKur(sql)({ aktorId: r.planlama! }, (tx) => d.isListesi.kalemler({ turler, girmeSaat: 24, minKontrolSaat: 24, geriGun: 14, yoklamaGeriGun: 30, limit: 1_000_000 }, tx));
 
     it("D1 iş listesi eşikleri: min altı 23 saat içeride var / 25 saatte yok; boş geçmiş ders 'yoklama eksik' sayi=0 kalemi olarak kalıyor (gürültü kanıtı)", async () => {
       const h = await hazirla();
@@ -570,6 +606,10 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       expect(ml).toContain(yakin.id); expect(ml).not.toContain(uzak.id);
       const ye = (await kalemler(["yoklama_eksik"])).find((x) => x.oturumId === bos.id);
       ekle(`[QA D1] 40 gün önceki, randevusuz yayında ders iş listesinde: ${ye ? `VAR (sayi=${ye.sayi}, sureGecti=${ye.sureGecti})` : "yok"}`);
+      expect(ye).toBeUndefined(); // N1: öğrencisiz ders kalem üretmez
+      const h2 = await hazirla(); const eski = await ders(h2, { baslangicAt: sonra(110) }); await randevu(eski.id, await ogrenci());
+      await zamanla(eski.id, 60 * 24 * 40); // 40 gün önce, öğrencili ama 30 günden eski
+      expect((await kalemler(["yoklama_eksik"])).some((x) => x.oturumId === eski.id)).toBe(false);
       // sınır: bitiş şimdi-24h-1dk => sureGecti, şimdi-23h => değil
       const a = await ders(h, { baslangicAt: sonra(120) }); const b = await ders(h, { baslangicAt: sonra(130) });
       await randevu(a.id, await ogrenci()); await randevu(b.id, await ogrenci());
@@ -601,6 +641,7 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       const ye = (liste.json().kalemler as { tur: string; sayi: number }[]).filter((x) => x.tur === "yoklama_eksik");
       ekle(`[QA D3] yayında+geçmiş ders: ${n!.n}; iş listesi yoklama_eksik: ${ye.length} (sayi=0 olan: ${ye.filter((x) => x.sayi === 0).length}); kesildi=${liste.json().kesildi}`);
       expect(liste.statusCode).toBe(200);
+      expect(ye.filter((x) => x.sayi === 0)).toEqual([]);
     }, 60_000);
 
     it("D4 plan itirazı: 24 saat içi saat değişimi gerekçesiz reddedilir; itiraz ders başladıktan sonra OTURUM_BASLAMIS; sınır (başlangıç = şimdi)", async () => {

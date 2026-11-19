@@ -57,6 +57,11 @@ const KURAL_SABLONLARI: Record<string, string> = {
   MAX_RANDEVUDAN_AZ: "Kontenjan, mevcut randevu sayısı ({mevcut}) altına indirilemez. Daha yüksek bir sayı girin.",
   RANDEVULU_DEGISIKLIK: "Randevusu olan dersin saati ya da öğretmeni henüz değiştirilemez. Dersi iptal edip yenisini açabilirsiniz.",
   OTURUM_BASLAMIS: "Bu ders başladığı için saati ve öğretmeni değiştirilemez.",
+  DERS_BASLADI_YONETIM_GEREKLI: "Ders başladığı için bu işlemi yalnız yönetim yapabilir. Akademi yönetimiyle iletişime geç.",
+  DERS_BASLAMADI: "Bu ders henüz başlamadı. Yoklama ders başladıktan sonra girilebilir.",
+  YOKLAMA_SURESI_GECTI: "Yoklama girme süresi geçti. Düzeltme için akademi yönetimine başvurun.",
+  RANDEVU_LISTEDE_YOK: "Bu randevu dersin listesinde yok. Sayfayı yenileyip tekrar deneyin.",
+  PLAN_DEGISMEDI: "Planda bir değişiklik yok. Değişiklik yapıp tekrar deneyin.",
 };
 
 /** Sunucunun retryAfter (saniye) değerini okunur süreye çevirir; kod kilidinde 24 saate kadar çıkabilir. */

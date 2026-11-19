@@ -166,7 +166,7 @@ describe.skipIf(!SAHIP_URL)("P9b: yoklama düzeltme, iş listesi, iptal önizlem
     SELECT count(*)::int AS n FROM sistem.denetim_kaydi WHERE nesne_id = ${id} AND eylem = ${eylem}`)[0]!.n;
   /** Derin dosya yolu: kendi derslerimizi sınırsız limitle doğrular (paylaşılan veritabanında birikmiş kalemler 100 sınırını aşabilir). */
   const kalemler = (turler: ("yoklama_eksik" | "min_alti" | "yapamadi" | "plan_degisti")[]) =>
-    aktorIslemiKur(sql)({ aktorId: r.planlama! }, (tx) => d.isListesi.kalemler({ turler, girmeSaat: 24, minKontrolSaat: 24, geriGun: 14, limit: 1_000_000 }, tx));
+    aktorIslemiKur(sql)({ aktorId: r.planlama! }, (tx) => d.isListesi.kalemler({ turler, girmeSaat: 24, minKontrolSaat: 24, geriGun: 14, yoklamaGeriGun: 30, limit: 1_000_000 }, tx));
 
   beforeAll(async () => {
     sql = havuzOlustur({ url: URL_!, enFazla: 25 });

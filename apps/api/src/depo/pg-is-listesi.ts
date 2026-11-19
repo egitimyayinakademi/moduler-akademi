@@ -31,7 +31,7 @@ const KAYNAK = (tx: AktorTx) => tx`
  * değişiklikten önce randevu alan ya da çakışma yüzünden telafiye alınan öğrenci var (etkilenenler listesiyle aynı küme).
  */
 export class PgIsListesiDeposu implements IsListesiDeposu {
-  async kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]> {
+  async kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; yoklamaGeriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]> {
     const sonuc: IsKalemi[] = [];
     const lim = g.limit + 1;
     if (g.turler.includes("yoklama_eksik")) {
@@ -41,8 +41,10 @@ export class PgIsListesiDeposu implements IsListesiDeposu {
              AND NOT EXISTS (SELECT 1 FROM ders.yoklama y WHERE y.randevu_id = r.id)) AS sayi,
           NULL::int AS min, (clock_timestamp() > o.bitis_at + make_interval(hours => ${g.girmeSaat}::int)) AS sure_gecti, NULL::timestamptz AS olay_at
         ${KAYNAK(tx)}
-        WHERE o.durum = 'yayinda' AND o.bitis_at <= clock_timestamp()
-        ORDER BY o.bitis_at, o.id LIMIT ${lim}`;
+        WHERE o.durum = 'yayinda' AND o.bitis_at <= clock_timestamp() AND o.bitis_at >= clock_timestamp() - make_interval(days => ${g.yoklamaGeriGun}::int)
+          AND EXISTS (SELECT 1 FROM ders.randevu r WHERE r.oturum_id = o.id AND r.durum IN ('onay_bekliyor','onaylandi')
+                        AND NOT EXISTS (SELECT 1 FROM ders.yoklama y WHERE y.randevu_id = r.id))
+        ORDER BY o.bitis_at DESC, o.id LIMIT ${lim}`;
       sonuc.push(...rows.map((r) => kalem("yoklama_eksik", r)));
     }
     if (g.turler.includes("min_alti")) {
@@ -105,7 +107,7 @@ export class PgIsListesiDeposu implements IsListesiDeposu {
       LEFT JOIN ders.iptal_olayi io ON io.randevu_id = r.id
       ${telefonBirlesim}
       WHERE r.oturum_id = ${oturumId}
-        AND (io.kaynak IN ('akademi','ogretmen_yapamadi')
+        AND (io.kaynak IN ('akademi','ogretmen_yapamadi','plan_itirazi')
              OR (r.durum IN ('onay_bekliyor','onaylandi') AND o.durum = 'yayinda' AND o.plan_degisti_at IS NOT NULL AND r.olusma_at < o.plan_degisti_at))
       ORDER BY op.ad, op.soyad, r.id`;
     return rows.map((r) => ({

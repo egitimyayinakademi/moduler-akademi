@@ -33,6 +33,8 @@ export const IS_KALEMI_TURLERI = ["yoklama_eksik", "min_alti", "yapamadi", "plan
 export type IsKalemiTuru = (typeof IS_KALEMI_TURLERI)[number];
 /** Geçmişe bakış: yapamadı ve planı değişti kalemleri son bu kadar gün (arama izi L-31 gelince kapanır). Yoklaması eksik kalem düzelene kadar kalır. */
 export const IS_LISTESI_GERI_GUN = 14;
+/** "Yoklaması eksik" kalemi için son gün sınırı (P9 QA N1): daha eski dersler listeden düşer, yönetim doğrudan ders ekranından düzeltir. */
+export const IS_LISTESI_YOKLAMA_GERI_GUN = 30;
 export const IS_LISTESI_TUR_SINIRI = 100;
 
 export interface IsKalemi {

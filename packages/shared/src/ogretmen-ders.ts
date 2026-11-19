@@ -18,6 +18,8 @@ export const YOKLAMA_KURALLARI = {
   dersBaslamadi: "DERS_BASLAMADI",
   /** 400 (+`saat`): bitişten `katilim.girme_sure_saat` geçti. Yönetim girişi G-21'de gerekçeyle. */
   sureGecti: "YOKLAMA_SURESI_GECTI",
+  /** 400: ders başladı; öğretmen "yapamadım" diyemez, yönetim iptal yolu gerekir (P9 QA Y1). */
+  dersBasladiYonetimGerekli: "DERS_BASLADI_YONETIM_GEREKLI",
   /** 400: istekteki randevu bu dersin aktif randevusu değil (yabancı, iptal, olmayan: aynı yanıt). */
   randevuListedeYok: "RANDEVU_LISTEDE_YOK",
 } as const;

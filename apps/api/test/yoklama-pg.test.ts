@@ -305,7 +305,7 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
       const o = await ders(h);
       await zamanla(o.id, 5);
       const g = await istek("GET", `/ogretmen/dersler/${o.id}`, h.ogretmen.kid);
-      expect(g.json().ders.eylemler).toEqual({ yoklamaGirilebilir: true, yapamadim: true });
+      expect(g.json().ders.eylemler).toEqual({ yoklamaGirilebilir: true, yapamadim: false }); // Y1: başlamış derste yapamadım yok
       const c = await tamamla(h.ogretmen.kid, o.id, []);
       expect(c.statusCode, c.body).toBe(200);
       expect(c.json().ders.durum).toBe("tamamlandi");
@@ -433,7 +433,12 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
     });
 
     it("yoklama penceresinde (bitişten sonra, süre içinde) yapılır; pencere dışı ve yönetim iptali yapılmış ders reddedilir; randevusuz ders de iptal olur", async () => {
-      const ic = await kurulu(1, 90);
+      const basladi = await kurulu(1, 90); // Y1: ders başladı, öğretmen yapamadım diyemez (yönetim iptal yolu)
+      const bk = await istek("POST", `/ogretmen/dersler/${basladi.o.id}/yapamadim`, basladi.h.ogretmen.kid, { gerekce: GEREKCE });
+      expect(bk.statusCode).toBe(400);
+      expect(bk.json().parametreler.kural).toBe("DERS_BASLADI_YONETIM_GEREKLI");
+      expect(await telafiSayilari(basladi.o.id)).toEqual({ paket: 0, defter: 0, olay: 0 });
+      const ic = await kurulu(1, -90);
       expect((await istek("GET", `/ogretmen/dersler/${ic.o.id}/yapamadim-onizleme`, ic.h.ogretmen.kid)).json().etkilenenOgrenciSayisi).toBe(1);
       expect((await istek("POST", `/ogretmen/dersler/${ic.o.id}/yapamadim`, ic.h.ogretmen.kid, { gerekce: GEREKCE })).json().telafiSayisi).toBe(1);
 

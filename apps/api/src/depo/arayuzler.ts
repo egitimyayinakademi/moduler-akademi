@@ -652,7 +652,9 @@ export interface OgretmenDersSatiri {
 /** Öğretmenin kendi dersi: okuma + yoklama/tamamlama yazmaları. Zorunlu `AktorTx` (L-3). Kilit sırası oturum -> randevular (id) (L-8). */
 export interface OgretmenDersDeposu {
   /** Kullanıcının öğretmen profili (silinmemiş) ya da null. */
-  ogretmenKimligi(kullaniciId: string, tx: AktorTx): Promise<string | null>;
+  ogretmenKimligi(kullaniciId: string, tx: AktorTx, yalnizAktif?: boolean): Promise<string | null>;
+  /** Dersin yer tutan/tamamlanmış randevularındaki öğrenci profil kimlikleri (yönetim "kendi kaydı" kontrolü, N2). */
+  oturumOgrenciIdleri(oturumId: string, tx: AktorTx): Promise<string[]>;
   /** Europe/Istanbul bugün (YYYY-MM-DD). */
   bugun(tx: AktorTx): Promise<string>;
   program(g: { ogretmenId: string; bas: string; bit: string }, limit: number, tx: AktorTx): Promise<OgretmenDersSatiri[]>;
@@ -678,7 +680,7 @@ export interface OgretmenDersDeposu {
 /** G-22 ve G-11/G-07 etkilenenler: yalnız okuma (sorgu tabanlı, worker yok). */
 export interface IsListesiDeposu {
   /** İstenen türlerin kalemleri; her tür en çok `limit` + 1 satır (taşma `kesildi` için). Ders düzeyi veri: öğrenci adı yok. */
-  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
+  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; yoklamaGeriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
   /** Dersin etkilenen öğrencileri (iptalle telafiye alınanlar, planı değişenler). `telefonlu`: iletişim izni var, telefon eklenir. */
   etkilenenler(oturumId: string, telefonlu: boolean, tx: AktorTx): Promise<EtkilenenOgrenci[]>;
 }
@@ -686,7 +688,7 @@ export interface IsListesiDeposu {
 /** G-22 ve G-11/G-07 etkilenenler: yalnız okuma (sorgu tabanlı, worker yok). */
 export interface IsListesiDeposu {
   /** İstenen türlerin kalemleri; her tür en çok `limit` + 1 satır (taşma `kesildi` için). Ders düzeyi veri: öğrenci adı yok. */
-  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
+  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; yoklamaGeriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
   /** Dersin etkilenen öğrencileri (iptalle telafiye alınanlar, planı değişenler). `telefonlu`: iletişim izni var, telefon eklenir. */
   etkilenenler(oturumId: string, telefonlu: boolean, tx: AktorTx): Promise<EtkilenenOgrenci[]>;
 }

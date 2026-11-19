@@ -41,3 +41,11 @@ Not: telafi `neden` sütunu `ders_iptali` kalır (helper değişmedi); ayrım `i
 - Plan değişikliği (PUT) ile aynı anda öğrenci başka derse yazılırsa DB EXCLUDE (23P01) işlemi geri alır, `OGRENCI_CAKISMA {}` 409 döner (5xx değil); web "önizlemeyi yenile" metni.
 - Web hata metinleri: `PLAN_ONIZLEME_ESKI`, `PLAN_DEGISMEDI` yeni kural; `RANDEVULU_DEGISIKLIK` metni artık ölü.
 - Yönetim yoklaması "kendi kaydı/velisi" kontrolü (karar 14) hâlâ yok; QA değerlendirsin.
+
+## P9 QA sonrası
+- Y1 (lider): öğretmen "yapamadım"ı yalnız ders başlamadan önce der; başladıysa 400 `DOGRULAMA_HATASI` `kural: DERS_BASLADI_YONETIM_GEREKLI` (önizleme dahil). Başlamış derste yol yönetim iptalidir (`/ders-oturumlari/:id/iptal`). `eylemler.yapamadim` yalnız başlamadan önce true. Sıra: pencere dışı `YOKLAMA_SURESI_GECTI` önce, sonra bu kural. Hak/finans SQL'i değişmedi.
+- Y2: `ogretmenKimligi` yazma yollarında (tamamla, yapamadım, önizleme) `durum = 'aktif'` ister (pasif profil 404); program/ayrıntı okuması değişmedi.
+- N1: iş listesi "yoklaması eksik": yalnız yoklaması girilmemiş yer tutan randevusu olan ders, son 30 gün (`IS_LISTESI_YOKLAMA_GERI_GUN`), yeni önce; `kesildi` korunur.
+- N2: yönetim `tamamla` ve `yoklama-duzelt`, kendi öğrenci kaydı ya da velisi olduğu öğrencinin bulunduğu derste 403 `KENDI_KAYDI`.
+- N3: telafi `hak_defteri.neden` kaynağa göre: `ders_iptali` (yönetim), `ogretmen_yapamadi`, `plan_itirazi` (neden serbest metin, kısıt yalnız dolu ister; migrasyon yok). Not: yukarıdaki "neden ders_iptali kalır" notu yönetim iptali için geçerlidir.
+- N4: etkilenenler listesi `plan_itirazi` telafilerini de içerir.

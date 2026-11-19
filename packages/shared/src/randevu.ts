@@ -18,7 +18,7 @@ export const TELAFI_DURUMLARI = ["bekliyor", "kullanildi", "suresi_doldu"] as co
 export type TelafiDurumu = (typeof TELAFI_DURUMLARI)[number];
 
 /** Telafi ve yeni hak satırlarındaki sabit nedenler (serbest metin değil, kişi verisi taşımaz). */
-export const HAK_NEDENLERI = { ogrenciIptali: "ogrenci_iptali", istisna: "istisna", dersIptali: "ders_iptali" } as const;
+export const HAK_NEDENLERI = { ogrenciIptali: "ogrenci_iptali", istisna: "istisna", dersIptali: "ders_iptali", ogretmenYapamadi: "ogretmen_yapamadi", planItirazi: "plan_itirazi" } as const;
 
 /** `DOGRULAMA_HATASI` / `CAKISMA` için `parametreler.kural` değerleri. */
 export const RANDEVU_KURALLARI = {

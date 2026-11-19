@@ -24,9 +24,16 @@ const SECIM = (tx: AktorTx) => tx`
 const KAYNAK = (tx: AktorTx) => tx`FROM ders.ders_oturumu o JOIN ders.kurs k ON k.id = o.kurs_id`;
 
 export class PgOgretmenDersDeposu implements OgretmenDersDeposu {
-  async ogretmenKimligi(kullaniciId: string, tx: AktorTx): Promise<string | null> {
-    const [r] = await tx<{ id: string }[]>`SELECT id FROM kisi.ogretmen_profili WHERE kullanici_id = ${kullaniciId} AND silindi_at IS NULL`;
+  async ogretmenKimligi(kullaniciId: string, tx: AktorTx, yalnizAktif = false): Promise<string | null> {
+    const [r] = await tx<{ id: string }[]>`
+      SELECT id FROM kisi.ogretmen_profili WHERE kullanici_id = ${kullaniciId} AND silindi_at IS NULL AND (NOT ${yalnizAktif}::boolean OR durum = 'aktif')`;
     return r ? r.id : null;
+  }
+
+  async oturumOgrenciIdleri(oturumId: string, tx: AktorTx): Promise<string[]> {
+    const rows = await tx<{ ogrenci_id: string }[]>`
+      SELECT DISTINCT ogrenci_id FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')`;
+    return rows.map((r) => r.ogrenci_id);
   }
 
   async bugun(tx: AktorTx): Promise<string> {

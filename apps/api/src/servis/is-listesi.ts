@@ -1,4 +1,4 @@
-import { IS_KALEMI_TURLERI, IS_LISTESI_GERI_GUN, IS_LISTESI_TUR_SINIRI, type IsKalemi, type IsKalemiTuru, type IsListesi } from "@akademi/shared";
+import { IS_KALEMI_TURLERI, IS_LISTESI_GERI_GUN, IS_LISTESI_YOKLAMA_GERI_GUN, IS_LISTESI_TUR_SINIRI, type IsKalemi, type IsKalemiTuru, type IsListesi } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
@@ -37,7 +37,7 @@ export class IsListesiServisi {
       if (turler.length === 0) return { kalemler: [], kesildi: false, sunucuSaati: simdi.toISOString() };
       const girmeSaat = await ayarSayisi(this.d, "katilim.girme_sure_saat", tx);
       const minKontrolSaat = await ayarSayisi(this.d, "min_katilimci.kontrol_saat", tx);
-      const hepsi = await this.d.isListesi.kalemler({ turler, girmeSaat, minKontrolSaat, geriGun: IS_LISTESI_GERI_GUN, limit: IS_LISTESI_TUR_SINIRI }, tx);
+      const hepsi = await this.d.isListesi.kalemler({ turler, girmeSaat, minKontrolSaat, geriGun: IS_LISTESI_GERI_GUN, yoklamaGeriGun: IS_LISTESI_YOKLAMA_GERI_GUN, limit: IS_LISTESI_TUR_SINIRI }, tx);
       let kesildi = false;
       const kalemler: IsKalemi[] = [];
       for (const t of IS_KALEMI_TURLERI) {
