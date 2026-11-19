@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-11-19. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-11-19 (devir notu). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -30,3 +30,11 @@ Pilot tarihi ve ölçek, SMS sağlayıcısı, veli alanları görünürlüğü (
 - Parola, kod, belirteç ve bağlantı adreslerini sohbete, rapora, günlüğe yazma.
 - Ödeme ve finans akışlarına dokunmadan önce etkisini yaz.
 - Makine 6 GB: test paketlerini aynı anda koşma.
+
+## Devir notu (19 Kas 2026)
+- Yapıldı (kanıt: commit 377e4db, 03634c5): P9 QA bulguları kapandı (Y1 yalnız yönetim, Y2, N1-N5); ekip/ajan düzeni arşive alındı, CLAUDE.md "Çalışma biçimi" tek oturum; devir-notu skill'i eklendi. Test: API 502/503 (oturum-pg dalgalı), tests/pg 120 geçti, web hata testi 9/9, güvenlik dosyaları temiz (istisna aşağıda).
+- Yarım: tests/guvenlik 03 (TRUST_PROXY=true reddi mesajı) ve 12_sms S2 (zamanlama) kırmızı, Faz 1 ile ilgisiz; 11_*, 12_tarayici_davet, 12_yaris, 13_* son turda koşulmadı.
+- Bekleyen kararlar (kullanıcı): pilot tarihi/ölçek, SMS sağlayıcısı, veli alanları görünürlüğü, hukuk/muhasebe, marka. Öğretmen başına 30 günlük "yapamadım" sayacı istenirse ayrı iş.
+- Sıradaki tek adım: P6 (öğrenci/veli kaydı, B-46/B-49/B-55, SMS). Önce gereksinim + tasarım, plan/[KARAR] değişirse kullanıcı onayı; sonra kod. Sonra P10 (RLS 0016), P11.
+- Dikkat: tek oturum düzeni, ajanı yalnız çok okuma gerektiren işte kullan; test paketlerini aynı anda koşma (6 GB); güvenlik testi dosyaları dosya dosya, 400 sn sınırla; parola/bağlantı adresi yazma; kullanıcı istemeden push/main yok.
+- Başlangıç mesajı: "ekip/OZET.md dosyasını oku ve P6'yı (öğrenci/veli kaydı) gereksinim ve tasarımdan başlat."
