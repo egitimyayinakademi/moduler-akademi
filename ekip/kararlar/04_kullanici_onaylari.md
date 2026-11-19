@@ -48,6 +48,7 @@ Gerekçe ve seçenekler: `ekip/faz1/01_gereksinim.md` bölüm 8 ve 10, `03_ekran
 | 29 | Akademi iptalinde telafi | Para iadesi tabanına girmez (karar 4); hukuka sorulur [DOĞRULA]. |
 | 30 | Kişisel veri okuma izi | Telefon ve ders bağlantısı görüntülemeleri denetime yazılır. |
 | 31 | Ekranlar | Takvimde renk durumu anlatır; telefonda hafta dikeyde ajanda; öğretmende Ana ve Bugün tek "Bugün"; her rolde "siz"; uygun olmayan saate uyarı + "Yine de planla", çakışma her zaman engel; webde ders oluşturma tek ekran, mobilde 3 adım; takvim Pzt-Cmt, Pazar'da ders varsa sütun açılır; tablet için ayrı düzen yok. |
+| 32 | K-2 hedef değişimi yetkisi (K-P6-1) | Veli kod hedefini değiştiren işlemler (birincil veli değişimi, bağ kapatma, veli telefonu düzeltme) yalnız Süper/Yönetici; Destek davet üretebilir, hedef değiştiremez. Ayrıntı `ekip/faz1/04_p6_ogrenci_veli_kaydi.md` bölüm 6, 8. |
 
 ## Hâlâ açık
 Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
