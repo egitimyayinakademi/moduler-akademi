@@ -68,6 +68,13 @@ const UCLAR = [
   ['POST', '/randevular', 'randevu.duzenle', [S, Y, P, D]],
   ['POST', '/randevular/:id/iptal', 'randevu.duzenle', [S, Y, P, D]],
   ['POST', '/randevular/:id/istisna', 'randevu.istisna', [S, Y], { yeniden: true }],
+  // Faz 1 P9a: ogretmen kendi dersi (karar 14). Sahiplik serviste (yabanci/olmayan ders 404). Yazmalar Idempotency-Key ister. Yonetim tamamlamasi yoklama.duzenle.
+  ['GET', '/ogretmen/dersler', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['GET', '/ogretmen/dersler/:id', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['POST', '/ogretmen/dersler/:id/tamamla', 'yoklama.kendi.gir', ['ogretmen']],
+  ['GET', '/ogretmen/dersler/:id/yapamadim-onizleme', 'oturum.kendi.yapamadi', ['ogretmen']],
+  ['POST', '/ogretmen/dersler/:id/yapamadim', 'oturum.kendi.yapamadi', ['ogretmen']],
+  ['POST', '/ders-oturumlari/:id/tamamla', 'yoklama.duzenle', [S, Y, P]],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);

@@ -8,3 +8,4 @@ export * from "./ogrenci-csv";
 export * from "./ogretmen";
 export * from "./personel";
 export * from "./randevu";
+export * from "./ogretmen-ders";

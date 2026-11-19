@@ -1,4 +1,4 @@
-import type { HakSatirTuru } from "@akademi/shared";
+import type { HakSatirTuru, OgretmenDersKaydi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -627,6 +627,31 @@ export interface RandevuDeposu {
   dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
 }
 
+/** Öğretmen ders satırı (G-17): yalnız öğretmene gösterilecek alanlar; bağlantı, ödeme, iletişim yok. */
+export interface OgretmenDersSatiri {
+  id: string; ogretmenId: string; kursId: string; bransId: string; kursAd: string; baslangicAt: string; bitisAt: string; sureDk: number; tur: "bireysel" | "grup";
+  durum: "taslak" | "yayinda" | "tamamlandi" | "iptal"; iptalKaynak: string | null; kayitSayisi: number; yoklamaEksik: number;
+}
+
+/** Öğretmenin kendi dersi: okuma + yoklama/tamamlama yazmaları. Zorunlu `AktorTx` (L-3). Kilit sırası oturum -> randevular (id) (L-8). */
+export interface OgretmenDersDeposu {
+  /** Kullanıcının öğretmen profili (silinmemiş) ya da null. */
+  ogretmenKimligi(kullaniciId: string, tx: AktorTx): Promise<string | null>;
+  /** Europe/Istanbul bugün (YYYY-MM-DD). */
+  bugun(tx: AktorTx): Promise<string>;
+  program(g: { ogretmenId: string; bas: string; bit: string }, limit: number, tx: AktorTx): Promise<OgretmenDersSatiri[]>;
+  /** Kilitsiz okuma; sahiplik kararı serviste. */
+  oku(id: string, tx: AktorTx): Promise<OgretmenDersSatiri | null>;
+  /** Yer tutan randevular: ad + yaş sınıfı + güncel yoklama. */
+  kayitlar(oturumId: string, tx: AktorTx): Promise<OgretmenDersKaydi[]>;
+  /** Aktif (onay_bekliyor, onaylandi) randevuları `id` sırasıyla FOR NO KEY UPDATE kilitler; `ogrenciAd` yalnız KATILIM_EKSIK adları için. */
+  aktifRandevulariKilitle(oturumId: string, tx: AktorTx): Promise<{ id: string; ogrenciAd: string }[]>;
+  /** Yalnız ekleme (`ders.yoklama`); sürümü tetikleyici atar (ilk kayıt 1). Hak defteri YAZMAZ. */
+  yoklamaEkle(g: { randevuId: string; durum: YoklamaDurumu; girenId: string }, tx: AktorTx): Promise<void>;
+  /** Yayında -> tamamlandı (tamamlanma_at, sürüm +1). Yoklamasız aktif randevu varsa tetikleyici `oturum_yoklama_eksik` ile reddeder. */
+  tamamla(oturumId: string, tx: AktorTx): Promise<void>;
+}
+
 export interface Depolar {
   hakDefteri: HakDefteriDeposu;
   denetim: DenetimDeposu;
@@ -639,4 +664,5 @@ export interface Depolar {
   ogretmen: OgretmenDeposu;
   dersOturumu: DersOturumuDeposu;
   randevu: RandevuDeposu;
+  ogretmenDers: OgretmenDersDeposu;
 }

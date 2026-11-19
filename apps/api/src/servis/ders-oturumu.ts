@@ -1,5 +1,5 @@
 import {
-  AYAR_TANIMLARI, gunEkle, haftaBasi, HAK_NEDENLERI, OTURUM_IPTAL_KAYNAGI_YONETIM, OTURUM_KURALLARI, oturumGuncelleIstegiSemasi, oturumIptalIstegiSemasi,
+  gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_YONETIM, OTURUM_KURALLARI, oturumGuncelleIstegiSemasi, oturumIptalIstegiSemasi,
   oturumOlusturIstegiSemasi, oturumSuzgecSemasi, oturumYayinlaIstegiSemasi, oturumYayindanAlIstegiSemasi, RANDEVU_KURALLARI, SAAT_DEGISIKLIGI_SERBEST_SAAT, seriOlusturIstegiSemasi, seriOnizlemeIstegiSemasi, TAKVIM_EN_COK_GUN,
   TAKVIM_EN_COK_SATIR, UygulamaHatasi, type OturumAyrintisi, type OturumGorunumu, type OturumSuzgeci, type SeriOnizlemesi, type SeriSonucu,
 } from "@akademi/shared";
@@ -8,6 +8,7 @@ import type { Sql } from "../db/baglanti";
 import type { Depolar, KursKaydi, OturumAyrintiKaydi, OturumCakismasi, OturumKaydi, OturumOgretmeni } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { kimlikCoz } from "./personel";
+import { randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 
 const YAZMA_IZNI = "takvim.duzenle";
 /** Karar 04/24: bağlantıyı Süper, Yönetici, Planlama, Destek görür; Finans görmez. Bu dört rolün ortak izni `ogretmen.goruntule`. */
@@ -284,17 +285,11 @@ export class DersOturumuServisi {
       if (o.durum === "iptal") return { oturum: gorunum(o), telafiSayisi: 0 };
       if (o.durum !== "taslak" && o.durum !== "yayinda") throw dogrulama(OTURUM_KURALLARI.durumUygunDegil, { durum: o.durum });
       const randevular = await this.d.randevu.oturumRandevulariniKilitle(id, tx);
-      const ayar = (await this.d.ayar.listele(tx)).find((a) => a.anahtar === "telafi.gecerlilik_gun")?.deger;
-      const gun = typeof ayar === "number" && Number.isInteger(ayar) ? ayar : (AYAR_TANIMLARI["telafi.gecerlilik_gun"].varsayilan as number);
+      const gun = await telafiGunSayisi(this.d, tx);
       const y = await dep.iptalEt(id, OTURUM_IPTAL_KAYNAGI_YONETIM, gerekce, tx);
-      for (const r of randevular) {
-        const olay = await this.d.randevu.iptalOlayiEkle({ randevuId: r.id, oturumId: id, olusturanId: b.aktorId, kaynak: "akademi", gerekce }, tx);
-        await this.d.randevu.durumDegistir(r.id, "telafi_bekliyor", tx);
-        const paket = await this.d.randevu.telafiPaketiEkle({ ogrenciId: r.ogrenciId, tur: o.tur, bransId: o.bransId, randevuId: r.id, gunSayisi: gun }, tx);
-        await this.d.hakDefteri.satirEkle({
-          ogrenciPaketiId: paket.id, tur: "telafi", adet: 1, neden: HAK_NEDENLERI.dersIptali, randevuId: r.id, iptalId: olay, gecerlilikBitis: paket.bitisAt, olusturanId: b.aktorId,
-        }, tx);
-      }
+      await randevulariTelafiyeAl(this.d, {
+        oturumId: id, tur: o.tur, bransId: o.bransId, randevular, olayKaynagi: "akademi", gerekce, gunSayisi: gun, aktorId: b.aktorId,
+      }, tx);
       await this.denetle("ders_oturumu.iptal_edildi", "ders_oturumu", id, b, tx, {
         sonra: { durum: "iptal", kaynak: OTURUM_IPTAL_KAYNAGI_YONETIM, telafiSayisi: randevular.length }, gerekce,
       });
