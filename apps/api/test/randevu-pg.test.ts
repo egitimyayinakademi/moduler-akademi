@@ -128,6 +128,12 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
   const denetimler = (id: string) => sahip<{ eylem: string; sonra: Record<string, unknown>; gerekce: string | null }[]>`
     SELECT eylem, sonra, gerekce FROM sistem.denetim_kaydi WHERE nesne_id = ${id} ORDER BY id`;
   const satir = async (id: string) => (await sahip<Record<string, unknown>[]>`SELECT * FROM ders.randevu WHERE id = ${id}`)[0]!;
+  // N8: paylasilan akademi_test'te biriken yayindaki derslerden etkilenmemek icin Ders Bul HER ZAMAN kendi kurslarimizla suzulur.
+  const bulKurs = async (kid: string | null, ...kursIdler: string[]) => {
+    const sonuc: Record<string, unknown>[] = [];
+    for (const k of kursIdler) sonuc.push(...((await istek("GET", `/ders-bul?kursId=${k}`, kid!)).json().dersler as Record<string, unknown>[]));
+    return sonuc as any[];
+  };
   const al = async (kid: string, oturumId: string) => {
     const c = await istek("POST", "/randevularim", kid, { oturumId });
     return { c, rv: c.json().randevu as Rv };
@@ -213,7 +219,7 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
       const yakin = await paket(og.id, { bitisGun: 20 });
       const yanlisTur = await paket(og.id, { bitisGun: 10, tur: "bireysel" });
       const yanlisBrans = await paket(og.id, { bitisGun: 11, bransId: (await istek("POST", "/branslar", r.planlama!, { ad: benzersiz("BaÅŸka") })).json().brans.id });
-      const bul = (await istek("GET", "/ders-bul", og.kid)).json().dersler as { oturumId: string; hak: { bitisAt: string } | null }[];
+      const bul = (await bulKurs(og.kid, h.kurs.id)) as { oturumId: string; hak: { bitisAt: string } | null }[];
       const satirBul = bul.find((x) => x.oturumId === o.id)!;
       const [yakinBitis] = await sahip<{ bitis_at: Date }[]>`SELECT bitis_at FROM paket.ogrenci_paketi WHERE id = ${yakin}`;
       expect(Date.parse(satirBul.hak!.bitisAt)).toBe(yakinBitis!.bitis_at.getTime());
@@ -262,7 +268,7 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
       await istek("POST", `/ders-oturumlari/${iptal.id}/iptal`, r.planlama!, { gerekce: GEREKCE });
       expect((await istek("POST", "/randevularim", og2.kid, { oturumId: iptal.id })).json().parametreler.kural).toBe("RANDEVU_KAPALI");
       expect((await istek("POST", "/randevularim", og2.kid, { oturumId: YOK })).statusCode).toBe(404);
-      const bul = (await istek("GET", "/ders-bul", og2.kid)).json().dersler as { oturumId: string }[];
+      const bul = (await bulKurs(og2.kid, h.kurs.id)) as { oturumId: string }[];
       const idler = bul.map((x) => x.oturumId);
       expect(idler).not.toContain(taslak.id);
       expect(idler).not.toContain(iptal.id);
@@ -321,7 +327,7 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
       expect(c.statusCode).toBe(409);
       expect(c.json().kod).toBe("OGRENCI_CAKISMA");
       expect(c.json().parametreler).toEqual({ dersAd: h1.kurs.ad, baslangicAt: a.baslangicAt, bitisAt: a.bitisAt });
-      const bul = (await istek("GET", "/ders-bul", og.kid)).json().dersler as { oturumId: string; cakisiyor: boolean; benimRandevum: boolean }[];
+      const bul = (await bulKurs(og.kid, h1.kurs.id, h2.kurs.id)) as { oturumId: string; cakisiyor: boolean; benimRandevum: boolean }[];
       expect(bul.find((x) => x.oturumId === kesisen.id)!.cakisiyor).toBe(true);
       expect(bul.find((x) => x.oturumId === a.id)!.benimRandevum).toBe(true);
       expect((await al(og.kid!, bitisik2.id)).c.statusCode).toBe(201);
@@ -471,7 +477,7 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
       await paket(og.id);
       const trGunBasi = `${gun}T00:00:00+03:00`;
       const trGunSonu = `${new Date(Date.parse(`${gun}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)}T00:00:00+03:00`;
-      const pencere = encodeURI(`/ders-bul?baslangic=${trGunBasi}&bitis=${trGunSonu}`).replace(/\+/g, "%2B");
+      const pencere = encodeURI(`/ders-bul?kursId=${h.kurs.id}&baslangic=${trGunBasi}&bitis=${trGunSonu}`).replace(/\+/g, "%2B");
       const bul = (await istek("GET", pencere, og.kid)).json().dersler as { oturumId: string; iptalSonuAt: string }[];
       expect(bul.map((x) => x.oturumId)).toContain(o.id);
       const { rv } = await al(og.kid!, o.id);
@@ -634,7 +640,7 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
       const baska = await hazirla(); // farklÄ± branÅŸ: telafi uymaz
       const bo = await ders(baska, { baslangicAt: sonra(120) });
       const ayni = await ders(h, { baslangicAt: sonra(130) });
-      const bul = (await istek("GET", "/ders-bul", og.kid)).json().dersler as { oturumId: string; hak: { telafi: boolean; bitisAt: string } | null }[];
+      const bul = (await bulKurs(og.kid, h.kurs.id, baska.kurs.id)) as { oturumId: string; hak: { telafi: boolean; bitisAt: string } | null }[];
       expect(bul.find((x) => x.oturumId === bo.id)!.hak).toBeNull();
       expect(bul.find((x) => x.oturumId === ayni.id)!.hak).toMatchObject({ telafi: true });
       expect((await istek("POST", "/randevularim", og.kid, { oturumId: bo.id })).json().kod).toBe("HAK_YOK");
@@ -764,7 +770,7 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (gerÃ
       await paket(a.id);
       await paket(b.id);
       await al(a.kid!, o.id);
-      const bul = (await istek("GET", "/ders-bul", b.kid)).json().dersler as { oturumId: string; kalanYer: number; benimRandevum: boolean; max: number; hak: unknown }[];
+      const bul = (await bulKurs(b.kid, h.kurs.id)) as { oturumId: string; kalanYer: number; benimRandevum: boolean; max: number; hak: unknown }[];
       expect(bul.find((x) => x.oturumId === o.id)).toMatchObject({ kalanYer: 2, benimRandevum: false, max: 3 });
       expect(bul.find((x) => x.oturumId === o.id)!.hak).not.toBeNull();
       expect(JSON.stringify(bul)).not.toMatch(/ogrenci|zoom/i);

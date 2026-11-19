@@ -45,13 +45,21 @@ export const HAK_ISARET_KURALI: Readonly<Record<HakSatirTuru, HakIsaretKurali>> 
 export interface HakSatiri {
   tur: HakSatirTuru;
   adet: number;
+  /** Yalnız `satirGecerliMi` okur (DB CHECK hak_defteri_donus_iptal / hak_defteri_iptal_randevulu). */
+  randevuId?: string | null;
+  iptalId?: string | null;
 }
 
-/** Satır sözleşmeye uygun mu? (tamsayı, sıfır değil, türün işaret kuralına uyuyor). */
+/**
+ * Satır sözleşmeye uygun mu? (tamsayı, sıfır değil, türün işaret kuralına uyuyor; DB CHECK ile birebir):
+ * iade/telafi iptalId ister; iptalId randevuId ister.
+ */
 export function satirGecerliMi(s: HakSatiri): boolean {
   if (!Number.isSafeInteger(s.adet) || s.adet === 0) return false;
   const kural = HAK_ISARET_KURALI[s.tur];
   if (kural === undefined) return false;
+  if ((s.tur === "iade" || s.tur === "telafi") && !s.iptalId) return false;
+  if (s.iptalId && !s.randevuId) return false;
   if (kural === "pozitif") return s.adet > 0;
   if (kural === "negatif") return s.adet < 0;
   return true;

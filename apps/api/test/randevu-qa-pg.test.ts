@@ -171,7 +171,7 @@ describe.skipIf(!SAHIP_URL)("QA P5/P7: eşzamanlı iptal yolları, idempotency, 
     const rb = await istek("POST", "/randevularim", b.kid, { oturumId: o.id }, anahtar);
     expect(rb.body).not.toContain(ra.json().randevu.id);
     expect(rb.headers["idempotency-replayed"]).not.toBe("true");
-    const [{ n }] = await sahip<{ n: number }[]>`SELECT count(*)::int AS n FROM ders.randevu WHERE ogrenci_id = ${a.id} AND oturum_id = ${o.id}`;
+    const [{ n } = { n: -1 }] = await sahip<{ n: number }[]>`SELECT count(*)::int AS n FROM ders.randevu WHERE ogrenci_id = ${a.id} AND oturum_id = ${o.id}`;
     expect(n).toBe(1);
     // başka rota/gövde ile aynı anahtar çakışması başka kullanıcının işini tekrarlamaz
     const c = await istek("POST", `/randevularim/${ra.json().randevu.id}/iptal`, b.kid, {}, anahtar);

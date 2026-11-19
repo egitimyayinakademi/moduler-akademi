@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-11-08. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-11-19. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -18,8 +18,8 @@ Son güncelleme: 2026-11-08. Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kural
 
 ## Durum
 - Faz 0 bitti, QA onaylı.
-- Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. Bitenler: P1-P3 (çekirdek, kurs/branş, öğretmen), P4 (migrasyon 0013, ders oturumu/seri/takvim uçları, karar 12), QA kapısı P4 geçti (rapor 10; tests/pg 80/84 geçti, tests/guvenlik 353/365 geçti, kalanı todo).
-- Sırada P5: hak defteri ve randevu tabloları (0014, finans gözden geçirme zorunlu). Henüz yok: randevu, yoklama ve ödeme uçları; "yayından al", ders tamamlama (G-19) ve "yapamadım" (G-20) Faz 1 kapısında zorunlu.
+- Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. Bitenler ve QA kapısı geçenler: P1-P4 (çekirdek, kurs/öğretmen, ders oturumu/seri/takvim, 0013), P5 (0014 randevu + 0015 defter sertleştirme, finans etkisi QA onaylı), P7 (randevu al/iptal/istisna/telafi, ders-bul, yayından al; karar 13). Rapor 12, 13.
+- Sırada: web hata metinleri (6 yeni kural), P9 (yoklama, tamamlama G-19, yapamadım G-20, plan itirazı G-07/G-11), P6 (öğrenci/veli kaydı, B-46/B-49/B-55), P10 (RLS migrasyonu artık 0016). Yoklama düzeltmesi hak satırı yazacaksa kontrollü DEFINER yol gerekir. Bilinen dalgalı testler: personel-pg 5 sn zaman aşımı, randevu-qa-pg performans eşiği (tek tek koşunca yeşil).
 - Faz 1'de zorunlu kapanacaklar: B-43, B-46, B-49, B-51, B-55, B-56 (K-2 seçilirse B-48). Ayrıntı: karar 10, L-24.
 
 ## Açık (kullanıcıya ait)

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bakiyeHesapla, HAK_SATIR_TURLERI, iadeHesapla, satirGecerliMi, UygulamaHatasi } from "@akademi/shared";
 import { buildApp } from "../src/app";
+import postgres from "postgres";
 import { havuzOlustur, withTransaction, type Sql } from "../src/db";
 import { epostaNormalizeEt, pgDepolari, type Depolar } from "../src/depo";
 
@@ -10,9 +11,19 @@ import { epostaNormalizeEt, pgDepolari, type Depolar } from "../src/depo";
 if (!process.env.DATABASE_TEST_URL) {
   try { process.loadEnvFile(resolve(import.meta.dirname, "../../../.env.local")); } catch { /* dosya yok */ }
 }
+if (!process.env.DATABASE_MIGRATE_URL) {
+  try { process.loadEnvFile(resolve(import.meta.dirname, "../../../.env.local")); } catch { /* dosya yok */ }
+}
 const URL_ = process.env.DATABASE_TEST_URL;
-if (!URL_) {
-  console.warn("[pg.test] DATABASE_TEST_URL tanımlı değil: gerçek PostgreSQL testleri ATLANDI.");
+// 0015: acilis/duzeltme/fark/aktarim_giris yalniz sahip rolle yazilir; fikstur sahip baglantisini kullanir (uygulama rolu yazamaz, ayri test).
+const SAHIP_URL = (() => {
+  if (!URL_ || !process.env.DATABASE_MIGRATE_URL) return undefined;
+  const u = new URL(process.env.DATABASE_MIGRATE_URL);
+  u.pathname = new URL(URL_).pathname;
+  return u.toString();
+})();
+if (!URL_ || !SAHIP_URL) {
+  console.warn("[pg.test] DATABASE_TEST_URL/DATABASE_MIGRATE_URL tanımlı değil: gerçek PostgreSQL testleri ATLANDI.");
 }
 
 async function hatayiYakala(p: Promise<unknown>): Promise<UygulamaHatasi> {
@@ -20,9 +31,11 @@ async function hatayiYakala(p: Promise<unknown>): Promise<UygulamaHatasi> {
   throw new Error("Hata bekleniyordu, fırlatılmadı");
 }
 
-describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST_URL)", () => {
+describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST_URL)", () => {
   let sql: Sql;
+  let sahip: Sql;
   let d: Depolar;
+  let dSahip: Depolar; // sahip rol: 0015 ile kilitli turleri (duzeltme/fark/acilis) yalniz bu yazar
   const ek = randomUUID().slice(0, 8); // her çalıştırma benzersiz (tablolar yalnız-ekleme, silme yok)
   let tanimId: string;
 
@@ -61,15 +74,25 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
     return r!.id;
   }
 
+  // 0015: iade/telafi iptal olayi ister (olay randevuya bagli). Olay yalniz-ekleme tablosuna sahip rolle yazilir.
+  async function iptalOlayi(randevuId: string): Promise<string> {
+    const [r] = await sahip<{ oturum_id: string }[]>`SELECT oturum_id FROM ders.randevu WHERE id = ${randevuId}`;
+    const [o] = await sahip<{ id: string }[]>`INSERT INTO ders.iptal_olayi (randevu_id, oturum_id, kaynak, gerekce)
+      VALUES (${randevuId}, ${r!.oturum_id}, 'akademi', 'test') RETURNING id`;
+    return o!.id;
+  }
+
   beforeAll(async () => {
     sql = havuzOlustur({ url: URL_!, enFazla: 25 });
     d = pgDepolari(sql);
+    sahip = postgres(SAHIP_URL!, { max: 3, onnotice: () => {} }) as unknown as Sql;
+    dSahip = pgDepolari(sahip);
     const [t] = await sql<{ id: string }[]>`
       INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus)
       VALUES (${"test-" + ek}, 'Test paketi', 'bireysel', 10, 60, 100000) RETURNING id`;
     tanimId = t!.id;
   });
-  afterAll(async () => { await sql?.end({ timeout: 5 }); });
+  afterAll(async () => { await sql?.end({ timeout: 5 }); await sahip?.end({ timeout: 5 }); });
 
   it("hak harcama başarılı: bakiye satırlardan düşer", async () => {
     const { paketId, ogrenciId } = await ogrenciVePaket(3);
@@ -83,18 +106,20 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
 
   it("sözleşme: gerçek defter satırlarıyla bakiyeHesapla/iadeHesapla çalışır, DB bakiyesiyle aynı", async () => {
     const { paketId, ogrenciId } = await ogrenciVePaket(10);
+    const rv1 = await randevu(ogrenciId);
+    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: rv1 });
     await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) });
-    await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: await randevu(ogrenciId) });
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "sayim hatasi" });
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "fark", adet: -1, neden: "fark geçişi" });
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "telafi", adet: 2, neden: "ders iptali" });
+    // duzeltme/fark: yalniz sahip rol (0015); telafi: tek adet, iptal olayli (rv1 harcamasina donus)
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "sayim hatasi" });
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "fark", adet: -1, neden: "fark geçişi" });
+    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "telafi", adet: 1, neden: "ders iptali", randevuId: rv1, iptalId: await iptalOlayi(rv1) });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "aktarim_cikis", adet: -1 });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "sure_sonu", adet: -1 });
     const satirlar = await d.hakDefteri.satirlar(paketId);
     expect(satirlar.map((s) => s.adet).filter((a) => a < 0).length).toBeGreaterThanOrEqual(6); // işaretli adetler DB'den geldiği gibi
     expect(bakiyeHesapla(satirlar)).toBe(await d.hakDefteri.bakiye(paketId));
-    expect(bakiyeHesapla(satirlar)).toBe(10 - 2 - 2 - 1 + 2 - 1 - 1);
-    // iade: bakiye 5, telafi 2 tabana girmez -> 3 ücretli kullanılmayan ders
+    expect(bakiyeHesapla(satirlar)).toBe(10 - 2 - 2 - 1 + 1 - 1 - 1);
+    // iade: bakiye 4, telafi 1 tabana girmez -> 3 ücretli kullanılmayan ders
     const r = iadeHesapla({ odenenNetKurus: 100000n, paketDersSayisi: 10, satirlar });
     expect(r.iadeDers).toBe(3);
     expect(r.iadeKurus).toBe(30000n);
@@ -106,18 +131,43 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
       for (const adet of [1, -1]) {
         let kabul = true;
         // randevu yalniz 'kullanildi' icin gerekir (CHECK); 0014 sonrasi randevulu satir gercek randevu ister
-        const rv = tur === "kullanildi" ? await randevu(ogrenciId) : null;
+        // iade/telafi: DB iptal olayi + randevu + harcama ister (0015); satirGecerliMi de ayni girdiyi alir
+        const donus = tur === "iade" || tur === "telafi";
+        const rv = tur === "kullanildi" || donus ? await randevu(ogrenciId) : null;
+        if (donus) await d.hakDefteri.hakHarca({ ogrenciPaketiId: paketId, randevuId: rv! });
+        const iptalId = donus ? await iptalOlayi(rv!) : null;
         try {
-          await sql`
-            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, odeme_id)
-            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${tur === "verildi" ? randomUUID() : null})`;
+          // sahip rol: acilis/duzeltme/fark/aktarim_giris uygulama rolunden kilitli (0015); burada yalniz sema CHECK sozlesmesi olculur
+          await sahip`
+            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id, odeme_id)
+            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${iptalId}, ${tur === "verildi" ? randomUUID() : null})`;
         } catch (e) {
           if ((e as { code?: string }).code !== "23514") throw e;
           kabul = false;
         }
-        expect(satirGecerliMi({ tur, adet }), `${tur} ${adet}`).toBe(kabul);
+        expect(satirGecerliMi({ tur, adet, randevuId: rv, iptalId }), `${tur} ${adet}`).toBe(kabul);
+        // iptal olayi olmadan iade/telafi hicbir rolde gecerli degil (shared ve DB ayni)
+        if (donus) expect(satirGecerliMi({ tur, adet }), `${tur} ${adet} iptalsiz`).toBe(false);
       }
     }
+  });
+
+  it("0015: uygulama rolü acilis/duzeltme/fark/aktarim_giris yazamaz; randevusuz telafi hiçbir rolde yazılamaz", async () => {
+    const { paketId } = await ogrenciVePaket(3);
+    for (const tur of ["acilis", "duzeltme", "fark", "aktarim_giris"] as const) {
+      await expect(
+        sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paketId}, ${tur}, 1, 'kilit testi')`,
+      ).rejects.toMatchObject({ code: "23514", constraint_name: "hak_defteri_tur_kilitli" });
+    }
+    for (const c of [sql, sahip]) {
+      await expect(
+        c`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paketId}, 'telafi', 1, 'randevusuz')`,
+      ).rejects.toMatchObject({ code: "23514", constraint_name: "hak_defteri_donus_iptal" });
+    }
+    // depo yolu da reddeder; sahip rol (kontrollu yol) yazabilir
+    await expect(d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -1, neden: "x" })).rejects.toBeTruthy();
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -1, neden: "sahip yolu" });
+    expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
   });
 
   it("kaynaksız 'verildi' reddedilir, aynı ödemeye ikinci 'verildi' çakışır (B-1)", async () => {
@@ -190,7 +240,7 @@ describe.skipIf(!URL_)("PostgreSQL depoları (gerçek veritabanı: DATABASE_TEST
   it("negatif bakiye ham satır eklemede de reddedilir (veritabanı tetikleyicisi)", async () => {
     const { paketId } = await ogrenciVePaket(1);
     const h = await hatayiYakala(
-      d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "test" }),
+      dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "duzeltme", adet: -2, neden: "test" }),
     );
     expect(h.kod).toBe("HAK_YOK");
     expect(await d.hakDefteri.bakiye(paketId)).toBe(1);

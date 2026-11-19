@@ -38,7 +38,7 @@ export class PgHakDefteriDeposu implements HakDefteriDeposu {
   async satirEkle(g: HakSatiriGirdisi, baglam?: Baglam): Promise<HakSatiriKaydi> {
     const sql = this.b(baglam);
     // İşaret sözleşmesi (packages/shared hak-defteri.ts) DB CHECK ile aynıdır; ihlal veritabanına gitmeden reddedilir.
-    if (!satirGecerliMi({ tur: g.tur, adet: g.adet })) throw new UygulamaHatasi("DOGRULAMA_HATASI", {});
+    if (!satirGecerliMi({ tur: g.tur, adet: g.adet, randevuId: g.randevuId, iptalId: g.iptalId })) throw new UygulamaHatasi("DOGRULAMA_HATASI", {});
     try {
       const [r] = await sql<SatirSatiri[]>`
         INSERT INTO paket.hak_defteri

@@ -117,10 +117,20 @@ describe("hak defteri bakiyesi (işaretli adet, DB sözleşmesi)", () => {
     expect(hakEtkisi({ tur: "kullanildi", adet: -1 })).toBe(-1);
   });
   it("tür başına işaret kuralı DB CHECK ile aynı (tam tablo)", () => {
-    for (const tur of ["verildi", "iade", "telafi", "aktarim_giris", "acilis"] as const) {
+    for (const tur of ["verildi", "aktarim_giris", "acilis"] as const) {
       expect(satirGecerliMi({ tur, adet: 1 })).toBe(true);
       expect(satirGecerliMi({ tur, adet: -1 })).toBe(false);
     }
+    for (const tur of ["iade", "telafi"] as const) {
+      const ok = { randevuId: "r", iptalId: "i" };
+      expect(satirGecerliMi({ tur, adet: 1, ...ok })).toBe(true);
+      expect(satirGecerliMi({ tur, adet: -1, ...ok })).toBe(false);
+      expect(satirGecerliMi({ tur, adet: 1 })).toBe(false); // iptal olayı yok
+      expect(satirGecerliMi({ tur, adet: 1, randevuId: "r" })).toBe(false);
+      expect(satirGecerliMi({ tur, adet: 1, iptalId: "i" })).toBe(false); // iptalId randevuId ister
+    }
+    expect(satirGecerliMi({ tur: "duzeltme", adet: 1, iptalId: "i" })).toBe(false);
+    expect(satirGecerliMi({ tur: "duzeltme", adet: 1, iptalId: "i", randevuId: "r" })).toBe(true);
     for (const tur of ["kullanildi", "aktarim_cikis", "sure_sonu"] as const) {
       expect(satirGecerliMi({ tur, adet: -1 })).toBe(true);
       expect(satirGecerliMi({ tur, adet: 1 })).toBe(false);
