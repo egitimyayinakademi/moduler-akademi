@@ -62,8 +62,8 @@ describe('migrasyon calistirici', () => {
   });
   after(async () => { await db.close(); });
 
-  test('dosya cifti ve numaralandirma dogru (0001..0014, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014']);
+  test('dosya cifti ve numaralandirma dogru (0001..0015, hepsi up+down)', () => {
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -71,7 +71,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -189,12 +189,12 @@ describe('migrasyon calistirici', () => {
     });
 
     test('bir randevuda iki kez hak dusmez; ayni iptal ayni turde bir kez; idem tekrarsiz', async () => {
-      const r1 = (await randevuOlustur(db, ogrenciId)).randevuId;
+      const rv1 = await randevuOlustur(db, ogrenciId); const r1 = rv1.randevuId;
       await ekle('kullanildi', -1, { randevu: r1 });
       await assert.rejects(() => ekle('kullanildi', -1, { randevu: r1 }), /unique|duplicate/i);
-      const i1 = await (await randevuOlustur(db, ogrenciId)).iptal();
-      await ekle('iade', 1, { iptal: i1 });
-      await assert.rejects(() => ekle('iade', 1, { iptal: i1 }), /unique|duplicate/i);
+      const i1 = await rv1.iptal(); // 0015: iade harcanmis randevuya, iptal olayiyla (N2); randevu basina tek olay (N4)
+      await ekle('iade', 1, { randevu: r1, iptal: i1 });
+      await assert.rejects(() => ekle('iade', 1, { randevu: r1, iptal: i1 }), /unique|duplicate/i);
       await assert.rejects(() => db.query(`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES ('${paketId}','verildi',10,'odeme:1:verildi')`), /unique|duplicate/i);
     });
 
@@ -598,15 +598,16 @@ describe('migrasyon calistirici', () => {
       const rv = await randevuOlustur(db, ogr.id);
       assert.equal((await defter('kullanildi', -1, { randevu: rv.randevuId })).rows[0].harcama_no, 1);
       await hataVerir(db, `INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES ('${paket.id}','kullanildi',-1,'${rv.randevuId}')`, /hak_defteri_randevu_harcama_uq|unique|duplicate/i);
-      const i1 = await rv.iptal(); const i2 = await rv.iptal();
+      const i1 = await rv.iptal();
+      await assert.rejects(() => rv.iptal(), /iptal_olayi_randevu_uq/); // 0015 N4
       assert.equal((await defter('iade', 1, { randevu: rv.randevuId, iptal: i1 })).rows[0].harcama_no, 1);
-      await assert.rejects(() => defter('iade', 1, { randevu: rv.randevuId, iptal: i2 }), /hak_defteri_randevu_donus_uq|unique|duplicate/i);
+      await assert.rejects(() => defter('iade', 1, { randevu: rv.randevuId, iptal: i1 }), /hak_defteri_randevu_donus_uq|unique|duplicate/i);
       assert.equal((await defter('kullanildi', -1, { randevu: rv.randevuId })).rows[0].harcama_no, 2);
       assert.equal((await defter('duzeltme', 1, { randevu: rv.randevuId, neden: 'duzeltme' })).rows[0].harcama_no, 2);
       const { rows: [{ net }] } = await db.query(`SELECT sum(adet)::int AS net FROM paket.hak_defteri WHERE randevu_id = $1`, [rv.randevuId]);
       assert.equal(net, 0);
       // zincirli satir varken 0014 down eski tekil indeksi kuramaz: HATAYLA DURUR, veri bozulmaz
-      await assert.rejects(() => asagi(adaptor(db14), mig, { adim: 1 }), /unique|duplicate|hak_defteri_randevu_kullanim_uq/i);
+      await assert.rejects(() => asagi(adaptor(db14), mig, { hedef: '0013' }), /unique|duplicate|hak_defteri_randevu_kullanim_uq/i);
       assert.equal((await db.query(`SELECT count(*)::int AS n FROM paket.hak_defteri WHERE randevu_id = $1`, [rv.randevuId])).rows[0].n, 4);
       const { rows: [dig] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Baska','Og','2012-01-01') RETURNING id`);
       const r2 = await randevuOlustur(db, dig.id);
@@ -650,17 +651,18 @@ describe('migrasyon calistirici', () => {
   });
 
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0015']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0014']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0013']);
     await asagi(a, mig, { adim: 1 });

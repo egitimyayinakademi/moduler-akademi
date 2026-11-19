@@ -53,12 +53,12 @@ test('bakiye 3, 100 paralel kullanim -> yine tam 3 (bakiye hicbir an negatife du
   assert.ok(m.en_az >= 0, `kosan toplam negatife dustu: ${m.en_az}`);
 });
 
-test('son hakka karisik rekabet: 10 kullanildi + 10 duzeltme(-1) + 10 sure_sonu(-1), bakiye 1 -> yalniz 1 basarili', async () => {
+test('son hakka karisik rekabet: 10 kullanildi + 10 aktarim_cikis(-1) + 10 sure_sonu(-1), bakiye 1 -> yalniz 1 basarili', async () => {
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 1 });
   const rl = await randevular(sql, ogrenciId, 10);
   const s = await paralel(30, (i) => {
     if (i % 3 === 0) return kullan(havuz, paketId, rl[i / 3]);
-    if (i % 3 === 1) return havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paketId}, 'duzeltme', -1, 'qa')`;
+    if (i % 3 === 1) return havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paketId}, 'aktarim_cikis', -1, 'qa')`;
     return havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet) VALUES (${paketId}, 'sure_sonu', -1)`;
   });
   assert.equal(s.ok, 1, JSON.stringify(s.kodlar));
@@ -95,10 +95,11 @@ test('idem_anahtari: ayni anahtarla 50 paralel hak ekleme -> 1 satir (webhook te
 test('ayni iptal ayni turde iki kez islenmez: 20 paralel `iade` ayni iptal_id -> 1', async () => {
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 1 });
   const rv = await randevuKur(sql, ogrenciId);
+  await kullan(sql, paketId, rv.randevuId);
   const iptal = await iptalKur(sql, rv);
-  const s = await paralel(20, () => havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, iptal_id) VALUES (${paketId}, 'iade', 1, ${iptal})`);
+  const s = await paralel(20, () => havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id, iptal_id) VALUES (${paketId}, 'iade', 1, ${rv.randevuId}, ${iptal})`);
   assert.equal(s.ok, 1, JSON.stringify(s.kodlar));
-  assert.equal(await bakiye(sql, paketId), 2);
+  assert.equal(await bakiye(sql, paketId), 1);
 });
 
 // --- BILINEN BOSLUKLAR: beklenen davranis tanimli, mevcut sema saglamiyor ---

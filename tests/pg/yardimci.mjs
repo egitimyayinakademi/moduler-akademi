@@ -88,7 +88,9 @@ export async function paketKur(sql, { bakiye = 0, dersSayisi = 10 } = {}) {
     (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
     VALUES (${ogr.id}, ${tanim.id}, ${dersSayisi}, 100000, now(), now() + interval '90 days') RETURNING id`;
   if (bakiye > 0) {
-    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${pkt.id}, 'acilis', ${bakiye}, 'qa acilis bakiyesi')`;
+    // 0015 (N3/N7): acilis uygulama rolunden yazilamaz; fikstur bakiyesi tablo sahibi (migrate) rolle acilir.
+    const m = migrateBaglan({ max: 1 });
+    try { await m`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${pkt.id}, 'acilis', ${bakiye}, 'qa acilis bakiyesi')`; } finally { await m.end(); }
   }
   return { ogrenciId: ogr.id, paketId: pkt.id, sfx };
 }

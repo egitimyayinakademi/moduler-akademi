@@ -1,5 +1,5 @@
 // QA P5/P7 finans ve DEFINER incelemesi (rapor ekip/raporlar/12_qa_faz1_p5_p7.md). Gercek PostgreSQL, akademi_test_qa, uygulama rolu (akademi_app).
-// `todo` isaretli testler ACIK BULGUDUR: istenen guvenli davranisi savunur, bugun basarisiz olur (suiti kirmaz, gizlenmez). Duzeltilince todo kaldirilir.
+// B1-B7 (N1-N7) 0015_defter_sertlestirme ile kapandi; todo isaretleri kaldirildi.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { appBaglan, migrateBaglan, semaHazir, paketKur, randevuKur, iptalKur, paralel, bakiye } from './yardimci.mjs';
@@ -18,7 +18,7 @@ async function ikinciPaket(ogrenciId, bakiyeAdet = 3) {
   const [{ paket_tanimi_id: tanim }] = await sql`SELECT paket_tanimi_id FROM paket.ogrenci_paketi WHERE ogrenci_id = ${ogrenciId} LIMIT 1`;
   const [p] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
     VALUES (${ogrenciId}, ${tanim}, ${bakiyeAdet}, 30000, now(), now() + interval '120 days') RETURNING id`;
-  await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${p.id}, 'acilis', ${bakiyeAdet}, 'qa acilis')`;
+  await mig`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${p.id}, 'acilis', ${bakiyeAdet}, 'qa acilis')`; // acilis yalniz sahip rolle (0015)
   return p.id;
 }
 
@@ -76,13 +76,12 @@ test('QA-A3 cift harcama: ayni randevuya iki ayri paketten 30 paralel kullanildi
   assert.equal((await bakiye(sql, paketId)) + (await bakiye(sql, p2)), 9);
 });
 
-test('QA-A4 cift iade: harcanmis randevuya 30 paralel iade (her biri ayri iptal olayi) -> tek basarili, net 0, bakiye tam +1, 40P01 yok', async () => {
+test('QA-A4 cift iade: harcanmis randevuya 30 paralel iade (tek iptal olayi: 0015 N4 randevu basina tek) -> tek basarili, net 0, bakiye tam +1, 40P01 yok', async () => {
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 5 });
   const rv = await randevuKur(sql, ogrenciId);
   await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId });
-  const olaylar = [];
-  for (let i = 0; i < 30; i++) olaylar.push(await iptalKur(sql, rv));
-  const s = await paralel(30, (i) => defter(havuz, paketId, { tur: 'iade', adet: 1, randevu: rv.randevuId, iptal: olaylar[i] }));
+  const olay = await iptalKur(sql, rv);
+  const s = await paralel(30, () => defter(havuz, paketId, { tur: 'iade', adet: 1, randevu: rv.randevuId, iptal: olay }));
   assert.equal(s.ok, 1, JSON.stringify(s.kodlar));
   assert.ok(!s.kodlar['40P01'] && !s.kodlar['40001'], JSON.stringify(s.kodlar));
   assert.equal(await netRandevu(rv.randevuId), 0);
@@ -93,7 +92,7 @@ test('QA-A5 iade ile telafi yarisi: ayni randevuya paralel iade + telafi -> topl
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 4 });
   const rv = await randevuKur(sql, ogrenciId);
   await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId });
-  const i1 = await iptalKur(sql, rv, 'ogrenci'); const i2 = await iptalKur(sql, rv, 'akademi');
+  const i1 = await iptalKur(sql, rv, 'akademi'); const i2 = i1; // randevu basina tek iptal olayi (0015 N4); (iptal_id, tur) farkli turlerde ikisi de denenir, donus_uq tekini birakir
   const [{ id: tanim }] = await sql`SELECT id FROM paket.paket_tanimi WHERE kod = 'TELAFI_BIREYSEL'`;
   const [tp] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu, brans_id, kaynak_randevu_id)
     VALUES (${ogrenciId}, ${tanim}, 1, 0, now(), now() + interval '60 days', 'bireysel', ${rv.bransId}, ${rv.randevuId}) RETURNING id`;
@@ -118,8 +117,8 @@ test('QA-A6 baskasinin paketi: iade, telafi ve kullanildi satirlari baska ogrenc
   assert.equal(await bakiye(sql, a.paketId), 3);
 });
 
-// --- A. Savunma derinligi bosluklari (ACIK BULGU, todo) --------------------------------------------------------------------------------
-test('QA-B1 iade yalniz harcamanin yapildigi pakete donmeli (ayni ogrencinin baska paketine iade DB reddetmeli)', { todo: 'P5-N1: DB yalniz ogrenci uyumunu denetliyor; servis harcananPaket ile dogru pakete yazar ama DB ikinci kilit yok' }, async () => {
+// --- A. Savunma derinligi bosluklari (0015 ile kapandi) --------------------------------------------------------------------------------
+test('QA-B1 iade yalniz harcamanin yapildigi pakete donmeli (ayni ogrencinin baska paketine iade DB reddetmeli)', async () => {
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 3 });
   const p2 = await ikinciPaket(ogrenciId, 1);
   const rv = await randevuKur(sql, ogrenciId);
@@ -128,19 +127,19 @@ test('QA-B1 iade yalniz harcamanin yapildigi pakete donmeli (ayni ogrencinin bas
   assert.notEqual((await hata(() => defter(sql, p2, { tur: 'iade', adet: 1, randevu: rv.randevuId, iptal: olay }))).kod, 'YOK');
 });
 
-test('QA-B2 randevulu iade/telafi satiri iptal_id ister (iptal olayi olmadan hak geri verilemez)', { todo: 'P5-N2: iade/telafi randevu_id ile iptal_id olmadan yazilabiliyor; iptal olayi ve durum ile defter baglanmiyor' }, async () => {
+test('QA-B2 randevulu iade/telafi satiri iptal_id ister (iptal olayi olmadan hak geri verilemez)', async () => {
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 3 });
   const rv = await randevuKur(sql, ogrenciId);
   await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId });
   assert.notEqual((await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, neden: 'iade', randevu: rv.randevuId }))).kod, 'YOK');
 });
 
-test('QA-B3 telafi satiri randevusuz yazilamaz (randevu_id + iptal_id zorunlu; kapi maddesi 12/telafi)', { todo: 'P5-N3: tur=telafi randevu_id/iptal_id olmadan kabul ediliyor (ucretsiz hak uretme yolu, servis disiplinine bagli)' }, async () => {
+test('QA-B3 telafi satiri randevusuz yazilamaz (randevu_id + iptal_id zorunlu; kapi maddesi 12/telafi)', async () => {
   const { paketId } = await paketKur(sql, { bakiye: 1 });
   assert.notEqual((await hata(() => defter(sql, paketId, { tur: 'telafi', adet: 1, neden: 'elle' }))).kod, 'YOK');
 });
 
-test('QA-B4 randevu basina tek telafi paketi: ayni kaynak_randevu_id ikinci kez eklenemez (kapi: kaynak_randevu_id tekil)', { todo: 'P5-N4: ogrenci_paketi.kaynak_randevu_id UNIQUE degil (yalniz normal indeks); iki 0 TL paket acilabiliyor. Cift hak yine donus_uq ile engelli, bos paket cop birikir' }, async () => {
+test('QA-B4 randevu basina tek telafi paketi: ayni kaynak_randevu_id ikinci kez eklenemez (kapi: kaynak_randevu_id tekil)', async () => {
   const { ogrenciId } = await paketKur(sql, { bakiye: 1 });
   const rv = await randevuKur(sql, ogrenciId);
   const [{ id: tanim }] = await sql`SELECT id FROM paket.paket_tanimi WHERE kod = 'TELAFI_BIREYSEL'`;
@@ -150,7 +149,7 @@ test('QA-B4 randevu basina tek telafi paketi: ayni kaynak_randevu_id ikinci kez 
   assert.notEqual((await hata(ekle)).kod, 'YOK');
 });
 
-test('QA-B5 telafi paketi yalniz kaynak randevunun ogrencisine ait olabilir', { todo: 'P5-N5: kaynak_randevu_id FK baska ogrencinin randevusunu gosterebiliyor (ogrenci uyumu yok)' }, async () => {
+test('QA-B5 telafi paketi yalniz kaynak randevunun ogrencisine ait olabilir', async () => {
   const a = await paketKur(sql, { bakiye: 1 }); const b = await paketKur(sql, { bakiye: 1 });
   const rvB = await randevuKur(sql, b.ogrenciId);
   const [{ id: tanim }] = await sql`SELECT id FROM paket.paket_tanimi WHERE kod = 'TELAFI_BIREYSEL'`;
@@ -158,7 +157,7 @@ test('QA-B5 telafi paketi yalniz kaynak randevunun ogrencisine ait olabilir', { 
     VALUES (${a.ogrenciId}, ${tanim}, 1, 0, now(), now() + interval '60 days', 'bireysel', ${rvB.bransId}, ${rvB.randevuId})`)).kod, 'YOK');
 });
 
-test('QA-B6 iptal edilmis randevu geri canlandirilamaz (iptal -> onaylandi UPDATE reddedilmeli; hak donmus, yer yeniden tutulamaz)', { todo: 'P5-N6: akademi_app durum kolonunu serbest guncelleyebilir; gecis makinesi yalniz serviste. Servis yolu yok, ama DB iptal->onaylandi ile bedava yer acar' }, async () => {
+test('QA-B6 iptal edilmis randevu geri canlandirilamaz (iptal -> onaylandi UPDATE reddedilmeli; hak donmus, yer yeniden tutulamaz)', async () => {
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 2 });
   const rv = await randevuKur(sql, ogrenciId);
   await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId });
@@ -168,7 +167,7 @@ test('QA-B6 iptal edilmis randevu geri canlandirilamaz (iptal -> onaylandi UPDAT
   assert.notEqual((await hata(() => sql`UPDATE ders.randevu SET durum = 'onaylandi' WHERE id = ${rv.randevuId}`)).kod, 'YOK');
 });
 
-test('QA-B7 hak_defteri: acilis/duzeltme/fark/aktarim_giris/verildi ile uygulama rolu hak uretemez (Faz 1 kapisi: yalniz sahip/tohum)', { todo: 'P5-N7 (Faz 0 kalintisi, kapi L-16): akademi_app tur=acilis/duzeltme ile serbestce hak yazabiliyor' }, async () => {
+test('QA-B7 hak_defteri: acilis/duzeltme/fark/aktarim_giris/verildi ile uygulama rolu hak uretemez (Faz 1 kapisi: yalniz sahip/tohum)', async () => {
   const { paketId } = await paketKur(sql);
   for (const tur of ['acilis', 'duzeltme', 'fark', 'aktarim_giris']) {
     const k = await hata(() => sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paketId}, ${tur}, 5, 'qa')`);

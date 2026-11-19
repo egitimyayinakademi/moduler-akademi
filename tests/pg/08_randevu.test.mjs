@@ -82,8 +82,9 @@ test('iptal yer birakir; iptalden geri donus dolu derste randevu_kontenjan verir
   await sql`UPDATE ders.randevu SET durum = 'iptal', iptal_at = now() WHERE id = ${r.id}`;
   const [r2] = await randevu(sql, o, b); // yer acildi
   assert.ok(r2.id);
-  assert.deepEqual(await hata(() => sql`UPDATE ders.randevu SET durum = 'onaylandi' WHERE id = ${r.id}`), { kod: '23514', kisit: 'randevu_kontenjan' });
-  await sql`UPDATE ders.randevu SET durum = 'telafi_bekliyor' WHERE id = ${r.id}`; // yer tutmayan -> yer tutmayan: kilit/sayim yok
+  // 0015 (N6): iptal son durumdur; geri donus durum gecis tetikleyicisinde reddedilir (kontenjan sayimina hic girmez)
+  assert.deepEqual(await hata(() => sql`UPDATE ders.randevu SET durum = 'onaylandi' WHERE id = ${r.id}`), { kod: '23514', kisit: 'randevu_durum_gecis' });
+  assert.deepEqual(await hata(() => sql`UPDATE ders.randevu SET durum = 'telafi_bekliyor' WHERE id = ${r.id}`), { kod: '23514', kisit: 'randevu_durum_gecis' });
 });
 
 test('G-07: max_kontenjan yer tutan randevu sayisinin altina inemez (oturum_max_alti)', async () => {
@@ -164,10 +165,11 @@ test('hak defteri baglari: hayali randevu/iptal 23503; harcanmamis randevuya don
   const { paketId, ogrenciId } = await paketKur(sql, { bakiye: 5 });
   const ra = await randevuKur(sql, ogrenciId); const rb = await randevuKur(sql, ogrenciId);
   assert.deepEqual(await hata(() => defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: '00000000-0000-0000-0000-00000000dead' })), { kod: '23503', kisit: 'hak_defteri_randevu_fk' });
-  assert.equal((await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, iptal: '00000000-0000-0000-0000-00000000dead' }))).kod, '23503');
+  assert.deepEqual(await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, iptal: '00000000-0000-0000-0000-00000000dead' })), { kod: '23514', kisit: 'hak_defteri_iptal_randevulu' }); // iptal_id randevusuz olmaz (0015)
   assert.deepEqual(await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, randevu: ra.randevuId })), { kod: '23514', kisit: 'hak_defteri_randevu_harcanmamis' });
   assert.equal((await hata(() => defter(sql, paketId, { tur: 'kullanildi', adet: -2, randevu: ra.randevuId }))).kod, '23514'); // yon/adet (tekil_adet veya bakiye)
   await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: ra.randevuId });
+  assert.equal((await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, randevu: ra.randevuId, iptal: '00000000-0000-0000-0000-00000000dead' }))).kod, '23503');
   const iptalB = await iptalKur(sql, rb);
   assert.deepEqual(await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, randevu: ra.randevuId, iptal: iptalB })), { kod: '23514', kisit: 'hak_defteri_iptal_randevu' });
 });
@@ -188,13 +190,15 @@ test('hak defteri zinciri (B-12): kullanildi:1, iade:1, kullanildi:2, duzeltme:2
   const rv = await randevuKur(sql, ogrenciId);
   const net = async () => (await sql`SELECT COALESCE(sum(adet), 0)::int AS n FROM paket.hak_defteri WHERE randevu_id = ${rv.randevuId}`)[0].n;
   assert.equal((await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId }))[0].harcama_no, 1);
-  const i1 = await iptalKur(sql, rv); const i2 = await iptalKur(sql, rv);
+  const i1 = await iptalKur(sql, rv);
   assert.equal((await defter(sql, paketId, { tur: 'iade', adet: 1, randevu: rv.randevuId, iptal: i1 }))[0].harcama_no, 1);
-  assert.deepEqual(await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, randevu: rv.randevuId, iptal: i2 })), { kod: '23505', kisit: 'hak_defteri_randevu_donus_uq' });
+  assert.equal((await hata(() => iptalKur(sql, rv))).kisit, 'iptal_olayi_randevu_uq'); // 0015 N4: randevu basina tek iptal olayi
+  // ayni iptal olayiyla ikinci donus: (iptal_id, tur) ve donus_uq 23505
+  assert.equal((await hata(() => defter(sql, paketId, { tur: 'iade', adet: 1, randevu: rv.randevuId, iptal: i1 }))).kod, '23505');
   assert.equal(await net(), 0);
   assert.equal((await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId }))[0].harcama_no, 2);
   assert.equal(await net(), -1);
-  assert.equal((await defter(sql, paketId, { tur: 'duzeltme', adet: 1, neden: 'yoklama duzeltmesi', randevu: rv.randevuId }))[0].harcama_no, 2);
+  assert.equal((await defter(mig, paketId, { tur: 'duzeltme', adet: 1, neden: 'yoklama duzeltmesi', randevu: rv.randevuId }))[0].harcama_no, 2);
   assert.equal((await defter(sql, paketId, { tur: 'kullanildi', adet: -1, randevu: rv.randevuId }))[0].harcama_no, 3);
   assert.equal(await net(), -1);
   assert.equal(await bakiye(sql, paketId), 2);
@@ -205,7 +209,7 @@ test('harcama_no istemci degeri ezilir (elle verilemez)', async () => {
   const { randevuId } = await randevuKur(sql, ogrenciId);
   const [s] = await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id, harcama_no) VALUES (${paketId}, 'kullanildi', -1, ${randevuId}, 7) RETURNING harcama_no`;
   assert.equal(s.harcama_no, 1);
-  const [n] = await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, harcama_no) VALUES (${paketId}, 'duzeltme', 1, 'x', 5) RETURNING harcama_no`;
+  const [n] = await mig`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, harcama_no) VALUES (${paketId}, 'duzeltme', 1, 'x', 5) RETURNING harcama_no`;
   assert.equal(n.harcama_no, null); // randevusuz satirda harcama_no yok
 });
 
@@ -227,10 +231,9 @@ test('iptal + telafi: ders iptali -> 0 TL telafi paketi + telafi satiri; ozgun p
   assert.deepEqual([...sonra], [...once]);
   assert.equal(await bakiye(sql, paketId), 3);
   assert.equal(await bakiye(sql, tp.id), 1);
-  // ayni iptal ayni turde ikinci telafi: 23505 (iptal_id,tur); baska iptal_id ile: donus_uq
+  // ayni iptal ayni turde ikinci telafi: 23505 (iptal_id,tur / donus_uq). Ikinci iptal olayi (baska iptal_id) 0015 N4 ile randevu basina tek olay oldugundan acilamaz.
   assert.equal((await hata(() => defter(sql, tp.id, { tur: 'telafi', adet: 1, neden: 'tekrar', randevu: rv.randevuId, iptal }))).kod, '23505');
-  const iptal2 = await iptalKur(sql, rv, 'akademi');
-  assert.deepEqual(await hata(() => defter(sql, tp.id, { tur: 'telafi', adet: 1, neden: 'tekrar', randevu: rv.randevuId, iptal: iptal2 })), { kod: '23505', kisit: 'hak_defteri_randevu_donus_uq' });
+  assert.equal((await hata(() => iptalKur(sql, rv, 'akademi'))).kisit, 'iptal_olayi_randevu_uq');
   // kullanilabilir_hak: ozgun (3) ve telafi (1, telafi=true)
   const kh = await sql`SELECT ogrenci_paketi_id, bakiye::int AS b, telafi, ders_turu FROM paket.kullanilabilir_hak WHERE ogrenci_id = ${ogrenciId} ORDER BY bitis_at`;
   assert.deepEqual(kh.map((x) => [x.ogrenci_paketi_id === tp.id, x.b, x.telafi, x.ders_turu]).sort(), [[false, 3, false, 'bireysel'], [true, 1, true, 'bireysel']].sort());
@@ -238,7 +241,7 @@ test('iptal + telafi: ders iptali -> 0 TL telafi paketi + telafi satiri; ozgun p
   const r2 = await randevuKur(sql, ogrenciId);
   const [yanlis] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu, brans_id)
     VALUES (${ogrenciId}, ${tanim}, 1, 0, now(), now() + interval '60 days', 'bireysel', ${(await kur('bireysel')).bransId}) RETURNING id`;
-  await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${yanlis.id}, 'acilis', 1, 'test acilis')`;
+  await mig`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${yanlis.id}, 'acilis', 1, 'test acilis')`;
   assert.deepEqual(await hata(() => defter(sql, yanlis.id, { tur: 'kullanildi', adet: -1, randevu: r2.randevuId })), { kod: '23514', kisit: 'hak_defteri_paket_brans' });
   const [k1] = await defter(sql, tp.id, { tur: 'kullanildi', adet: -1, randevu: r2.randevuId });
   assert.equal(k1.harcama_no, 1);
