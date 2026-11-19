@@ -101,6 +101,12 @@ export class PgDersOturumuDeposu implements DersOturumuDeposu {
     return r ? { id: r.id, durum: r.durum, sabitLink: r.sabit_link } : null;
   }
 
+  async ogretmenAdi(id: string, tx: AktorTx): Promise<string | null> {
+    const [r] = await tx<{ ad: string }[]>`
+      SELECT btrim(ku.ad || ' ' || ku.soyad) AS ad FROM kisi.ogretmen_profili p JOIN kimlik.kullanici ku ON ku.id = p.kullanici_id WHERE p.id = ${id} AND p.silindi_at IS NULL`;
+    return r ? r.ad : null;
+  }
+
   async yetkinMi(ogretmenId: string, kursId: string, tx: AktorTx): Promise<boolean> {
     const [r] = await tx<{ v: boolean }[]>`
       SELECT EXISTS (
@@ -186,6 +192,12 @@ export class PgDersOturumuDeposu implements DersOturumuDeposu {
     const [r] = await tx<{ n: number }[]>`
       SELECT count(*)::int AS n FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')`;
     return r!.n;
+  }
+
+  async iptalOnizleme(oturumId: string, tx: AktorTx): Promise<{ randevu: number; ogrenci: number }> {
+    const [r] = await tx<{ n: number; o: number }[]>`
+      SELECT count(*)::int AS n, count(DISTINCT ogrenci_id)::int AS o FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi')`;
+    return { randevu: r!.n, ogrenci: r!.o };
   }
 
   async yayindanAl(id: string, tx: AktorTx): Promise<OturumAyrintiKaydi> {

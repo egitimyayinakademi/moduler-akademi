@@ -13,6 +13,7 @@ export function randevuRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   const kendiOku = { config: { izin: "randevu.kendi.goruntule" } };
   const kendiOlustur = { config: { izin: "randevu.kendi.olustur", idempotent: true } };
   const kendiIptal = { config: { izin: "randevu.kendi.iptal", idempotent: true } };
+  const planItirazi = { config: { izin: "randevu.kendi.iptal", idempotent: true } };
   const personelOku = { config: { izin: "randevu.goruntule" } };
   const personelYaz = { config: { izin: "randevu.duzenle", idempotent: true } };
   const istisna = { config: { izin: "randevu.istisna", yenidenDogrulama: true, idempotent: true } };
@@ -23,6 +24,11 @@ export function randevuRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post("/randevularim", kendiOlustur, async (istek, cevap) => cevap.status(201).send({ randevu: await randevu.kendiOlustur(istek.body, islemBaglami(istek)) }));
   app.post<{ Params: { id: string } }>("/randevularim/:id/iptal", kendiIptal, async (istek) => ({
     randevu: await randevu.kendiIptal(istek.params.id, istek.body, islemBaglami(istek)),
+  }));
+
+  // Plan itirazı (G-07): hak etkisi var (telafi), anahtar zorunlu. Öğrenci kimliği oturumdan, sahiplik serviste.
+  app.post<{ Params: { id: string } }>("/randevularim/:id/plan-itirazi", planItirazi, async (istek) => ({
+    randevu: await randevu.planItirazi(istek.params.id, istek.body, islemBaglami(istek)),
   }));
 
   // Personel

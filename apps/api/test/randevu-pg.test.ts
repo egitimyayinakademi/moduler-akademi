@@ -692,12 +692,14 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (ger�
       expect(dus.statusCode).toBe(400);
       expect(dus.json().parametreler).toMatchObject({ kural: "MAX_RANDEVUDAN_AZ", mevcut: 2 });
       expect((await istek("PUT", `/ders-oturumlari/${o.id}`, r.planlama, { surum: o.surum, max: 2 })).statusCode).toBe(200);
-      const saat = await istek("PUT", `/ders-oturumlari/${o.id}`, r.planlama, { surum: o.surum + 1, baslangicAt: sonra(120) });
-      expect(saat.json().parametreler.kural).toBe("RANDEVULU_DEGISIKLIK");
-      const ya = await istek("POST", `/ders-oturumlari/${o.id}/yayindan-al`, r.planlama, { surum: o.surum + 1 });
+      // P9b: randevulu ders saati artık değişir (kapı gerçek akışla değişti, ayrıntı: duzeltme-is-listesi-pg.test.ts); plan değişti rozeti düşer.
+      const saat = await istek("PUT", `/ders-oturumlari/${o.id}`, r.planlama, { surum: o.surum + 1, baslangicAt: sonra(120), gerekce: GEREKCE });
+      expect(saat.statusCode, saat.body).toBe(200);
+      expect(saat.json().oturum.planDegistiAt).not.toBeNull();
+      const ya = await istek("POST", `/ders-oturumlari/${o.id}/yayindan-al`, r.planlama, { surum: saat.json().oturum.surum });
       expect(ya.statusCode).toBe(400);
       expect(ya.json().parametreler).toEqual({ kural: "RANDEVU_VAR", mevcut: 2 });
-      const liste = (await istek("GET", `/ders-oturumlari?baslangic=${encodeURIComponent(sonra(99))}&bitis=${encodeURIComponent(sonra(101))}`, r.destek)).json().oturumlar as { id: string; randevuSayisi: number }[];
+      const liste = (await istek("GET", `/ders-oturumlari?baslangic=${encodeURIComponent(sonra(119))}&bitis=${encodeURIComponent(sonra(121))}`, r.destek)).json().oturumlar as { id: string; randevuSayisi: number }[];
       expect(liste.find((x) => x.id === o.id)!.randevuSayisi).toBe(2);
       for (const rv of rvs) expect((await istek("POST", `/randevularim/${rv.id}/iptal`, ogs[rvs.indexOf(rv)]!.kid, {})).statusCode).toBe(200);
       const gerekli = (await istek("GET", `/ders-oturumlari/${o.id}`, r.planlama)).json().oturum;

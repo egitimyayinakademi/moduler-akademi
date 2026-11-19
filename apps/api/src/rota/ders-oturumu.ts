@@ -16,9 +16,11 @@ export function dersOturumuRotalariKaydet(app: FastifyInstance, sql: Sql, depola
   app.get("/ders-oturumlari", oku, async (istek) => oturum.listele(istek.query, islemBaglami(istek)));
   app.get<{ Params: { id: string } }>("/ders-oturumlari/:id", oku, async (istek) => ({ oturum: await oturum.ayrinti(istek.params.id, islemBaglami(istek)) }));
   app.post("/ders-oturumlari", yaz, async (istek, cevap) => cevap.status(201).send({ oturum: await oturum.olustur(istek.body, islemBaglami(istek)) }));
-  app.put<{ Params: { id: string } }>("/ders-oturumlari/:id", yaz, async (istek) => ({
-    oturum: await oturum.guncelle(istek.params.id, istek.body, islemBaglami(istek)),
-  }));
+  // Randevulu değişiklik (G-07): önizleme + `telafiyeAlinacak`; saat değişimi ile çakışan öğrencilerin telafisi tek işlem. Anahtar zorunlu değil: sürüm kilidi tekrar çağrıyı `CAKISMA` yapar.
+  app.put<{ Params: { id: string } }>("/ders-oturumlari/:id", yaz, async (istek) => oturum.guncelle(istek.params.id, istek.body, islemBaglami(istek)));
+  app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/degisiklik-onizleme", yaz, async (istek) => oturum.planOnizle(istek.params.id, istek.body, islemBaglami(istek)));
+  app.get<{ Params: { id: string } }>("/ders-oturumlari/:id/iptal-onizleme", yaz, async (istek) => oturum.iptalOnizle(istek.params.id, islemBaglami(istek)));
+  app.get<{ Params: { id: string } }>("/ders-oturumlari/:id/etkilenenler", oku, async (istek) => oturum.etkilenenler(istek.params.id, islemBaglami(istek)));
   app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/yayinla", yaz, async (istek) => ({
     oturum: await oturum.yayinla(istek.params.id, istek.body, islemBaglami(istek)),
   }));

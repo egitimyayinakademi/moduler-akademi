@@ -3,6 +3,7 @@ export * from "./baglam";
 export * from "./denetim";
 export * from "./ders-oturumu";
 export * from "./ice-aktarim";
+export * from "./is-listesi";
 export * from "./kurs";
 export * from "./ogrenci-csv";
 export * from "./ogretmen";

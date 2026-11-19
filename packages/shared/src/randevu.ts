@@ -36,6 +36,10 @@ export const RANDEVU_KURALLARI = {
   randevuVar: "RANDEVU_VAR",
 } as const;
 
+/** Plan itirazı ve plan çakışması telafilerinin iptal olayı gerekçeleri (sabit metin: kişi verisi taşımaz). */
+export const PLAN_ITIRAZI_GEREKCESI = "Plan değişikliğine öğrenci itirazı";
+export const PLAN_CAKISMA_GEREKCESI = "Plan değişikliği: öğrencinin başka dersiyle çakışma";
+
 export const randevuAlIstegiSemasi = z.strictObject({ oturumId: kimlikSemasi });
 /** Personel adına (G-13): öğrenci kimliği açıkça verilir. */
 export const randevuPersonelAlIstegiSemasi = z.strictObject({ oturumId: kimlikSemasi, ogrenciId: kimlikSemasi });
@@ -83,6 +87,8 @@ export const randevuGorunumuSemasi = z.object({
   iptalEdilebilir: z.boolean(),
   telafi: telafiGorunumuSemasi.nullable(),
   olusmaAt: z.string(),
+  /** Plan itirazı (G-07): ders planı randevudan sonra değişti, ders başlamadı, randevu onaylı. `iptal_sonu` geçmiş olsa da "Bu değişiklik bana uymuyor" ile telafi alınır. */
+  planItirazEdilebilir: z.boolean(),
 });
 export type RandevuGorunumu = z.infer<typeof randevuGorunumuSemasi>;
 

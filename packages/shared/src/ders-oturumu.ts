@@ -37,7 +37,7 @@ export const OTURUM_KURALLARI = {
   gerekceGerekli: "GEREKCE_GEREKLI",
   /** 400: ders başlamış, saat/öğretmen değişmez. */
   oturumBaslamis: "OTURUM_BASLAMIS",
-  /** 400: randevusu olan ders saati/öğretmeni henüz değişmez (etkilenen öğrenci akışı P5). */
+  /** Kullanımdan kalktı (P9b): randevulu ders saati/öğretmeni önizleme + `telafiyeAlinacak` ile değişir. Sabit uyumluluk için duruyor, üretilmez. */
   randevuluDegisiklik: "RANDEVULU_DEGISIKLIK",
   /** 400: max mevcut randevu sayısının altına inemez (+`mevcut`). */
   maxRandevudanAz: "MAX_RANDEVUDAN_AZ",
@@ -105,8 +105,10 @@ export const oturumGuncelleIstegiSemasi = z.strictObject({
   ozelLink: dersBaglantisiSemasi.nullish(),
   /** 24 saatten yakın saat/öğretmen değişikliğinde zorunlu (G-07 istisnası). */
   gerekce: gerekceSemasi.optional(),
+  /** L-14: önizlemede çakışan çıkan randevu kimlikleri aynen geri gönderilir; sunucudaki küme farklıysa `PLAN_ONIZLEME_ESKI`. Telafi ve saat tek işlemde. */
+  telafiyeAlinacak: z.array(kimlikSemasi).max(KONTENJAN_EN_COK).optional(),
 }).superRefine((g, ctx) => {
-  const { surum: _s, gerekce: _g, ...alanlar } = g;
+  const { surum: _s, gerekce: _g, telafiyeAlinacak: _t, ...alanlar } = g;
   if (Object.values(alanlar).every((v) => v === undefined)) ctx.addIssue({ code: "custom", message: "en az bir alan", path: [] });
   if (g.linkModu === undefined && g.ozelLink != null) ctx.addIssue({ code: "custom", message: "linkModu gerekli", path: ["linkModu"] });
   if (g.linkModu === "derse_ozel" && typeof g.ozelLink !== "string") ctx.addIssue({ code: "custom", message: "ozelLink gerekli", path: ["ozelLink"] });

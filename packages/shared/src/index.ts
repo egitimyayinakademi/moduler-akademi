@@ -16,3 +16,4 @@ export * from "./ders-oturumu";
 export * from "./ogretmen";
 export * from "./randevu";
 export * from "./ogretmen-ders";
+export * from "./duzeltme";

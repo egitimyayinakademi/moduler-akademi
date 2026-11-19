@@ -1,5 +1,5 @@
 import {
-  AYAR_TANIMLARI, DERS_BUL_EN_COK_GUN, DERS_BUL_EN_COK_SATIR, DERS_BUL_VARSAYILAN_GUN, HAK_NEDENLERI, OTURUM_KURALLARI, RANDEVU_KURALLARI,
+  AYAR_TANIMLARI, DERS_BUL_EN_COK_GUN, DERS_BUL_EN_COK_SATIR, DERS_BUL_VARSAYILAN_GUN, DUZELTME_KURALLARI, HAK_NEDENLERI, OTURUM_KURALLARI, PLAN_ITIRAZI_GEREKCESI, RANDEVU_KURALLARI,
   dersBulSuzgecSemasi, randevuAlIstegiSemasi, randevuIstisnaIstegiSemasi, randevuKendiIptalIstegiSemasi, randevuListeSuzgecSemasi,
   randevuPersonelAlIstegiSemasi, randevuPersonelIptalIstegiSemasi, randevularimSuzgecSemasi, UygulamaHatasi,
   type AyarAnahtari, type DersBulSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi,
@@ -9,6 +9,7 @@ import type { Sql } from "../db/baglanti";
 import type { Depolar, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { kimlikCoz } from "./personel";
+import { randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 
 const IZIN = {
   kendiOlustur: "randevu.kendi.olustur",
@@ -28,6 +29,7 @@ function ogrenciGorunumu(k: RandevuOzetKaydi): RandevuGorunumu {
   return {
     id: k.id, oturumId: k.oturumId, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur,
     durum: k.durum, katilim: k.katilim, iptalSonuAt: k.iptalSonuAt, iptalEdilebilir: k.iptalEdilebilir, telafi: k.telafi, olusmaAt: k.olusmaAt,
+    planItirazEdilebilir: k.planItirazEdilebilir,
   };
 }
 const personelGorunumu = (k: RandevuOzetKaydi): PersonelRandevuGorunumu => ({ ...ogrenciGorunumu(k), ogrenciId: k.ogrenciId, ogrenciAd: k.ogrenciAd, yasSinifi: k.yasSinifi });
@@ -173,6 +175,39 @@ export class RandevuServisi {
     const olay = await dep.iptalOlayiEkle({ randevuId: r.id, oturumId: r.oturumId, olusturanId: b.aktorId, kaynak, gerekce }, tx);
     await dep.durumDegistir(r.id, "iptal", tx);
     await this.d.hakDefteri.satirEkle({ ogrenciPaketiId: paket, tur: "iade", adet: 1, neden, randevuId: r.id, iptalId: olay, olusturanId: b.aktorId }, tx);
+  }
+
+  // ---- Plan itirazı (G-07, 01/5) ----
+
+  /**
+   * "Bu değişiklik bana uymuyor": ders saati/öğretmeni randevudan SONRA değiştiyse (`plan_degisti_at` > randevu `olusma_at`), ders başlayana kadar `iptal_sonu` geçmiş olsa da
+   * vazgeçilir; sonuç TELAFI (iade değil): ders iptali/yapamadım ile aynı ortak yol (`randevulariTelafiyeAl`, olay kaynağı `plan_itirazi`). Kilit sırası kendi iptaliyle aynı:
+   * öğrenci profili -> randevu -> yeni telafi paketi. Zaten telafi bekleyen randevuda tekrar çağrı değişiklik yazmaz (ikinci telafi yok; DB UNIQUE ikinci kapıdır).
+   * Öğrenci iptaliyle yarış: ikisi de aynı profil ve randevu kilidinde sıralanır, ikincisi güncel durumu görür (400), tek sonuç yazılır. Para etkisi yok.
+   */
+  async planItirazi(idHam: string, govde: unknown, b: IslemBaglami): Promise<RandevuGorunumu> {
+    const id = kimlikCoz(idHam);
+    randevuKendiIptalIstegiSemasi.parse(govde);
+    return this.islem(b, async (tx) => {
+      await this.izin(b, IZIN.kendiIptal, tx);
+      const dep = this.d.randevu;
+      const og = this.kendiKontrol(await dep.ogrenciKilitleKendi(b.aktorId, tx));
+      const r = await dep.kilitleVeOku(id, og.id, tx);
+      if (!r) throw new UygulamaHatasi("BULUNAMADI", {});
+      if (r.durum === "telafi_bekliyor") return ogrenciGorunumu((await dep.oku(r.id, tx))!);
+      if (r.durum !== "onaylandi" && r.durum !== "onay_bekliyor") throw dogrulama(RANDEVU_KURALLARI.durumUygunDegil, { durum: r.durum });
+      const p = await dep.planBilgisi(r.id, tx);
+      if (!p || p.oturumDurumu !== "yayinda") throw dogrulama(RANDEVU_KURALLARI.durumUygunDegil, { durum: r.durum });
+      if ((await this.d.dersOturumu.simdi(tx)).getTime() >= an(p.baslangicAt)) throw dogrulama(OTURUM_KURALLARI.oturumBaslamis);
+      if (!p.planDegistiAt || an(p.randevuOlusmaAt) >= an(p.planDegistiAt)) throw dogrulama(DUZELTME_KURALLARI.planDegismedi);
+
+      await randevulariTelafiyeAl(this.d, {
+        oturumId: r.oturumId, tur: r.tur, bransId: r.bransId, randevular: [{ id: r.id, ogrenciId: r.ogrenciId }], olayKaynagi: "plan_itirazi",
+        gerekce: PLAN_ITIRAZI_GEREKCESI, gunSayisi: await telafiGunSayisi(this.d, tx), aktorId: b.aktorId,
+      }, tx);
+      await this.denetle("randevu.plan_itirazi", r.id, b, tx, { oturumId: r.oturumId, ogrenciId: r.ogrenciId, durum: "telafi_bekliyor", kaynak: "plan_itirazi", telafi: true });
+      return ogrenciGorunumu((await dep.oku(r.id, tx))!);
+    });
   }
 
   // ---- İstisna (G-15, karar 04/21) ----

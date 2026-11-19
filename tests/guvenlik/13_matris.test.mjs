@@ -75,6 +75,14 @@ const UCLAR = [
   ['GET', '/ogretmen/dersler/:id/yapamadim-onizleme', 'oturum.kendi.yapamadi', ['ogretmen']],
   ['POST', '/ogretmen/dersler/:id/yapamadim', 'oturum.kendi.yapamadi', ['ogretmen']],
   ['POST', '/ders-oturumlari/:id/tamamla', 'yoklama.duzenle', [S, Y, P]],
+  // Faz 1 P9b (karar 15): yoklama duzeltme G-21 (yoklama.duzenle, Idempotency-Key), is listesi G-22, iptal onizleme G-11, etkilenenler (telefon yalniz ogretmen.goruntule, serviste),
+  // randevulu plan degisikligi onizlemesi G-07, ogrenci plan itirazi (randevu.kendi.iptal kalibi, Idempotency-Key). Kalem turu izinleri serviste (is listesi).
+  ['POST', '/ders-oturumlari/:id/yoklama-duzelt', 'yoklama.duzenle', [S, Y, P]],
+  ['GET', '/is-listesi', 'takvim.goruntule', PERSONEL],
+  ['GET', '/ders-oturumlari/:id/iptal-onizleme', 'takvim.duzenle', [S, Y, P]],
+  ['GET', '/ders-oturumlari/:id/etkilenenler', 'takvim.goruntule', PERSONEL],
+  ['POST', '/ders-oturumlari/:id/degisiklik-onizleme', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/randevularim/:id/plan-itirazi', 'randevu.kendi.iptal', ['ogrenci']],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);

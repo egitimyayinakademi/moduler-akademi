@@ -1,7 +1,7 @@
 import {
   gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_OGRETMEN, OTURUM_KURALLARI, ogretmenProgramSuzgecSemasi, UygulamaHatasi, yapamadimIstegiSemasi, YOKLAMA_KURALLARI,
-  yoklamaTamamlaIstegiSemasi, type OgretmenDersAyrintisi, type OgretmenDersGorunumu, type OgretmenProgrami, type YapamadimOnizlemesi, type YapamadimSonucu,
-  type YoklamaTamamlaSonucu,
+  yoklamaDuzeltIstegiSemasi, yoklamaTamamlaIstegiSemasi, type OgretmenDersAyrintisi, type OgretmenDersGorunumu, type OgretmenProgrami, type YapamadimOnizlemesi, type YapamadimSonucu,
+  type YoklamaDuzeltSonucu, type YoklamaTamamlaSonucu,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
@@ -135,7 +135,7 @@ export class OgretmenDersServisi {
     });
   }
 
-  /** Yönetim: `yoklama.duzenle`, her ders (taslak hariç). Süresi geçmiş yoklama ve düzeltme G-21 (P9b). */
+  /** Yönetim: `yoklama.duzenle`, her ders (taslak hariç), yoklama penceresi içinde. Süresi geçmiş yoklama ve düzeltme: `yoklamaDuzelt` (G-21). */
   async personelTamamla(idHam: string, govde: unknown, b: IslemBaglami): Promise<YoklamaTamamlaSonucu> {
     const id = kimlikCoz(idHam);
     const g = yoklamaTamamlaIstegiSemasi.parse(govde);
@@ -181,6 +181,59 @@ export class OgretmenDersServisi {
     await dep.tamamla(id, tx);
     await this.denetle("ders_oturumu.tamamlandi", id, b, tx, { durum: "tamamlandi", kaynak, randevuSayisi: aktifler.length, ...sayim });
     return this.sonuc(id, tx);
+  }
+
+  // ---- G-21: yönetim yoklama düzeltme ----
+
+  /**
+   * `yoklama.duzenle` (Süper, Yönetici, Planlama); öğretmen buraya giremez. Gerekçe zorunlu, denetim, her yazı yeni yoklama sürümü (`duzeltme = true`, 02/8).
+   * İki durum, ikisi de oturum kilidi altında (oturum -> randevular `id`):
+   * - Ders `yayinda` (öğretmen süresi içinde girmedi ya da pencere kapandı): ders başlamış olmalı; her aktif randevu için tam bir satır gerekir (`KATILIM_EKSIK`),
+   *   yazılır, randevu `tamamlandi`/`katilmadi` olur ve ders AYNI işlemde `tamamlandi` olur. Girilene kadar ders "Tamamlandı" sayılmaz [KARAR], iş listesinde kalır.
+   * - Ders `tamamlandi`: yalnız kayıtlı durumdan FARKLI satırlar yeni sürüm yazar; randevu `tamamlandi` <-> `katilmadi` (0015 geçişi). Hiçbiri farklı değilse değişiklik yok (200).
+   * Hak defterine HİÇBİR satır yazılmaz: hak randevuda düşmüştür, Katıldı <-> Katılmadı hak değiştirmez (hak iadesi G-15 istisnasıdır).
+   */
+  async yoklamaDuzelt(idHam: string, govde: unknown, b: IslemBaglami): Promise<YoklamaDuzeltSonucu> {
+    const id = kimlikCoz(idHam);
+    const g = yoklamaDuzeltIstegiSemasi.parse(govde);
+    return this.islem(b, async (tx) => {
+      await this.izin(b, IZIN.personelYoklama, tx);
+      const dep = this.d.ogretmenDers;
+      const o = await this.kilitliDers(id, null, tx);
+      if (o.durum !== "yayinda" && o.durum !== "tamamlandi") throw dogrulama(OTURUM_KURALLARI.durumUygunDegil, { durum: o.durum });
+      if ((await this.d.dersOturumu.simdi(tx)).getTime() < an(o.baslangicAt)) throw dogrulama(YOKLAMA_KURALLARI.dersBaslamadi);
+
+      const kayitlar = await dep.yoklamaRandevulariniKilitle(id, tx);
+      const mevcut = new Map(kayitlar.map((r) => [r.id, r]));
+      // Yabancı, iptal ve olmayan randevu aynı yanıtı verir (varlık sızmaz).
+      if (g.yoklama.some((y) => !mevcut.has(y.randevuId))) throw dogrulama(YOKLAMA_KURALLARI.randevuListedeYok);
+      const hedef = (d: "katildi" | "gec_katildi" | "katilmadi") => (d === "katilmadi" ? "katilmadi" : "tamamlandi");
+
+      const degisimler: { randevuId: string; once: string | null; sonra: string }[] = [];
+      if (o.durum === "yayinda") {
+        const girilen = new Set(g.yoklama.map((y) => y.randevuId));
+        const eksik = kayitlar.filter((r) => !girilen.has(r.id)).map((r) => r.ogrenciAd).sort((a, c) => a.localeCompare(c, "tr"));
+        if (eksik.length > 0) throw new UygulamaHatasi("KATILIM_EKSIK", { eksik });
+        for (const y of [...g.yoklama].sort((a, c) => (a.randevuId < c.randevuId ? -1 : 1))) {
+          await dep.yoklamaDuzeltmeEkle({ randevuId: y.randevuId, durum: y.durum, girenId: b.aktorId, gerekce: g.gerekce }, tx);
+          await this.d.randevu.durumDegistir(y.randevuId, hedef(y.durum), tx);
+          degisimler.push({ randevuId: y.randevuId, once: null, sonra: y.durum });
+        }
+        await dep.tamamla(id, tx);
+      } else {
+        for (const y of [...g.yoklama].sort((a, c) => (a.randevuId < c.randevuId ? -1 : 1))) {
+          const r = mevcut.get(y.randevuId)!;
+          if (r.yoklama === y.durum) continue;
+          await dep.yoklamaDuzeltmeEkle({ randevuId: y.randevuId, durum: y.durum, girenId: b.aktorId, gerekce: g.gerekce }, tx);
+          if (r.durum !== hedef(y.durum)) await this.d.randevu.durumDegistir(y.randevuId, hedef(y.durum), tx);
+          degisimler.push({ randevuId: y.randevuId, once: r.yoklama, sonra: y.durum });
+        }
+      }
+      if (degisimler.length > 0) {
+        await this.denetle("ders_oturumu.yoklama_duzeltildi", id, b, tx, { durum: "tamamlandi", gecGiris: o.durum === "yayinda", degisenSayisi: degisimler.length, degisimler }, g.gerekce);
+      }
+      return { ...(await this.sonuc(id, tx)), degisenSayisi: degisimler.length };
+    });
   }
 
   // ---- G-20: dersi yapamadım ----

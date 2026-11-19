@@ -14,6 +14,7 @@ export function ogretmenDersRotalariKaydet(app: FastifyInstance, sql: Sql, depol
   const yapamadiOnizle = { config: { izin: "oturum.kendi.yapamadi" } };
   const yapamadi = { config: { izin: "oturum.kendi.yapamadi", idempotent: true } };
   const personelTamamla = { config: { izin: "yoklama.duzenle", idempotent: true } };
+  const yoklamaDuzelt = { config: { izin: "yoklama.duzenle", idempotent: true } };
 
   app.get("/ogretmen/dersler", oku, async (istek) => ders.program(istek.query, islemBaglami(istek)));
   app.get<{ Params: { id: string } }>("/ogretmen/dersler/:id", oku, async (istek) => ders.ayrinti(istek.params.id, islemBaglami(istek)));
@@ -22,5 +23,7 @@ export function ogretmenDersRotalariKaydet(app: FastifyInstance, sql: Sql, depol
     ders.yapamadimOnizle(istek.params.id, islemBaglami(istek)),
   );
   app.post<{ Params: { id: string } }>("/ogretmen/dersler/:id/yapamadim", yapamadi, async (istek) => ders.yapamadim(istek.params.id, istek.body, islemBaglami(istek)));
+  // G-21: süresi geçmiş eksik yoklamayı girer / tamamlanmış yoklamayı düzeltir. Hak defterine yazmaz; gerekçe zorunlu.
+  app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/yoklama-duzelt", yoklamaDuzelt, async (istek) => ders.yoklamaDuzelt(istek.params.id, istek.body, islemBaglami(istek)));
   app.post<{ Params: { id: string } }>("/ders-oturumlari/:id/tamamla", personelTamamla, async (istek) => ders.personelTamamla(istek.params.id, istek.body, islemBaglami(istek)));
 }

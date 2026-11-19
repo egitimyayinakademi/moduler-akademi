@@ -81,6 +81,21 @@ export class PgOgretmenDersDeposu implements OgretmenDersDeposu {
     await tx`INSERT INTO ders.yoklama (randevu_id, surum, durum, duzeltme, giren_id) VALUES (${g.randevuId}, 0, ${g.durum}, false, ${g.girenId})`;
   }
 
+  async yoklamaRandevulariniKilitle(oturumId: string, tx: AktorTx) {
+    // Kilit yalnız randevu satırında; sıra `id` (02/6). Güncel yoklama kilitsiz okunur (yoklama yalnız ekleme, sürümü randevu kilidi altında atanır).
+    const rows = await tx<{ id: string; ogrenci_ad: string; durum: "onay_bekliyor" | "onaylandi" | "tamamlandi" | "katilmadi"; y_durum: YoklamaDurumu | null }[]>`
+      SELECT r.id, btrim(op.ad || ' ' || op.soyad) AS ogrenci_ad, r.durum,
+             (SELECT yy.durum FROM ders.yoklama yy WHERE yy.randevu_id = r.id ORDER BY yy.surum DESC LIMIT 1) AS y_durum
+      FROM ders.randevu r JOIN kisi.ogrenci_profili op ON op.id = r.ogrenci_id
+      WHERE r.oturum_id = ${oturumId} AND r.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')
+      ORDER BY r.id FOR NO KEY UPDATE OF r`;
+    return rows.map((r) => ({ id: r.id, ogrenciAd: r.ogrenci_ad, durum: r.durum, yoklama: r.y_durum }));
+  }
+
+  async yoklamaDuzeltmeEkle(g: { randevuId: string; durum: YoklamaDurumu; girenId: string; gerekce: string }, tx: AktorTx): Promise<void> {
+    await tx`INSERT INTO ders.yoklama (randevu_id, surum, durum, duzeltme, gerekce, giren_id) VALUES (${g.randevuId}, 0, ${g.durum}, true, ${g.gerekce}, ${g.girenId})`;
+  }
+
   async tamamla(oturumId: string, tx: AktorTx): Promise<void> {
     await tx`
       UPDATE ders.ders_oturumu SET durum = 'tamamlandi', tamamlanma_at = now(), surum = surum + 1, guncelleme_at = now() WHERE id = ${oturumId}`;

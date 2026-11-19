@@ -1,4 +1,4 @@
-import type { HakSatirTuru, OgretmenDersKaydi, YoklamaDurumu } from "@akademi/shared";
+import type { EtkilenenOgrenci, HakSatirTuru, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -529,6 +529,8 @@ export interface DersOturumuDeposu {
   /** Öğretmen profilini FOR NO KEY UPDATE kilitler: aynı öğretmene yazanlar ve pasifleştirme sıraya girer, EXCLUDE kilitlenmesi doğmaz (02/6). */
   ogretmenKilitle(id: string, tx: AktorTx): Promise<OturumOgretmeni | null>;
   ogretmenOku(id: string, tx: AktorTx): Promise<OturumOgretmeni | null>;
+  /** Öğretmenin görünen adı (önizleme "önce/sonra"). */
+  ogretmenAdi(id: string, tx: AktorTx): Promise<string | null>;
   /** Öğretmenin kursun branşında aktif yetkinliği var mı (G-04; tetikleyici ikinci kilit). */
   yetkinMi(ogretmenId: string, kursId: string, tx: AktorTx): Promise<boolean>;
   /** Aynı öğretmenin iptal edilmemiş (taslak dahil) dersleriyle kesişen aralıklar; EXCLUDE ile aynı `[)` ve WHERE. */
@@ -544,6 +546,8 @@ export interface DersOturumuDeposu {
   randevuSayisi(oturumId: string, tx: AktorTx): Promise<number>;
   /** Yayında -> taslak (G-07). Çağıran kilidi, durumu ve randevu sıfırlığını denetlemiştir. */
   yayindanAl(id: string, tx: AktorTx): Promise<OturumAyrintiKaydi>;
+  /** G-11 önizleme (yan etkisiz): iptalde telafiye alınacak (onay_bekliyor, onaylandi) randevu ve farklı öğrenci sayısı. */
+  iptalOnizleme(oturumId: string, tx: AktorTx): Promise<{ randevu: number; ogrenci: number }>;
   /** G-02: öğretmenin başlangıcı şimdiden sonra olan taslak/yayında dersleri (en yakın `limit` satır) ve toplam sayı. */
   ogretmenGelecekDersleri(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }>;
   /** P4-B1: bağlantısı yalnız öğretmenin sabit odasına dayanan (link_modu='ogretmen_sabit') yayındaki gelecek dersler. */
@@ -574,6 +578,7 @@ export interface RandevuOzetKaydi {
   id: string; oturumId: string; kursAd: string; ogretmenAd: string; baslangicAt: string; bitisAt: string; sureDk: number; tur: "bireysel" | "grup";
   durum: RandevuKaydi["durum"]; katilim: string | null; iptalSonuAt: string; iptalEdilebilir: boolean; olusmaAt: string;
   telafi: { durum: "bekliyor" | "kullanildi" | "suresi_doldu"; bitisAt: string } | null;
+  planItirazEdilebilir: boolean;
   /** Yalnız personel listesinde dolu. */
   ogrenciId: string; ogrenciAd: string; yasSinifi: RandevuOgrencisi["yasSinifi"];
 }
@@ -589,6 +594,8 @@ export interface SecilenHak {
   bitisAt: string;
   telafi: boolean;
 }
+
+export interface PlanRandevusu { id: string; ogrenciId: string; ogrenciAd: string; yasSinifi: YasSinifi; cakisiyor: boolean }
 
 export interface RandevuDeposu {
   /** Öğrencinin kendi profili (kullanıcı kimliğiyle), FOR NO KEY UPDATE: öğrenci başına randevu yazmaları serileşir (02/6, 1. adım). */
@@ -621,6 +628,15 @@ export interface RandevuDeposu {
   telafiPaketiEkle(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string; randevuId: string; gunSayisi: number }, tx: AktorTx): Promise<{ id: string; bitisAt: Date }>;
   /** Dersin yer tutan randevuları `id` sırasıyla FOR NO KEY UPDATE kilitli (02/6: oturum -> randevular). Yalnız onaylı/onay bekleyen. */
   oturumRandevulariniKilitle(oturumId: string, tx: AktorTx): Promise<{ id: string; ogrenciId: string }[]>;
+  /**
+   * G-07: dersin yer tutan (onay_bekliyor, onaylandi) randevuları, öğrenci adı + yaş sınıfı ve `cakisiyor`: öğrencinin başka bir dersteki yer tutan randevusu
+   * verilen yeni aralıkla kesişiyor. Kilitsiz okuma; yazan akış oturum ve randevuları kilitledikten sonra çağırır.
+   */
+  planRandevulari(oturumId: string, yeniBas: string, yeniBit: string, tx: AktorTx): Promise<PlanRandevusu[]>;
+  /** G-07: yer tutan randevuların `iptal_sonu_at` değerini ders saati kadar kaydırır (öğrencinin gördüğü süre korunur). Telafiye alınanlar zaten yer tutmaz. */
+  iptalSonlariniKaydir(oturumId: string, eskiBas: string, yeniBas: string, tx: AktorTx): Promise<void>;
+  /** Plan itirazı koşulları için dersin (kilitsiz) okunan alanları. */
+  planBilgisi(randevuId: string, tx: AktorTx): Promise<{ oturumDurumu: string; baslangicAt: string; planDegistiAt: string | null; randevuOlusmaAt: string } | null>;
   oku(id: string, tx: AktorTx): Promise<RandevuOzetKaydi | null>;
   ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
@@ -648,8 +664,31 @@ export interface OgretmenDersDeposu {
   aktifRandevulariKilitle(oturumId: string, tx: AktorTx): Promise<{ id: string; ogrenciAd: string }[]>;
   /** Yalnız ekleme (`ders.yoklama`); sürümü tetikleyici atar (ilk kayıt 1). Hak defteri YAZMAZ. */
   yoklamaEkle(g: { randevuId: string; durum: YoklamaDurumu; girenId: string }, tx: AktorTx): Promise<void>;
+  /**
+   * G-21: dersin yoklama ile ilgili tüm randevuları (onay_bekliyor, onaylandi, tamamlandi, katilmadi) `id` sırasıyla FOR NO KEY UPDATE kilitli;
+   * `yoklama`: güncel (en büyük sürüm) yoklama durumu ya da null.
+   */
+  yoklamaRandevulariniKilitle(oturumId: string, tx: AktorTx): Promise<{ id: string; ogrenciAd: string; durum: "onay_bekliyor" | "onaylandi" | "tamamlandi" | "katilmadi"; yoklama: YoklamaDurumu | null }[]>;
+  /** G-21: yeni sürüm (`duzeltme = true`, gerekçe zorunlu); sürümü tetikleyici atar. Hak defteri YAZMAZ. */
+  yoklamaDuzeltmeEkle(g: { randevuId: string; durum: YoklamaDurumu; girenId: string; gerekce: string }, tx: AktorTx): Promise<void>;
   /** Yayında -> tamamlandı (tamamlanma_at, sürüm +1). Yoklamasız aktif randevu varsa tetikleyici `oturum_yoklama_eksik` ile reddeder. */
   tamamla(oturumId: string, tx: AktorTx): Promise<void>;
+}
+
+/** G-22 ve G-11/G-07 etkilenenler: yalnız okuma (sorgu tabanlı, worker yok). */
+export interface IsListesiDeposu {
+  /** İstenen türlerin kalemleri; her tür en çok `limit` + 1 satır (taşma `kesildi` için). Ders düzeyi veri: öğrenci adı yok. */
+  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
+  /** Dersin etkilenen öğrencileri (iptalle telafiye alınanlar, planı değişenler). `telefonlu`: iletişim izni var, telefon eklenir. */
+  etkilenenler(oturumId: string, telefonlu: boolean, tx: AktorTx): Promise<EtkilenenOgrenci[]>;
+}
+
+/** G-22 ve G-11/G-07 etkilenenler: yalnız okuma (sorgu tabanlı, worker yok). */
+export interface IsListesiDeposu {
+  /** İstenen türlerin kalemleri; her tür en çok `limit` + 1 satır (taşma `kesildi` için). Ders düzeyi veri: öğrenci adı yok. */
+  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
+  /** Dersin etkilenen öğrencileri (iptalle telafiye alınanlar, planı değişenler). `telefonlu`: iletişim izni var, telefon eklenir. */
+  etkilenenler(oturumId: string, telefonlu: boolean, tx: AktorTx): Promise<EtkilenenOgrenci[]>;
 }
 
 export interface Depolar {
@@ -665,4 +704,5 @@ export interface Depolar {
   dersOturumu: DersOturumuDeposu;
   randevu: RandevuDeposu;
   ogretmenDers: OgretmenDersDeposu;
+  isListesi: IsListesiDeposu;
 }
