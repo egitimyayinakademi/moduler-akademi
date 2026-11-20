@@ -185,6 +185,17 @@ export class OgrenciServisi {
     return veliler.map((v) => ({ veliId: v.veliId, adSoyad: `${v.ad} ${v.soyad}`.trim(), iliski: v.iliski as OgrenciAyrintisi["veliler"][number]["iliski"], birincil: v.birincil }));
   }
 
+  /**
+   * Hedef hesap aynı zamanda personelse (öğrenci/veli olup yönetici gibi): giriş kimliğine (e-posta, telefon, davet) yalnız Süper yönetici dokunur.
+   * Aksi halde Destek/Yönetici, yetkili birinin kod hedefini kendi numarasına çekip hesabı ele geçirebilirdi (karar 09, PERSONEL_HEDEFI).
+   */
+  private async personelHedefiKoru(kullaniciId: string | null, b: IslemBaglami, tx: AktorTx): Promise<void> {
+    if (!kullaniciId || !(await this.d.ogrenci.personelRoluVarMi(kullaniciId, tx))) return;
+    if (!(await this.d.personel.aktorIzniVar(b.aktorId, "personel.duzenle", tx))) {
+      throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["hesap"], kural: OGRENCI_DUZELTME_KURALLARI.personelHedefi });
+    }
+  }
+
   /** Öğrencinin kodu şu an velisine mi gidiyor (hesap var, kendi numarası yok)? O zaman hedef değişimi oturum ve kodları kapatır. */
   private async kodVeliyeGidiyor(o: { kullaniciId: string | null }, ogrenciId: string, tx: AktorTx): Promise<boolean> {
     if (!o.kullaniciId) return false;
@@ -206,6 +217,7 @@ export class OgrenciServisi {
       if (yasSinifi(o.dogumTarihi) !== "yas_18_ustu" && (await this.d.ogrenci.aktifBagSayisi(id, tx)) <= 1) {
         throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["veli"], kural: OGRENCI_KURALLARI.veliGerekli });
       }
+      await this.personelHedefiKoru(o.kullaniciId, b, tx);
       const hedefDegisir = bag.birincil && (await this.kodVeliyeGidiyor(o, id, tx));
       await this.d.ogrenci.bagKapat(bag.bagId, tx);
       if (hedefDegisir && o.kullaniciId) await this.d.ogrenci.oturumVeKodlariKapat(o.kullaniciId, tx);
@@ -229,6 +241,7 @@ export class OgrenciServisi {
       const eski = (await this.d.ogrenci.veliler(id, tx)).find((v) => v.birincil);
       const eskiBag = eski ? await this.d.ogrenci.bagKilitle(eski.veliId, id, tx) : null;
       if (!eskiBag) throw new UygulamaHatasi("BULUNAMADI", {});
+      await this.personelHedefiKoru(o.kullaniciId, b, tx);
       const hedefDegisir = await this.kodVeliyeGidiyor(o, id, tx);
       await this.d.ogrenci.birincilDegistir({ eskiBagId: eskiBag.bagId, yeniBagId: yeni.bagId, gerekce: g.gerekce }, tx);
       if (hedefDegisir && o.kullaniciId) await this.d.ogrenci.oturumVeKodlariKapat(o.kullaniciId, tx);
@@ -246,6 +259,7 @@ export class OgrenciServisi {
       const h = await this.d.ogrenci.veliHesabiKilitle(veliId, tx);
       if (!h) throw new UygulamaHatasi("BULUNAMADI", {});
       if (telefonNormalize(g.telefon) === telefonNormalize(h.telefon)) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["telefon"], kural: OGRENCI_DUZELTME_KURALLARI.degisiklikYok });
+      await this.personelHedefiKoru(h.kullaniciId, b, tx);
       await this.d.ogrenci.telefonYaz(h.kullaniciId, g.telefon, tx);
       const hedefler = await this.d.ogrenci.veliHedefOgrencileri(veliId, tx);
       for (const kid of hedefler) await this.d.ogrenci.oturumVeKodlariKapat(kid, tx);
@@ -266,6 +280,7 @@ export class OgrenciServisi {
       const o = await this.d.ogrenci.kilitle(id, tx);
       if (!o) throw new UygulamaHatasi("BULUNAMADI", {});
       if (!o.kullaniciId) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["eposta"], kural: OGRENCI_DUZELTME_KURALLARI.hesapYok });
+      await this.personelHedefiKoru(o.kullaniciId, b, tx);
       const sinif = yasSinifi(o.dogumTarihi);
       const telefonaDokunuyor = g.telefon !== undefined;
       if (telefonaDokunuyor && sinif === "yas_13_17") await this.izin(b, tx, "ogrenci.tam");
@@ -291,6 +306,7 @@ export class OgrenciServisi {
       const o = await this.d.ogrenci.kilitle(id, tx);
       if (!o) throw new UygulamaHatasi("BULUNAMADI", {});
       if (!o.kullaniciId) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["ogrenci"], kural: OGRENCI_DUZELTME_KURALLARI.hesapYok });
+      await this.personelHedefiKoru(o.kullaniciId, b, tx);
       const hesap = await this.d.personel.hesapKilitle(o.kullaniciId, tx);
       if (!hesap || hesap.silindi || hesap.durum !== "davet_bekliyor") throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["ogrenci"], kural: OGRENCI_DUZELTME_KURALLARI.davetGerekmiyor });
       await this.d.personel.davetYaz({ kullaniciId: o.kullaniciId, olusturanId: b.aktorId, belirtecOzet: sha256(belirtec), sureSn: DAVET_SURESI_SN }, tx);

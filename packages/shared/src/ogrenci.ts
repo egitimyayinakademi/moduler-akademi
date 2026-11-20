@@ -176,6 +176,8 @@ export const OGRENCI_DUZELTME_KURALLARI = {
   yasSinifiUygunsuz: "YAS_SINIFI_UYGUNSUZ",
   /** 400: birincil veli zaten bu veli. */
   zatenBirincil: "ZATEN_BIRINCIL",
+  /** 400: hedef hesap aynı zamanda personel; giriş kimliğine yalnız Süper yönetici dokunur. */
+  personelHedefi: "PERSONEL_HEDEFI",
 } as const;
 
 /** Tek bir bağı/veliyi hedefleyen yazmalar gerekçe ister (denetim). */

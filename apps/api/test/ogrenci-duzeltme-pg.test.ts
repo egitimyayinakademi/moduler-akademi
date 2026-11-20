@@ -432,4 +432,32 @@ describe.skipIf(!SAHIP_URL)("öğrenci düzeltme: hedef değişimi, iletişim, d
       expect(iz).not.toContain(v.tel.slice(-7));
     });
   });
+  describe("personel rolü olan hesap: giriş kimliğine yalnız Süper yönetici dokunur (hesap ele geçirme)", () => {
+    it("öğrenci hesabı aynı zamanda personelse: iletişim, davet ve doğum dışı hedef işlemleri Yönetici/Destek için 400, Süper için serbest; hiçbir şey değişmez", async () => {
+      const v = await veli();
+      const o = await ogrenci({ yas: 20, tel: yeniTelefon(), birincil: undefined });
+      await sahip`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${o.kullanici!}, 'finans')`;
+      const once = (await sahip`SELECT telefon, eposta FROM kimlik.kullanici WHERE id = ${o.kullanici!}`)[0]!;
+      for (const rol of ["destek", "yonetici"]) {
+        const c = await cagir(`/ogrenciler/${o.profil}/iletisim`, r[rol]!, { telefon: yeniTelefon(), gerekce: GEREKCE });
+        expect(c.statusCode, rol).toBe(400);
+        expect(c.json().parametreler.kural).toBe("PERSONEL_HEDEFI");
+      }
+      expect((await sahip`SELECT telefon, eposta FROM kimlik.kullanici WHERE id = ${o.kullanici!}`)[0]).toEqual(once);
+      expect((await cagir(`/ogrenciler/${o.profil}/iletisim`, r.super_yonetici!, { eposta: yeniEposta(), gerekce: GEREKCE })).statusCode).toBe(200);
+      void v;
+    });
+
+    it("veli hesabı aynı zamanda personelse: numara düzeltmeyi Yönetici yapamaz (400), numara ve oturumlar değişmez; Süper yapar", async () => {
+      const v = await veli();
+      await sahip`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${v.kullaniciId}, 'destek')`;
+      const o = await ogrenci({ birincil: v });
+      await oturumVeKod(o.kullanici!);
+      const c = await cagir(`/veliler/${v.veliId}/telefon`, r.yonetici!, { telefon: yeniTelefon(), gerekce: GEREKCE });
+      expect(c.statusCode).toBe(400);
+      expect((await sahip`SELECT telefon FROM kimlik.kullanici WHERE id = ${v.kullaniciId}`)[0]!.telefon).toBe(v.tel);
+      expect(await acik(o.kullanici!)).toEqual({ oturum: 1, kod: 1 });
+      expect((await cagir(`/veliler/${v.veliId}/telefon`, r.super_yonetici!, { telefon: yeniTelefon(), gerekce: GEREKCE })).statusCode).toBe(200);
+    });
+  });
 });

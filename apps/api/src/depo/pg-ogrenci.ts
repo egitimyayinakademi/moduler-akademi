@@ -200,6 +200,13 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
     await tx`UPDATE kimlik.dogrulama_kodu SET bitis_at = now() WHERE kullanici_id = ${kullaniciId} AND kullanildi_at IS NULL AND bitis_at > now()`;
   }
 
+  async personelRoluVarMi(kullaniciId: string, tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ var: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM kimlik.kullanici_rol WHERE kullanici_id = ${kullaniciId} AND (bitis_at IS NULL OR bitis_at > now())
+                       AND rol_kod IN ('super_yonetici','yonetici','planlama','finans','destek')) AS var`;
+    return r!.var;
+  }
+
   async dogumTarihiYaz(ogrenciId: string, dogumTarihi: string, tx: AktorTx): Promise<void> {
     await tx`UPDATE kisi.ogrenci_profili SET dogum_tarihi = ${dogumTarihi}::date, guncelleme_at = now() WHERE id = ${ogrenciId}`;
   }

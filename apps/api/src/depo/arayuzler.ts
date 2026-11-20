@@ -780,6 +780,8 @@ export interface OgrenciDeposu {
   /** Hesabın açık oturumlarını ve bekleyen doğrulama kodlarını kapatır. */
   oturumVeKodlariKapat(kullaniciId: string, tx: AktorTx): Promise<void>;
   dogumTarihiYaz(ogrenciId: string, dogumTarihi: string, tx: AktorTx): Promise<void>;
+  /** Hesapta geçerli bir personel rolü var mı (öğrenci/veli olup aynı zamanda personel)? Giriş kimliğine dokunan işlemler bunu korur. */
+  personelRoluVarMi(kullaniciId: string, tx: AktorTx): Promise<boolean>;
   /** Yaş sınıfına göre iş listesi kalemleri (hesap açılabilir, 18'e giriyor, giriş kodu gönderilemiyor). `limit` tür başınadır. */
   isKalemleri(limit: number, tx: AktorTx): Promise<{ tur: string; ogrenciId: string; ad: string; soyad: string; kalanGun: number | null }[]>;
 }
