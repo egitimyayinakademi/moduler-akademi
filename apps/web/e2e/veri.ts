@@ -96,7 +96,21 @@ export async function dikeyTohum(): Promise<DikeyTohum> {
     }
     await sql`UPDATE ders.ders_oturumu SET baslangic_at = now() - interval '20 minutes', bitis_at = now() + interval '40 minutes', rezervasyon_kapanis_at = now() - interval '25 minutes' WHERE id = ${y}`;
 
+    // Branş listesi (Öğretmen ekle formu) paylaşılan veritabanında şişmesin: tohum branşı dersler kurulduktan sonra pasifleşir.
+    await sql`UPDATE ders.brans SET aktif = false WHERE id = ${brans.id}`;
+
     return { ek: x, kursA: adlar.a, kursB: adlar.b, kursY: adlar.y, yoklamaOgrencileri, ogretmen };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/** Giriş hız sınırı sayaçları önceki koşumlardan kalmasın (akademi_test; her çalıştırma kendi IP'sini kullanır ama sayaç tablosu paylaşımlı). */
+export async function sayaclariSifirla(): Promise<void> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    await sql`TRUNCATE kimlik.giris_siniri`;
+    await sql`UPDATE ders.brans SET aktif = false WHERE (ad LIKE 'E2E Branş %' OR ad LIKE 'Branş %') AND aktif`;
   } finally {
     await sql.end({ timeout: 5 });
   }

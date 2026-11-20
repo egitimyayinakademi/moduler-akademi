@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { OGRENCI, YONETICI } from "../yardimci";
 import { git, oturumAc, temalarda } from "../ortak/dikey";
 import { dikeyTohum } from "../veri";
@@ -9,11 +9,23 @@ import { dikeyTohum } from "../veri";
  */
 test.describe("mobil: dikey dilim (gerçek API)", () => {
   test.setTimeout(240_000);
+  // Giriş hız sınırı (hesap+IP 10/15 dk): öğrenci ve yönetici oturumları dosya başına bir kez açılır, testler paylaşır.
+  test.describe.configure({ mode: "serial" });
+  let ogr: Page;
+  let yon: Page;
+  test.beforeAll(async ({ browser }, info) => {
+    ogr = await oturumAc(browser, info, OGRENCI, "/ders-bul");
+    yon = await oturumAc(browser, info, YONETICI, "/dersler");
+  });
+  test.afterAll(async () => {
+    await ogr?.context().close();
+    await yon?.context().close();
+  });
 
-  test("randevu al → süre içinde iptal; ders iptali dalı", async ({ browser }, info) => {
+  test("randevu al → süre içinde iptal; ders iptali dalı", async () => {
     const t = await dikeyTohum();
-    const ogr = await oturumAc(browser, info, OGRENCI, "/ders-bul");
-    const yon = await oturumAc(browser, info, YONETICI, "/dersler");
+    await git(ogr, "/ders-bul");
+    await git(yon, "/dersler");
 
     // Yönetim (mobil Dersler): ders satırı, alt sayfa, randevusu yok.
     await expect(yon.locator('[data-yerlesim="mobile"]').first()).toBeVisible();
@@ -60,8 +72,6 @@ test.describe("mobil: dikey dilim (gerçek API)", () => {
     await git(ogr, "/randevularim");
     await expect(ogr.getByRole("button", { name: new RegExp(t.kursB) })).toHaveCount(0);
 
-    await ogr.context().close();
-    await yon.context().close();
   });
 
   test("öğretmen: Bugün'de eksik yoklama satırı, ad altında 3 düğme, sabit çubuk, tamamla", async ({ browser }, info) => {
@@ -92,8 +102,6 @@ test.describe("mobil: dikey dilim (gerçek API)", () => {
 
   test("açık ve koyu tema: mavi tarama 0, yatay taşma yok (Ders Bul, Randevularım, Dersler, Öğretmen Bugün)", async ({ browser }, info) => {
     const t = await dikeyTohum();
-    const ogr = await oturumAc(browser, info, OGRENCI, "/ders-bul");
-    const yon = await oturumAc(browser, info, YONETICI, "/dersler");
     const ogrt = await oturumAc(browser, info, t.ogretmen, "/bugun");
     const kontroller: Array<[string, () => Promise<Record<"light" | "dark", string[]>>]> = [
       ["Ders Bul", () => temalarda(ogr, async () => { await git(ogr, "/ders-bul"); await expect(ogr.getByRole("heading", { name: "Ders bul" })).toBeVisible(); })],
@@ -110,6 +118,6 @@ test.describe("mobil: dikey dilim (gerçek API)", () => {
       const tasma = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(tasma, "yatay taşma").toBeLessThanOrEqual(1);
     }
-    await Promise.all([ogr, yon, ogrt].map((p) => p.context().close()));
+    await ogrt.context().close();
   });
 });

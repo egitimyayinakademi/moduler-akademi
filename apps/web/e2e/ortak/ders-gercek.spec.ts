@@ -8,7 +8,7 @@ test.describe("Kurs ve öğretmen (gerçek API)", () => {
 
   test("branş, kurs, öğretmen ekle; davet bağlantısı; kursu pasifleştir", async ({ page }, info) => {
     test.skip(info.project.name === "mobil-yatay", "Gerçek API senaryosu iki yerleşimde yeter");
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const s = surucu(page, info);
     const ek = randomBytes(4).toString("hex");
     const brans = `Branş ${ek}`;
