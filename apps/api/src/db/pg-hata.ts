@@ -27,6 +27,10 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   brans_ad_uq: { kod: "CAKISMA", parametreler: { alan: "ad" } },
   kurs_brans_ad_uq: { kod: "CAKISMA", parametreler: { alan: "ad" } },
   ogretmen_profili_kullanici_uq: { kod: "CAKISMA", parametreler: { alan: "kullaniciId" } },
+  // 0016 (B-49): telefonsuz davet bekleyen/aktif hesap, K-2 istisnasi dışında.
+  kullanici_aktif_telefon: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["telefon"] } },
+  kullanici_davet_telefon: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["telefon"] } },
+  veli_ogrenci_aktif_uq: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["veliler"], kural: "VELI_TEKRAR" } },
   // Sonraki paketlerin kısıtları (0013, 0014): adlar 02_veri_modeli ile aynı.
   oturum_ogretmen_cakisma: { kod: "OGRETMEN_CAKISMA" },
   // 0013 tetikleyicisi (G-04): öğretmen kursun branşında aktif yetkinliğe sahip değil.

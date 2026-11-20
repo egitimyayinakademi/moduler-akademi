@@ -5,6 +5,7 @@ import type { Depolar } from "../depo";
 import { dersRotalariKaydet } from "./ders";
 import { dersOturumuRotalariKaydet } from "./ders-oturumu";
 import { isListesiRotalariKaydet } from "./is-listesi";
+import { ogrenciRotalariKaydet } from "./ogrenci";
 import { ogretmenDersRotalariKaydet } from "./ogretmen-ders";
 import { randevuRotalariKaydet } from "./randevu";
 import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, PersonelServisi } from "../servis";
@@ -55,6 +56,7 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   );
 
   dersRotalariKaydet(app, sql, depolar);
+  ogrenciRotalariKaydet(app, sql, depolar);
   dersOturumuRotalariKaydet(app, sql, depolar);
   randevuRotalariKaydet(app, sql, depolar);
   ogretmenDersRotalariKaydet(app, sql, depolar);

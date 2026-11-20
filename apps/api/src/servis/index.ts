@@ -5,6 +5,7 @@ export * from "./ders-oturumu";
 export * from "./ice-aktarim";
 export * from "./is-listesi";
 export * from "./kurs";
+export * from "./ogrenci";
 export * from "./ogrenci-csv";
 export * from "./ogretmen";
 export * from "./personel";

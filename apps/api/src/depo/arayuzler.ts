@@ -707,4 +707,45 @@ export interface Depolar {
   randevu: RandevuDeposu;
   ogretmenDers: OgretmenDersDeposu;
   isListesi: IsListesiDeposu;
+  ogrenci: OgrenciDeposu;
+}
+
+// ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
+
+export interface OgrenciSatirKaydi {
+  id: string; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; yaklasanDers: string | null;
+}
+export interface OgrenciAyrintiKaydi extends OgrenciSatirKaydi {
+  kullaniciId: string | null; eposta: string | null; telefon: string | null; kvkkOnayTarihi: string | null;
+}
+export interface OgrenciHedefi { id: string; dogumTarihi: string; hesapDurumu: string; kullaniciId: string | null }
+export interface OgrenciVeliKaydi { veliId: string; ad: string; soyad: string; iliski: string; birincil: boolean }
+export interface OgrenciRandevuKaydi { id: string; baslangic: string; durum: string; dersAd: string }
+export interface VeliBulgusu { veliId: string; ad: string; soyad: string }
+export interface VeliListeKaydi {
+  id: string; ad: string; soyad: string; telefon: string | null; eposta: string | null;
+  cocuklar: { id: string; ad: string; soyad: string; dogumTarihi: string }[];
+}
+
+export interface OgrenciDeposu {
+  listele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<OgrenciSatirKaydi[]>;
+  ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null>;
+  veliler(ogrenciId: string, tx: AktorTx): Promise<OgrenciVeliKaydi[]>;
+  randevular(ogrenciId: string, tx: AktorTx): Promise<OgrenciRandevuKaydi[]>;
+  kullanilabilirHak(ogrenciId: string, tx: AktorTx): Promise<number>;
+  /** Satırı kilitler (veli sayısı yarışı). Silinmiş ya da bilinmeyen: null. */
+  kilitle(id: string, tx: AktorTx): Promise<OgrenciHedefi | null>;
+  yinelenenVarMi(ad: string, soyad: string, dogumTarihi: string, tx: AktorTx): Promise<boolean>;
+  /** Davet bekleyen hesap + öğrenci rolü; hesap kimliği döner. */
+  hesapAc(g: { ad: string; soyad: string; eposta: string; telefon: string | null; verenId: string }, tx: AktorTx): Promise<string>;
+  profilEkle(g: { kullaniciId: string | null; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; kvkkOnayTarihi: string }, tx: AktorTx): Promise<string>;
+  /** Telefonu tam eşleşen (normalize) silinmemiş veli. Veli olmayan hesap: null. */
+  veliBulTelefon(telefon: string, tx: AktorTx): Promise<VeliBulgusu | null>;
+  veliKilitle(veliId: string, tx: AktorTx): Promise<VeliBulgusu | null>;
+  /** Davet bekleyen hesap + veli rolü + veli satırı; davet üretilmez. Veli kimliği döner. */
+  veliHesapAc(g: { ad: string; soyad: string; eposta: string | null; telefon: string; verenId: string }, tx: AktorTx): Promise<string>;
+  aktifBagSayisi(ogrenciId: string, tx: AktorTx): Promise<number>;
+  bagVarMi(veliId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  bagEkle(g: { veliId: string; ogrenciId: string; iliski: string; birincil: boolean; gerekce: string | null; ekleyenId: string }, tx: AktorTx): Promise<void>;
+  veliListele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<VeliListeKaydi[]>;
 }

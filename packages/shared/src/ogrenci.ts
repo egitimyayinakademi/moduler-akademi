@@ -1,0 +1,162 @@
+import { z } from "zod";
+import { adSoyadSemasi, epostaSemasi, telefonSemasi } from "./personel";
+import { gerekceSemasi } from "./ayar";
+import { kimlikSemasi } from "./ders";
+import { bugunTR, yasHesapla, yasSinifi, type YasSinifi } from "./yas";
+
+/** /ogrenciler ve /veliler sözleşmesi (G-24..G-26, ekip/faz1/04_p6_ogrenci_veli_kaydi.md). */
+
+export const OGRENCI_KURALLARI = {
+  /** 400: 18 yaş altı öğrenci veli olmadan kaydedilemez [KARAR]. */
+  veliGerekli: "VELI_GEREKLI",
+  /** 400: 18 yaş ve üstü öğrenciye veli bağlanamaz. */
+  veliBaglanamaz: "VELI_BAGLANAMAZ",
+  /** 400: 13-17 ve 18+ için e-posta zorunlu (karar 19). */
+  epostaGerekli: "EPOSTA_GEREKLI",
+  /** 400: 18+ için telefon zorunlu. */
+  telefonGerekli: "TELEFON_GEREKLI",
+  /** 400: 13 altı girişsizdir, e-posta ve telefon verilemez. */
+  girissizHesap: "GIRISSIZ_HESAP",
+  /** 400: ikinci veli gerekçe ister. */
+  ikinciVeliGerekce: "IKINCI_VELI_GEREKCE",
+  /** 409: en fazla iki aktif veli. */
+  enFazlaIkiVeli: "EN_FAZLA_IKI_VELI",
+  /** 409 CAKISMA: aynı ad + soyad + doğum tarihi; `yinelenenOnay: true` ile sürdürülür. */
+  yinelenenKayit: "YINELENEN_KAYIT",
+  /** 400: aynı veli iki kez verildi, ya da var olan veli bu öğrenciye zaten bağlı. */
+  veliTekrar: "VELI_TEKRAR",
+} as const;
+
+export const OGRENCI_BAGLANTI_ILISKILERI = ["anne", "baba", "vasi", "veli"] as const;
+export type VeliIliskisi = (typeof OGRENCI_BAGLANTI_ILISKILERI)[number];
+
+const tarihBicimi = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Gerçek takvim günü, 1900 sonrası, gelecek değil (Türkiye günü). */
+export const dogumTarihiSemasi = z.string().regex(tarihBicimi).refine((t) => {
+  if (t < "1900-01-01" || t > bugunTR()) return false;
+  try { yasHesapla(t); return true; } catch { return false; }
+});
+
+const kvkkTarihiSemasi = z.string().regex(tarihBicimi).refine((t) => {
+  if (t < "2000-01-01" || t > bugunTR()) return false;
+  try { yasHesapla(t); return true; } catch { return false; }
+});
+
+const iliskiSemasi = z.enum(OGRENCI_BAGLANTI_ILISKILERI);
+
+/** Var olan veli: arama sonucu teyit edilmiş olmalı (QA İ-6); yeni veli: telefon zorunlu, e-posta isteğe bağlı. */
+const veliVarSemasi = z.strictObject({
+  veliId: kimlikSemasi,
+  teyit: z.literal(true),
+  iliski: iliskiSemasi.default("veli"),
+  gerekce: gerekceSemasi.optional(),
+});
+const veliYeniSemasi = z.strictObject({
+  adSoyad: adSoyadSemasi,
+  telefon: telefonSemasi,
+  eposta: epostaSemasi.optional(),
+  iliski: iliskiSemasi,
+  gerekce: gerekceSemasi.optional(),
+});
+export const veliGirdisiSemasi = z.union([veliVarSemasi, veliYeniSemasi]);
+export type VeliGirdisi = z.infer<typeof veliGirdisiSemasi>;
+export const veliGirdisiVarMi = (v: VeliGirdisi): v is z.infer<typeof veliVarSemasi> => "veliId" in v;
+
+export const ogrenciKayitIstegiSemasi = z.strictObject({
+  adSoyad: adSoyadSemasi,
+  dogumTarihi: dogumTarihiSemasi,
+  eposta: epostaSemasi.optional(),
+  telefon: telefonSemasi.optional(),
+  veliler: z.array(veliGirdisiSemasi).max(2).default([]),
+  kvkkOnay: z.literal(true),
+  kvkkTarihi: kvkkTarihiSemasi,
+  yinelenenOnay: z.boolean().default(false),
+});
+export type OgrenciKayitIstegi = z.infer<typeof ogrenciKayitIstegiSemasi>;
+
+export const veliBaglaIstegiSemasi = z.strictObject({ veli: veliGirdisiSemasi });
+export const veliAraIstegiSemasi = z.strictObject({ telefon: telefonSemasi });
+
+export const ogrenciListeSorgusuSemasi = z.strictObject({
+  ara: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  sayfa: z.coerce.number().int().min(0).max(1000).default(0),
+});
+export const veliListeSorgusuSemasi = z.strictObject({
+  ara: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  sayfa: z.coerce.number().int().min(0).max(1000).default(0),
+});
+
+/** Yaş sınıfına göre kayıt kuralı (01/7, 04 bölüm 2). İstemci yalnız önizler, sunucu uygular. */
+export interface KayitKurali {
+  sinif: YasSinifi;
+  hesap: boolean;
+  epostaZorunlu: boolean;
+  telefonZorunlu: boolean;
+  veliZorunlu: boolean;
+  veliYasak: boolean;
+}
+export function kayitKurali(dogumTarihi: string, bugun: string = bugunTR()): KayitKurali {
+  const sinif = yasSinifi(dogumTarihi, bugun);
+  return {
+    sinif,
+    hesap: sinif !== "yas_13_alti",
+    epostaZorunlu: sinif !== "yas_13_alti",
+    telefonZorunlu: sinif === "yas_18_ustu",
+    veliZorunlu: sinif !== "yas_18_ustu",
+    veliYasak: sinif === "yas_18_ustu",
+  };
+}
+
+/** Liste satırı: telefon, e-posta, doğum tarihi yok (04/30). */
+export interface OgrenciSatiri {
+  id: string;
+  adSoyad: string;
+  yasSinifi: YasSinifi;
+  hesapDurumu: string;
+  yaklasanDers: string | null;
+}
+
+export interface OgrenciVelisi {
+  veliId: string;
+  adSoyad: string;
+  iliski: VeliIliskisi;
+  birincil: boolean;
+}
+
+export interface OgrenciRandevusu {
+  id: string;
+  baslangic: string;
+  durum: string;
+  dersAd: string;
+}
+
+export interface OgrenciAyrintisi extends OgrenciSatiri {
+  /** Yalnız `ogrenci.tam`. */
+  dogumTarihi: string | null;
+  /** Yalnız `ogrenci.duzenle` (Süper, Yönetici, Destek); görüntüleme denetime yazılır. */
+  eposta: string | null;
+  telefon: string | null;
+  kvkkOnayTarihi: string | null;
+  veliler: OgrenciVelisi[];
+  randevular: OgrenciRandevusu[];
+  /** Salt okunur: kullanılabilir hak toplamı. */
+  kullanilabilirHak: number;
+}
+
+export interface VeliAramaSonucu {
+  bulundu: boolean;
+  veliId?: string;
+  /** "A*** K." biçimi; numara ve hesap türü dönmez. */
+  maskeliAd?: string;
+}
+
+/** "Ayşe Kaya" -> "A*** K.". */
+export function adMaskele(adSoyad: string): string {
+  const p = adSoyad.trim().split(/\s+/);
+  const ilk = [...(p[0] ?? "")][0] ?? "";
+  const son = p.length > 1 ? [...p[p.length - 1]!][0] ?? "" : "";
+  return son ? `${ilk}*** ${son}.` : `${ilk}***`;
+}

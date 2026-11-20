@@ -13,6 +13,7 @@ export * from "./personel";
 export * from "./veli";
 export * from "./ders";
 export * from "./ders-oturumu";
+export * from "./ogrenci";
 export * from "./ogretmen";
 export * from "./randevu";
 export * from "./ogretmen-ders";
