@@ -79,7 +79,7 @@ function useDavetCekirdek() {
         setGecersiz(true);
       } else if (e instanceof ApiHata && e.kod === "DOGRULAMA_HATASI") {
         const k = e.parametreler.kural;
-        const neden = k === "PAROLA_EPOSTA_ICERIYOR" ? "Şifre e-postanızı içeremez." : k === "PAROLA_COK_KISA" ? `Şifre en az ${SIFRE_EN_AZ} karakter olmalı.` : `Bu şifre kabul edilmedi. ${POLITIKA_IPUCU}`;
+        const neden = k === "PAROLA_EPOSTA_ICERIYOR" ? "Şifre e-postanızı içeremez." : k === "PAROLA_COK_KISA" ? `Şifre en az ${SIFRE_EN_AZ} karakter olmalı.` : k === "PAROLA_ZAYIF" ? "Bu şifre kolay tahmin ediliyor. Farklı karakterlerden oluşan, yaygın olmayan bir şifre seçin." : `Bu şifre kabul edilmedi. ${POLITIKA_IPUCU}`;
         setAlanHatalari({ sifre: neden });
         sifreRef.current?.focus();
       } else {

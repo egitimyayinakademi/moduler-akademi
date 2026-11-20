@@ -227,7 +227,7 @@ test('D8 parola politikasi: gecerli belirtecte 400 ve belirtec harcanmaz; sinirl
   }
   assert.equal((await k.hesap(d.id)).parola_hash, null);
   await k.sinirlariSifirla();
-  const uzun = 'Az9!'.repeat(256); // 1024
+  const uzun = 'Az9!Qw7k'.repeat(128); // 1024 (B-48: en az 5 cesit karakter)
   assert.equal(uzun.length, 1024);
   assert.equal((await k.kabul(d.belirtec, uzun + 'x')).durum, 400, '1025');
   assert.equal((await k.kabul(d.belirtec, uzun)).durum, 204);
@@ -243,7 +243,7 @@ test('D8b tam 10 karakter gecer; bosluk korunur, giris ayni parola ile calisir',
   assert.equal((await k.cag('/oturum/giris', { yontem: 'POST', govde: { eposta: d.eposta, parola: p } })).durum, 200);
 });
 
-test('BULGU B-48: yaygin ve tek karakterli parolalar politikadan geciyor', { timeout: 60000, todo: 'B-48' }, async () => {
+test('B-48 (P6-3): yaygin ve tek karakterli parolalar politikadan gecmez', { timeout: 60000 }, async () => {
   const gecenler = [];
   for (const p of ['1234567890', 'aaaaaaaaaa', 'qwertyuiop', '          ']) {
     await k.sinirlariSifirla();

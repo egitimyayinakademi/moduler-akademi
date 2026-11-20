@@ -22,6 +22,18 @@ export function ogrenciRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post<{ Params: { id: string } }>("/ogrenciler/:id/veliler", veliBagla, async (istek, cevap) =>
     cevap.status(201).send(await ogrenci.veliEkle(istek.params.id, istek.body, islemBaglami(istek))));
 
+  // P6-3. Kod hedefini değiştirenler (bağ kapat, birincil yap, veli telefonu): izinler servis içinde (veli.baglanti + ogrenci.tam), yeniden doğrulama burada.
+  const hassas = (izin: string) => ({ config: { izin, yenidenDogrulama: true } });
+  app.get("/ogrenciler/is-kalemleri", yaz, async (istek) => ({ kalemler: await ogrenci.isKalemleri(islemBaglami(istek)) }));
+  app.post<{ Params: { id: string } }>("/ogrenciler/:id/davet", yaz, async (istek, cevap) => cevap.status(201).send(await ogrenci.davetYenile(istek.params.id, islemBaglami(istek))));
+  app.post<{ Params: { id: string } }>("/ogrenciler/:id/iletisim", hassas("ogrenci.duzenle"), async (istek) => ogrenci.iletisimDuzelt(istek.params.id, istek.body, islemBaglami(istek)));
+  app.post<{ Params: { id: string } }>("/ogrenciler/:id/dogum-tarihi", hassas("ogrenci.tam"), async (istek) => ({ ogrenci: await ogrenci.dogumTarihiDuzelt(istek.params.id, istek.body, islemBaglami(istek)) }));
+  app.post<{ Params: { id: string; veliId: string } }>("/ogrenciler/:id/veliler/:veliId/kapat", hassas("veli.baglanti"), async (istek) =>
+    ogrenci.bagKapat(istek.params.id, istek.params.veliId, istek.body, islemBaglami(istek)));
+  app.post<{ Params: { id: string; veliId: string } }>("/ogrenciler/:id/veliler/:veliId/birincil", hassas("veli.baglanti"), async (istek) =>
+    ogrenci.birincilYap(istek.params.id, istek.params.veliId, istek.body, islemBaglami(istek)));
+  app.post<{ Params: { id: string } }>("/veliler/:id/telefon", hassas("veli.baglanti"), async (istek) => ogrenci.veliTelefonDuzelt(istek.params.id, istek.body, islemBaglami(istek)));
+
   app.post("/veliler/ara", veliBagla, async (istek) => ({ sonuc: await ogrenci.veliAra(istek.body, islemBaglami(istek)) }));
   app.get("/veliler", { config: { izin: "veli.goruntule" } }, async (istek) => ({
     veliler: await ogrenci.veliListele(istek.query, islemBaglami(istek), istek.kimlik),

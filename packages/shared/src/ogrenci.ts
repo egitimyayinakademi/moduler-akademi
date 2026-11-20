@@ -160,3 +160,45 @@ export function adMaskele(adSoyad: string): string {
   const son = p.length > 1 ? [...p[p.length - 1]!][0] ?? "" : "";
   return son ? `${ilk}*** ${son}.` : `${ilk}***`;
 }
+
+// ---- P6-3: hedef değiştiren işlemler, iletişim ve doğum tarihi düzeltme (G-27, L-12, K-P6-1) ----------------------------------------------
+
+export const OGRENCI_DUZELTME_KURALLARI = {
+  /** 400: hesabı olmayan (13 altı, girişsiz) öğrenciye davet/iletişim uygulanamaz. */
+  hesapYok: "HESAP_YOK",
+  /** 400: hesap zaten aktif; davet yalnız davet bekleyen hesaba yenilenir. */
+  davetGerekmiyor: "DAVET_GEREKMIYOR",
+  /** 400: değişiklik yok (aynı değer). */
+  degisiklikYok: "DEGISIKLIK_YOK",
+  /** 400: yeni doğum tarihi hesabın yaş kurallarıyla bağdaşmıyor (girişsiz olması gereken hesap ya da eksik telefon/veli). */
+  yasSinifiUygunsuz: "YAS_SINIFI_UYGUNSUZ",
+  /** 400: birincil veli zaten bu veli. */
+  zatenBirincil: "ZATEN_BIRINCIL",
+} as const;
+
+/** Tek bir bağı/veliyi hedefleyen yazmalar gerekçe ister (denetim). */
+export const bagKapatIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
+export const birincilIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
+export const veliTelefonIstegiSemasi = z.strictObject({ telefon: telefonSemasi, gerekce: gerekceSemasi });
+export const dogumTarihiDuzeltIstegiSemasi = z.strictObject({ dogumTarihi: dogumTarihiSemasi, gerekce: gerekceSemasi });
+/** Telefon yalnız DEĞİŞTİRİLİR: dolu numara boşaltılamaz (0011, DB kuralı). */
+export const iletisimIstegiSemasi = z.strictObject({
+  eposta: epostaSemasi.optional(),
+  telefon: telefonSemasi.optional(),
+  gerekce: gerekceSemasi,
+}).refine((g) => g.eposta !== undefined || g.telefon !== undefined, { message: "en az bir alan", path: [] });
+
+/** `GET /ogrenciler/is-kalemleri` (P6 iş listesi): hesap açılabilir, 18'e giriyor, giriş kodu gönderilemiyor. */
+export const OGRENCI_IS_KALEMI_TURLERI = ["hesap_acilabilir", "on_sekize_giriyor", "kod_gonderilemiyor"] as const;
+export type OgrenciIsKalemiTuru = (typeof OGRENCI_IS_KALEMI_TURLERI)[number];
+export const ON_SEKIZE_GIRIS_GUN = 30;
+export interface OgrenciIsKalemi {
+  tur: OgrenciIsKalemiTuru;
+  ogrenciId: string;
+  adSoyad: string;
+  /** on_sekize_giriyor: kaç gün sonra 18 (0 = bugün). Diğerlerinde null. */
+  kalanGun: number | null;
+}
+
+/** Veli arama hız sınırı (aktör başına kayan pencere): telefon numaralandırmaya karşı (QA İ-6). Aşılınca 429. */
+export const VELI_ARAMA_SINIRI = { limit: 30, pencereSn: 15 * 60 } as const;

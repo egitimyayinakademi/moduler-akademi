@@ -59,7 +59,7 @@ describe("parola politikası", () => {
   const E = "ayse.yilmaz@ornek.test";
   it("en az 10 karakter; karakter sayılır, bayt değil", () => {
     expect(parolaPolitikaIhlali("123456789", E)).toBe(PAROLA_KURALLARI.kisa);
-    expect(parolaPolitikaIhlali("1234567890", E)).toBeNull();
+    expect(parolaPolitikaIhlali("4829103756", E)).toBeNull();
     expect(parolaPolitikaIhlali("😀😀😀😀😀", E)).toBe(PAROLA_KURALLARI.kisa);
   });
   it("e-postayı ve yerel bölümü içeremez; büyük harf ve Türkçe I/İ atlatamaz", () => {
@@ -69,9 +69,17 @@ describe("parola politikası", () => {
     expect(parolaPolitikaIhlali("AYSE.YİLMAZ2026", E)).toBe(PAROLA_KURALLARI.eposta);
     expect(parolaPolitikaIhlali("AYSE.YILMAZ2026", E)).toBe(PAROLA_KURALLARI.eposta);
   });
+  it("zayıf parola (B-48): tek karakter, az çeşit, yaygın liste ve sondaki rakam/simgeyle genişletilmiş yaygın sözcük", () => {
+    for (const p of ["1234567890", "aaaaaaaaaa", "qwertyuiop", "          ", "abababababab", "Password123!", "Fenerbahce1907", "GALATASARAY2026", "ŞİFREM1234"]) {
+      expect(parolaPolitikaIhlali(p, null), p).toBe(PAROLA_KURALLARI.zayif);
+    }
+    for (const p of ["Test-parola-1", " aB3$xY9! ", "mavi-kedi-seker-bulut", "4829103756"]) expect(parolaPolitikaIhlali(p, null), p).toBeNull();
+    // e-posta kuralı zayıflıktan önce gelir
+    expect(parolaPolitikaIhlali("ayse.yilmaz@ornek.test", "ayse.yilmaz@ornek.test")).toBe(PAROLA_KURALLARI.eposta);
+  });
   it("kısa yerel bölüm olağan parolayı reddetmez; e-posta yoksa yalnız uzunluk", () => {
-    expect(parolaPolitikaIhlali("abcabcabcabc", "ab@ornek.test")).toBeNull();
-    expect(parolaPolitikaIhlali("abcabcabcabc", null)).toBeNull();
+    expect(parolaPolitikaIhlali("abcdeabcdeab", "ab@ornek.test")).toBeNull();
+    expect(parolaPolitikaIhlali("abcdeabcdeab", null)).toBeNull();
   });
 });
 

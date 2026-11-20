@@ -1,3 +1,4 @@
+import { ON_SEKIZE_GIRIS_GUN } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliListeKaydi } from "./arayuzler";
 
@@ -137,5 +138,103 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
       ORDER BY k.ad, k.soyad, v.id
       LIMIT ${s.limit} OFFSET ${s.sayfa * s.limit}`;
     return rows.map((r) => ({ id: r.id, ad: r.ad, soyad: r.soyad, telefon: r.telefon, eposta: r.eposta, cocuklar: r.cocuklar }));
+  }
+
+  async bagKilitle(veliId: string, ogrenciId: string, tx: AktorTx): Promise<{ bagId: string; birincil: boolean } | null> {
+    const [r] = await tx<{ id: string; birincil: boolean }[]>`
+      SELECT id, birincil FROM kisi.veli_ogrenci WHERE veli_id = ${veliId} AND ogrenci_id = ${ogrenciId} AND bitis_at IS NULL FOR UPDATE`;
+    return r ? { bagId: r.id, birincil: r.birincil } : null;
+  }
+
+  async bagKapat(bagId: string, tx: AktorTx): Promise<void> {
+    await tx`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE id = ${bagId} AND bitis_at IS NULL`;
+  }
+
+  async birincilDegistir(g: { eskiBagId: string; yeniBagId: string; gerekce: string }, tx: AktorTx): Promise<void> {
+    await tx`UPDATE kisi.veli_ogrenci SET birincil = false, gerekce = ${g.gerekce} WHERE id = ${g.eskiBagId} AND bitis_at IS NULL`;
+    await tx`UPDATE kisi.veli_ogrenci SET birincil = true WHERE id = ${g.yeniBagId} AND bitis_at IS NULL`;
+  }
+
+  async veliHedefiVarMi(ogrenciId: string, tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ var: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM kisi.ogrenci_profili o
+          JOIN kisi.veli_ogrenci vo ON vo.ogrenci_id = o.id AND vo.bitis_at IS NULL AND vo.birincil
+          JOIN kisi.veli v ON v.id = vo.veli_id AND v.silindi_at IS NULL
+          JOIN kimlik.kullanici vk ON vk.id = v.kullanici_id AND vk.silindi_at IS NULL AND vk.durum IN ('davet_bekliyor','aktif')
+         WHERE o.id = ${ogrenciId} AND o.silindi_at IS NULL
+           AND kisi.yas_sinifi(o.dogum_tarihi, (now() AT TIME ZONE 'Europe/Istanbul')::date) = 'yas_13_17'
+           AND kimlik.telefon_normalize(vk.telefon) IS NOT NULL) AS var`;
+    return r!.var;
+  }
+
+  async veliHesabiKilitle(veliId: string, tx: AktorTx): Promise<{ kullaniciId: string; telefon: string | null } | null> {
+    const [r] = await tx<{ kullanici_id: string; telefon: string | null }[]>`
+      SELECT k.id AS kullanici_id, k.telefon FROM kisi.veli v JOIN kimlik.kullanici k ON k.id = v.kullanici_id
+       WHERE v.id = ${veliId} AND v.silindi_at IS NULL AND k.silindi_at IS NULL FOR NO KEY UPDATE OF k`;
+    return r ? { kullaniciId: r.kullanici_id, telefon: r.telefon } : null;
+  }
+
+  async telefonYaz(kullaniciId: string, telefon: string, tx: AktorTx): Promise<void> {
+    await tx`UPDATE kimlik.kullanici SET telefon = ${telefon} WHERE id = ${kullaniciId}`;
+  }
+
+  async veliHedefOgrencileri(veliId: string, tx: AktorTx): Promise<string[]> {
+    const rows = await tx<{ kullanici_id: string }[]>`
+      SELECT ok.id AS kullanici_id
+        FROM kisi.veli_ogrenci vo
+        JOIN kisi.ogrenci_profili o ON o.id = vo.ogrenci_id AND o.silindi_at IS NULL AND o.kullanici_id IS NOT NULL
+        JOIN kimlik.kullanici ok ON ok.id = o.kullanici_id
+       WHERE vo.veli_id = ${veliId} AND vo.bitis_at IS NULL AND vo.birincil
+         AND kimlik.telefon_normalize(ok.telefon) IS NULL`;
+    return rows.map((r) => r.kullanici_id);
+  }
+
+  async iletisimYaz(kullaniciId: string, g: { eposta?: string; telefon?: string }, tx: AktorTx): Promise<void> {
+    if (g.eposta !== undefined) await tx`UPDATE kimlik.kullanici SET eposta = ${g.eposta} WHERE id = ${kullaniciId}`;
+    if (g.telefon !== undefined) await tx`UPDATE kimlik.kullanici SET telefon = ${g.telefon} WHERE id = ${kullaniciId}`;
+  }
+
+  async oturumVeKodlariKapat(kullaniciId: string, tx: AktorTx): Promise<void> {
+    await tx`UPDATE kimlik.oturum SET iptal_at = now() WHERE kullanici_id = ${kullaniciId} AND iptal_at IS NULL`;
+    await tx`UPDATE kimlik.dogrulama_kodu SET bitis_at = now() WHERE kullanici_id = ${kullaniciId} AND kullanildi_at IS NULL AND bitis_at > now()`;
+  }
+
+  async dogumTarihiYaz(ogrenciId: string, dogumTarihi: string, tx: AktorTx): Promise<void> {
+    await tx`UPDATE kisi.ogrenci_profili SET dogum_tarihi = ${dogumTarihi}::date, guncelleme_at = now() WHERE id = ${ogrenciId}`;
+  }
+
+  async isKalemleri(limit: number, tx: AktorTx): Promise<{ tur: string; ogrenciId: string; ad: string; soyad: string; kalanGun: number | null }[]> {
+    const rows = await tx<{ tur: string; id: string; ad: string; soyad: string; kalan: number | null }[]>`
+      WITH bugun AS (SELECT (now() AT TIME ZONE 'Europe/Istanbul')::date AS g),
+      o AS (
+        SELECT p.id, p.ad, p.soyad, p.dogum_tarihi, p.hesap_durumu, p.kullanici_id, k.telefon AS kendi, p.olusma_at,
+               kisi.yas_sinifi(p.dogum_tarihi, (SELECT g FROM bugun)) AS sinif
+          FROM kisi.ogrenci_profili p LEFT JOIN kimlik.kullanici k ON k.id = p.kullanici_id AND k.silindi_at IS NULL
+         WHERE p.silindi_at IS NULL
+      ),
+      hedefli AS (
+        SELECT DISTINCT vo.ogrenci_id AS id
+          FROM kisi.veli_ogrenci vo
+          JOIN kisi.veli v ON v.id = vo.veli_id AND v.silindi_at IS NULL
+          JOIN kimlik.kullanici vk ON vk.id = v.kullanici_id AND vk.silindi_at IS NULL AND vk.durum IN ('davet_bekliyor','aktif')
+         WHERE vo.bitis_at IS NULL AND vo.birincil AND kimlik.telefon_normalize(vk.telefon) IS NOT NULL
+      ),
+      kalemler AS (
+        SELECT 'hesap_acilabilir' AS tur, id, ad, soyad, NULL::int AS kalan, olusma_at FROM o
+         WHERE hesap_durumu = 'girissiz' AND kullanici_id IS NULL AND sinif <> 'yas_13_alti'
+        UNION ALL
+        SELECT 'on_sekize_giriyor', id, ad, soyad, ((dogum_tarihi + interval '18 years')::date - (SELECT g FROM bugun))::int, olusma_at FROM o
+         WHERE kullanici_id IS NOT NULL AND sinif = 'yas_13_17' AND kimlik.telefon_normalize(kendi) IS NULL
+           AND (dogum_tarihi + interval '18 years')::date - (SELECT g FROM bugun) <= ${ON_SEKIZE_GIRIS_GUN}
+        UNION ALL
+        SELECT 'kod_gonderilemiyor', id, ad, soyad, NULL, olusma_at FROM o
+         WHERE kullanici_id IS NOT NULL AND hesap_durumu = 'aktif' AND kimlik.telefon_normalize(kendi) IS NULL
+           AND NOT (sinif = 'yas_13_17' AND id IN (SELECT id FROM hedefli))
+      )
+      SELECT tur, id, ad, soyad, kalan FROM (
+        SELECT *, row_number() OVER (PARTITION BY tur ORDER BY kalan NULLS LAST, olusma_at DESC, id) AS sira FROM kalemler
+      ) x WHERE sira <= ${limit} ORDER BY tur, sira`;
+    return rows.map((r) => ({ tur: r.tur, ogrenciId: r.id, ad: r.ad, soyad: r.soyad, kalanGun: r.kalan }));
   }
 }

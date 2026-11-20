@@ -50,25 +50,51 @@ export function telefonNormalize(ham: string | null | undefined): string | null 
 }
 
 export const PAROLA_EN_AZ = 10;
-export const PAROLA_KURALLARI = { kisa: "PAROLA_COK_KISA", eposta: "PAROLA_EPOSTA_ICERIYOR" } as const;
+export const PAROLA_KURALLARI = { kisa: "PAROLA_COK_KISA", eposta: "PAROLA_EPOSTA_ICERIYOR", zayif: "PAROLA_ZAYIF" } as const;
 export type ParolaKurali = (typeof PAROLA_KURALLARI)[keyof typeof PAROLA_KURALLARI];
 // Yerel bölüm bundan kısaysa olağan parolaları haksız yere reddederdi ("a@x.test" için her "a" harfi).
 const YEREL_BOLUM_EN_AZ = 4;
 
-/** PLAN 13 parola politikası: en az 10 karakter (karakter sayısı, NFKC sonrası), e-postayı ya da yerel bölümünü içeremez. */
+/** En sık kullanılan parolalar ve kurum/şehir/takım sözcükleri (B-48). Karşılaştırma küçük harfle ve sondaki rakam/simge atılarak yapılır. */
+const YAYGIN_PAROLALAR: ReadonlySet<string> = new Set([
+  "1234567890", "12345678910", "0123456789", "0987654321", "9876543210", "1q2w3e4r5t", "1qaz2wsx", "qwertyuiop", "asdfghjkl", "asdfghjklş", "zxcvbnm",
+  "qwerty", "qwertyui", "qwerty123", "abcdefghij", "abcdefghijk", "password", "passw0rd", "p@ssw0rd", "letmein", "welcome", "iloveyou", "admin", "administrator",
+  "master", "dragon", "monkey", "football", "baseball", "sunshine", "princess", "trustno1", "shadow", "superman", "michael", "login",
+  "parola", "parolam", "sifre", "sifrem", "şifre", "şifrem", "gizli", "gizlisifre", "deneme", "test", "testtest", "merhaba", "selam", "canim", "askim", "sevgilim",
+  "turkiye", "türkiye", "istanbul", "ankara", "izmir", "bursa", "antalya", "trabzon", "galatasaray", "fenerbahce", "besiktas", "trabzonspor", "ataturk", "atatürk",
+  "akademi", "kurs", "okul", "ogrenci", "öğrenci", "ogretmen", "öğretmen", "veli", "yonetici", "yönetici",
+]);
+const SONDAKI_RAKAM_SIMGE = /[\d\s!@#$%^&*()._\-+=?]+$/u;
+
+/** Tek karakter tekrarı ("aaaaaaaaaa"), çok az çeşit karakter ve yaygın parola. Küçük harf iki katlamasıyla (I/İ) karşılaştırılır. */
+function parolaZayif(p: string): boolean {
+  const cesit = new Set([...p.toLocaleLowerCase("tr")]).size;
+  if (cesit < 5) return true;
+  for (const kucult of [(m: string) => m.toLowerCase(), (m: string) => m.toLocaleLowerCase("tr")]) {
+    const k = kucult(p).trim();
+    if (YAYGIN_PAROLALAR.has(k) || YAYGIN_PAROLALAR.has(k.replace(SONDAKI_RAKAM_SIMGE, ""))) return true;
+  }
+  return false;
+}
+
+/**
+ * PLAN 13 parola politikası: en az 10 karakter (karakter sayısı, NFKC sonrası), e-postayı ya da yerel bölümünü içeremez,
+ * zayıf olamaz (B-48: tek karakter tekrarı, en az 5 çeşit karakter, yaygın parola listesi).
+ */
 export function parolaPolitikaIhlali(parola: string, eposta: string | null): ParolaKurali | null {
   const p = parola.normalize("NFKC");
   if ([...p].length < PAROLA_EN_AZ) return PAROLA_KURALLARI.kisa;
-  if (!eposta) return null;
-  const e = eposta.normalize("NFKC").trim();
-  const yerel = e.slice(0, Math.max(e.indexOf("@"), 0));
-  // İki katlama: "I/İ" Türkçe ve dilden bağımsız küçültmede farklı sonuç verir.
-  for (const kucult of [(m: string) => m.toLowerCase(), (m: string) => m.toLocaleLowerCase("tr")]) {
-    const pk = kucult(p);
-    if (pk.includes(kucult(e))) return PAROLA_KURALLARI.eposta;
-    if ([...yerel].length >= YEREL_BOLUM_EN_AZ && pk.includes(kucult(yerel))) return PAROLA_KURALLARI.eposta;
+  if (eposta) {
+    const e = eposta.normalize("NFKC").trim();
+    const yerel = e.slice(0, Math.max(e.indexOf("@"), 0));
+    // İki katlama: "I/İ" Türkçe ve dilden bağımsız küçültmede farklı sonuç verir.
+    for (const kucult of [(m: string) => m.toLowerCase(), (m: string) => m.toLocaleLowerCase("tr")]) {
+      const pk = kucult(p);
+      if (pk.includes(kucult(e))) return PAROLA_KURALLARI.eposta;
+      if ([...yerel].length >= YEREL_BOLUM_EN_AZ && pk.includes(kucult(yerel))) return PAROLA_KURALLARI.eposta;
+    }
   }
-  return null;
+  return parolaZayif(p) ? PAROLA_KURALLARI.zayif : null;
 }
 
 // Harf ve boşluk dışı kontrol ve biçim karakteri (görünmez ad) reddedilir; iç boşluklar teke iner.

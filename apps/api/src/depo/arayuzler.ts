@@ -170,7 +170,7 @@ export interface KullaniciDeposu {
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
 }
 
-export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon";
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon" | "veli_ara";
 
 /** Doğrulama kodunun gideceği numara. `veli`: 13-17 öğrencinin kendi numarası yok, kod birincil velinin numarasına gider (karar 19). */
 export interface KodHedefi {
@@ -762,4 +762,24 @@ export interface OgrenciDeposu {
   bagVarMi(veliId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
   bagEkle(g: { veliId: string; ogrenciId: string; iliski: string; birincil: boolean; gerekce: string | null; ekleyenId: string }, tx: AktorTx): Promise<void>;
   veliListele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<VeliListeKaydi[]>;
+
+  // ---- P6-3 ----
+  /** Aktif bağı kilitler (veli + öğrenci). Yok ya da kapalı: null. */
+  bagKilitle(veliId: string, ogrenciId: string, tx: AktorTx): Promise<{ bagId: string; birincil: boolean } | null>;
+  bagKapat(bagId: string, tx: AktorTx): Promise<void>;
+  /** Eski birincil ikinciye iner (gerekçe zorunlu kısıt), yeni birincil olur. Sıra: önce eski (tek birincil indeksi). */
+  birincilDegistir(g: { eskiBagId: string; yeniBagId: string; gerekce: string }, tx: AktorTx): Promise<void>;
+  /** Öğrencinin 13-17 yaşında ve geçerli birincil velisi (kod hedefi olabilecek) var mı? */
+  veliHedefiVarMi(ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  /** Veli hesabını kilitler; telefonuyla birlikte. */
+  veliHesabiKilitle(veliId: string, tx: AktorTx): Promise<{ kullaniciId: string; telefon: string | null } | null>;
+  telefonYaz(kullaniciId: string, telefon: string, tx: AktorTx): Promise<void>;
+  /** Bu velinin kod hedefi olduğu (birincil, kendi numarası yok) öğrencilerin hesap kimlikleri. */
+  veliHedefOgrencileri(veliId: string, tx: AktorTx): Promise<string[]>;
+  iletisimYaz(kullaniciId: string, g: { eposta?: string; telefon?: string }, tx: AktorTx): Promise<void>;
+  /** Hesabın açık oturumlarını ve bekleyen doğrulama kodlarını kapatır. */
+  oturumVeKodlariKapat(kullaniciId: string, tx: AktorTx): Promise<void>;
+  dogumTarihiYaz(ogrenciId: string, dogumTarihi: string, tx: AktorTx): Promise<void>;
+  /** Yaş sınıfına göre iş listesi kalemleri (hesap açılabilir, 18'e giriyor, giriş kodu gönderilemiyor). `limit` tür başınadır. */
+  isKalemleri(limit: number, tx: AktorTx): Promise<{ tur: string; ogrenciId: string; ad: string; soyad: string; kalanGun: number | null }[]>;
 }
