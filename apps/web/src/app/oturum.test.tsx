@@ -2,7 +2,6 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router";
-import { RandevuDeposuSaglayici } from "../features/randevu/depoBaglami";
 import { istek } from "../shared/api";
 import { ApiHata, hataMetni } from "../shared/hata";
 import { genisligiAyarla, sahteKullanici, sahteOturumApi, sar } from "../test/yardimci";
@@ -16,12 +15,12 @@ function Yol() {
 function acilisCiz(api: OturumApi | undefined, yol = "/randevularim") {
   return render(
     <OturumSaglayici api={api}>
-      <RandevuDeposuSaglayici>
+      <>
         <MemoryRouter initialEntries={[yol]}>
           <Uygulama />
           <Yol />
         </MemoryRouter>
-      </RandevuDeposuSaglayici>
+      </>
     </OturumSaglayici>,
   );
 }
@@ -85,11 +84,11 @@ describe("açılışta oturum yükleme", () => {
     const api = sahteOturumApi({ ben: async () => sahteKullanici("ogretmen") });
     render(
       <OturumSaglayici api={api}>
-        <RandevuDeposuSaglayici>
+        <>
           <MemoryRouter initialEntries={["/randevularim?rol=yonetici"]}>
             <Uygulama />
           </MemoryRouter>
-        </RandevuDeposuSaglayici>
+        </>
       </OturumSaglayici>,
     );
     const menu = await screen.findByRole("navigation", { name: "Ana menü" });
@@ -154,7 +153,7 @@ describe("çıkış", () => {
     const u = userEvent.setup();
     sar(<Uygulama />, { api: sahteOturumApi({ cikis: async () => { throw new ApiHata("BAGLANTI_YOK"); } }) });
     await u.click(screen.getByRole("button", { name: "Çıkış yap" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(hataMetni("BAGLANTI_YOK"));
+    expect((await screen.findAllByRole("alert")).some((a) => a.textContent?.includes(hataMetni("BAGLANTI_YOK")))).toBe(true);
     expect(screen.getByRole("navigation", { name: "Ana menü" })).toBeInTheDocument();
   });
 

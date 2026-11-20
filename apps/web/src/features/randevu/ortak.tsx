@@ -1,21 +1,46 @@
+import { Bildirim, Etiket } from "../../ui";
+import type { RandevuGorunumu } from "./api";
+import { iptalEdilebilir, iptalKapali, iptalSonuMetni, katilimDurumu, randevuDurumu, zamanMetni } from "./model";
 import { hataMetni } from "../../shared/hata";
-import { Bildirim, Etiket, type EtiketTonu } from "../../ui";
-import { DURUM_METNI, DURUM_SIMGESI, type Randevu, type RandevuDurumu } from "./model";
+import { useRandevularim } from "./hooks";
 
-const DURUM_TONU: Record<RandevuDurumu, EtiketTonu> = { planli: "uyari", tamamlandi: "ok", iptal: "sorun", gelmedi: "sorun" };
+export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
 
-/** İptal süresi geçen randevuda düğme yerine kalan açıklama; sunucu reddiyle aynı metin. */
-export function iptalKapaliMetni(r: Randevu): string {
-  const saat = Math.round((Date.parse(r.baslangic) - Date.parse(r.iptalSonu)) / 3_600_000);
-  return hataMetni("IPTAL_SURESI_GECTI", { saat });
+/** Durum renk + simge + metin (mavisiz). Katılım girildiyse katılım, yoksa randevu durumu. */
+export function DurumRozeti({ r }: { r: RandevuGorunumu }) {
+  const d = katilimDurumu(r) ?? randevuDurumu(r);
+  return <Etiket ton={d.ton} simge={d.simge}>{d.metin}</Etiket>;
 }
 
-export function DurumRozeti({ durum }: { durum: RandevuDurumu }) {
-  return <Etiket ton={DURUM_TONU[durum]} simge={DURUM_SIMGESI[durum]}>{DURUM_METNI[durum]}</Etiket>;
+export function SonucBildirimi() {
+  const o = useRandevularim();
+  if (!o.sonuc) return null;
+  return <Bildirim ton={o.sonuc.tamam ? "ok" : "hata"} kapat={o.sonucuKapat}>{o.sonuc.mesaj}</Bildirim>;
 }
 
-/** İşlem sonucu: ekran okuyucuya bildirilir (hata = alert, başarı = status). */
-export function Sonuc({ sonuc }: { sonuc: { tamam: boolean; mesaj: string } | null }) {
-  if (!sonuc) return null;
-  return <Bildirim ton={sonuc.tamam ? "ok" : "hata"}>{sonuc.mesaj}</Bildirim>;
+/** Ayrıntı satırları: iki görünümde aynı bilgi. Başka öğrencinin verisi yok. */
+export function AyrintiSatirlari({ r }: { r: RandevuGorunumu }) {
+  return (
+    <dl className="ayrinti">
+      <dt>Tarih</dt><dd>{zamanMetni(r)}</dd>
+      <dt>Öğretmen</dt><dd>{r.ogretmenAd}</dd>
+      <dt>Tür</dt><dd>{r.tur === "grup" ? "Grup" : "Bireysel"}</dd>
+      <dt>Durum</dt><dd><DurumRozeti r={r} /></dd>
+      {r.durum === "onaylandi" && <><dt>İptal için son zaman</dt><dd>{iptalSonuMetni(r.iptalSonuAt)}</dd></>}
+      {r.telafi && <><dt>Telafi</dt><dd>{r.telafi.durum === "bekliyor" ? `Bekliyor, son kullanım ${iptalSonuMetni(r.telafi.bitisAt)}` : r.telafi.durum === "kullanildi" ? "Kullanıldı" : "Süresi doldu"}</dd></>}
+    </dl>
+  );
 }
+
+/** Süresi geçen randevu: düğme yerine sunucu reddiyle aynı metin (karar 5, 15). Para iadesi bağlantısı yok. */
+export function IptalKapaliAciklama({ r }: { r: RandevuGorunumu }) {
+  if (!iptalKapali(r)) return null;
+  return (
+    <>
+      <p className="soluk">{hataMetni("IPTAL_SURESI_GECTI", { saat: Math.round((Date.parse(r.baslangicAt) - Date.parse(r.iptalSonuAt)) / 3_600_000) })}</p>
+      <p className="soluk">Derse katılmazsanız ders hakkınız geri verilmez.</p>
+    </>
+  );
+}
+
+export { iptalEdilebilir };

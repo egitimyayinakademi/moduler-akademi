@@ -105,7 +105,7 @@ test('vekil ayrimi: yalniz GET/HEAD + text/html sayfa; JSON, */*, Accept yok, PO
   assert.equal(v.yok, false);
   assert.equal(v.postHtml, false);
   assert.equal(v.putHtml, false);
-  assert.deepEqual([...v.yollar].sort(), ['/ayarlar', '/branslar', '/denetim', '/ice-aktarim', '/kurslar', '/ogrenciler', '/ogretmenler', '/oturum', '/personel', '/veliler']);
+  assert.deepEqual([...v.yollar].sort(), ['/ayarlar', '/branslar', '/denetim', '/ders-bul', '/ders-oturumlari', '/ders-serileri', '/ice-aktarim', '/is-listesi', '/kurslar', '/ogrenciler', '/ogretmen', '/ogretmenler', '/oturum', '/personel', '/randevular', '/randevularim', '/veliler']);
 });
 
 test('B-34: uretim ters vekili Accept ayrimini yapmali: dagitim yapilandirmasi depoda olmali', () => {

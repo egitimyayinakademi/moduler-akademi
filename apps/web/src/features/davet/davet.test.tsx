@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BrowserRouter, MemoryRouter, useLocation } from "react-router";
 import { OturumSaglayici } from "../../app/oturum";
 import { Uygulama } from "../../app/Uygulama";
-import { RandevuDeposuSaglayici } from "../randevu/depoBaglami";
 import { genisligiAyarla, sahteOturumApi } from "../../test/yardimci";
 import { hataMetni } from "../../shared/hata";
 
@@ -19,12 +18,12 @@ function Yol() {
 function ciz(yol = `/davet#${BELIRTEC}`) {
   return render(
     <OturumSaglayici oturum={null} api={sahteOturumApi()}>
-      <RandevuDeposuSaglayici>
+      <>
         <MemoryRouter initialEntries={[yol]}>
           <Uygulama />
           <Yol />
         </MemoryRouter>
-      </RandevuDeposuSaglayici>
+      </>
     </OturumSaglayici>,
   );
 }
@@ -142,11 +141,11 @@ describe("Davet - gerçek adres çubuğu", () => {
     window.history.pushState(null, "", `/davet#${BELIRTEC}`);
     render(
       <OturumSaglayici oturum={null} api={sahteOturumApi()}>
-        <RandevuDeposuSaglayici>
+        <>
           <BrowserRouter>
             <Uygulama />
           </BrowserRouter>
-        </RandevuDeposuSaglayici>
+        </>
       </OturumSaglayici>,
     );
     expect(window.location.hash).toBe("");
@@ -161,12 +160,12 @@ describe("Davet - gerçek adres çubuğu", () => {
     genisligiAyarla(1280);
     render(
       <OturumSaglayici api={sahteOturumApi({ ben: () => new Promise(() => {}) })}>
-        <RandevuDeposuSaglayici>
+        <>
           <MemoryRouter initialEntries={[`/davet#${BELIRTEC}`]}>
             <Uygulama />
             <Yol />
           </MemoryRouter>
-        </RandevuDeposuSaglayici>
+        </>
       </OturumSaglayici>,
     );
     expect(screen.getByRole("heading", { name: "Şifrenizi belirleyin" })).toBeInTheDocument();

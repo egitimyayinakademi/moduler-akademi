@@ -1,142 +1,80 @@
-import { useState } from "react";
-import { gunAnahtar, gunBasligi, kalanSure, saatYaz } from "../../../shared/tarih";
-import { AltSayfa, Bos, Dugme, Hata, Yukleniyor } from "../../../ui";
-import { useRandevularim, type Sonuc as SonucTipi } from "../hooks";
-import { iptalSuresiGectiMi, type Randevu } from "../model";
-import { DurumRozeti, iptalKapaliMetni, Sonuc } from "../ortak";
-
-type Sekme = "yaklasan" | "gecmis";
-type Adim = "ayrinti" | "iptal";
-
-function gunlereBol(liste: Randevu[]): Array<{ anahtar: string; baslik: string; ogeler: Randevu[] }> {
-  const simdi = new Date();
-  const gruplar: Array<{ anahtar: string; baslik: string; ogeler: Randevu[] }> = [];
-  for (const x of liste) {
-    const k = gunAnahtar(x.baslangic);
-    const son = gruplar[gruplar.length - 1];
-    if (son && son.anahtar === k) son.ogeler.push(x);
-    else gruplar.push({ anahtar: k, baslik: gunBasligi(x.baslangic, simdi), ogeler: [x] });
-  }
-  return gruplar;
-}
+import { useNavigate } from "react-router";
+import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
+import { saatYaz } from "../../../shared/tarih";
+import { useRandevularim } from "../hooks";
+import { GECMIS_BOS, YAKLASAN_BOS, gunlereBol, iptalEdilebilir, zamanMetni } from "../model";
+import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi } from "../ortak";
 
 /**
- * MOBİL görünüm: günlere ayrılmış ajanda satırları; ayrıntı ve iptal alttan açılan sayfada,
- * her adımda tek ana eylem (tam genişlik düğme). Web görünümüyle bileşen paylaşmaz.
+ * MOBİL: günlere ayrılmış ajanda; ayrıntı ve iptal alttan açılan sayfada, her adımda tek ana eylem (tam genişlik).
+ * Web görünümüyle bileşen paylaşmaz; `useRandevularim` çekirdeğini paylaşır. Boşta `Fab` "Ders bul".
  */
 export function RandevularimMobil() {
-  const r = useRandevularim();
-  const [sekme, setSekme] = useState<Sekme>("yaklasan");
-  const [seciliId, setSeciliId] = useState<string | null>(null);
-  const [adim, setAdim] = useState<Adim>("ayrinti");
-  const [sonuc, setSonuc] = useState<SonucTipi | null>(null);
-  const [mesgul, setMesgul] = useState(false);
-
-  const liste = sekme === "yaklasan" ? r.yaklasan : r.gecmis;
-  const secili = [...r.yaklasan, ...r.gecmis].find((x) => x.id === seciliId);
-  const acik = seciliId !== null;
-  const simdi = new Date();
-
-  function kapat() {
-    setSeciliId(null);
-    setAdim("ayrinti");
-    setSonuc(null);
-  }
-
-  async function calistir(is: (id: string) => Promise<SonucTipi>, id: string) {
-    setMesgul(true);
-    const s = await is(id);
-    setMesgul(false);
-    setSonuc(s);
-    if (s.tamam) {
-      setSeciliId(null);
-      setAdim("ayrinti");
-    }
-  }
-
+  const o = useRandevularim();
+  const git = useNavigate();
+  const liste = o.liste.veri?.randevular;
+  const secili = o.secili;
+  const gruplar = liste ? gunlereBol(liste, (x) => x.baslangicAt, new Date(o.liste.veri?.sunucuSaati ?? Date.now())) : [];
   return (
-    <div className="mobil-sayfa rm-sayfa">
-      <header className="mobil-baslik">
-        <h1>Randevularım</h1>
-        <p className="hak-cipi" aria-label={`Kalan ders hakkı ${r.hak}`}>
-          <strong>{r.hak}</strong> hak
-        </p>
-      </header>
-
-      <div className="segment segment-tam" role="group" aria-label="Randevu listesi">
-        <button type="button" aria-pressed={sekme === "yaklasan"} onClick={() => setSekme("yaklasan")}>
-          Yaklaşan
-        </button>
-        <button type="button" aria-pressed={sekme === "gecmis"} onClick={() => setSekme("gecmis")}>
-          Geçmiş
-        </button>
-      </div>
-
-      {!acik && <Sonuc sonuc={sonuc} />}
-      {r.durum === "yukleniyor" && <Yukleniyor />}
-      {r.durum === "hata" && <Hata>{r.yuklemeHatasi}</Hata>}
-      {r.durum === "hazir" && liste.length === 0 && (
-        <Bos>{sekme === "yaklasan" ? "Yaklaşan randevunuz yok." : "Geçmiş randevunuz yok."}</Bos>
-      )}
-
-      {gunlereBol(liste).map((g) => (
+    <div className="mobil-sayfa rm-sayfa" data-yerlesim="mobile">
+      <header className="mobil-baslik"><h1>Randevularım</h1></header>
+      <Segment tam etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />
+      {o.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
+      {!secili && <SonucBildirimi />}
+      {o.liste.yukleniyor && <Yukleniyor />}
+      {!o.liste.veri && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
+      {liste?.length === 0 && <Bos baslik={o.kapsam === "yaklasan" ? YAKLASAN_BOS : GECMIS_BOS}>{""}</Bos>}
+      {gruplar.map((g) => (
         <section key={g.anahtar} className="ajanda-gun" aria-label={g.baslik}>
           <h2>{g.baslik}</h2>
           <ul>
             {g.ogeler.map((x) => (
               <li key={x.id}>
-                <button type="button" className="ajanda-satir" onClick={() => { setSeciliId(x.id); setAdim("ayrinti"); setSonuc(null); }}>
-                  <span className="saat">{saatYaz(x.baslangic)}</span>
-                  <span className="ders">
-                    <strong>{x.dersAdi}</strong>
-                    <span className="soluk">{x.ogretmen}</span>
-                  </span>
-                  <DurumRozeti durum={x.durum} />
+                <button type="button" className="ajanda-satir" onClick={() => o.sec(x.id)}>
+                  <span className="saat">{saatYaz(x.baslangicAt)}</span>
+                  <span className="ders"><strong>{x.kursAd}</strong><span className="soluk">{x.ogretmenAd}</span></span>
+                  <DurumRozeti r={x} />
                 </button>
               </li>
             ))}
           </ul>
         </section>
       ))}
+      {o.kapsam === "yaklasan" && liste?.length === 0 && <Fab onClick={() => git("/ders-bul")}>Ders bul</Fab>}
 
-      {acik && secili && (
-        <AltSayfa etiket={adim === "iptal" ? "Randevuyu iptal et" : "Randevu ayrıntısı"} kapat={kapat}>
-            {adim === "ayrinti" && (
-              <>
-                <h2>{secili.dersAdi}</h2>
-                <p className="soluk">
-                  {gunBasligi(secili.baslangic, simdi)}, {saatYaz(secili.baslangic)} · {secili.ogretmen}
-                </p>
-                <p><DurumRozeti durum={secili.durum} /></p>
-                {secili.durum === "planli" && (
-                  <p className="soluk">
-                    {iptalSuresiGectiMi(secili, simdi)
-                      ? iptalKapaliMetni(secili)
-                      : `İptal için ${kalanSure(secili.iptalSonu, simdi)} süreniz var.`}
-                  </p>
-                )}
-                <Sonuc sonuc={sonuc} />
-                {secili.durum === "planli" && !iptalSuresiGectiMi(secili, simdi) ? (
-                  <Dugme tam onClick={() => { setAdim("iptal"); setSonuc(null); }}>İptal et</Dugme>
-                ) : (
-                  <Dugme tam onClick={kapat}>Kapat</Dugme>
-                )}
-              </>
-            )}
-            {adim === "iptal" && (
-              <>
-                <h2>Randevuyu iptal et</h2>
-                <p className="soluk">{secili.dersAdi}, {gunBasligi(secili.baslangic, simdi)} {saatYaz(secili.baslangic)}</p>
-                <div className="onizleme" aria-label="İptal özeti">
-                  <p>Ders hakkınız <strong>{r.hak} → {r.hak + 1}</strong> olur.</p>
-                  <p className="soluk">{secili.ogretmen} bilgilendirilir.</p>
-                </div>
-                <Sonuc sonuc={sonuc} />
-                <Dugme tam disabled={mesgul} onClick={() => void calistir(r.hakkiniGeriVer, secili.id)}>Hakkımı geri ver</Dugme>
-                <Dugme tur="metin" tam disabled={mesgul} onClick={() => void calistir(r.baskaDerseGec, secili.id)}>Başka derse geç</Dugme>
-                <Dugme tur="metin" tam onClick={() => { setAdim("ayrinti"); setSonuc(null); }}>Vazgeç</Dugme>
-              </>
-            )}
+      {secili && (
+        <AltSayfa etiket="Randevu ayrıntısı" kapat={o.mesgul ? undefined : o.kapat}>
+          {o.adim === "ayrinti" && (
+            <div className="onay">
+              <h2>{secili.kursAd}</h2>
+              <AyrintiSatirlari r={secili} />
+              <SonucBildirimi />
+              <div className="onay-eylem-mobil">
+                {iptalEdilebilir(secili) && <Dugme tur="metin" tam disabled={!o.cevrimici} onClick={() => o.adimAc("iptal")}>İptal et</Dugme>}
+                {secili.planItirazEdilebilir && <Dugme tur="metin" tam disabled={!o.cevrimici} onClick={() => o.adimAc("itiraz")}>Bu değişiklik bana uymuyor</Dugme>}
+                <IptalKapaliAciklama r={secili} />
+                <Dugme tur="ikincil" tam onClick={o.kapat}>Kapat</Dugme>
+              </div>
+            </div>
+          )}
+          {(o.adim === "iptal" || o.adim === "itiraz") && (
+            <div className="onay">
+              <h2>{o.adim === "iptal" ? "Randevuyu iptal et" : "Planı kabul etmiyorum"}</h2>
+              <p>{secili.kursAd}, {zamanMetni(secili)}</p>
+              <ul>
+                <li>Randevu iptal edilir.</li>
+                <li>{o.adim === "iptal" ? "1 ders hakkınız geri verilir." : "1 telafi hakkı verilir."}</li>
+                <li>{secili.ogretmenAd} bilgilendirilir.</li>
+              </ul>
+              <SonucBildirimi />
+              <div className="onay-eylem-mobil">
+                <Dugme tam disabled={o.mesgul || !o.cevrimici} mesgul={o.mesgul} mesgulMetni="İptal ediliyor…" onClick={() => void o.iptalEt(o.adim === "iptal" ? "iptal" : "itiraz")}>
+                  {o.adim === "iptal" ? "Hakkımı geri ver" : "Telafi al"}
+                </Dugme>
+                <Dugme tur="metin" tam onClick={() => o.adimAc("ayrinti")}>Vazgeç</Dugme>
+              </div>
+            </div>
+          )}
         </AltSayfa>
       )}
     </div>

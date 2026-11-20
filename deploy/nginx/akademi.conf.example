@@ -115,7 +115,7 @@ server {
 
     # --- Ekran ve API'nin paylaştığı yollar: vekil.ts API_YOLLARI ile aynı liste ---
     # Yeni API kökü eklenince vekil.ts ile burası birlikte güncellenir.
-    location ~ ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler|ogrenciler|veliler)(/|$) {
+    location ~ ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler|ogrenciler|veliler|ders-bul|ders-oturumlari|ders-serileri|is-listesi|ogretmen|randevular|randevularim)(/|$) {
         if ($sayfa_istegi) {
             rewrite ^ /index.html last;
         }

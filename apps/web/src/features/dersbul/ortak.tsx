@@ -1,0 +1,64 @@
+import { Link } from "react-router";
+import { Bildirim, Dugme, Doluluk } from "../../ui";
+import { gunYaz, saatYaz } from "../../shared/tarih";
+import type { DersBulSatiri } from "../randevu/api";
+import { engel, engelMetni, hakMetni, iptalBilgisi, minEksikMetni, useDersBul } from "./hooks";
+
+export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
+export const turMetni = (t: "bireysel" | "grup") => (t === "grup" ? "Grup" : "Bireysel");
+
+export function SonucBildirimi() {
+  const o = useDersBul();
+  if (!o.sonuc) return null;
+  return (
+    <Bildirim ton={o.sonuc.tamam ? "ok" : "hata"} kapat={o.sonucuKapat}>
+      {o.sonuc.mesaj}
+      {o.sonuc.randevuAlindi && <> <Link to="/randevularim">Randevularıma git</Link></>}
+    </Bildirim>
+  );
+}
+
+/** Satırın ikinci satırı: ders, tür, öğretmen, kalan yer. Başka öğrenci verisi yok. */
+export function SatirAlti({ d }: { d: DersBulSatiri }) {
+  const o = useDersBul();
+  const e = engel(d, o.doldu);
+  return (
+    <span className="soluk">
+      {turMetni(d.tur)} · {d.ogretmenAd} · {e?.tur === "doldu" ? "Doldu" : e?.tur === "benim" ? "Randevunuz var" : `${d.kalanYer} yer kaldı`}
+    </span>
+  );
+}
+
+/** Seçili dersin özeti ve onay: iki görünümde aynı içerik; kabuk (panel / alt sayfa) ve düğme genişliği görünümde. */
+export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
+  const o = useDersBul();
+  const e = engel(d, o.doldu);
+  const hak = hakMetni(d);
+  const eksik = minEksikMetni(d);
+  return (
+    <div className="db-ozet">
+      <h2>{d.kursAd}</h2>
+      <dl className="ayrinti">
+        <dt>Tarih</dt><dd>{gunYaz(d.baslangicAt)}, {saatYaz(d.baslangicAt)}-{saatYaz(d.bitisAt)}</dd>
+        <dt>Öğretmen</dt><dd>{d.ogretmenAd}</dd>
+        <dt>Süre</dt><dd>{d.sureDk} dk · {turMetni(d.tur)}</dd>
+        <dt>Doluluk</dt><dd><Doluluk dolu={d.max - d.kalanYer} max={d.max} min={d.min} /></dd>
+      </dl>
+      {eksik && <p className="soluk">{eksik}</p>}
+      <SonucBildirimi />
+      {e === null && (
+        <>
+          <p className="db-hak">{hak}</p>
+          <p className="soluk">{iptalBilgisi(d, o.sunucuSaati)}</p>
+          <Dugme tam={!!tam} disabled={!o.cevrimici || o.mesgul} mesgul={o.mesgul} mesgulMetni="Onaylanıyor…" onClick={() => void o.onayla()}>Randevuyu onayla</Dugme>
+        </>
+      )}
+      {e && (
+        <>
+          <p role="status"><strong>{engelMetni(e)}</strong></p>
+          {e.tur === "cakisma" && <Link to="/randevularim" className="dugme dugme-ikincil">Randevularıma git</Link>}
+        </>
+      )}
+    </div>
+  );
+}

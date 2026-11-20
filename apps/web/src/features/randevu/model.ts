@@ -1,39 +1,33 @@
-export type RandevuDurumu = "planli" | "tamamlandi" | "iptal" | "gelmedi";
+import { gunAnahtar, gunBasligi, gunYaz, saatYaz } from "../../shared/tarih";
+import { durumBul, KATILIM_DURUMLARI, RANDEVU_DURUMLARI } from "../../shared/durumSozlugu";
+import type { RandevuGorunumu } from "./api";
 
-export interface Randevu {
-  id: string;
-  dersAdi: string;
-  ogretmen: string;
-  /** ISO 8601 */
-  baslangic: string;
-  sureDk: number;
-  durum: RandevuDurumu;
-  /** Bu zamandan sonra iptal edilemez (sunucu hesaplar, istemci yalnız gösterir). */
-  iptalSonu: string;
-}
+export const randevuDurumu = (r: RandevuGorunumu) => durumBul(RANDEVU_DURUMLARI, r.durum);
+/** Katılım girildiyse o, girilmediyse randevu durumu gösterilir (`ders.katilim_gorunumu`). */
+export const katilimDurumu = (r: RandevuGorunumu) => (r.katilim ? durumBul(KATILIM_DURUMLARI, r.katilim) : null);
 
-export const DURUM_METNI: Record<RandevuDurumu, string> = {
-  planli: "Planlı",
-  tamamlandi: "Tamamlandı",
-  iptal: "İptal edildi",
-  gelmedi: "Gelmedi",
-};
+/** Süre ve eylem kararı sunucudan gelir (L-18): ekran saat saymaz, yalnız gösterir. */
+export const iptalEdilebilir = (r: RandevuGorunumu) => r.durum === "onaylandi" && r.iptalEdilebilir;
+export const iptalKapali = (r: RandevuGorunumu) => r.durum === "onaylandi" && !r.iptalEdilebilir && !r.planItirazEdilebilir;
 
-/** Durum yalnız renkle değil simge + metinle anlatılır. */
-export const DURUM_SIMGESI: Record<RandevuDurumu, string> = {
-  planli: "●",
-  tamamlandi: "✓",
-  iptal: "✕",
-  gelmedi: "!",
-};
+export const zamanMetni = (r: { baslangicAt: string; sureDk: number }) => `${gunYaz(r.baslangicAt)}, ${saatYaz(r.baslangicAt)} (${r.sureDk} dk)`;
+export const iptalSonuMetni = (iso: string) => `${gunYaz(iso)}, ${saatYaz(iso)}`;
 
-export const yaklasanMi = (r: Randevu) => r.durum === "planli";
-export const iptalSuresiGectiMi = (r: Randevu, simdi: Date) => simdi.getTime() >= Date.parse(r.iptalSonu);
+export const IPTAL_BASARI = "Randevunuz iptal edildi, ders hakkınız geri verildi.";
+export const ITIRAZ_BASARI = "Randevunuz iptal edildi, telafi hakkınız verildi.";
+export const GECMIS_BOS = "Geçmiş randevunuz yok.";
+export const YAKLASAN_BOS = "Yaklaşan randevunuz yok.";
 
-export function yaklasanlar(liste: Randevu[]): Randevu[] {
-  return liste.filter(yaklasanMi).sort((a, b) => a.baslangic.localeCompare(b.baslangic));
-}
+export interface Grup<T> { anahtar: string; baslik: string; ogeler: T[] }
 
-export function gecmis(liste: Randevu[]): Randevu[] {
-  return liste.filter((r) => !yaklasanMi(r)).sort((a, b) => b.baslangic.localeCompare(a.baslangic));
+/** Günlere böler (sunucu sırası korunur). Başlık "Bugün", "Yarın" ya da gün adı. */
+export function gunlereBol<T>(liste: readonly T[], zaman: (x: T) => string, simdi: Date): Grup<T>[] {
+  const gruplar: Grup<T>[] = [];
+  for (const x of liste) {
+    const k = gunAnahtar(zaman(x));
+    const son = gruplar[gruplar.length - 1];
+    if (son && son.anahtar === k) son.ogeler.push(x);
+    else gruplar.push({ anahtar: k, baslik: gunBasligi(zaman(x), simdi), ogeler: [x] });
+  }
+  return gruplar;
 }

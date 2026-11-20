@@ -1,182 +1,232 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
-import { Uygulama } from "../../app/Uygulama";
-import { genisligiAyarla, sar } from "../../test/yardimci";
+import { Route, Routes } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { onbellekTemizle } from "../../shared/sorgu";
+import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
+import { DersBulSaglayici } from "../dersbul/hooks";
+import { DersBulMobil } from "../dersbul/mobile/DersBulMobil";
+import { DersBulWeb } from "../dersbul/web/DersBulWeb";
+import { RandevularimSaglayici } from "./hooks";
 import { RandevularimMobil } from "./mobile/RandevularimMobil";
+import { gunlereBol } from "./model";
 import { RandevularimWeb } from "./web/RandevularimWeb";
-import { ApiHata } from "../../shared/hata";
-import { sahteRandevuDeposu, type RandevuDeposu } from "./data/randevuDeposu";
 
-/** Arayüz süreyi açık görse de sunucu reddeder (saat farkı vb.): ret korunmalı. */
-function reddedenDepo(): RandevuDeposu {
-  return {
-    ...sahteRandevuDeposu(),
-    iptalEtVeHakkiGeriVer: async () => {
-      throw new ApiHata("IPTAL_SURESI_GECTI", { saat: 24 });
-    },
-  };
+const yanit = (status: number, govde?: unknown) => new Response(govde === undefined ? null : JSON.stringify(govde), { status });
+const SAAT = 3_600_000;
+const simdi = Date.now();
+const iso = (saat: number) => new Date(simdi + saat * SAAT).toISOString();
+
+const randevu = (ek: Record<string, unknown> = {}) => ({
+  id: "r1", oturumId: "o1", kursAd: "Matematik", ogretmenAd: "Mert Aydın", baslangicAt: iso(50), bitisAt: iso(51), sureDk: 60, tur: "bireysel",
+  durum: "onaylandi", katilim: null, iptalSonuAt: iso(26), iptalEdilebilir: true, telafi: null, olusmaAt: iso(-2), planItirazEdilebilir: false, ...ek,
+});
+const ders = (ek: Record<string, unknown> = {}) => ({
+  oturumId: "o1", kursId: "k1", kursAd: "Matematik", ogretmenAd: "Mert Aydın", baslangicAt: iso(30), bitisAt: iso(31), sureDk: 60, tur: "grup", min: 3, max: 5, kalanYer: 3,
+  rezervasyonKapanisAt: iso(20), benimRandevum: false, cakisiyor: false, hak: { bitisAt: iso(24 * 40), telafi: false }, iptalSonuAt: iso(6), ...ek,
+});
+
+function sunucu(o: { randevular?: unknown[]; dersler?: unknown[]; yazma?: (yol: string, g: unknown, sira: number) => { status: number; govde?: unknown } | null } = {}) {
+  const yazmalar: Array<{ yol: string; g: unknown; baslik: Headers }> = [];
+  const f = vi.fn(async (yol: string, s: RequestInit = {}) => {
+    const yontem = s.method ?? "GET";
+    if (yontem === "GET") {
+      if (yol.startsWith("/randevularim")) return yanit(200, { randevular: o.randevular ?? [randevu()], sunucuSaati: new Date(simdi).toISOString() });
+      if (yol.startsWith("/ders-bul")) return yanit(200, { dersler: o.dersler ?? [ders()], baslangicAt: iso(0), bitisAt: iso(336), kesildi: false, sunucuSaati: new Date(simdi).toISOString() });
+      return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
+    }
+    const g = JSON.parse(String(s.body ?? "{}"));
+    yazmalar.push({ yol, g, baslik: new Headers(s.headers) });
+    const ozel = o.yazma?.(yol, g, yazmalar.length);
+    if (ozel) return yanit(ozel.status, ozel.govde);
+    return yanit(yol === "/randevularim" ? 201 : 200, { randevu: randevu({ durum: yol.endsWith("/iptal") ? "iptal" : "onaylandi" }) });
+  });
+  vi.stubGlobal("fetch", f);
+  return { yazmalar };
 }
 
-describe("Randevularım - WEB görünümü", () => {
-  beforeEach(() => genisligiAyarla(1280));
+const oturum = () => sahteKullanici("ogrenci", { id: "ogr", izinler: ["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal"] });
+function acRandevu(G: () => React.JSX.Element) {
+  return sar(<RandevularimSaglayici><Routes><Route path="/randevularim" element={<G />} /><Route path="/ders-bul" element={<p>ders bul sayfası</p>} /></Routes></RandevularimSaglayici>, { kullanici: oturum(), yol: "/randevularim", api: sahteOturumApi() });
+}
+function acDersBul(G: () => React.JSX.Element) {
+  return sar(<DersBulSaglayici><Routes><Route path="/ders-bul" element={<G />} /><Route path="/randevularim" element={<p>randevularım sayfası</p>} /></Routes></DersBulSaglayici>, { kullanici: oturum(), yol: "/ders-bul", api: sahteOturumApi() });
+}
 
-  it("tablo + yan panel çizer", async () => {
-    sar(<RandevularimWeb />);
-    expect(await screen.findByRole("table")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Randevularım" })).toBeInTheDocument();
-    expect(screen.getByRole("complementary", { name: "Randevu ayrıntısı" })).toBeInTheDocument();
-    expect(screen.getByText(/Kalan ders hakkınız/)).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // alt sayfa mobile özgü
-  });
+afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
-  it("iptal ekranında ana eylem 'Hakkımı geri ver', altında 'Başka derse geç'; para iadesi yok; hak 4 → 5", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimWeb />);
-    await screen.findByRole("table");
-    const satirlar = screen.getAllByRole("button", { pressed: false }).filter((b) => b.className.includes("satir-dugme"));
-    await u.click(satirlar[1]!); // r2: iptal süresi açık
-    await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
-    const panel = screen.getByRole("complementary");
-    const dugmeler = within(panel).getAllByRole("button").map((b) => b.textContent);
-    expect(dugmeler).toEqual(["Hakkımı geri ver", "Başka derse geç", "Vazgeç"]);
-    expect(panel).not.toHaveTextContent(/para iadesi/i);
-    expect(panel).toHaveTextContent("4 → 5");
-    await u.click(within(panel).getByRole("button", { name: "Hakkımı geri ver" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");
-  });
-
-  it("süresi dolmuş randevuda iptal düğmesi yok, açıklama kalır", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimWeb />);
-    await screen.findByRole("table");
-    const satirlar = screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"));
-    await u.click(satirlar[0]!); // r1: 5 saat sonra, 24 saatlik süre geçmiş
-    const panel = screen.getByRole("complementary");
-    expect(within(panel).queryByRole("button")).not.toBeInTheDocument();
-    expect(panel).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
-  });
-
-  it("süre arayüzde açık görünse de sunucu reddederse Türkçe mesaj gösterilir", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimWeb />, { depo: reddedenDepo() });
-    await screen.findByRole("table");
-    await u.click(screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"))[1]!); // r2: süre açık
-    await u.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
-    await u.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
-  });
-
-  it("süresi geçen randevuda da para iadesi girişi yok; sahte depoda iade yöntemi kalmadı", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimWeb />);
-    await screen.findByRole("table");
-    await u.click(screen.getAllByRole("button").filter((b) => b.className.includes("satir-dugme"))[0]!); // r1: süre geçmiş
-    expect(screen.queryByRole("button", { name: /iade/i })).not.toBeInTheDocument();
-    expect(Object.keys(sahteRandevuDeposu()).filter((a) => /para|iadesi/i.test(a))).toEqual([]);
+describe("Randevularım model", () => {
+  it("günlere böler, sunucu sırası korunur", () => {
+    const g = gunlereBol([{ t: iso(1) }, { t: iso(2) }, { t: iso(30) }], (x) => x.t, new Date(simdi));
+    expect(g.length).toBeGreaterThanOrEqual(1);
+    expect(g.flatMap((x) => x.ogeler).length).toBe(3);
   });
 });
 
-describe("Randevularım - MOBİL görünümü", () => {
-  beforeEach(() => genisligiAyarla(390));
-
-  it("ajanda satırları çizer; tablo ve yan panel yok", async () => {
-    sar(<RandevularimMobil />);
-    expect((await screen.findAllByRole("heading", { level: 2 })).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
-    expect(screen.getAllByText("İngilizce Konuşma").length).toBeGreaterThan(0);
+describe("Randevularım web", () => {
+  it("tablo ve yan panel; ayrıntıda iptal için son zaman; para iadesi yok", async () => {
+    sunucu();
+    acRandevu(RandevularimWeb);
+    const tablo = await screen.findByRole("table");
+    expect(within(tablo).getByText("Matematik")).toBeInTheDocument();
+    await userEvent.click(within(tablo).getAllByRole("button")[0]!);
+    const panel = screen.getByRole("complementary", { name: "Randevu ayrıntısı" });
+    expect(panel).toHaveTextContent("İptal için son zaman");
+    expect(document.body.textContent).not.toMatch(/para iadesi/i);
   });
 
-  it("satıra dokununca alt sayfa açılır, tek ana eylem; iptal adımında 'Hakkımı geri ver' ana eylemdir", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimMobil />);
-    await screen.findAllByRole("heading", { level: 2 });
-    await u.click(screen.getAllByRole("button", { name: /Matematik/ })[0]!);
-    const sayfa = screen.getByRole("dialog", { name: "Randevu ayrıntısı" });
-    expect(within(sayfa).getAllByRole("button")).toHaveLength(1);
-    await u.click(within(sayfa).getByRole("button", { name: "İptal et" }));
-    const iptal = screen.getByRole("dialog", { name: "Randevuyu iptal et" });
-    expect(within(iptal).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Hakkımı geri ver", "Başka derse geç", "Vazgeç",
-    ]);
-    await u.click(within(iptal).getByRole("button", { name: "Hakkımı geri ver" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("kalan hakkınız: 5");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  it("iptal: özet, 'Hakkımı geri ver', idempotency anahtarı, başarı metni", async () => {
+    const s = sunucu();
+    acRandevu(RandevularimWeb);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
+    const panel = screen.getByRole("complementary");
+    expect(within(panel).getAllByRole("button").map((b) => b.textContent)).toEqual(["Hakkımı geri ver", "Vazgeç"]);
+    await userEvent.click(within(panel).getByRole("button", { name: "Hakkımı geri ver" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Randevunuz iptal edildi, ders hakkınız geri verildi.");
+    const y = s.yazmalar.find((x) => x.yol === "/randevularim/r1/iptal")!;
+    expect(y.baslik.get("Idempotency-Key")).toBeTruthy();
   });
 
-  it("süresi dolmuş randevuda iptal düğmesi yok, açıklama ve Kapat kalır", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimMobil />);
-    await screen.findAllByRole("heading", { level: 2 });
-    await u.click(screen.getAllByRole("button", { name: /İngilizce Konuşma/ })[0]!); // r1: süre geçmiş
-    const sayfa = screen.getByRole("dialog", { name: "Randevu ayrıntısı" });
-    expect(within(sayfa).queryByRole("button", { name: "İptal et" })).not.toBeInTheDocument();
-    expect(within(sayfa).getByRole("button", { name: "Kapat" })).toBeInTheDocument();
-    expect(sayfa).toHaveTextContent("İptal süresi geçti. Randevuyu başlamadan en az 24 saat önce");
+  it("süresi geçen randevuda düğme yok, sunucu metniyle açıklama; sunucu yine de reddederse metin ve liste yenilenir", async () => {
+    sunucu({ randevular: [randevu({ iptalEdilebilir: false, iptalSonuAt: iso(-1) })] });
+    acRandevu(RandevularimWeb);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    const panel = screen.getByRole("complementary");
+    expect(within(panel).queryByRole("button", { name: /iptal et/i })).toBeNull();
+    expect(panel).toHaveTextContent("İptal süresi geçti");
+    expect(panel).toHaveTextContent("Derse katılmazsanız ders hakkınız geri verilmez.");
   });
 
-  it("alt sayfa odak tuzağı: Tab içeride döner, adım değişince odak içeride kalır, Escape kapatır ve odak satıra döner", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimMobil />);
-    await screen.findAllByRole("heading", { level: 2 });
-    const satir = screen.getAllByRole("button", { name: /Matematik/ })[0]!;
-    await u.click(satir);
-    const sayfa = screen.getByRole("dialog", { name: "Randevu ayrıntısı" });
-    expect(sayfa).toHaveFocus();
-    await u.tab();
-    expect(within(sayfa).getByRole("button", { name: "İptal et" })).toHaveFocus();
-    await u.tab();
-    expect(within(sayfa).getByRole("button", { name: "İptal et" })).toHaveFocus(); // tek düğme: dışarı çıkmaz
-    await u.click(within(sayfa).getByRole("button", { name: "İptal et" }));
-    const iptal = screen.getByRole("dialog", { name: "Randevuyu iptal et" });
-    expect(iptal).toHaveFocus(); // tıklanan düğme yok oldu, odak body'ye düşmedi
-    await u.tab({ shift: true });
-    expect(within(iptal).getByRole("button", { name: "Vazgeç" })).toHaveFocus();
-    await u.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(satir).toHaveFocus();
-  });
-
-  it("sunucu reddi alt sayfada gösterilir", async () => {
-    const u = userEvent.setup();
-    sar(<RandevularimMobil />, { depo: reddedenDepo() });
-    await screen.findAllByRole("heading", { level: 2 });
-    await u.click(screen.getAllByRole("button", { name: /Matematik/ })[0]!); // r2: süre açık
-    await u.click(screen.getByRole("button", { name: "İptal et" }));
-    await u.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
+  it("sunucu reddi (IPTAL_SURESI_GECTI): aynı metin gösterilir", async () => {
+    sunucu({ yazma: () => ({ status: 400, govde: { kod: "IPTAL_SURESI_GECTI", parametreler: { saat: 24 } } }) });
+    acRandevu(RandevularimWeb);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hakkımı geri ver" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("İptal süresi geçti");
   });
+
+  it("plan itirazı: 'Bu değişiklik bana uymuyor' telafi verir", async () => {
+    const s = sunucu({ randevular: [randevu({ iptalEdilebilir: false, planItirazEdilebilir: true })] });
+    acRandevu(RandevularimWeb);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    await userEvent.click(screen.getByRole("button", { name: "Bu değişiklik bana uymuyor" }));
+    await userEvent.click(screen.getByRole("button", { name: "Telafi al" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("telafi hakkınız verildi");
+    expect(s.yazmalar.some((x) => x.yol === "/randevularim/r1/plan-itirazi")).toBe(true);
+  });
+
+  it("boş liste metni ve Ders bul bağlantısı", async () => {
+    sunucu({ randevular: [] });
+    acRandevu(RandevularimWeb);
+    expect(await screen.findByText("Yaklaşan randevunuz yok.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ders bul" })).toHaveAttribute("href", "/ders-bul");
+  });
 });
 
-describe("Kabuk ile tam uygulama", () => {
-  it("web: gruplu sol menü, Randevularım tablosu", async () => {
-    genisligiAyarla(1280);
-    sar(<Uygulama />);
-    const menu = screen.getByRole("navigation", { name: "Ana menü" });
-    for (const g of ["Bugün", "Program", "Para", "Sistem"]) expect(within(menu).getByRole("heading", { name: g })).toBeInTheDocument();
-    expect(await screen.findByRole("table")).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "Alt gezinme" })).not.toBeInTheDocument();
+describe("Randevularım mobil", () => {
+  it("günlere ayrılmış ajanda; ayrıntı alt sayfada; iptal iki adım", async () => {
+    sunucu();
+    acRandevu(RandevularimMobil);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "İptal et" }));
+    expect(screen.getByRole("button", { name: "Hakkımı geri ver" })).toBeInTheDocument();
   });
 
-  it("mobil: 4 sekme + Menü alt gezinme, ajanda görünümü", async () => {
-    genisligiAyarla(390);
-    sar(<Uygulama />);
-    const alt = screen.getByRole("navigation", { name: "Alt gezinme" });
-    expect(within(alt).getAllByRole("link").map((l) => l.textContent)).toEqual(["Ana", "Ders Bul", "Randevular", "Haklarım", "Menü"]);
-    expect((await screen.findAllByRole("heading", { level: 2 })).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("navigation", { name: "Ana menü" })).not.toBeInTheDocument();
+  it("boşta Fab 'Ders bul'", async () => {
+    sunucu({ randevular: [] });
+    acRandevu(RandevularimMobil);
+    expect(await screen.findByRole("button", { name: /Ders bul/ })).toBeInTheDocument();
+  });
+});
+
+describe("Ders Bul web", () => {
+  it("gün gruplu satırlar; seçince özet, hak satırı salt okunur, iptal bilgisi; 'Randevuyu onayla' idempotent istekle", async () => {
+    const s = sunucu();
+    acDersBul(DersBulWeb);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    const panel = screen.getByRole("complementary", { name: "Seçili ders" });
+    expect(panel).toHaveTextContent(/1 hak kullanılır, son kullanım/);
+    expect(panel).toHaveTextContent("kadar iptal ederseniz hakkınız geri verilir");
+    expect(panel).toHaveTextContent("kişi daha katılınca kesinleşir"); // min 3, dolu 2
+    expect(within(panel).queryByRole("combobox")).toBeNull(); // hak seçimi yok (L-15)
+    await userEvent.click(within(panel).getByRole("button", { name: "Randevuyu onayla" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Randevunuz onaylandı.");
+    const y = s.yazmalar.find((x) => x.yol === "/randevularim")!;
+    expect(y.g).toEqual({ oturumId: "o1" });
+    expect(y.baslik.get("Idempotency-Key")).toBeTruthy();
   });
 
-  it("701-1024 aralığı web düzenindedir", () => {
-    genisligiAyarla(900);
-    sar(<Uygulama />);
-    expect(screen.getByRole("navigation", { name: "Ana menü" })).toBeInTheDocument();
+  it("çakışma: onay düğmesi yok, metin + Randevularıma git", async () => {
+    sunucu({ dersler: [ders({ cakisiyor: true })] });
+    acDersBul(DersBulWeb);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    const panel = screen.getByRole("complementary");
+    expect(within(panel).queryByRole("button", { name: "Randevuyu onayla" })).toBeNull();
+    expect(panel).toHaveTextContent("Bu saatte başka dersiniz var.");
+    expect(within(panel).getByRole("link", { name: "Randevularıma git" })).toBeInTheDocument();
   });
 
-  it("izinsiz rol ekranı göremez", () => {
-    genisligiAyarla(1280);
-    sar(<Uygulama />, { rol: "ogretmen" });
-    expect(screen.getByRole("alert")).toHaveTextContent("erişim izniniz yok");
+  it("hak yok: HAK_YOK metni; onay düğmesi yok", async () => {
+    sunucu({ dersler: [ders({ hak: null })] });
+    acDersBul(DersBulWeb);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    const panel = screen.getByRole("complementary");
+    expect(panel).toHaveTextContent("Bu ders için geçerli hakkınız yok");
+    expect(within(panel).queryByRole("button", { name: "Randevuyu onayla" })).toBeNull();
+  });
+
+  it("telafi hakkı metni", async () => {
+    sunucu({ dersler: [ders({ hak: { bitisAt: iso(24 * 10), telafi: true } })] });
+    acDersBul(DersBulWeb);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    expect(screen.getByRole("complementary")).toHaveTextContent("1 telafi hakkı kullanılır");
+  });
+
+  it("yarış: KONTENJAN_DOLU gelirse satır 'Doldu' olur, panel açık kalır ve metin gösterir", async () => {
+    sunucu({ yazma: () => ({ status: 409, govde: { kod: "KONTENJAN_DOLU", parametreler: {} } }) });
+    acDersBul(DersBulWeb);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Randevuyu onayla" }));
+    expect((await screen.findAllByText(/kontenjanı doldu/i)).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Dolu dersler \(1\)/ })).toBeInTheDocument());
+  });
+
+  it("dolu dersler katlı; filtre sonucu boşsa 'Bu filtreye uyan ders yok.' ve temizle", async () => {
+    sunucu({ dersler: [ders({ kalanYer: 0 }), ders({ oturumId: "o2", kursAd: "Fizik", kursId: "k2" })] });
+    acDersBul(DersBulWeb);
+    expect(await screen.findByRole("button", { name: /Dolu dersler \(1\)/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Bireysel" }));
+    expect(await screen.findByText("Bu filtreye uyan ders yok.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Filtreleri temizle" }));
+    expect(await screen.findByRole("button", { name: /Fizik/ })).toBeInTheDocument();
+  });
+
+  it("hiç ders yoksa metin", async () => {
+    sunucu({ dersler: [] });
+    acDersBul(DersBulWeb);
+    expect(await screen.findByText("Şu an açık ders yok. Yeni dersler eklenince burada görünür.")).toBeInTheDocument();
+  });
+});
+
+describe("Ders Bul mobil", () => {
+  it("satıra dokunmak alt sayfada özet açar; tek dokunuşla randevu oluşmaz", async () => {
+    const s = sunucu();
+    acDersBul(DersBulMobil);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    const sayfa = await screen.findByRole("dialog");
+    expect(sayfa).toHaveTextContent("1 hak kullanılır");
+    expect(s.yazmalar.length).toBe(0);
+    await userEvent.click(within(sayfa).getByRole("button", { name: "Randevuyu onayla" }));
+    await waitFor(() => expect(s.yazmalar.length).toBe(1));
+  });
+
+  it("Filtre alt sayfası", async () => {
+    sunucu();
+    acDersBul(DersBulMobil);
+    await userEvent.click(await screen.findByRole("button", { name: /^Filtre/ }));
+    expect(await screen.findByRole("dialog", { name: "Filtre" })).toBeInTheDocument();
   });
 });

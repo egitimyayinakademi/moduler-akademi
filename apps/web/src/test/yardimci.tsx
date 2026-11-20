@@ -2,8 +2,6 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { OturumSaglayici, type HesapTuru, type Kullanici, type OturumApi } from "../app/oturum";
-import { RandevuDeposuSaglayici } from "../features/randevu/depoBaglami";
-import type { RandevuDeposu } from "../features/randevu/data/randevuDeposu";
 import { ApiHata } from "../shared/hata";
 
 /**
@@ -56,14 +54,14 @@ export function sahteOturumApi(ek: Partial<OturumApi> = {}): OturumApi {
 
 export function sar(
   ui: ReactElement,
-  opts: { rol?: HesapTuru; kullanici?: Kullanici | null; api?: OturumApi; depo?: RandevuDeposu; yol?: string } = {},
+  opts: { rol?: HesapTuru; kullanici?: Kullanici | null; api?: OturumApi; yol?: string } = {},
 ) {
   const oturum = opts.kullanici !== undefined ? opts.kullanici : sahteKullanici(opts.rol ?? "ogrenci");
   return render(
     <OturumSaglayici oturum={oturum} api={opts.api ?? sahteOturumApi()}>
-      <RandevuDeposuSaglayici depo={opts.depo}>
+      <>
         <MemoryRouter initialEntries={[opts.yol ?? "/randevularim"]}>{ui}</MemoryRouter>
-      </RandevuDeposuSaglayici>
+      </>
     </OturumSaglayici>,
   );
 }

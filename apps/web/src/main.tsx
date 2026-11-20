@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { OturumSaglayici } from "./app/oturum";
 import { Uygulama } from "./app/Uygulama";
-import { RandevuDeposuSaglayici } from "./features/randevu/depoBaglami";
 import { YeniSurumBildirimi } from "./pwa/YeniSurumBildirimi";
 import "./styles/tokens.css";
 import "./styles/global.css";
@@ -25,11 +24,11 @@ klavyeIzle();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <OturumSaglayici>
-      <RandevuDeposuSaglayici>
+      <>
         <BrowserRouter>
           <Uygulama />
         </BrowserRouter>
-      </RandevuDeposuSaglayici>
+      </>
     </OturumSaglayici>
     <YeniSurumBildirimi />
   </StrictMode>,
