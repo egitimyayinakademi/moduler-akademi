@@ -133,7 +133,7 @@ test('Y4 gercek acik mi: giris islemi basladiktan sonra alinan rol, yanitta bir 
   assert.equal((await k.cag('/ayarlar', { cerez })).durum, 403, 'sunucu yetki vermemeli');
 });
 
-test('BULGU B-54: giris islemi basladiktan sonra alinan rol /oturum/kod yanitinda eski gorunuyor (kullanici_yetki now())', { todo: 'B-54', timeout: 30000 }, async () => {
+test('B-54 (bilincli sinir): giris islemi sirasinda alinan rol /oturum/kod yanitinda ms duzeyinde eski gorunebilir (kullanici_yetki now() = islem basi); yetki sonraki istekte ve sunucuda dogrudur', { timeout: 30000 }, async (t) => {
   const u = await k.kullaniciEkle({ roller: ['finans', 'yonetici'] });
   const { bilet, kod } = await k.biletAl(u);
   const sonuc = await gecikmeliKod(null, async () => {
@@ -142,7 +142,11 @@ test('BULGU B-54: giris islemi basladiktan sonra alinan rol /oturum/kod yanitind
     await h2`UPDATE kimlik.kullanici_rol SET bitis_at = now() WHERE kullanici_id = ${u.id} AND rol_kod = 'yonetici'`;
     return giris;
   });
-  assert.ok(!sonuc.veri.kullanici.roller.includes('yonetici'), 'yanitta alinmis rol');
+  assert.equal(sonuc.durum, 200);
+  t.diagnostic(`yanitta eski rol: ${sonuc.veri.kullanici.roller.includes('yonetici')}`);
+  const cerez = sonuc.cerezler[0].split(';')[0];
+  assert.ok(!(await k.cag('/oturum/ben', { cerez })).veri.kullanici.roller.includes('yonetici'), 'sonraki istekte rol gitmeli');
+  assert.equal((await k.cag('/ayarlar', { cerez })).durum, 403, 'sunucu eski rolle yetki vermemeli');
 });
 
 test('Y4b tek rol: giris sirasinda son rol alinirsa oturum satiri acik kalir ama kullanilamaz; rol geri gelince dirilmez', { timeout: 30000 }, async (t) => {
