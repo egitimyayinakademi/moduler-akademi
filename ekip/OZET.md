@@ -32,10 +32,13 @@ Pilot tarihi ve ölçek, SMS sağlayıcısı, veli alanları görünürlüğü (
 - Ödeme ve finans akışlarına dokunmadan önce etkisini yaz.
 - Makine 6 GB: test paketlerini aynı anda koşma.
 
-## Devir notu (19 Kas 2026)
-- Yapıldı (kanıt: commit 377e4db, 03634c5): P9 QA bulguları kapandı (Y1 yalnız yönetim, Y2, N1-N5); ekip/ajan düzeni arşive alındı, CLAUDE.md "Çalışma biçimi" tek oturum; devir-notu skill'i eklendi. Test: API 502/503 (oturum-pg dalgalı), tests/pg 120 geçti, web hata testi 9/9, güvenlik dosyaları temiz (istisna aşağıda).
-- Yarım: tests/guvenlik 03 (TRUST_PROXY=true reddi mesajı) ve 12_sms S2 (zamanlama) kırmızı, Faz 1 ile ilgisiz; 11_*, 12_tarayici_davet, 12_yaris, 13_* son turda koşulmadı.
-- Bekleyen kararlar (kullanıcı): pilot tarihi/ölçek, SMS sağlayıcısı, veli alanları görünürlüğü, hukuk/muhasebe, marka. Öğretmen başına 30 günlük "yapamadım" sayacı istenirse ayrı iş.
-- Sıradaki tek adım: P6 (öğrenci/veli kaydı, B-46/B-49/B-55, SMS). Önce gereksinim + tasarım, plan/[KARAR] değişirse kullanıcı onayı; sonra kod. Sonra P10 (RLS 0016), P11.
-- Dikkat: tek oturum düzeni, ajanı yalnız çok okuma gerektiren işte kullan; test paketlerini aynı anda koşma (6 GB); güvenlik testi dosyaları dosya dosya, 400 sn sınırla; parola/bağlantı adresi yazma; kullanıcı istemeden push/main yok.
-- Başlangıç mesajı: "ekip/OZET.md dosyasını oku ve P6'yı (öğrenci/veli kaydı) gereksinim ve tasarımdan başlat."
+## Devir notu (20 Kas 2026, P6 sonu)
+- Yapıldı (kanıt: dal `claude/p6-student-parent-registration-8786df`, commitler 467b923, 88c473a, ab44a81, cace685, f5b9d96, d7c85be, 135d36b): P6 tamam. 0016 (B-46, B-49, kod_kanali, kod_telefon), 0017 (KVKK), 0018 (veli_ara sınırı); öğrenci/veli uçları, K-2 kod hedefi, K-P6-1 (hedef değişimi yalnız Süper/Yönetici), iletişim/davet/doğum tarihi düzeltme, iş kalemleri, B-48, web+mobil Öğrenciler ve Veliler, personel rolü olan hesap koruması. Rapor: `ekip/raporlar/08_p6_ogrenci_veli_gozden_gecirme.md`; tasarım ve sapmalar: `ekip/faz1/04_p6_ogrenci_veli_kaydi.md` bölüm 11.
+- Test (son koşum): db:test 60/60, tests/pg 126, shared 202, web 357, API 559 (+ ogrenci testleri 45/45 son turda), güvenlik 355 (iki dosya düzeltildi, yalnız 11_web_pwa, 12_randevu_veli_kaynak, 12_davet, 13_matris yeniden koşuldu).
+- Yarım/yapılmadı: `pnpm e2e` hiç koşulmadı; mobil ayrıntı ekranı görüntüsü alınmadı; güvenlik tam paketi son değişiklikten sonra koşulmadı; dal main'e birleştirilmedi, push yok.
+- Açık: B-43 `/personel` iletişim düzeltme (12_personel todo); Faz 1 diğer API yolları (/ders-oturumlari, /randevular...) vekil listesinde (apps/web/pwa/vekil.ts, nginx örneği) yok, web ekranları gelince eklenecek; B-51 CSP, B-56 doğrulaması; kod dışı işlerin durumu bilinmiyor (SMS sağlayıcısı, iyzico, Meta, VPS, hukuk).
+- Kararlar: K-P6-1 (c) onaylandı (madde 32). Bu turda kullanıcıdan bekleyen soru yok.
+- Sıradaki tek adım: P10 (RLS migrasyonu, numara 0019), sonra P11 (dikey dilim + QA) ve Faz 1 web ekranları. İstenirse önce e2e ve mobil görüntü.
+- Dikkat: test paketlerini aynı anda koşma (6 GB); vitest `--maxWorkers=1`, tests/pg ve guvenlik `--test-concurrency=1`; yonetim-pg idempotency yarışı ve oturum-pg zaman aşımları yükte dalgalı. Bash heredoc'ta Türkçe/tırnaklı metin takılabiliyor: dosyayı Write ile yaz. 3001 portunu başka oturum tutuyor olabilir; görsel doğrulamada farklı port kullan. Parola, belirteç, bağlantı adresi yazma. Kullanıcı istemeden main/push yok.
+- Yan panelde ilerleme sayfası (özel): https://claude.ai/artifact/B1ymNz2LqCLcZYqrDC7rQK
+- Başlangıç mesajı: "ekip/OZET.md dosyasını oku ve P10'u (RLS migrasyonu 0019) tasarımdan başlat."
