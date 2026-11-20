@@ -45,3 +45,14 @@
 .db-cip { background: var(--soft); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
 .rw-ust-eylem { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 1024px) { .db-govde { grid-template-columns: minmax(0, 1fr); } .db-panel { position: static; } }
+
+/* ---- Dersler (yönetim) ---- */
+.dr-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.dr-govde-panelli { grid-template-columns: minmax(0, 1fr) 380px; }
+@media (max-width: 1024px) { .dr-govde-panelli { grid-template-columns: minmax(0, 1fr); } }
+.dr-ogrenciler, .dr-adaylar { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dr-ogrenciler li { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.dr-eylemler { display: grid; gap: 8px; }
+.dr-ekle { display: grid; gap: 12px; }
+.dr-aday { display: block; width: 100%; text-align: left; min-height: var(--tap); padding: 8px 12px; background: transparent; border: 1px solid var(--line); border-radius: var(--rs); color: inherit; cursor: pointer; }
+.dr-aday[aria-pressed="true"] { background: var(--today); border-color: var(--accent); }
