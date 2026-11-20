@@ -83,10 +83,25 @@ const UCLAR = [
   ['GET', '/ders-oturumlari/:id/etkilenenler', 'takvim.goruntule', PERSONEL],
   ['POST', '/ders-oturumlari/:id/degisiklik-onizleme', 'takvim.duzenle', [S, Y, P]],
   ['POST', '/randevularim/:id/plan-itirazi', 'randevu.kendi.iptal', ['ogrenci']],
+  // Faz 1 P6 (karar 04/19, 04/28, 04/30, 04/32 K-P6-1): ogrenci ve veli kaydi. Yazmalar Idempotency-Key istemez (davet belirteci donen uclar bilerek idempotent degil).
+  // Kod hedefini degistiren uclar (veli kapat/birincil/telefon) ve dogum tarihi yalniz ogrenci.tam (Super, Yonetici); Destek davet uretir, hedef degistiremez.
+  ['GET', '/ogrenciler', 'ogrenci.goruntule', PERSONEL],
+  ['GET', '/ogrenciler/is-kalemleri', 'ogrenci.duzenle', [S, Y, D]],
+  ['GET', '/ogrenciler/:id', 'ogrenci.goruntule', PERSONEL],
+  ['POST', '/ogrenciler', 'ogrenci.duzenle', [S, Y, D]],
+  ['POST', '/ogrenciler/:id/veliler', 'veli.baglanti', [S, Y, D]],
+  ['POST', '/ogrenciler/:id/davet', 'ogrenci.duzenle', [S, Y, D]],
+  ['POST', '/ogrenciler/:id/iletisim', 'ogrenci.duzenle', [S, Y, D], { yeniden: true }],
+  ['POST', '/ogrenciler/:id/dogum-tarihi', 'ogrenci.tam', [S, Y], { yeniden: true }],
+  ['POST', '/ogrenciler/:id/veliler/:veliId/kapat', 'ogrenci.tam', [S, Y], { yeniden: true }],
+  ['POST', '/ogrenciler/:id/veliler/:veliId/birincil', 'ogrenci.tam', [S, Y], { yeniden: true }],
+  ['POST', '/veliler/:id/telefon', 'ogrenci.tam', [S, Y], { yeniden: true }],
+  ['POST', '/veliler/ara', 'veli.baglanti', [S, Y, D]],
+  ['GET', '/veliler', 'veli.goruntule', [S, Y, D, F]],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);
-const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':anahtar', 'iptal.ucretsiz_sure_saat');
+const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':anahtar', 'iptal.ucretsiz_sure_saat');
 
 const k = new Kosum13();
 const oturum = {};
