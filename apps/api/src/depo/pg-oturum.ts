@@ -1,6 +1,7 @@
+import { telefonNormalize } from "@akademi/shared";
 import type { Baglam, Sql } from "../db/baglanti";
 import type {
-  CozulmusOturum, KodDenemesi, KullaniciOzeti, OturumDeposu, OturumGirdisi, SinirKapsami, YeniKodGirdisi,
+  CozulmusOturum, KodDenemesi, KodHedefi, KullaniciOzeti, OturumDeposu, OturumGirdisi, SinirKapsami, YeniKodGirdisi,
 } from "./arayuzler";
 
 export class PgOturumDeposu implements OturumDeposu {
@@ -40,8 +41,8 @@ export class PgOturumDeposu implements OturumDeposu {
 
   async oturumOlustur(g: OturumGirdisi, baglam?: Baglam): Promise<{ id: string }> {
     const [r] = await (baglam ?? this.sql)<{ id: string }[]>`
-      INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, cihaz, ip, bitis_at)
-      VALUES (${g.kullaniciId}, ${g.belirtecOzet}, ${g.istemci}, ${g.cihaz}, ${g.ip}, now() + make_interval(secs => ${g.sureSn}))
+      INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, cihaz, ip, bitis_at, kod_kanali)
+      VALUES (${g.kullaniciId}, ${g.belirtecOzet}, ${g.istemci}, ${g.cihaz}, ${g.ip}, now() + make_interval(secs => ${g.sureSn}), ${g.kodKanali ?? "kendi"})
       RETURNING id`;
     return { id: r!.id };
   }
@@ -62,7 +63,12 @@ export class PgOturumDeposu implements OturumDeposu {
       JOIN kimlik.kullanici k ON k.id = o.kullanici_id
       JOIN kimlik.kullanici_yetki y ON y.kullanici_id = k.id
       WHERE o.belirtec_ozet = ${belirtecOzet} AND o.iptal_at IS NULL AND o.bitis_at > now()
-        AND k.durum = 'aktif' AND k.silindi_at IS NULL`;
+        AND k.durum = 'aktif' AND k.silindi_at IS NULL
+        -- K-2: kodu veliye giden oturum öğrencinin 18. yaş gününde (Türkiye günü, 00:00) kendiliğinden geçersiz olur; worker beklenmez.
+        AND (o.kod_kanali = 'kendi' OR EXISTS (
+          SELECT 1 FROM kisi.ogrenci_profili p
+           WHERE p.kullanici_id = k.id AND p.silindi_at IS NULL
+             AND kisi.yas_sinifi(p.dogum_tarihi, (now() AT TIME ZONE 'Europe/Istanbul')::date) = 'yas_13_17'))`;
     if (!r) return null;
     // Her istekte yazmamak için en çok dakikada bir.
     if (r.kullanim_eski) await this.sql`UPDATE kimlik.oturum SET son_kullanim_at = now() WHERE id = ${r.oturum_id}`;
@@ -92,6 +98,23 @@ export class PgOturumDeposu implements OturumDeposu {
     const [r] = await this.sql<{ parola_hash: string | null }[]>`
       SELECT parola_hash FROM kimlik.kullanici WHERE id = ${kullaniciId} AND durum = 'aktif' AND silindi_at IS NULL`;
     return r?.parola_hash ?? null;
+  }
+
+  async kodHedefiCoz(kullaniciId: string, baglam?: Baglam): Promise<KodHedefi | null> {
+    const [r] = await (baglam ?? this.sql)<{ kendi: string | null; veli: string | null }[]>`
+      SELECT k.telefon AS kendi,
+        (SELECT vk.telefon
+           FROM kisi.ogrenci_profili o
+           JOIN kisi.veli_ogrenci vo ON vo.ogrenci_id = o.id AND vo.bitis_at IS NULL AND vo.birincil
+           JOIN kisi.veli v ON v.id = vo.veli_id AND v.silindi_at IS NULL
+           JOIN kimlik.kullanici vk ON vk.id = v.kullanici_id AND vk.silindi_at IS NULL AND vk.durum IN ('davet_bekliyor','aktif')
+          WHERE o.kullanici_id = k.id AND o.silindi_at IS NULL
+            AND kisi.yas_sinifi(o.dogum_tarihi, (now() AT TIME ZONE 'Europe/Istanbul')::date) = 'yas_13_17') AS veli
+      FROM kimlik.kullanici k WHERE k.id = ${kullaniciId}`;
+    if (!r) return null;
+    const kendi = telefonNormalize(r.kendi);
+    if (kendi) return { kanal: "kendi", telefon: r.kendi! };
+    return telefonNormalize(r.veli) ? { kanal: "veli", telefon: r.veli! } : null;
   }
 
   async kodHataDurumu(kullaniciId: string, amac: "giris", limit: number, pencereSn: number): Promise<{ hata: number; kilitKalanSn: number | null }> {

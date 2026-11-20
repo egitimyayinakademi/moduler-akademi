@@ -28,7 +28,7 @@ if (!SAHIP_URL) console.warn("[ogrenci-pg.test] DATABASE_TEST_URL/DATABASE_MIGRA
 const PAROLA = "Test-parola-1";
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const AYAR: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK },
 };
 const YOK = "00000000-0000-4000-8000-000000000000";
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
@@ -90,7 +90,7 @@ describe.skipIf(!SAHIP_URL)("öğrenci ve veli kaydı (gerçek PostgreSQL, uygul
   const ogrGovde = (ek: Record<string, unknown> = {}) => ({
     adSoyad: ad("Deniz Kaya"), dogumTarihi: dogumYas(20), eposta: yeniEposta(), telefon: yeniTelefon(), kvkkOnay: true, kvkkTarihi: TARIH, ...ek,
   });
-  const veliYeni = (ek: Record<string, unknown> = {}) => ({ adSoyad: ad("Ayşe Veli"), telefon: yeniTelefon(), iliski: "anne", ...ek });
+  const veliYeni = (ek: Record<string, unknown> = {}): { adSoyad: string; telefon: string; eposta?: string; iliski: string } => ({ adSoyad: ad("Ayşe Veli"), telefon: yeniTelefon(), iliski: "anne", ...ek });
   const kaydet = async (ek: Record<string, unknown> = {}, aktor = r.destek!) => {
     const c = await cagir("POST", "/ogrenciler", aktor, ogrGovde(ek));
     return c;

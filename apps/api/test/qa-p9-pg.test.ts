@@ -29,7 +29,7 @@ const SAHIP_URL = sahipUrl();
 if (!SAHIP_URL) console.warn("[qa-p9-pg.test] DATABASE_TEST_URL/DATABASE_MIGRATE_URL yok: gerçek PostgreSQL testleri ATLANDI.");
 
 const COK = { limit: 1_000_000, pencereSn: 900 };
-const AYAR: Partial<OturumAyarlari> = { sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK } };
+const AYAR: Partial<OturumAyarlari> = { sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK } };
 const YOK = "00000000-0000-4000-8000-000000000000";
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
 const yeniEposta = () => `q.${randomUUID().slice(0, 12)}@ornek.test`;

@@ -42,6 +42,8 @@ export const VARSAYILAN_OTURUM_AYARLARI: OturumAyarlari = {
     yeniden_hesap: { limit: 10, pencereSn: ON_BES_DAKIKA },
     // Belirteç 256 bit: sınır tahmin için değil, parola özetleme maliyeti ve denetim şişmesi için.
     davet_ip: { limit: 20, pencereSn: ON_BES_DAKIKA },
+    // SMS bombalama: kod gidecek NUMARA başına (K-2: üç kardeşin kodu aynı veli numarasına gider, hesap sayacı bunu göremez).
+    kod_telefon: { limit: 10, pencereSn: ON_BES_DAKIKA },
   },
 };
 
@@ -116,16 +118,19 @@ export class OturumServisi {
     await this.sinirDenetle("giris_hesap", e, b, hedef);
 
     const k = await this.d.kullanici.epostaIleBul(e);
+    // Kod hedefi (K-2): kendi numarası, yoksa yalnız 13-17 öğrencinin birincil velisi. Parola yanlış olsa da sorgu yapılır (zamanlama eşit).
+    const kodHedefi = k ? await this.d.oturum.kodHedefiCoz(k.id) : null;
     const parolaDogru = await parolaDogrula(parola, k?.parolaHash ?? (await this.sahteOzet));
     const neden = !k ? "bilinmeyen_eposta"
       : !k.parolaHash ? "parola_tanimsiz"
       : !parolaDogru ? "parola"
       : k.durum !== "aktif" ? "hesap_durumu"
       : k.roller.length === 0 ? "rolsuz"
-      // Kod gidecek numara yok: parolasız hesapla aynı 401 (karar 04/14). Doğru parola bile hesabın telefonsuz olduğunu öğrenemez.
-      : !telefonNormalize(k.telefon) ? "telefon_yok"
+      // Kod gidecek numara yok (kendi yok, veli bağı kapalı/pasif/silinmiş, 18 yaş, ikinci veli): aynı 401 (karar 04/14, 04/19).
+      // Doğru parola bile hesabın hedefsiz olduğunu öğrenemez.
+      : !kodHedefi ? "kod_hedefi_yok"
       : null;
-    if (neden || !k) {
+    if (neden || !k || !kodHedefi) {
       await this.denetim("oturum.giris_basarisiz", b, { aktorId: k?.id, sonra: { neden, epostaOzet: k ? undefined : sha256(e) } });
       throw new UygulamaHatasi("GIRIS_BASARISIZ", {});
     }
@@ -138,6 +143,9 @@ export class OturumServisi {
       throw new UygulamaHatasi("COK_FAZLA_DENEME", { retryAfter: Math.max(1, kilitKalanSn) });
     }
 
+    // Telefon başı kota (K-2 koşul 4): parola doğruysa görünür; numara ve veli ilişkisi yanıta çıkmaz, anahtar yalnız özet.
+    await this.sinirDenetle("kod_telefon", telefonNormalize(kodHedefi.telefon)!, b, { aktorId: k.id });
+
     const girisBileti = rastgeleBelirtec();
     const kod = kodUret();
     const bitisAt = await this.d.oturum.kodOlustur({
@@ -147,12 +155,13 @@ export class OturumServisi {
     // Sağlayıcı hatası yanıtı değiştirmez: aynı 200, kullanıcı kod gelmeyince yeniden dener. Günlükte ve denetimde telefon, kod, sağlayıcı iletisi yok.
     let gitti = true;
     try {
-      await this.gonderici.gonder({ kullaniciId: k.id, telefon: k.telefon, kod, amac: "giris", bitisAt }, b.gunluk);
+      await this.gonderici.gonder({ kullaniciId: k.id, telefon: kodHedefi.telefon, kod, amac: "giris", bitisAt }, b.gunluk);
     } catch {
       gitti = false;
       b.gunluk.error({ kullaniciId: k.id, amac: "giris" }, "dogrulama kodu gonderilemedi");
     }
-    await this.denetim(gitti ? "oturum.kod_gonderildi" : "oturum.kod_gonderilemedi", b, { aktorId: k.id });
+    // Kanal denetimde görünür (numara değil): kodun veliye gittiği sonradan kanıtlanabilir.
+    await this.denetim(gitti ? "oturum.kod_gonderildi" : "oturum.kod_gonderilemedi", b, { aktorId: k.id, sonra: { kanal: kodHedefi.kanal } });
     return { girisBileti };
   }
 
@@ -183,12 +192,16 @@ export class OturumServisi {
       const ozet = await this.d.oturum.kullaniciOzeti(deneme.kullaniciId, tx);
       const kullanici = ozet && kullaniciGovdesi(ozet.id, ozet.ad, ozet.soyad, ozet);
       if (!kullanici) return { neden: "hesap_durumu" } as const;
+      // Kanal kilit altında yeniden çözülür: gönderimden sonra hedef kapandıysa (bağ kopması, 18 yaş) oturum doğmaz.
+      const hedef = await this.d.oturum.kodHedefiCoz(deneme.kullaniciId, tx);
+      if (!hedef) return { neden: "kod_hedefi_yok" } as const;
       const { id } = await this.d.oturum.oturumOlustur({
         kullaniciId: deneme.kullaniciId, belirtecOzet: sha256(belirtec), istemci, cihaz: b.cihaz, ip: b.ip, sureSn: maxAgeSn,
+        kodKanali: hedef.kanal,
       }, tx);
       await this.d.denetim.ekle({
         eylem: "oturum.giris_basarili", aktorId: deneme.kullaniciId, nesneTur: "oturum", nesneId: id,
-        sonra: { istemci }, ip: b.ip, cihaz: b.cihaz, istekId: b.istekId,
+        sonra: { istemci, kanal: hedef.kanal }, ip: b.ip, cihaz: b.cihaz, istekId: b.istekId,
       }, tx);
       // Sayaçlar yalnız TAM başarıda iner: parolayı bilen biri yeni kod üreterek hesap sınırını sıfırlayamaz.
       // Başarılı kod denemesi IP bütçesini tüketmez (okul NAT'ı); yalnız başarısız denemeler birikir.

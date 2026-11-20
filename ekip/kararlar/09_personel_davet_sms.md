@@ -63,7 +63,7 @@ Menü izinleri web'de bu anahtarlara bağlanır. Uçlar Faz 1'de gelir: yalnız 
 | API | `POST /personel` telefonsuz ve sabit hatlı isteği reddeder |
 | DB, yeni | `CHECK kullanici_davet_telefon NOT VALID`: davet bekleyen hesapta telefon zorunlu. Uygulamanın yeni hesap açtığı tek durum budur |
 | DB, mevcut | Tetikleyici `kullanici_telefon_silinemez`: dolu telefon boşaltılamaz |
-| Giriş | Telefonu olmayan ya da E.164'e çevrilemeyen hesap, doğru parolayla bile parolasız hesapla aynı 401 alır, kod üretilmez. Neden denetimde: `telefon_yok`. Kontrol scrypt sonrasıdır, zaman farkı yok |
+| Giriş | Telefonu olmayan ya da E.164'e çevrilemeyen hesap, doğru parolayla bile parolasız hesapla aynı 401 alır, kod üretilmez. Neden denetimde: `kod_hedefi_yok` (P6-3: eskiden `telefon_yok`; 13-17 öğrenci için hedef birincil veli, ekip/faz1/04 bölüm 6). Kontrol scrypt sonrasıdır, zaman farkı yok |
 | Mevcut satır | Doldurulmaz, silinmez, güncellenebilir kalır |
 
 **Neden genel `CHECK (telefon IS NOT NULL) NOT VALID` değil:** `NOT VALID` yalnız eski satırları taramayı atlar, her UPDATE'te kural çalışır. Telefonsuz eski satırda `son_giris_at`, `durum`, `silindi_at` yazımı 23514 ile patlar: pasifleştirme ve oturum iptali bozulurdu.

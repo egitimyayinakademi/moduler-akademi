@@ -170,7 +170,15 @@ export interface KullaniciDeposu {
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
 }
 
-export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip";
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon";
+
+/** Doğrulama kodunun gideceği numara. `veli`: 13-17 öğrencinin kendi numarası yok, kod birincil velinin numarasına gider (karar 19). */
+export interface KodHedefi {
+  kanal: "kendi" | "veli";
+  /** Yalnız sunucu içi: gönderici ve kota anahtarı. Hiçbir yanıta, günlüğe, denetime girmez. */
+  telefon: string;
+}
+export type KodKanali = KodHedefi["kanal"];
 
 export interface KullaniciYetkisi {
   roller: string[];
@@ -216,6 +224,7 @@ export interface OturumGirdisi {
   cihaz: string | null;
   ip: string;
   sureSn: number;
+  kodKanali?: KodKanali;
 }
 
 /** Yalnız özet saklar; düz belirteç/kod/bilet bu arayüze hiç girmez. Süre karşılaştırmaları DB saatiyle yapılır. */
@@ -233,6 +242,11 @@ export interface OturumDeposu {
   yenidenDogrulamaIsaretle(oturumId: string, baglam?: Baglam): Promise<void>;
   kullaniciOzeti(kullaniciId: string, baglam?: Baglam): Promise<KullaniciOzeti | null>;
   parolaOzeti(kullaniciId: string): Promise<string | null>;
+  /**
+   * Kodun gideceği numara (K-2). Önce hesabın kendi geçerli numarası. Yoksa YALNIZ 13-17 öğrenci için aktif birincil velinin
+   * (silinmemiş, davet bekleyen/aktif, geçerli numaralı) numarası; ikinci veli asla. Hiçbiri yoksa null (çağıran aynı 401 verir).
+   */
+  kodHedefiCoz(kullaniciId: string, baglam?: Baglam): Promise<KodHedefi | null>;
   /**
    * Hesabın kayan pencerede yanlış kod sayısı (açık kodun denemeleri tam, kullanılmış kodun doğru denemesi hariç).
    * `kilitKalanSn`: sayı limite ulaştıysa kilidin çözülmesine kalan süre, değilse null.

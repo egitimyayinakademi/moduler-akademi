@@ -80,7 +80,7 @@ test('S2 telefonsuz, bicimsiz, sabit hatli: dogru parolayla bile parolasizla ayn
     const d = await k.denetimler(h.id);
     nedenler.push(d.at(-1).sonra.neden);
   }
-  assert.deepEqual(nedenler, ['telefon_yok', 'telefon_yok', 'telefon_yok']);
+  assert.deepEqual(nedenler, ['kod_hedefi_yok', 'kod_hedefi_yok', 'kod_hedefi_yok']);
   assert.equal(await k.smsSay(), once);
   // Yanlis parola ile de ayni; neden 'parola': telefon durumu parolayi bilmeyene hic sizmaz.
   const yp = await k.giris(yok.eposta, 'yanlis-parola-qa');
@@ -162,13 +162,35 @@ test('BULGU B-50: asili saglayici giris istegini sonsuza dek tutuyor: SmsKodGond
   }
 });
 
-test('BULGU B-55: telefon zorunlu + tekil: kendi numarasi olmayan 13-17 yas ogrenci giris yapamaz, veli numarasini paylasamaz (karar gerekli)', { todo: 'B-55' }, async () => {
+test('B-55 (K-2, P6-3): telefon tekil; kendi numarasi olmayan 13-17 ogrenci giris yapar, kod birincil veliye gider; velisiz/18 yas yapamaz', { timeout: 60000 }, async () => {
   const t = tel();
-  await k.kullaniciEkle({ roller: ['veli'], telefon: t });
+  const veli = await k.kullaniciEkle({ roller: ['veli'], telefon: t });
   await assert.rejects(k.kullaniciEkle({ roller: ['ogrenci'], telefon: t }), /kullanici_telefon_uq/);
-  const ogr = await k.kullaniciEkle({ roller: ['ogrenci'], telefon: null });
-  const r = await k.giris(ogr.eposta, ogr.parola);
-  assert.equal(r.durum, 200, 'telefonsuz ogrencinin giris yolu olmali');
+  const [v] = await k.m`INSERT INTO kisi.veli (kullanici_id) VALUES (${veli.id}) RETURNING id`;
+  const yil = new Date().getFullYear();
+  const ogrenci = async (yas) => {
+    const o = await k.kullaniciEkle({ roller: ['ogrenci'], telefon: null });
+    const [p] = await k.m`INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi) VALUES (${o.id}, 'QA', 'Ogrenci', ${`${yil - yas}-01-01`}::date) RETURNING id`;
+    return { ...o, profil: p.id };
+  };
+  const o = await ogrenci(15);
+  await k.m`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id, birincil) VALUES (${v.id}, ${o.profil}, true)`;
+  const once = await k.smsSay();
+  const r = await k.giris(o.eposta, o.parola);
+  assert.equal(r.durum, 200, 'K-2: telefonsuz 13-17 ogrencinin giris yolu olmali');
+  assert.equal(await k.smsSay(), once + 1, 'kod veli numarasina bir SMS');
+  assert.ok(!r.metin.includes(t.slice(-7)), 'veli numarasi yanitta');
+  assert.ok(!JSON.stringify(await k.denetimler(o.id)).includes(t.slice(-7)), 'veli numarasi denetimde');
+
+  const velisiz = await ogrenci(15);                        // bagsiz: hedef yok
+  const yasli = await ogrenci(20);                          // 18+: veli hedef olamaz
+  await k.m`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id, birincil) VALUES (${v.id}, ${yasli.profil}, true)`;
+  const sms = await k.smsSay();
+  for (const x of [velisiz, yasli]) {
+    const y = await k.giris(x.eposta, x.parola);
+    assert.equal(y.durum, 401);
+  }
+  assert.equal(await k.smsSay(), sms, 'hedefsiz hesaba SMS gitmemeli');
 });
 
 test('S6 SMS maliyeti: dogru parolayla tek IP den 15 dk da en cok 10 SMS (giris_hesap_ip)', { timeout: 60000 }, async () => {

@@ -32,7 +32,7 @@ if (!SAHIP_URL) console.warn("[oturum-pg.test] DATABASE_TEST_URL/DATABASE_MIGRAT
 const UCUZ = { N: 2 ** 10, r: 8, p: 1 };
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const TEST_AYARI: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK },
 };
 const PAROLA = "Test-parola-1";
 

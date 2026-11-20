@@ -28,7 +28,7 @@ const PAROLA = "Test-parola-1";
 const YENI_PAROLA = "Yepyeni-parola-77";
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const AYAR: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK },
 };
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
 const yeniEposta = () => `p.${randomUUID().slice(0, 12)}@ornek.test`;
@@ -787,7 +787,7 @@ describe.skipIf(!SAHIP_URL)("personel, davet, denetim ayrıntısı (gerçek Post
       expect(r1.body).toBe(r2.body);
       expect(gonderici.gonderilenler.length).toBe(once);
       const [iz] = await sahip<{ sonra: { neden: string } }[]>`SELECT sonra FROM sistem.denetim_kaydi WHERE aktor_id = ${t.id} AND eylem = 'oturum.giris_basarisiz'`;
-      expect(iz!.sonra.neden).toBe("telefon_yok");
+      expect(iz!.sonra.neden).toBe("kod_hedefi_yok");
     });
 
     it("mevcut telefonsuz satır bozulmaz: pasifleştirilir, aktifleştirilir, liste boş telefon döner", async () => {
