@@ -8,7 +8,7 @@ before(async () => { await semaHazir(); sql = appBaglan(); havuz = appBaglan({ m
 after(async () => { await havuz.end(); await sql.end(); });
 
 const ekle = (c, eposta, telefon = null) =>
-  c`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad) VALUES (${eposta}, ${telefon}, 'QA', 'Kullanici') RETURNING id`;
+  c`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad, durum) VALUES (${eposta}, ${telefon}, 'QA', 'Kullanici', CASE WHEN kimlik.telefon_normalize(${telefon}::text) IS NULL THEN 'pasif' ELSE 'aktif' END) RETURNING id`;
 const kod = async (fn) => { try { await fn(); return 'YOK'; } catch (e) { return e.code; } };
 
 test('ardisik: ayni adres farkli harf boyutuyla reddedilir (23505)', async () => {

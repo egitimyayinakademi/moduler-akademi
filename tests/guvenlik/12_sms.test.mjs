@@ -141,7 +141,7 @@ test('S5 0011 stratejisi: davet bekleyen telefonsuz yasak; dolu telefon bosaltil
   await assert.rejects(k.m`UPDATE kimlik.kullanici SET durum='davet_bekliyor' WHERE id = ${eski.id}`, /kullanici_davet_telefon/);
 });
 
-test('BULGU B-49: karar 04/14 DB duzeyinde tam degil: telefonsuz aktif hesap dogrudan eklenebilir (karar 09 sapmasi)', { todo: 'B-49' }, async () => {
+test('B-49 (0016): telefonsuz yeni aktif hesap DB tarafindan reddedilir (K-2 istisnasi disinda)', async () => {
   const e = `qa12-${Math.random().toString(36).slice(2)}@guvenlik.test`;
   let eklendi = true;
   try { await k.m`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad, durum) VALUES (${e}, NULL, 'Q', 'A', 'aktif')`; } catch { eklendi = false; }

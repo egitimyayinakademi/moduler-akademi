@@ -102,8 +102,18 @@ export class Kosum {
   async kullaniciEkle({ roller = ['ogrenci'], durum = 'aktif', parolasiz = false, silinmis = false, eposta, telefon = `905${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`, rolBitti = false } = {}) { // karar 14: giris icin telefon gerekir; telefonsuz hesap icin null verin
     const e = eposta ?? `qa-${rastgele()}@guvenlik.test`;
     const ozet = parolasiz ? null : await ortakOzet;
-    const [k] = await this.m`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum, silindi_at)
+    const ekle = (t) => t`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum, silindi_at)
       VALUES (${e}, ${telefon}, ${ozet}, 'QA', 'Guvenlik', ${durum}, ${silinmis ? new Date() : null}) RETURNING id`;
+    // 0016 (B-49): telefonsuz AKTIF hesap uygulama yolundan acilamaz; ESKI satiri taklit icin tetikleyici yalniz bu eklemede kapatilir.
+    const eskiTelefonsuz = (telefon === null || String(telefon).trim() === '') && durum === 'aktif';
+    const [k] = eskiTelefonsuz
+      ? await this.m.begin(async (t) => {
+        await t`ALTER TABLE kimlik.kullanici DISABLE TRIGGER kullanici_telefon`;
+        const r = await ekle(t);
+        await t`ALTER TABLE kimlik.kullanici ENABLE TRIGGER kullanici_telefon`;
+        return r;
+      })
+      : await ekle(this.m);
     for (const r of roller) {
       await this.m`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod, bitis_at)
         VALUES (${k.id}, ${r}, ${rolBitti ? new Date(Date.now() - 1000) : null})`;

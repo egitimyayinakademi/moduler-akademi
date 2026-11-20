@@ -76,9 +76,18 @@ describe.skipIf(!SAHIP_URL)("personel, davet, denetim ayrıntısı (gerçek Post
     const eposta = yeniEposta();
     const ozet = ek.parolasiz ? null : await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 });
     const telefon = ek.telefon === undefined ? yeniTelefon() : ek.telefon;
-    const [k] = await sql<{ id: string }[]>`
+    const durum = ek.durum ?? "aktif";
+    // 0016 (B-49): telefonsuz AKTIF hesap artık uygulama yoluyla açılamaz; eski satırı taklit için tetikleyici yalnız bu eklemede kapatılır.
+    const [k] = telefon === null && durum === "aktif"
+      ? await sahip.begin(async (t) => {
+        await t`ALTER TABLE kimlik.kullanici DISABLE TRIGGER kullanici_telefon`;
+        const r = await t<{ id: string }[]>`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${eposta}, ${telefon}, ${ozet}, 'Ayşe', 'Test', ${durum}) RETURNING id`;
+        await t`ALTER TABLE kimlik.kullanici ENABLE TRIGGER kullanici_telefon`;
+        return r;
+      })
+      : await sql<{ id: string }[]>`
       INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum)
-      VALUES (${eposta}, ${telefon}, ${ozet}, 'Ayşe', 'Test', ${ek.durum ?? "aktif"}) RETURNING id`;
+      VALUES (${eposta}, ${telefon}, ${ozet}, 'Ayşe', 'Test', ${durum}) RETURNING id`;
     for (const rol of [roller].flat()) await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k!.id}, ${rol})`;
     return { id: k!.id, eposta, telefon };
   }

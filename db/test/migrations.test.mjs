@@ -38,7 +38,7 @@ async function randevuOlustur(db, ogrenciId, tur = 'bireysel') {
   const n = ++_rvSira;
   const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('T Brans ${n}') RETURNING id`);
   const { rows: [k] } = await db.query(`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES ('${b.id}', 'T Kurs ${n}', '${tur}', 60, 1, ${tur === 'grup' ? 5 : 1}) RETURNING id`);
-  const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('T', 'Ogr ${n}') RETURNING id`);
+  const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'T', 'Ogr ${n}') RETURNING id`);
   const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES ('${u.id}') RETURNING id`);
   await db.query(`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES ('${p.id}', '${b.id}')`);
   const { rows: [o] } = await db.query(`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
@@ -63,7 +63,7 @@ describe('migrasyon calistirici', () => {
   after(async () => { await db.close(); });
 
   test('dosya cifti ve numaralandirma dogru (0001..0015, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -71,7 +71,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -85,14 +85,14 @@ describe('migrasyon calistirici', () => {
 
   describe('kimlik', () => {
     test('e-posta buyuk/kucuk harf duyarsiz tekil', async () => {
-      await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('Ali@Ornek.com','Ali','Yilmaz')`);
-      await hataVerir(db, `INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('ali@ornek.COM','Ali','Baska')`, /unique|duplicate/i);
+      await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Ali@Ornek.com','Ali','Yilmaz')`);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'ali@ornek.COM','Ali','Baska')`, /unique|duplicate/i);
       // e-postasiz kullanici (girissiz) birden fazla olabilir
-      await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('A','B'), ('C','D')`);
+      await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'A','B'), ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'C','D')`);
     });
 
     test('kullanici_rol cokludan coka: bir kullanici iki rol, ayni rol iki kez olmaz', async () => {
-      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('cok@rol.com','Cok','Rol') RETURNING id`);
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'cok@rol.com','Cok','Rol') RETURNING id`);
       await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ($1,'ogretmen'), ($1,'veli')`, [k.id]);
       await hataVerir(db, `INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ('${k.id}','veli')`, /duplicate|unique/i);
       await hataVerir(db, `INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ('${k.id}','yok_rol')`, /foreign key/i);
@@ -113,7 +113,7 @@ describe('migrasyon calistirici', () => {
     });
 
     test('ogrenciye 3. veli eklenemez; 2. veli gerekce ister; kapanan baglanti yer acar', async () => {
-      const kullanici = async (n) => (await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ($1,'V','V') RETURNING id`, [`veli${n}@ornek.com`])).rows[0].id;
+      const kullanici = async (n) => (await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, $1,'V','V') RETURNING id`, [`veli${n}@ornek.com`])).rows[0].id;
       const veli = async (n) => (await db.query(`INSERT INTO kisi.veli (kullanici_id) VALUES ($1) RETURNING id`, [await kullanici(n)])).rows[0].id;
       const { rows: [o] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Ece','Kaya','2015-03-02') RETURNING id`);
       const [v1, v2, v3] = [await veli(1), await veli(2), await veli(3)];
@@ -253,7 +253,7 @@ describe('migrasyon calistirici', () => {
       assert.equal(await n('5321112233'), '905321112233');
       assert.equal(await n('00905321112233'), '905321112233');
       assert.equal(await n('  '), null);
-      await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+905321112233','A','B'), ('',  'C','D'), (' ', 'E','F'), (NULL, 'G','H')`);
+      await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad, durum) VALUES ('+905321112233','A','B','aktif'), ('',  'C','D','pasif'), (' ', 'E','F','pasif'), (NULL, 'G','H','pasif')`);
       await hataVerir(db, `INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('0532 111 22 33','X','Y')`, /kullanici_telefon_uq|unique|duplicate/i);
     });
 
@@ -309,7 +309,7 @@ describe('migrasyon calistirici', () => {
     });
 
     test('oturum ve kod tablolari yalniz ozet kabul eder; kapsam kumesi kilitli', async () => {
-      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('oturum@ornek.com','O','T') RETURNING id`);
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'oturum@ornek.com','O','T') RETURNING id`);
       const h = 'a'.repeat(64);
       await hataVerir(db, `INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, bitis_at) VALUES ('${k.id}','duz-belirtec','web', now())`, /belirtec_ozet/);
       await hataVerir(db, `INSERT INTO kimlik.dogrulama_kodu (kullanici_id, amac, bilet_ozet, kod_ozet, bitis_at) VALUES ('${k.id}','giris','${h}','123456', now())`, /kod_ozet/);
@@ -317,7 +317,7 @@ describe('migrasyon calistirici', () => {
     });
 
     test('kullanici_yetki gorunumu suresi dolan rolu saymaz', async () => {
-      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('yetki@ornek.com','Y','T') RETURNING id`);
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'yetki@ornek.com','Y','T') RETURNING id`);
       await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod, bitis_at) VALUES ($1,'finans', now() - interval '1 day'), ($1,'veli', NULL)`, [k.id]);
       const { rows: [y] } = await db.query('SELECT roller, personel_roller, turler, izinler FROM kimlik.kullanici_yetki WHERE kullanici_id = $1', [k.id]);
       assert.deepEqual(y.roller, ['veli']);
@@ -332,7 +332,7 @@ describe('migrasyon calistirici', () => {
     let sira = 0;
     async function kur(roller = ['finans']) {
       sira += 1;
-      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ($1,'S','T') RETURNING id`, [`sert${sira}@ornek.com`]);
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, $1,'S','T') RETURNING id`, [`sert${sira}@ornek.com`]);
       for (const r of roller) await db.query(`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES ($1,$2)`, [k.id, r]);
       const { rows: [o] } = await db.query(`INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, bitis_at) VALUES ($1,$2,'web', now() + interval '1 day') RETURNING id`, [k.id, sira.toString(16).padStart(64, '0')]);
       return { id: k.id, oturum: o.id };
@@ -404,7 +404,7 @@ describe('migrasyon calistirici', () => {
     });
 
     test('ice aktarim kaydi: sayilar tutarli, ozet bicimi, kullanici zorunlu; kisi verisi sutunu yok', async () => {
-      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('aktarim@ornek.com','A','K') RETURNING id`);
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'aktarim@ornek.com','A','K') RETURNING id`);
       const ekle = (ozet, t, g, h) => `INSERT INTO sistem.ice_aktarim_kaydi (tur, asama, dosya_ozet, dosya_bayt, toplam, gecerli, hatali, olusturan_id)
         VALUES ('ogrenci','on_izleme','${ozet}',10,${t},${g},${h},'${k.id}')`;
       await db.query(ekle('a'.repeat(64), 3, 2, 1));
@@ -434,8 +434,8 @@ describe('migrasyon calistirici', () => {
       const { rows: [t] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad, durum) VALUES ('d3@o.test','+905000000091','A','B','davet_bekliyor') RETURNING id`);
       await hataVerir(db, `UPDATE kimlik.kullanici SET telefon = NULL WHERE id = '${t.id}'`, /bosaltilamaz/);
       await hataVerir(db, `UPDATE kimlik.kullanici SET telefon = ' ' WHERE id = '${t.id}'`, /bosaltilamaz/);
-      const { rows: [e] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES ('d4@o.test','A','B') RETURNING id`);
-      await db.query(`UPDATE kimlik.kullanici SET son_giris_at = now(), durum = 'pasif' WHERE id = '${e.id}'`);
+      const { rows: [e] } = await db.query(`INSERT INTO kimlik.kullanici (eposta, ad, soyad, durum) VALUES ('d4@o.test','A','B','pasif') RETURNING id`);
+      await db.query(`UPDATE kimlik.kullanici SET son_giris_at = now() WHERE id = '${e.id}'`);
       await db.query(`UPDATE kimlik.kullanici SET telefon = '+905000000092' WHERE id = '${e.id}'`);
     });
 
@@ -487,7 +487,7 @@ describe('migrasyon calistirici', () => {
     });
 
     test('ogretmen profili ve yetkinlik; sistem.aktor_id bos metinde NULL', async () => {
-      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('O','T') RETURNING id`);
+      const { rows: [k] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'O','T') RETURNING id`);
       await hataVerir(db, `INSERT INTO kisi.ogretmen_profili (kullanici_id, sabit_link) VALUES ('${k.id}','http://zoom.us/j/1')`, /ogretmen_profili_sabit_link/);
       const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id, sabit_link) VALUES ('${k.id}','https://zoom.us/j/1') RETURNING id, durum`);
       assert.equal(p.durum, 'aktif');
@@ -500,6 +500,112 @@ describe('migrasyon calistirici', () => {
       await db.query(`SELECT set_config('app.aktor_id', '${k.id}', false)`);
       assert.equal((await db.query('SELECT sistem.aktor_id()::text AS a')).rows[0].a, k.id);
       await db.query(`SELECT set_config('app.aktor_id', '', false)`);
+    });
+  });
+
+  describe('0016 ogrenci kaydi on kosullari (B-46, B-49, K-2)', () => {
+    let db; let d16;
+    before(async () => {
+      d16 = new PGlite({ extensions: { btree_gist } });
+      db = d16;
+      await yukari(adaptor(db), mig);
+    });
+    after(async () => { await d16.close(); });
+    const n = async (t) => (await db.query(`SELECT kimlik.telefon_normalize($1) AS x`, [t])).rows[0].x;
+    const kullanici = async (telefon, durum = 'pasif', eposta = null) =>
+      (await db.query(`INSERT INTO kimlik.kullanici (ad, soyad, telefon, durum, eposta) VALUES ('T','K',$1,$2,$3) RETURNING id`, [telefon, durum, eposta])).rows[0].id;
+    const dogum = (yas) => `(timezone('Europe/Istanbul', now())::date - interval '${yas} years' - interval '1 day')::date`;
+    const ogrenci = async (kullaniciId, yas) =>
+      (await db.query(`INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi) VALUES ($1,'O','G', ${dogum(yas)}) RETURNING id`, [kullaniciId])).rows[0].id;
+    const veliBagi = async (ogrenciId, veliTelefon, veliDurum = 'davet_bekliyor') => {
+      const vk = await kullanici(veliTelefon, veliDurum);
+      const { rows: [v] } = await db.query(`INSERT INTO kisi.veli (kullanici_id) VALUES ($1) RETURNING id`, [vk]);
+      await db.query(`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id) VALUES ($1,$2)`, [v.id, ogrenciId]);
+      return vk;
+    };
+
+    test('B-46: acik ulke kodu korunur; +55XXXXXXXX ile +90XXXXXXXX ayri anahtar, TR bicimleri ayni anahtar', async () => {
+      assert.equal(await n('+5512345678'), '5512345678');
+      assert.equal(await n('+905512345678'), '905512345678');
+      assert.equal(await n('05512345678'), '905512345678');
+      assert.equal(await n('5512345678'), '905512345678');
+      assert.equal(await n('00905512345678'), '905512345678');
+      assert.equal(await n('+90 (551) 234 56 78'), '905512345678');
+      assert.equal(await n('  '), null);
+      assert.equal(await n('+'), null);
+      await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad, durum) VALUES ('+5598765432','Y','A','pasif')`);
+      await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad, durum) VALUES ('+905598765432','T','R','pasif')`);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici (telefon, ad, soyad, durum) VALUES ('0559 876 54 32','X','Y','pasif')`, /kullanici_telefon_uq/);
+    });
+
+    test('B-49: telefonsuz yeni aktif hesap reddedilir; telefonlu ve pasif gecer', async () => {
+      await hataVerir(db, `INSERT INTO kimlik.kullanici (ad, soyad, durum, eposta) VALUES ('Q','A','aktif','b49a@t.test')`, /telefon zorunlu/);
+      await hataVerir(db, `INSERT INTO kimlik.kullanici (ad, soyad, durum, telefon) VALUES ('Q','A','aktif', ' ')`, /telefon zorunlu/);
+      await db.query(`INSERT INTO kimlik.kullanici (ad, soyad, durum, telefon) VALUES ('Q','A','aktif','05320000016')`);
+      await db.query(`INSERT INTO kimlik.kullanici (ad, soyad, durum) VALUES ('Q','A','pasif')`);
+    });
+
+    test('B-49: eski satir: pasif telefonsuz hesabin aktife donmesi serbest (0011 karari); davet beklemeye donus reddedilir', async () => {
+      const id = await kullanici(null, 'pasif');
+      await db.query(`UPDATE kimlik.kullanici SET son_giris_at = now() WHERE id = $1`, [id]);
+      await db.query(`UPDATE kimlik.kullanici SET durum = 'aktif' WHERE id = '${id}'`);
+      await db.query(`UPDATE kimlik.kullanici SET durum = 'pasif' WHERE id = '${id}'`);
+      await hataVerir(db, `UPDATE kimlik.kullanici SET durum = 'davet_bekliyor' WHERE id = '${id}'`, /kullanici_davet_telefon/);
+    });
+
+    test('K-2: telefonsuz aktif yalniz 13-17 ogrenci + e-posta + gecerli birincil veli ile; tek islemde sirayla yazilir', async () => {
+      await db.exec('BEGIN');
+      const u = await kullanici(null, 'aktif', 'k2ok@t.test');
+      const o = await ogrenci(u, 15);
+      await veliBagi(o, '05320000021');
+      await db.exec('COMMIT');
+    });
+
+    test('K-2: islem sonunda veli yok / 18+ / 13 alti / e-postasiz / pasif veli / kapali bag / yalniz ikinci veli reddedilir', async () => {
+      const dene = async (ad, hazirla) => {
+        await db.exec('BEGIN');
+        try {
+          await hazirla();
+          await assert.rejects(() => db.exec('COMMIT'), /telefon zorunlu/, ad);
+        } finally { await db.exec('ROLLBACK').catch(() => {}); }
+      };
+      await dene('veli yok', async () => { const u = await kullanici(null, 'aktif', 'a1@t.test'); await ogrenci(u, 15); });
+      await dene('18+', async () => { const u = await kullanici(null, 'aktif', 'a2@t.test'); const o = await ogrenci(u, 19); await veliBagi(o, '05320000022'); });
+      await dene('13 alti', async () => { const u = await kullanici(null, 'aktif', 'a3@t.test'); const o = await ogrenci(u, 10); await veliBagi(o, '05320000023'); });
+      await dene('e-postasiz', async () => { const u = await kullanici(null, 'aktif'); const o = await ogrenci(u, 15); await veliBagi(o, '05320000024'); });
+      await dene('pasif veli', async () => { const u = await kullanici(null, 'aktif', 'a5@t.test'); const o = await ogrenci(u, 15); await veliBagi(o, '05320000025', 'pasif'); });
+      await dene('kapali bag', async () => {
+        const u = await kullanici(null, 'aktif', 'a6@t.test'); const o = await ogrenci(u, 15); await veliBagi(o, '05320000026');
+        await db.query(`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE ogrenci_id = $1`, [o]);
+      });
+      await dene('yalniz ikinci veli', async () => {
+        const u = await kullanici(null, 'aktif', 'a7@t.test'); const o = await ogrenci(u, 15);
+        const vk = await kullanici('05320000027', 'davet_bekliyor');
+        const { rows: [v] } = await db.query(`INSERT INTO kisi.veli (kullanici_id) VALUES ($1) RETURNING id`, [vk]);
+        await db.query(`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id, birincil, gerekce) VALUES ($1,$2,false,'ikinci')`, [v.id, o]);
+      });
+    });
+
+    test('K-2: telefonsuz davet bekleyen 13-17 ogrenci (veli ile) gecer; davet kabulunde (aktif) veli kopmussa reddedilir', async () => {
+      await db.exec('BEGIN');
+      const u = await kullanici(null, 'davet_bekliyor', 'k2dv@t.test');
+      const o = await ogrenci(u, 14);
+      await veliBagi(o, '05320000041');
+      await db.exec('COMMIT');
+      await db.query(`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE ogrenci_id = $1`, [o]);
+      await hataVerir(db, `UPDATE kimlik.kullanici SET durum = 'aktif' WHERE id = '${u}'`, /kullanici_aktif_telefon/);
+    });
+
+    test('kod_kanali: varsayilan kendi; yalniz kendi/veli', async () => {
+      const u = await kullanici('05320000031', 'aktif');
+      const ekle = (ozet, kanal) => db.query(`INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, bitis_at${kanal ? ', kod_kanali' : ''}) VALUES ('${u}', '${ozet.repeat(64)}', 'web', now() + interval '1 day'${kanal ? `, '${kanal}'` : ''}) RETURNING kod_kanali`);
+      assert.equal((await ekle('a', null)).rows[0].kod_kanali, 'kendi');
+      assert.equal((await ekle('b', 'veli')).rows[0].kod_kanali, 'veli');
+      await assert.rejects(() => ekle('c', 'baska'), /kod_kanali/);
+    });
+
+    test('giris_siniri: kod_telefon kapsami kabul edilir', async () => {
+      await db.query(`INSERT INTO kimlik.giris_siniri (kapsam, anahtar_ozet, sayac, pencere_bitis) VALUES ('kod_telefon', '${'f'.repeat(64)}', 1, now() + interval '1 hour')`);
     });
   });
 
@@ -535,7 +641,7 @@ describe('migrasyon calistirici', () => {
     test('tablolar, EXCLUDE [) sinir, iptal haric, CHECK ve yetkinlik tetikleyicisi', async () => {
       const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('Kimya') RETURNING id`);
       const { rows: [k] } = await db.query(`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES ('${b.id}', 'Organik', 'grup', 60, 1, 5) RETURNING id`);
-      const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Ogr', 'Ders') RETURNING id`);
+      const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Ogr', 'Ders') RETURNING id`);
       const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES ('${u.id}') RETURNING id`);
       const ekle = (bas, bit, sure, iptal = false) => `INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at${iptal ? ', durum, iptal_kaynak, iptal_gerekce' : ''})
         VALUES ('${k.id}', '${p.id}', '${bas}', ${sure}, '${bit}', 'grup', 1, 5, '${bas}'::timestamptz - interval '1 hour'${iptal ? ", 'iptal', 'yonetim', 'test'" : ''})`;
@@ -571,7 +677,7 @@ describe('migrasyon calistirici', () => {
       const { rows: [b] } = await db.query(`INSERT INTO ders.brans (ad) VALUES ('K14') RETURNING id`);
       const { rows: [k] } = await db.query(`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES ('${b.id}','K14k','grup',60,1,5) RETURNING id`);
       const ogretmen = async (n) => {
-        const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('O', 'T${n}') RETURNING id`);
+        const { rows: [u] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'O', 'T${n}') RETURNING id`);
         const { rows: [p] } = await db.query(`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES ('${u.id}') RETURNING id`);
         await db.query(`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES ('${p.id}','${b.id}')`);
         return p.id;
@@ -636,7 +742,7 @@ describe('migrasyon calistirici', () => {
 
     test('yoklama zinciri: surum atanir (istemci degeri ezilir), surum>1 yalniz duzeltme+gerekce; yoklama ve iptal olayi yalniz ekleme', async () => {
       const rv = await randevuOlustur(db, ogr.id);
-      const { rows: [g] } = await db.query(`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Y','G') RETURNING id`);
+      const { rows: [g] } = await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Y','G') RETURNING id`);
       const y = (durum, duzeltme, gerekce) => db.query(`INSERT INTO ders.yoklama (randevu_id, surum, durum, duzeltme, gerekce, giren_id) VALUES ($1, 99, $2, $3, $4, $5) RETURNING surum`, [rv.randevuId, durum, duzeltme, gerekce, g.id]);
       assert.equal((await y('katildi', false, null)).rows[0].surum, 1);
       await assert.rejects(() => y('katilmadi', false, null), /yoklama_surum_duzeltme/);
@@ -651,17 +757,18 @@ describe('migrasyon calistirici', () => {
   });
 
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0016']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0015']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0014']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0013']);

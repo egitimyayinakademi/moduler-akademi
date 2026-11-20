@@ -168,7 +168,7 @@ test('B-8: sinir: bugun (TR) dogum kabul, yarin reddedilir', async () => {
 
 test('B-5: telefon bicimleri normalize edilip tekil sayilir; bos telefonlar serbest', async () => {
   const son = String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
-  const ekle = (tel) => sql`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad) VALUES (${`tn.${uuid()}@qa.test`}, ${tel}, 'T', 'QA')`;
+  const ekle = (tel) => sql`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad, durum) VALUES (${`tn.${uuid()}@qa.test`}, ${tel}, 'T', 'QA', CASE WHEN kimlik.telefon_normalize(${tel}::text) IS NULL THEN 'pasif' ELSE 'aktif' END)`;
   await ekle(`+90 555 ${son.slice(0, 3)} ${son.slice(3)}`);
   assert.equal(await kod(() => ekle(`0555${son}`)), '23505');
   assert.equal(await kod(() => ekle(`555-${son}`.replace(/-/g, ''))), '23505');

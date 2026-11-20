@@ -11,7 +11,7 @@ after(async () => { await sql.end(); await mig.end(); });
 async function kod(fn) { try { await fn(); return 'YOK'; } catch (e) { return e.code ?? String(e.message); } }
 const rastgele = () => Math.random().toString(36).slice(2, 10);
 const brans = async (ad = `Brans ${rastgele()}`) => (await sql`INSERT INTO ders.brans (ad) VALUES (${ad}) RETURNING id, ad`)[0];
-const kullanici = async () => (await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Ders', 'Test') RETURNING id`)[0].id;
+const kullanici = async () => (await sql`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Ders', 'Test') RETURNING id`)[0].id;
 
 test('btree_gist akademi_migrate ile kuruldu; surum 1.8; akademi_migrate super kullanici degil', async () => {
   const [e] = await mig`SELECT extversion, extowner::regrole::text AS sahip FROM pg_extension WHERE extname = 'btree_gist'`;

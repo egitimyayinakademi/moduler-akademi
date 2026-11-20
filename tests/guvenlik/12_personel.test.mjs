@@ -362,7 +362,7 @@ test('B-45: rol onay metni davranisla ayni: oturum acik kalir, metin kapanir dem
   assert.ok(!(oturumAcik && metinKapanirDiyor), 'onay metni ile davranis ayni degil');
 });
 
-test('BULGU B-46: telefon normalize DB ile JS farki: yabanci 10 haneli numara Turkiye cep numarasiyla carpisir (hatali 409)', { todo: 'B-46' }, async () => {
+test('B-46 (0016): telefon normalize DB ile JS ayni: yabanci 10 haneli numara Turkiye cep numarasiyla carpisir (hatali 409)', async () => {
   const s = await k.superHazir();
   const son = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
   const yabanci = `+55${son.slice(0, 8)}`; // 10 hane: DB '90' on eki ekler

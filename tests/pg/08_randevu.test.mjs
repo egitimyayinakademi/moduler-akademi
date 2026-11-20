@@ -20,7 +20,7 @@ async function kur(tur = 'grup') {
   const [b] = await sql`INSERT INTO ders.brans (ad) VALUES (${'RB ' + rastgele()}) RETURNING id`;
   const [k] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max)
     VALUES (${b.id}, ${'RK ' + rastgele()}, ${tur}, 60, 1, ${tur === 'grup' ? 5 : 1}) RETURNING id`;
-  const [u] = await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('R', 'Ogretmen') RETURNING id`;
+  const [u] = await sql`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'R', 'Ogretmen') RETURNING id`;
   const [p] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u.id}) RETURNING id`;
   await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p.id}, ${b.id})`;
   return { tur, bransId: b.id, kursId: k.id, ogretmenId: p.id, kullaniciId: u.id };
@@ -283,7 +283,7 @@ test('iptal_olayi: gerekce kurali, bilesik FK (randevu+oturum), yalniz ekleme; k
 test('yoklama zinciri: surum tetikleyiciyle atanir (istemci degeri ezilir); surum>1 yalniz duzeltme+gerekce; 10 paralel giris -> 1..10 tekil', async () => {
   const { ogrenciId } = await paketKur(sql);
   const rv = await randevuKur(sql, ogrenciId);
-  const [{ id: giren }] = await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Y', 'Giren') RETURNING id`;
+  const [{ id: giren }] = await sql`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Y', 'Giren') RETURNING id`;
   const yaz = (c, o) => c`INSERT INTO ders.yoklama (randevu_id, surum, durum, duzeltme, gerekce, giren_id)
     VALUES (${o.r}, ${o.surum ?? 1}, ${o.durum ?? 'katildi'}, ${o.duzeltme ?? false}, ${o.gerekce ?? null}, ${giren}) RETURNING surum`;
   assert.equal((await yaz(sql, { r: rv.randevuId, surum: 42 }))[0].surum, 1); // istemci 42 verdi
@@ -306,7 +306,7 @@ test('tamamlama: yoklamasiz aktif randevuyla ders tamamlanamaz (oturum_yoklama_e
   const t = await kur('grup'); const o = await oturum(t, 0, { max: 3 }); const og = await ogrenci();
   const [r] = await randevu(sql, o, og);
   assert.deepEqual(await hata(() => sql`UPDATE ders.ders_oturumu SET durum = 'tamamlandi', tamamlanma_at = now() WHERE id = ${o}`), { kod: '23514', kisit: 'oturum_yoklama_eksik' });
-  const [{ id: giren }] = await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Y', 'Giren') RETURNING id`;
+  const [{ id: giren }] = await sql`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Y', 'Giren') RETURNING id`;
   await sql`INSERT INTO ders.yoklama (randevu_id, durum, giren_id) VALUES (${r.id}, 'katildi', ${giren})`;
   await sql`UPDATE ders.randevu SET durum = 'tamamlandi' WHERE id = ${r.id}`;
   assert.equal((await hata(() => sql`UPDATE ders.ders_oturumu SET durum = 'tamamlandi', tamamlanma_at = now() WHERE id = ${o}`)).kod, 'YOK');

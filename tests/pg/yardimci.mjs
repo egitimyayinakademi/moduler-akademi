@@ -107,7 +107,7 @@ export async function randevuKur(sql, ogrenciId, { tur = 'bireysel', durum = 'on
     const [br] = await sql`INSERT INTO ders.brans (ad) VALUES (${'QA Brans ' + sfx}) RETURNING id`;
     const [k] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max)
       VALUES (${br.id}, ${'QA Kurs ' + sfx}, ${tur}, 60, 1, ${tur === 'grup' ? 5 : 1}) RETURNING id`;
-    const [u] = await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('QA', 'Ogretmen') RETURNING id`;
+    const [u] = await sql`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'QA', 'Ogretmen') RETURNING id`;
     const [p] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u.id}) RETURNING id`;
     await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p.id}, ${br.id})`;
     b = { bransId: br.id, kursId: k.id, ogretmenId: p.id };

@@ -17,7 +17,7 @@ async function kur({ yetkin = true } = {}) {
   const [b] = await sql`INSERT INTO ders.brans (ad) VALUES (${'Brans ' + rastgele()}) RETURNING id`;
   const [k] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max)
     VALUES (${b.id}, ${'Kurs ' + rastgele()}, 'grup', 60, 1, 5) RETURNING id`;
-  const [u] = await sql`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Ogr', 'Test') RETURNING id`;
+  const [u] = await sql`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Ogr', 'Test') RETURNING id`;
   const [p] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u.id}) RETURNING id`;
   if (yetkin) await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p.id}, ${b.id})`;
   return { bransId: b.id, kursId: k.id, ogretmenId: p.id, kullaniciId: u.id };

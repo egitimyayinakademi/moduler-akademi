@@ -60,9 +60,19 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
   async function kullanici(rol = "finans", ek: { durum?: string; parolaOzet?: string | null; rolBitis?: string; telefon?: string | null } = {}) {
     const eposta = `t.${randomUUID().slice(0, 12)}@ornek.test`;
     const ozet = ek.parolaOzet === undefined ? await parolaOzetle(PAROLA, UCUZ) : ek.parolaOzet;
-    const [k] = await sql<{ id: string }[]>`
+    const telefon = ek.telefon === undefined ? `+905${String(randomInt(1e9)).padStart(9, "0")}` : ek.telefon;
+    const durum = ek.durum ?? "aktif";
+    // 0016 (B-49): telefonsuz AKTIF hesap uygulama yoluyla açılamaz; eski satırı taklit için tetikleyici yalnız bu eklemede kapatılır.
+    const [k] = (telefon === null || telefon.trim() === "") && durum === "aktif"
+      ? await sahip.begin(async (t) => {
+        await t`ALTER TABLE kimlik.kullanici DISABLE TRIGGER kullanici_telefon`;
+        const r = await t<{ id: string }[]>`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${eposta}, ${telefon}, ${ozet}, 'Ayşe', 'Test', ${durum}) RETURNING id`;
+        await t`ALTER TABLE kimlik.kullanici ENABLE TRIGGER kullanici_telefon`;
+        return r;
+      })
+      : await sql<{ id: string }[]>`
       INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum)
-      VALUES (${eposta}, ${ek.telefon === undefined ? `+905${String(randomInt(1e9)).padStart(9, "0")}` : ek.telefon}, ${ozet}, 'Ayşe', 'Test', ${ek.durum ?? "aktif"}) RETURNING id`;
+      VALUES (${eposta}, ${telefon}, ${ozet}, 'Ayşe', 'Test', ${durum}) RETURNING id`;
     if (rol) await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod, bitis_at) VALUES (${k!.id}, ${rol}, ${ek.rolBitis ?? null})`;
     return { id: k!.id, eposta };
   }

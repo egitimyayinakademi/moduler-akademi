@@ -61,7 +61,7 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
       const [b] = await sql<{ id: string }[]>`INSERT INTO ders.brans (ad) VALUES (${"PG Brans " + ek}) RETURNING id`;
       const [k] = await sql<{ id: string }[]>`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max)
         VALUES (${b!.id}, ${"PG Kurs " + ek}, 'bireysel', 60, 1, 1) RETURNING id`;
-      const [u] = await sql<{ id: string }[]>`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('PG', 'Ogretmen') RETURNING id`;
+      const [u] = await sql<{ id: string }[]>`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'PG', 'Ogretmen') RETURNING id`;
       const [p] = await sql<{ id: string }[]>`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${u!.id}) RETURNING id`;
       await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p!.id}, ${b!.id})`;
       rvKurs = { kursId: k!.id, ogretmenId: p!.id };
@@ -296,7 +296,7 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
   it("kullanıcı arama: e-posta büyük/küçük harf ve boşluktan bağımsız bulunur", async () => {
     const eposta = `Deneme.${ek}@Örnek.test`;
     const [k] = await sql<{ id: string }[]>`
-      INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES (${epostaNormalizeEt(eposta)}, 'Ayşe', 'Test') RETURNING id`;
+      INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, ${epostaNormalizeEt(eposta)}, 'Ayşe', 'Test') RETURNING id`;
     await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k!.id}, 'finans')`;
     const bulunan = await d.kullanici.epostaIleBul(`  ${eposta.toUpperCase()} `);
     expect(bulunan?.id).toBe(k!.id);

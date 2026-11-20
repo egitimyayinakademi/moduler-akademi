@@ -26,7 +26,7 @@ describe.skipIf(!SAHIP_URL)("aktorIslemi (gerçek PostgreSQL, uygulama rolü)", 
   let islem: AktorIslemi;
 
   const hesap = async () => {
-    const [k] = await sql<{ id: string }[]>`INSERT INTO kimlik.kullanici (ad, soyad) VALUES ('Aktor', 'Test') RETURNING id`;
+    const [k] = await sql<{ id: string }[]>`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, 'Aktor', 'Test') RETURNING id`;
     return k!.id;
   };
 

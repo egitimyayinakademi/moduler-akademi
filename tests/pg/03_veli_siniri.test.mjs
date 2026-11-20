@@ -13,7 +13,7 @@ async function ogrenciOlustur() {
   return o.id;
 }
 async function veliOlustur() {
-  const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES (${`veli.${uuid()}@qa.test`}, 'Veli', 'QA') RETURNING id`;
+  const [k] = await sql`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, ${`veli.${uuid()}@qa.test`}, 'Veli', 'QA') RETURNING id`;
   const [v] = await sql`INSERT INTO kisi.veli (kullanici_id) VALUES (${k.id}) RETURNING id`;
   return v.id;
 }
@@ -113,7 +113,7 @@ test('farkli ogrenciler birbirinin sinirini tuketmez: 10 ogrenci x 3 paralel vel
 test('veli kendi kullanici hesabinin ogrenci profiline veli olarak baglanamamali (kendi velisi olma)',
   { todo: 'kisi.veli.kullanici_id = kisi.ogrenci_profili.kullanici_id durumunu engelleyen kisit yok (rapor B-10)' },
   async () => {
-    const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, ad, soyad) VALUES (${`kendi.${uuid()}@qa.test`}, 'Kendi', 'QA') RETURNING id`;
+    const [k] = await sql`INSERT INTO kimlik.kullanici (telefon, eposta, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, ${`kendi.${uuid()}@qa.test`}, 'Kendi', 'QA') RETURNING id`;
     const [o] = await sql`INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi) VALUES (${k.id}, 'Kendi', 'QA', DATE '2010-01-01') RETURNING id`;
     const [v] = await sql`INSERT INTO kisi.veli (kullanici_id) VALUES (${k.id}) RETURNING id`;
     await assert.rejects(() => sql`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id) VALUES (${v.id}, ${o.id})`);
