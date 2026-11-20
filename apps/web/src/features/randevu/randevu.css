@@ -83,3 +83,41 @@
 a.ajanda-satir, a.og-satir { color: inherit; text-decoration: none; }
 a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .og-panel a, .og-siradaki a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Genel Bakış (iş listesi) ---- */
+.gn-grup { display: grid; gap: 8px; }
+.gn-grup h2 { font-size: 15px; margin: 8px 0 0; }
+.gn-grup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gn-satir { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--surface); border-radius: var(--rs); padding: 10px 14px; }
+.gn-kart { display: grid; gap: 10px; background: var(--surface); border-radius: var(--rs); padding: 12px 14px; }
+.gn-kart p { margin: 0; }
+.gn-sorun { outline: 2px solid var(--bad, currentColor); }
+.gn-eylem { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* ---- Takvim ---- */
+.tk-sayfa { display: grid; gap: 14px; }
+.tk-gezin { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tk-suzgec { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.tk-suzgec-tam { display: grid; }
+.tk-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.tk-govde-panelli { grid-template-columns: minmax(0, 1fr) 360px; }
+@media (max-width: 1024px) { .tk-govde-panelli { grid-template-columns: minmax(0, 1fr); } }
+.tk-izgara { display: flex; overflow-x: auto; background: var(--surface); border-radius: var(--r); padding: 8px; }
+.tk-saatler { width: 52px; flex: none; }
+.tk-saat { position: absolute; transform: translateY(-50%); font-size: 11px; color: var(--muted); }
+.tk-sutun { flex: 1 1 120px; min-width: 120px; border-left: 1px solid var(--line); }
+.tk-sutun-baslik { height: 44px; display: grid; align-content: center; padding: 0 8px; font-size: 13px; }
+.tk-bugun .tk-sutun-baslik { background: var(--today); border-radius: var(--rs); }
+.tk-sutun-govde { position: relative; background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--saat-yuksekligi, 48px); }
+.tk-blok { position: absolute; box-sizing: border-box; display: grid; align-content: start; gap: 2px; padding: 4px 6px; text-align: left; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
+.tk-blok[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.tk-blok-taslak { border-style: dashed; background: var(--surface); }
+.tk-blok-iptal { text-decoration: line-through; opacity: 0.6; }
+.tk-blok-tamamlandi { opacity: 0.75; }
+.tk-cakisma { outline: 2px solid var(--bad, currentColor); }
+.tk-seritler { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; }
+.tk-gun { display: grid; justify-items: center; gap: 2px; min-height: var(--tap); padding: 6px 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rs); color: inherit; cursor: pointer; font: inherit; font-size: 12px; }
+.tk-gun[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
+.tk-gun[aria-current="date"] { border-color: var(--ink); }
+.tk-gun-baslik { position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.tk-ayrinti { display: grid; gap: 10px; }

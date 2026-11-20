@@ -10,7 +10,7 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 | 3 | Sahiplik matrisi %100 (kendi/yabancı/olmayan) | Açık | Uç × rol matrisi var; "kendi/yabancı/olmayan" ekseni todo |
 | 4 | Y1-Y13 üç koşum geçer | Bilinmiyor | Üç ardışık koşum yapılmadı |
 | 5 | Defter değişmezi, hak sayısı sorgu = API = ekran | Kısmen | API/DB tarafı testli; ekran tarafı yok (Faz 1 ekranları eksik) |
-| 6 | Web ve mobil e2e: dikey dilim, iptal dalı, ders iptali dalı, açık/koyu, mavi tarama | Kısmen | 21 Kas: web ve mobil ayrı dosya (apps/web/e2e/web|mobil/dikey-gercek.spec.ts), gerçek API: randevu al/iptal, ders iptali, öğretmen yoklama, açık/koyu mavi tarama 0, yatay taşma. Takvim ve iş listesi ekranları yok; tam e2e 55 geçti |
+| 6 | Web ve mobil e2e: dikey dilim, iptal dalı, ders iptali dalı, açık/koyu, mavi tarama | Kısmen | 21 Kas: web ve mobil ayrı dosya (apps/web/e2e/web|mobil/dikey-gercek.spec.ts), gerçek API: randevu al/iptal, ders iptali, öğretmen yoklama, açık/koyu mavi tarama 0, yatay taşma. Takvim ve Genel Bakış ekranları sonradan yazıldı (e2e yok); tam e2e 55 geçti |
 | 7 | Link taraması (yanıt, önbellek, SW, günlük, denetim, idempotency) | Bilinmiyor | Link kuralı API testli; kapsamlı tarama yazılmadı |
 | 8 | Tohum ret senaryoları, derleme taraması | Bilinmiyor | |
 | 9 | Gizlilik: günlük/denetim/hata gövdesinde kişi verisi 0 | Kısmen | P6 için denetim ve yanıt testleri var; desenli genel tarama yok |

@@ -1,0 +1,84 @@
+import { Bildirim, Bos, Dugme, Hata, Segment, YanPanel, Yukleniyor } from "../../../ui";
+import { saatYaz } from "../../../shared/tarih";
+import type { OturumGorunumu } from "../../ders/api";
+import { turMetni } from "../../ders/ortak";
+import { useTakvim } from "../hooks";
+import { gunAdi, gunNo, haftaGunleri, SAAT_BASI, SAAT_YUKSEKLIGI, saatler, sutunYerlesimi } from "../model";
+import { Ayrinti, BOS_GUN, BOS_HAFTA, Durum, FILTRE_YOK, Suzgec, Uyari, aralikBasligi } from "../ortak";
+
+function Sutun({ baslik, alt, oturumlar, vurgu }: { baslik: string; alt?: string; oturumlar: readonly OturumGorunumu[]; vurgu?: boolean }) {
+  const t = useTakvim();
+  const yer = sutunYerlesimi(oturumlar);
+  return (
+    <div className={vurgu ? "tk-sutun tk-bugun" : "tk-sutun"} role="group" aria-label={baslik}>
+      <div className="tk-sutun-baslik"><strong>{baslik}</strong>{alt && <span className="soluk">{alt}</span>}</div>
+      <div className="tk-sutun-govde" style={{ height: saatler.length * SAAT_YUKSEKLIGI }}>
+        {yer.map((y) => (
+          <button
+            key={y.oturum.id} type="button" aria-pressed={y.oturum.id === t.seciliId}
+            className={`tk-blok tk-blok-${y.oturum.durum}${y.cakisma ? " tk-cakisma" : ""}`}
+            style={{ top: y.ust, height: y.yukseklik, left: `${(y.serit / y.seritSayisi) * 100}%`, width: `${100 / y.seritSayisi}%` }}
+            onClick={() => t.sec(y.oturum.id)}
+          >
+            <strong>{saatYaz(y.oturum.baslangicAt)} {y.oturum.kursAd}</strong>
+            <span>{turMetni(y.oturum.tur)} · {y.oturum.randevuSayisi}/{y.oturum.max}{y.cakisma ? " · Çakışma" : ""}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * WEB: ‹ Bugün ›, tarih aralığı, Gün/Hafta; süzgeç satırı. Hafta: Pzt-Cmt sütun (Pazar'da ders varsa açılır), 08:00-24:00, süre kadar uzayan bloklar,
+ * kesişenler yan yana, aynı öğretmenin kesişeni "Çakışma". Gün: her öğretmen bir sütun. Bloğa tıkla: yan panel. Sürükle-bırak yok (L-20, kütüphane yok).
+ */
+export function TakvimWeb() {
+  const t = useTakvim();
+  const gunler = haftaGunleri(t.odak, t.gorunen);
+  const ogretmenSutunlari = t.ogretmenler.filter((o) => t.gorunen.some((d) => d.ogretmenId === o.id));
+  const bos = t.liste.veri && t.gorunen.length === 0;
+  return (
+    <div className="tk-sayfa" data-yerlesim="web">
+      <header className="rw-ust">
+        <div>
+          <h1>Takvim ve Planlama</h1>
+          <div className="tk-gezin">
+            <Dugme tur="ikincil" aria-label="Önceki" onClick={t.onceki}>‹</Dugme>
+            <Dugme tur="ikincil" onClick={t.bugunGit}>Bugün</Dugme>
+            <Dugme tur="ikincil" aria-label="Sonraki" onClick={t.sonraki}>›</Dugme>
+            <strong>{aralikBasligi(t.odak, t.gorunum, gunler)}</strong>
+          </div>
+        </div>
+        <Segment etiket="Görünüm" deger={t.gorunum} secenekler={[{ deger: "gun", metin: "Gün" }, { deger: "hafta", metin: "Hafta" }]} degistir={t.gorunumYaz} />
+      </header>
+      <Suzgec />
+      <Uyari />
+      {t.liste.yukleniyor && <Yukleniyor />}
+      {!t.liste.veri && t.liste.hata && <Hata tekrar={t.liste.yenile}>{t.liste.hata}</Hata>}
+      {bos && (t.filtreli
+        ? <div><p className="soluk">{FILTRE_YOK}</p><Dugme tur="ikincil" onClick={t.filtreTemizle}>Filtreleri temizle</Dugme></div>
+        : <Bos baslik={t.gorunum === "hafta" ? BOS_HAFTA : BOS_GUN}>{""}</Bos>)}
+      <div className={t.secili ? "tk-govde tk-govde-panelli" : "tk-govde"}>
+        {!!t.liste.veri && !bos && (
+          <div className="tk-izgara" style={{ ["--saat-yuksekligi" as string]: `${SAAT_YUKSEKLIGI}px` }}>
+            <div className="tk-saatler" aria-hidden="true">
+              <div className="tk-sutun-baslik" />
+              <div style={{ height: saatler.length * SAAT_YUKSEKLIGI, position: "relative" }}>
+                {saatler.map((s) => <span key={s} className="tk-saat" style={{ top: (s - SAAT_BASI) * SAAT_YUKSEKLIGI }}>{String(s).padStart(2, "0")}:00</span>)}
+              </div>
+            </div>
+            {t.gorunum === "hafta"
+              ? gunler.map((g) => <Sutun key={g} baslik={`${gunAdi(g)} ${gunNo(g)}`} oturumlar={t.gunOturumlari(g)} vurgu={t.bugunMu(g)} />)
+              : ogretmenSutunlari.map((o) => <Sutun key={o.id} baslik={o.ad} alt={`${t.gorunen.filter((d) => d.ogretmenId === o.id).length} ders`} oturumlar={t.gorunen.filter((d) => d.ogretmenId === o.id)} />)}
+          </div>
+        )}
+        {t.secili && (
+          <YanPanel etiket="Ders ayrıntısı" baslik={t.secili.kursAd} kapat={() => t.sec(null)}>
+            <Ayrinti o={t.secili} />
+          </YanPanel>
+        )}
+      </div>
+    </div>
+  );
+}
