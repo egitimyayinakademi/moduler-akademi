@@ -1,0 +1,103 @@
+import { randomInt, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { KOK, testVeritabaniAdresi } from "./ortam";
+
+/**
+ * Gerçek API senaryoları için akademi_test'e tohum (ders, hak, öğrenci). Yalnız `*_test` veritabanı (ortam.ts denetler).
+ * Hak açılışı ve bazı fikstürler uygulama rolüyle yazılamaz (0015); bu yüzden tablo sahibi rolle bağlanılır. Parola ve adres çıktıya yazılmaz.
+ * Her çağrı kendine ait benzersiz ad ve saatlerle çalışır: tekrar koşum ve paylaşılan veritabanı çakışmaz.
+ */
+const gereksinim = createRequire(join(KOK, "apps", "api", "package.json"));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- yalnız e2e tohumu; postgres tipi apps/api'de.
+const postgres = (gereksinim("postgres").default ?? gereksinim("postgres")) as (u: string, o?: object) => any;
+
+function sahipAdresi(): string {
+  const { ad } = testVeritabaniAdresi();
+  const ham = process.env.DATABASE_MIGRATE_URL ?? /^DATABASE_MIGRATE_URL=(.+)$/m.exec(readFileSync(join(KOK, ".env.local"), "utf8"))?.[1]?.trim();
+  if (!ham) throw new Error("DATABASE_MIGRATE_URL yok: e2e tohumu yazılamadı.");
+  const u = new URL(ham);
+  u.pathname = `/${ad}`;
+  return u.toString();
+}
+
+const DAKIKA = 60_000;
+const SAAT = 3_600_000;
+const isoDk = (t: number) => new Date(Math.ceil(t / DAKIKA) * DAKIKA).toISOString();
+const ek = () => randomBytes(3).toString("hex");
+
+export interface DikeyTohum {
+  ek: string;
+  kursA: string;
+  kursB: string;
+  kursY: string;
+  /** Yoklama senaryosundaki öğrencilerin görünen adları. */
+  yoklamaOgrencileri: string[];
+  /** Bu çalıştırmaya özel öğretmen hesabı (dersler çakışmasın; şifre geliştirme kullanıcılarıyla aynı). */
+  ogretmen: string;
+}
+
+/**
+ * - Öğrenci (ogrenci@gelistirme.test): profil + 10 haklık grup paketi.
+ * - A: ~8 saat sonra yayında (Ders Bul ilk 200 satırda görünsün; iptal süresi 6 saat) grup dersi (randevu + süre içi iptal), B: ~10 saat (ders iptali dalı).
+ * - Y: şu an süren ders (ogretmen@gelistirme.test), iki öğrenci randevulu, yoklama bekliyor.
+ */
+export async function dikeyTohum(): Promise<DikeyTohum> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const [ogrKullanici] = await sql`SELECT id FROM kimlik.kullanici WHERE eposta = 'ogrenci@gelistirme.test'`;
+    const [ornek] = await sql`SELECT parola_hash FROM kimlik.kullanici WHERE eposta = 'ogretmen@gelistirme.test'`;
+    if (!ogrKullanici || !ornek) throw new Error("Gelistirme kullanicilari yok (kurulum calismadi).");
+
+    let [profil] = await sql`SELECT id FROM kisi.ogrenci_profili WHERE kullanici_id = ${ogrKullanici.id}`;
+    if (!profil) [profil] = await sql`INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi) VALUES (${ogrKullanici.id}, 'Öğrenci', 'Geliştirme', DATE '2011-05-01') RETURNING id`;
+    // Her çalıştırmanın kendi öğretmeni var: paylaşılan veritabanında önceki koşumların dersleriyle öğretmen çakışması olmaz.
+    const ogretmen = `e2e-ogretmen-${x}@e2e.test`;
+    const [ogrtK] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${ogretmen}, ${`+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`}, ${ornek.parola_hash}, 'E2E', ${`Öğretmen${x}`}, 'aktif') RETURNING id`;
+    await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${ogrtK.id}, 'ogretmen')`;
+    const [ogrt] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${ogrtK.id}) RETURNING id`;
+
+    // Önceki (yarım kalmış) koşumların gelecekteki randevuları yeni derslerle saat çakışması üretmesin.
+    await sql`UPDATE ders.randevu SET durum = 'iptal', iptal_at = now() WHERE ogrenci_id = ${profil.id} AND durum IN ('onay_bekliyor', 'onaylandi') AND lower(zaman_araligi) > now()`;
+
+    const [tanim] = await sql`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${`E2E-${x}`}, ${`E2E paketi ${x}`}, 'grup', 10, 90, 100000) RETURNING id`;
+    const [paket] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu)
+      VALUES (${profil.id}, ${tanim.id}, 10, 100000, now(), now() + interval '60 days', 'grup') RETURNING id`;
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paket.id}, 'acilis', 10, 'e2e acilis')`;
+
+    const [brans] = await sql`INSERT INTO ders.brans (ad) VALUES (${`E2E Branş ${x}`}) RETURNING id`;
+    await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${ogrt.id}, ${brans.id})`;
+    const kurs = async (ad: string) => (await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${brans.id}, ${ad}, 'grup', 60, 1, 5) RETURNING id`)[0]!.id as string;
+    const adlar = { a: `Dikey ${x} A`, b: `Dikey ${x} B`, y: `Dikey ${x} Y` };
+    const kA = await kurs(adlar.a);
+    const kB = await kurs(adlar.b);
+    const kY = await kurs(adlar.y);
+
+    // Saatler yakın tutulur (paylaşılan veritabanında Ders Bul 200 satır sınırı), küçük rastgele kayma.
+    const kayma = randomInt(0, 30) * DAKIKA;
+    const oturum = async (kursId: string, baslangic: number, sureDk = 60) => {
+      const bit = baslangic + sureDk * DAKIKA;
+      return (await sql`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+        VALUES (${kursId}, ${ogrt.id}, ${isoDk(baslangic)}, ${sureDk}, ${isoDk(bit)}, 'grup', 1, 5, ${isoDk(baslangic - SAAT)}, 'yayinda', now()) RETURNING id`)[0]!.id as string;
+    };
+    await oturum(kA, Date.now() + 8 * SAAT + kayma);
+    await oturum(kB, Date.now() + 10 * SAAT + kayma);
+
+    // Süren ders: randevular gelecekte açılır, sonra zaman geri alınır (rezervasyon kapanışı kuralı yeni randevuyu geçmişe izin vermez).
+    const y = await oturum(kY, Date.now() + 90 * DAKIKA);
+    const yoklamaOgrencileri: string[] = [];
+    for (const ad of ["Ayşe", "Berk"]) {
+      const soyad = `E2E${x}`;
+      const [p] = await sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES (${ad}, ${soyad}, DATE '2011-03-04') RETURNING id`;
+      await sql`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES (${y}, ${p.id}, 'onaylandi', now() - interval '1 hour')`;
+      yoklamaOgrencileri.push(`${ad} ${soyad}`);
+    }
+    await sql`UPDATE ders.ders_oturumu SET baslangic_at = now() - interval '20 minutes', bitis_at = now() + interval '40 minutes', rezervasyon_kapanis_at = now() - interval '25 minutes' WHERE id = ${y}`;
+
+    return { ek: x, kursA: adlar.a, kursB: adlar.b, kursY: adlar.y, yoklamaOgrencileri, ogretmen };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

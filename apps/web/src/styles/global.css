@@ -22,7 +22,7 @@ table { border-collapse: collapse; width: 100%; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .soluk { color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.atla { position: absolute; left: -9999px; }
+.atla { position: absolute; left: -9999px; color: var(--ink); }
 .atla:focus { left: 8px; top: 8px; z-index: 50; background: var(--fill); color: var(--on-fill); padding: 8px 12px; border-radius: 999px; }
 .simge { flex: none; }
 
