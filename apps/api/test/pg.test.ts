@@ -6,6 +6,7 @@ import { buildApp } from "../src/app";
 import postgres from "postgres";
 import { havuzOlustur, withTransaction, type Sql } from "../src/db";
 import { epostaNormalizeEt, pgDepolari, type Depolar } from "../src/depo";
+import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // DATABASE_TEST_URL yoksa kök .env.local'den okunur (dosya git'e girmez); hâlâ yoksa testler ATLANIR.
 if (!process.env.DATABASE_TEST_URL) {
@@ -83,9 +84,10 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
   }
 
   beforeAll(async () => {
-    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });
     d = pgDepolari(sql);
     sahip = postgres(SAHIP_URL!, { max: 3, onnotice: () => {} }) as unknown as Sql;
+    await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     dSahip = pgDepolari(sahip);
     const [t] = await sql<{ id: string }[]>`
       INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus)

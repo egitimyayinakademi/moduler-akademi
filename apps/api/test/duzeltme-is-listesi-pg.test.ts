@@ -9,6 +9,7 @@ import { aktorIslemiKur } from "../src/db/aktor";
 import { pgDepolari, type Depolar } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
 import type { YetkiKimligi } from "../src/yetki";
+import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Kabul ölçütü: G-21, G-22, G-11 önizleme + etkilenenler, G-07 randevulu değişiklik + plan itirazı (karar 15). Gerçek PostgreSQL (akademi_test, uygulama rolü).
 // Her test kendi branş/kurs/öğretmen/öğrenci verisini kurar; paylaşılan veritabanındaki birikmiş derslere bağımlı değildir (içerik doğrulaması kendi ders kimliğiyle).
@@ -169,8 +170,9 @@ describe.skipIf(!SAHIP_URL)("P9b: yoklama düzeltme, iş listesi, iptal önizlem
     aktorIslemiKur(sql)({ aktorId: r.planlama! }, (tx) => d.isListesi.kalemler({ turler, girmeSaat: 24, minKontrolSaat: 24, geriGun: 14, yoklamaGeriGun: 30, limit: 1_000_000 }, tx));
 
   beforeAll(async () => {
-    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });
     sahip = postgres(SAHIP_URL!, { max: 4, onnotice: () => {} });
+    await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     d = pgDepolari(sql);
     ozet = await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 });
     const [t] = await sahip<{ id: string }[]>`

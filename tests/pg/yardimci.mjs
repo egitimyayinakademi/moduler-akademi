@@ -38,8 +38,10 @@ export function migrateUrl() {
 }
 
 /** akademi_app rolu ile baglanti (uygulamanin gordugu yetkiler). */
+/** RLS (0019): aktorsuz baglanti ders.randevu/yoklama/iptal_olayi satiri gormez; fikstur baglantisi sabit planlama aktoruyle acilir (semaHazir olusturur). */
+export const TEST_AKTOR = '00000000-0000-4000-8000-0000000000a1';
 export function appBaglan(opts = {}) {
-  return postgres(appUrl(), { max: 1, onnotice: () => {}, ...opts });
+  return postgres(appUrl(), { max: 1, onnotice: () => {}, connection: { 'app.aktor_id': TEST_AKTOR }, ...opts });
 }
 /** akademi_migrate rolu ile baglanti (yalniz kurulum/sifirlama). */
 export function migrateBaglan(opts = {}) {
@@ -163,6 +165,8 @@ export async function semaHazir() {
       } catch { hazir = false; }
     }
     if (!hazir) await semayiSifirla();
+    await m`INSERT INTO kimlik.kullanici (id, eposta, telefon, ad, soyad, durum) VALUES (${TEST_AKTOR}, 'rls.test.aktor@ornek.test', '+905999990001', 'RLS', 'Aktor', 'aktif') ON CONFLICT DO NOTHING`;
+    await m`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) SELECT ${TEST_AKTOR}::uuid, 'planlama' WHERE NOT EXISTS (SELECT 1 FROM kimlik.kullanici_rol WHERE kullanici_id = ${TEST_AKTOR}::uuid AND rol_kod = 'planlama')`;
   } finally {
     await m`SELECT pg_advisory_unlock(7201199)`;
     await m.end();

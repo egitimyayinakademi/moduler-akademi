@@ -9,6 +9,7 @@ import { havuzOlustur, type Sql } from "../src/db";
 import { pgDepolari, type Depolar } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
 import type { YetkiKimligi } from "../src/yetki";
+import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Kabul ölçütü: G-10, G-12..G-15, G-23, karar 04/18-31, karar 13. Gerçek PostgreSQL (akademi_test, uygulama rolü).
 const KOK = resolve(import.meta.dirname, "../../..");
@@ -140,8 +141,9 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (ger�
   };
 
   beforeAll(async () => {
-    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });
     sahip = postgres(SAHIP_URL!, { max: 4, onnotice: () => {} });
+    await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     d = pgDepolari(sql);
     ozet = await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 });
     const ek = randomUUID().slice(0, 8);

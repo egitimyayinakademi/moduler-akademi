@@ -8,6 +8,7 @@ import { havuzOlustur, type Sql } from "../src/db";
 import { pgDepolari, type Depolar } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
 import type { YetkiKimligi } from "../src/yetki";
+import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // QA P5/P7 (rapor ekip/raporlar/12_qa_faz1_p5_p7.md): karışık eşzamanlı iptal yolları, Idempotency-Key aktör sınırı, hata yanıtı sızıntısı, Ders Bul performansı.
 // Gerçek PostgreSQL (akademi_test, uygulama rolü). Kurulum randevu-pg.test.ts ile aynı kalıp.
@@ -106,8 +107,9 @@ describe.skipIf(!SAHIP_URL)("QA P5/P7: eşzamanlı iptal yolları, idempotency, 
     (await sahip<{ b: number }[]>`SELECT COALESCE(sum(b.bakiye), 0)::int AS b FROM paket.ogrenci_paketi p JOIN paket.hak_bakiye b ON b.ogrenci_paketi_id = p.id WHERE p.ogrenci_id = ${ogrenciId}`)[0]!.b;
 
   beforeAll(async () => {
-    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });
     sahip = postgres(SAHIP_URL!, { max: 4, onnotice: () => {} });
+    await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     d = pgDepolari(sql);
     ozet = await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 });
     const [t] = await sahip<{ id: string }[]>`

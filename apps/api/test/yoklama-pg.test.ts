@@ -8,6 +8,7 @@ import { havuzOlustur, type Sql } from "../src/db";
 import { pgDepolari, type Depolar } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
 import type { YetkiKimligi } from "../src/yetki";
+import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Kabul ölçütü: G-17..G-20, karar 14, L-13, L-28. Gerçek PostgreSQL (akademi_test, uygulama rolü). Her test kendi branş/kurs/öğretmen/öğrenci verisini kurar.
 const KOK = resolve(import.meta.dirname, "../../..");
@@ -156,8 +157,9 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
     SELECT count(*)::int AS n FROM paket.hak_defteri h JOIN ders.randevu r ON r.id = h.randevu_id WHERE r.oturum_id = ${oturumId}`)[0]!.n;
 
   beforeAll(async () => {
-    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });
     sahip = postgres(SAHIP_URL!, { max: 4, onnotice: () => {} });
+    await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     d = pgDepolari(sql);
     ozet = await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 });
     const [t] = await sahip<{ id: string }[]>`

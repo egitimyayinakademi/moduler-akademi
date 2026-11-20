@@ -12,6 +12,7 @@ import { aktorIslemiKur } from "../src/db/aktor";
 import { pgDepolari, type Depolar } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
 import type { YetkiKimligi } from "../src/yetki";
+import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // QA kapısı P9a + P9b (rapor 14): bağımsız doğrulama. Gerçek PostgreSQL, uygulama rolü. Her test kendi verisini kurar.
 const KOK = resolve(import.meta.dirname, "../../..");
@@ -136,8 +137,9 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
   const randevuDurum = async (id: string) => (await sahip<{ durum: string }[]>`SELECT durum FROM ders.randevu WHERE id = ${id}`)[0]!.durum;
 
   beforeAll(async () => {
-    sql = havuzOlustur({ url: URL_!, enFazla: 25 });
+    sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });
     sahip = postgres(SAHIP_URL!, { max: 4, onnotice: () => {} });
+    await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     d = pgDepolari(sql);
     ozet = await parolaOzetle("Test-parola-1", { N: 2 ** 10, r: 8, p: 1 });
     const [t] = await sahip<{ id: string }[]>`

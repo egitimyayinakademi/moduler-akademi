@@ -87,7 +87,7 @@ export class PgRandevuDeposu implements RandevuDeposu {
 
   async yerTutanSayisi(oturumId: string, tx: AktorTx): Promise<number> {
     const [r] = await tx<{ n: number }[]>`
-      SELECT count(*)::int AS n FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')`;
+      SELECT ders.yer_tutan_sayisi(${oturumId}) AS n`;
     return r!.n;
   }
 
@@ -251,7 +251,7 @@ export class PgRandevuDeposu implements RandevuDeposu {
       JOIN ders.kurs k ON k.id = o.kurs_id
       JOIN kisi.ogretmen_profili ogp ON ogp.id = o.ogretmen_id
       JOIN kimlik.kullanici ou ON ou.id = ogp.kullanici_id
-      CROSS JOIN LATERAL (SELECT count(*)::int AS n FROM ders.randevu y WHERE y.oturum_id = o.id AND y.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) sayi
+      CROSS JOIN LATERAL (SELECT ders.yer_tutan_sayisi(o.id) AS n) sayi
       LEFT JOIN LATERAL (
         SELECT p.bitis_at, (p.kaynak_randevu_id IS NOT NULL) AS telafi
         FROM paket.ogrenci_paketi p JOIN paket.paket_tanimi t ON t.id = p.paket_tanimi_id

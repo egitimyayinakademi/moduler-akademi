@@ -88,13 +88,17 @@ test('ogretmen_brans: profil ve brans FK, tekil cift', async () => {
 
 test('sistem.aktor_id: islem disinda NULL, ayarda bos metin 22P02 vermez, islemde aktor', async () => {
   const a = uuid();
-  const ic = await sql.begin(async (t) => {
+  const bos = appBaglan({ connection: {} });
+  const ic = await bos.begin(async (t) => {
     await t`SELECT set_config('app.aktor_id', ${a}, true)`;
     return (await t`SELECT sistem.aktor_id()::text AS f`)[0].f;
   });
   assert.equal(ic, a);
-  assert.equal((await sql`SELECT current_setting('app.aktor_id', true) AS b`)[0].b, '');
-  assert.equal((await sql`SELECT sistem.aktor_id() AS f`)[0].f, null);
+  // Fikstur baglantisi baslangicta sabit aktorle acilir (0019 RLS); aktorsuz davranis icin ayarsiz ayri baglanti.
+  try {
+    assert.equal((await bos`SELECT current_setting('app.aktor_id', true) AS b`)[0].b, '');
+    assert.equal((await bos`SELECT sistem.aktor_id() AS f`)[0].f, null);
+  } finally { await bos.end(); }
 });
 
 test('izinler karar 04/21, 04/26, 01/6: rol_izin birebir', async () => {
