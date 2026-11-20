@@ -108,10 +108,17 @@ test('K2 Nginx ornek: /davet kabuga duser, API listesinde yok; sorgu dizgisi gun
   assert.ok(!/["']\/davet["']/.test(vekil));
 });
 
-test('BULGU B-51: kabuk (index.html) yaniti icin CSP yok: davet belirteci ve sifre ayni sayfada', { todo: 'B-51' }, () => {
+test('B-51 (kapandi): kabuk CSP (nginx) satir ici betige izin vermez; index.html satir ici betik tasimaz; API konumu kendi CSP basligini yazar', () => {
   const n = oku('deploy/nginx/akademi.conf.example');
   const html = oku('apps/web/index.html');
-  assert.ok(/Content-Security-Policy/.test(n) || /Content-Security-Policy/.test(html), 'kabukta CSP tanimli degil');
+  const csp = n.match(/add_header Content-Security-Policy "([^"]+)"/)?.[1] ?? '';
+  assert.ok(csp, 'kabukta CSP tanimli degil');
+  const betik = csp.match(/script-src ([^;]+)/)?.[1] ?? '';
+  assert.equal(betik, "'self'", 'script-src yalniz self');
+  assert.ok(/frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp));
+  const etiketler = html.match(/<script[^>]*>/gi) ?? [];
+  assert.ok(etiketler.length > 0 && etiketler.every((e) => /src=/.test(e)), 'index.html satir ici betik tasiyor');
+  assert.ok(!/[ ]on[a-z]+=/i.test(html), 'satir ici olay isleyicisi');
 });
 
 test('B-52, karar 17: depoda calisan yerel yedek ve geri yukleme betigi var; sunucu yedegi pilot oncesi', () => {

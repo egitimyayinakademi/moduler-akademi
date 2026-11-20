@@ -110,6 +110,8 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "no-referrer" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    # B-51: kabukta satır içi betik yok (tema.js dış dosya); stil özniteliği React ile CSSOM üzerinden yazılır, style-src yalnız dosya + satır içi stil.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
     add_header Cache-Control $statik_onbellek;
     add_header Vary $statik_vary;
 
