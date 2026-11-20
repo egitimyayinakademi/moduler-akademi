@@ -196,3 +196,11 @@ Son yer 100 paralel: tek kazanan, `40P01` yok. Aynı öğrenci veya öğretmen i
 6. Telafi kendi 0 TL paketinde: B-7 ve bakiye değişmez, iade tabanına girmez.
 7. `akademi_test`'te 922 yetim satır 0014'ü durdurur; fikstürler gerçek randevu ister.
 8. Eşzamanlılık, roller ve RLS denenmedi. 8 karar bekliyor, ikisi kullanıcıda; 2 itiraz açık.
+
+### 11.1 P10 uygulama notu (20 Kas 2026, migrasyon 0019)
+- Üç tabloda `ENABLE ROW LEVEL SECURITY` (FORCE yok): `ders.randevu`, `ders.yoklama`, `ders.iptal_olayi`. Aktör `app.aktor_id` (aktorIslemi); yoksa ya da bozuksa satır yok, yazma reddedilir.
+- Okuma: personel (`randevu.goruntule`), öğrenci kendisi, 18 altı aktif veli bağlısı (yaştan her istekte hesaplanır), dersin öğretmeni. Yazma: `randevu.duzenle`/`yoklama.duzenle`/`takvim.duzenle`/`randevu.istisna` izinli personel, öğrenci kendisi (randevu ve iptal olayı), dersin öğretmeni. Veli yazamaz; Finans okur, yazamaz.
+- Doluluk: `ders.yer_tutan_sayisi(oturum)` DEFINER (öğrenci başkasının randevusunu görmez ama sayı görünür); `pg-randevu.ts` iki sayım bunu kullanır.
+- Yardımcılar `ders.rls_*` SECURITY DEFINER + sabit `search_path`, PUBLIC'e kapalı, `akademi_app`'e açık. `QA-C1` testi bu adlı listeyi bilerek tanır; başka tetikleyici dışı DEFINER hâlâ kırar.
+- Test düzeni: doğrudan fikstür yazan test bağlantıları `app.aktor_id`'yi bağlantı başlangıç parametresi olarak sabit bir `planlama` aktörüyle açar (`apps/api/test/test-aktor.ts`, `tests/pg/yardimci.mjs`); aktorIslemi içindeki `set_config(.., true)` bunu gerçek aktörle ezer. Gerçek RLS sınaması `tests/pg/11_rls_ders.test.mjs` (9 test, ayarsız bağlantıyla).
+- Açık: zamanlanmış işler (Faz 3 min-katılımcı otomatik iptali) aktörsüz çalışacaksa ayrı DEFINER yol ya da sistem aktörü gerekir; veli okuma yolu Faz 3'te kullanılacak (politika hazır). `ogrenci_profili` ve `hak_defteri` RLS'siz (Faz 2).

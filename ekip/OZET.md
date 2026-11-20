@@ -38,7 +38,8 @@ Pilot tarihi ve ölçek, SMS sağlayıcısı, veli alanları görünürlüğü (
 - Yarım/yapılmadı: `pnpm e2e` hiç koşulmadı; mobil ayrıntı ekranı görüntüsü alınmadı; güvenlik tam paketi son değişiklikten sonra koşulmadı; dal main'e birleştirilmedi, push yok.
 - Açık: B-43 `/personel` iletişim düzeltme (12_personel todo); Faz 1 diğer API yolları (/ders-oturumlari, /randevular...) vekil listesinde (apps/web/pwa/vekil.ts, nginx örneği) yok, web ekranları gelince eklenecek; B-51 CSP, B-56 doğrulaması; kod dışı işlerin durumu bilinmiyor (SMS sağlayıcısı, iyzico, Meta, VPS, hukuk).
 - Kararlar: K-P6-1 (c) onaylandı (madde 32). Bu turda kullanıcıdan bekleyen soru yok.
-- Sıradaki tek adım: P10 (RLS migrasyonu, numara 0019), sonra P11 (dikey dilim + QA) ve Faz 1 web ekranları. İstenirse önce e2e ve mobil görüntü.
+- P10 BİTTİ (commit 9718226): 0019 RLS (ders.randevu, yoklama, iptal_olayi), `ekip/faz1/02_veri_modeli.md` 11.1. Test: db:test 60, tests/pg 135 (9 yeni RLS testi), API 563/563, güvenlik 357/0 kırmızı. Test bağlantıları sabit planlama aktörüyle açılır (test-aktor.ts, tests/pg/yardimci.mjs).
+- Sıradaki tek adım: P11 (dikey dilim + QA onayı) ve Faz 1 web ekranları (Takvim, Dersler, Randevular...; vekil yolları da eklenecek). İstenirse önce e2e ve mobil görüntü.
 - Dikkat: test paketlerini aynı anda koşma (6 GB); vitest `--maxWorkers=1`, tests/pg ve guvenlik `--test-concurrency=1`; yonetim-pg idempotency yarışı ve oturum-pg zaman aşımları yükte dalgalı. Bash heredoc'ta Türkçe/tırnaklı metin takılabiliyor: dosyayı Write ile yaz. 3001 portunu başka oturum tutuyor olabilir; görsel doğrulamada farklı port kullan. Parola, belirteç, bağlantı adresi yazma. Kullanıcı istemeden main/push yok.
 - Yan panelde ilerleme sayfası (özel): https://claude.ai/artifact/B1ymNz2LqCLcZYqrDC7rQK
-- Başlangıç mesajı: "ekip/OZET.md dosyasını oku ve P10'u (RLS migrasyonu 0019) tasarımdan başlat."
+- Başlangıç mesajı: "ekip/OZET.md dosyasını oku ve P11'i (Faz 1 dikey dilim ve QA) planla."
