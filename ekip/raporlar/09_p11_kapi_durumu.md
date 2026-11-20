@@ -1,0 +1,30 @@
+# P11: Faz 1 "bitti" kapısı, mevcut durum (20 Kas 2026)
+
+Kaynak: `ekip/tartisma/faz1_qa-security-engineer.md` "Faz 1 bitti kapısı" (13 madde). Bu belge ölçüm değil, bu oturumun gördüğü durumdur; kapıyı QA kendi koşar.
+Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güvenlik 357 geçti 0 kırmızı 8 todo, shared 202, web birim 357, e2e 49 geçti 1 dalgalı (ders-gercek web, yük altında 120 sn aşımı; tek başına 1,6 dk geçti) 1 atlandı.
+
+| # | Kapı maddesi | Durum | Not |
+|---|---|---|---|
+| 1 | Tek committe sırayla tüm paketler | Kısmen | Paketler ayrı ayrı yeşil; tek committe ardışık koşum ve `pnpm test` (pnpm -r) bu tur yapılmadı |
+| 2 | Güvenlikte `todo` 0 (ön koşullar yeşil) | Açık | todo: B-25, B-43 (`/personel`), B-47, B-50, B-51, B-53, B-54, sahiplik ekseni; tests/pg: 03, 04, 09 içinde birer todo. B-46, B-49, B-55, B-48 yeşil |
+| 3 | Sahiplik matrisi %100 (kendi/yabancı/olmayan) | Açık | Uç × rol matrisi var; "kendi/yabancı/olmayan" ekseni todo |
+| 4 | Y1-Y13 üç koşum geçer | Bilinmiyor | Üç ardışık koşum yapılmadı |
+| 5 | Defter değişmezi, hak sayısı sorgu = API = ekran | Kısmen | API/DB tarafı testli; ekran tarafı yok (Faz 1 ekranları eksik) |
+| 6 | Web ve mobil e2e: dikey dilim, iptal dalı, ders iptali dalı, açık/koyu, mavi tarama | Açık | Ders Bul, Randevularım, Takvim, Dersler, Randevular ekranları yok; e2e yalnız kurs/öğretmen/personel/giriş |
+| 7 | Link taraması (yanıt, önbellek, SW, günlük, denetim, idempotency) | Bilinmiyor | Link kuralı API testli; kapsamlı tarama yazılmadı |
+| 8 | Tohum ret senaryoları, derleme taraması | Bilinmiyor | |
+| 9 | Gizlilik: günlük/denetim/hata gövdesinde kişi verisi 0 | Kısmen | P6 için denetim ve yanıt testleri var; desenli genel tarama yok |
+| 10 | Performans (500 ders + 5000 randevu, p95 eşikleri, EXPLAIN) | Açık | Hiç ölçülmedi; RLS politikaları eklendi, ölçüm RLS'li olmalı |
+| 11 | Migrasyon 0012-0019 üç DB'de up/down + yedek/doğrula | Kısmen | up üç DB'de, db:test down/up; yedek + doğrula bu tur koşulmadı |
+| 12 | Kararlar, PLAN güncel, Kritik/Yüksek 0 | Kısmen | Kararlar yazılı; açık Orta/Yüksek listesi QA ile birleştirilecek |
+| 13 | Denenmeyenler listesi | Hazır | Gerçek cihaz, SMS, Nginx/TLS, veli uçları (Faz 3) |
+
+## Sonuç
+Kapı bugün geçmez. Asıl engel madde 6 (Faz 1 web/mobil ekranları) ve onu izleyen 5, 10. Maddeler 2-4, 7-9, 11 testle kapatılabilir.
+
+## Önerilen sıra
+1. **Faz 1 ekranları** (web + mobil ayrı): Dersler/Takvim (G-04..G-08), Randevular (yönetim), Ders Bul + Randevularım (öğrenci), öğretmen Bugün/Yoklama, iş listesi. Vekil yolları da eklenir.
+2. **Dikey dilim e2e** (web ve mobil ayrı dosya) + açık/koyu + mavi tarama.
+3. **Testle kapanan maddeler:** sahiplik ekseni, link taraması, gizlilik taraması, Y1-Y13 üç koşum, B-43 `/personel`, B-51 CSP, todo temizliği.
+4. **Performans:** tohum + ölçüm + EXPLAIN (RLS açıkken).
+5. **Tek commit kapı koşumu** ve bu belgenin güncellenmesi; QA bağımsız koşar.
