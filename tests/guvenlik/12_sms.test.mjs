@@ -148,7 +148,7 @@ test('B-49 (0016): telefonsuz yeni aktif hesap DB tarafindan reddedilir (K-2 ist
   assert.equal(eklendi, false, 'telefonsuz yeni aktif hesap DB tarafindan reddedilmeli');
 });
 
-test('BULGU B-50: asili saglayici giris istegini sonsuza dek tutuyor: SmsKodGonderici zaman asimi yok', { timeout: 30000, todo: 'B-50' }, async () => {
+test('B-50 (kapandi): asili saglayici giris istegini sonsuza dek tutmaz: SmsKodGonderici zaman asimi var, yanit 12 sn icinde', { timeout: 30000 }, async () => {
   await k.yenidenAc('asili');
   try {
     const h = await k.kullaniciEkle({ roller: ['finans'] });

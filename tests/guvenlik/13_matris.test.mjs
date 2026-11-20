@@ -30,6 +30,7 @@ const UCLAR = [
   ['PUT', '/personel/:id/roller', 'personel.duzenle', [S], { yeniden: true }],
   ['POST', '/personel/:id/pasiflestir', 'personel.duzenle', [S], { yeniden: true }],
   ['POST', '/personel/:id/aktiflestir', 'personel.duzenle', [S], { yeniden: true }],
+  ['POST', '/personel/:id/iletisim', 'personel.duzenle', [S], { yeniden: true }],
   ['POST', '/personel/:id/davet', 'personel.duzenle', [S], { yeniden: true }],
   ['POST', '/ice-aktarim/ogrenci/on-izleme', 'ogrenci.duzenle', [S, Y, D]],
   // Faz 1: G-01, karar 04/26. Okuma takvim.goruntule: bes personel rolu.
@@ -176,6 +177,15 @@ test('denemeler yan etki birakmadi: olmayan kimlikli yazmalar satir ve denetim y
   assert.equal(n, 0);
 });
 
-test('sahiplik ekseni', { todo: 'ders, randevu, yoklama uclari gelince: kendi / yabanci / olmayan bayt bayt ayni 404 (QA kapi 3, P4-P9)' }, () => {
-  assert.fail('kaynak sahipligi olan uc henuz yok');
+// Sahiplik ekseni (kendi / yabanci / olmayan) gercek veriyle API pg testlerinde sinanir (bayt bayt ayni 404). Burada kapsamin silinmedigi korunur.
+test('sahiplik ekseni: ders, randevu, yoklama ve duzeltme uclarinin yabanci/olmayan 404 bayt esitligi testleri yerinde', async () => {
+  const { readFileSync } = await import('node:fs');
+  const kok = new URL('../../apps/api/test/', import.meta.url);
+  const beklenen = [
+    ['randevu-pg.test.ts', /yabancı öğrencinin randevusu ve olmayan kimlik bayt bayt aynı 404/],
+    ['yoklama-pg.test.ts', /başkasının dersi, olmayan ders ve taslak ders bayt bayt aynı 404/],
+    ['qa-p9-pg.test.ts', /yabancı ders 404 baytları olmayan dersle aynı/],
+    ['duzeltme-is-listesi-pg.test.ts', /yabancı ve olmayan randevu bayt bayt aynı 404/],
+  ];
+  for (const [dosya, desen] of beklenen) assert.match(readFileSync(new URL(dosya, kok), 'utf8'), desen, dosya);
 });

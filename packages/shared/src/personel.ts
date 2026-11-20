@@ -142,6 +142,9 @@ export const personelRollerIstegiSemasi = z.strictObject({
 });
 
 export const personelGerekceIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
+/** B-43: yanlış girilen e-posta/telefon düzeltme (yalnız Süper, yeniden doğrulama, gerekçe). Dolu telefon boşaltılamaz (0011). */
+export const personelIletisimIstegiSemasi = z.strictObject({ eposta: epostaSemasi.optional(), telefon: telefonSemasi.optional(), gerekce: gerekceSemasi })
+  .refine((g) => g.eposta !== undefined || g.telefon !== undefined, { message: "en az bir alan", path: [] });
 
 export const davetKabulIstegiSemasi = z.strictObject({
   belirtec: z.string().min(1).max(128),

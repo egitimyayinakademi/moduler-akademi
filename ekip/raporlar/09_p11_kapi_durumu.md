@@ -6,7 +6,7 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 | # | Kapı maddesi | Durum | Not |
 |---|---|---|---|
 | 1 | Tek committe sırayla tüm paketler | Kısmen | Paketler ayrı ayrı yeşil; tek committe ardışık koşum ve `pnpm test` (pnpm -r) bu tur yapılmadı |
-| 2 | Güvenlikte `todo` 0 (ön koşullar yeşil) | Açık | todo: B-25, B-43 (`/personel`), B-47, B-50, B-51, B-53, B-54, sahiplik ekseni; tests/pg: 03, 04, 09 içinde birer todo. B-46, B-49, B-55, B-48 yeşil |
+| 2 | Güvenlikte `todo` 0 (ön koşullar yeşil) | Açık | todo: B-25, B-51, B-53, B-54. Kapandı: B-43 (`POST /personel/:id/iletisim`, yalnız Süper, yeniden doğrulama, gerekçe, oturum ve kodlar kapanır), B-47, B-50 (SMS zaman aşımı 8 sn), sahiplik ekseni (API pg testlerinde, 13_matris kapsam korur); tests/pg: 03, 04, 09 içinde birer todo. B-46, B-49, B-55, B-48 yeşil |
 | 3 | Sahiplik matrisi %100 (kendi/yabancı/olmayan) | Açık | Uç × rol matrisi var; "kendi/yabancı/olmayan" ekseni todo |
 | 4 | Y1-Y13 üç koşum geçer | Bilinmiyor | Üç ardışık koşum yapılmadı |
 | 5 | Defter değişmezi, hak sayısı sorgu = API = ekran | Kısmen | API/DB tarafı testli; ekran tarafı yok (Faz 1 ekranları eksik) |

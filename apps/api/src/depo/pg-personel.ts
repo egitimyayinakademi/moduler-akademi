@@ -105,6 +105,16 @@ export class PgPersonelDeposu implements PersonelDeposu {
     await tx`UPDATE kimlik.kullanici SET durum = ${durum}, surum = surum + 1, guncelleme_at = now() WHERE id = ${id}`;
   }
 
+  async iletisimYaz(id: string, g: { eposta?: string; telefon?: string }, tx: Baglam): Promise<void> {
+    if (g.eposta !== undefined) await tx`UPDATE kimlik.kullanici SET eposta = ${g.eposta}, surum = surum + 1, guncelleme_at = now() WHERE id = ${id}`;
+    if (g.telefon !== undefined) await tx`UPDATE kimlik.kullanici SET telefon = ${g.telefon}, surum = surum + 1, guncelleme_at = now() WHERE id = ${id}`;
+  }
+
+  async oturumVeKodlariKapat(id: string, tx: Baglam): Promise<void> {
+    await tx`UPDATE kimlik.oturum SET iptal_at = now() WHERE kullanici_id = ${id} AND iptal_at IS NULL`;
+    await tx`UPDATE kimlik.dogrulama_kodu SET bitis_at = now() WHERE kullanici_id = ${id} AND kullanildi_at IS NULL AND bitis_at > now()`;
+  }
+
   async davetYaz(g: DavetGirdisi, tx: Baglam): Promise<Date> {
     await this.davetleriKapat(g.kullaniciId, tx);
     const [r] = await tx<{ bitis_at: Date }[]>`

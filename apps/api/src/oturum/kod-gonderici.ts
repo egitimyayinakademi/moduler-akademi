@@ -58,15 +58,20 @@ export class KodGonderimHatasi extends Error {
   }
 }
 
+/** Sağlayıcı yanıt vermezse giriş isteği sonsuza dek asılı kalmasın (B-50): bu süreden sonra gönderim başarısız sayılır, yanıt aynı 200 kalır. */
+export const SMS_ZAMAN_ASIMI_MS = 8_000;
+
 export class SmsKodGonderici implements KodGonderici {
   readonly yalnizGelistirme = false;
-  constructor(private readonly saglayici: SmsSaglayici) {}
+  constructor(private readonly saglayici: SmsSaglayici, private readonly zamanAsimiMs: number = SMS_ZAMAN_ASIMI_MS) {}
 
   async gonder(g: KodGonderimi, gunluk: FastifyBaseLogger): Promise<void> {
     const telefon = telefonNormalize(g.telefon);
     if (!telefon) throw new KodGonderimHatasi();
     try {
-      await this.saglayici.gonder(telefon, smsKodMetni(g.kod));
+      let zamanlayici: ReturnType<typeof setTimeout> | undefined;
+      const asim = new Promise<never>((_, red) => { zamanlayici = setTimeout(() => red(new Error("zaman asimi")), this.zamanAsimiMs); });
+      try { await Promise.race([this.saglayici.gonder(telefon, smsKodMetni(g.kod)), asim]); } finally { clearTimeout(zamanlayici); }
     } catch {
       gunluk.error({ kullaniciId: g.kullaniciId, amac: g.amac }, "sms saglayicisi hata dondu");
       throw new KodGonderimHatasi();

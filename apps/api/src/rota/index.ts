@@ -48,6 +48,9 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post<{ Params: { id: string } }>("/personel/:id/pasiflestir", personelYazma, async (istek) => ({
     personel: await personel.pasiflestir(istek.params.id, istek.body, islemBaglami(istek)),
   }));
+  app.post<{ Params: { id: string } }>("/personel/:id/iletisim", personelYazma, async (istek) => ({
+    personel: await personel.iletisimDuzelt(istek.params.id, istek.body, islemBaglami(istek)),
+  }));
   app.post<{ Params: { id: string } }>("/personel/:id/aktiflestir", personelYazma, async (istek) => ({
     personel: await personel.aktiflestir(istek.params.id, istek.body, islemBaglami(istek)),
   }));

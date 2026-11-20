@@ -32,7 +32,7 @@ export function AyrintiSatirlari({ r }: { r: RandevuGorunumu }) {
   );
 }
 
-/** Süresi geçen randevu: düğme yerine sunucu reddiyle aynı metin (karar 5, 15). Para iadesi bağlantısı yok. */
+/** Süresi geçen randevu: düğme yerine sunucu reddiyle aynı metin (karar 5, 15). Ödeme bağlantısı yok. */
 export function IptalKapaliAciklama({ r }: { r: RandevuGorunumu }) {
   if (!iptalKapali(r)) return null;
   return (

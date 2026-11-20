@@ -1,5 +1,5 @@
 import {
-  adSoyadAyir, personelEkleIstegiSemasi, personelGerekceIstegiSemasi, PERSONEL_KURALLARI, personelRolleriIstegiKontrol,
+  adSoyadAyir, personelEkleIstegiSemasi, personelGerekceIstegiSemasi, personelIletisimIstegiSemasi, PERSONEL_KURALLARI, personelRolleriIstegiKontrol,
   personelRollerIstegiSemasi, UygulamaHatasi, type PersonelGorunumu,
 } from "@akademi/shared";
 import { withTransaction, type Sql, type TransactionSql } from "../db/baglanti";
@@ -120,6 +120,8 @@ export class PersonelServisi {
     return this.yazim(b, async (tx) => {
       const k = await this.hedef(id, tx);
       if (k.durum === "pasif") return gorunum(k);
+      // B-47: kilitli hesap pasif + aktif ara yoluyla kilitten çıkamaz; kilit yalnız bilinçli bir kilit açma yoluyla kalkar (henüz yok).
+      if (k.durum === "kilitli") throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: PERSONEL_KURALLARI.durumUygunDegil });
       if (k.roller.includes(SUPER)) await this.sonSuperKorumasi(id, tx);
       await this.d.personel.durumYaz(id, "pasif", tx); // Açık oturumlar tetikleyiciyle iptal olur (0008).
       await this.d.personel.davetleriKapat(id, tx);
@@ -127,6 +129,33 @@ export class PersonelServisi {
       await this.denetle("personel.pasiflestirildi", id, b, tx, { once: { durum: k.durum }, sonra: { durum: yeni.durum }, gerekce });
       return gorunum(yeni);
     });
+  }
+
+  /**
+   * B-43: yanlış girilen e-posta/telefon düzeltme. Giriş kimliğine ve kod hedefine dokunur: yalnız `personel.duzenle` (Süper), yeniden doğrulama rotada,
+   * gerekçe zorunlu, kendi hesabı değil (kilitlenme). Açık oturumlar ve bekleyen kodlar kapanır; denetimde değer yok, yalnız alan adı.
+   */
+  async iletisimDuzelt(idHam: string, govde: unknown, b: IslemBaglami): Promise<PersonelGorunumu> {
+    const id = kimlikCoz(idHam);
+    if (id === b.aktorId.toLowerCase()) throw new UygulamaHatasi("YETKISIZ", { kural: PERSONEL_KURALLARI.kendiniPasiflestirme });
+    const g = personelIletisimIstegiSemasi.parse(govde);
+    try {
+      return await this.yazim(b, async (tx) => {
+        const k = await this.hedef(id, tx);
+        const yeni: { eposta?: string; telefon?: string } = {};
+        const degisen: string[] = [];
+        if (g.eposta !== undefined && epostaNormalizeEt(g.eposta) !== epostaNormalizeEt(k.eposta ?? "")) { yeni.eposta = epostaNormalizeEt(g.eposta); degisen.push("eposta"); }
+        if (g.telefon !== undefined && g.telefon !== k.telefon) { yeni.telefon = g.telefon; degisen.push("telefon"); }
+        if (degisen.length === 0) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: PERSONEL_KURALLARI.durumUygunDegil });
+        await this.d.personel.iletisimYaz(id, yeni, tx);
+        await this.d.personel.oturumVeKodlariKapat(id, tx);
+        const sonra = await this.hedef(id, tx);
+        await this.denetle("personel.iletisim_duzeltildi", id, b, tx, { sonra: { degisen }, gerekce: g.gerekce });
+        return gorunum(sonra);
+      });
+    } catch (e) {
+      throw pgHataCevir(e);
+    }
   }
 
   /** Daveti hiç kabul etmemiş (parolasız) hesap aktif olmaz, davet beklemeye döner: yeni davet gerekir. Eski oturumlar dirilmez. */

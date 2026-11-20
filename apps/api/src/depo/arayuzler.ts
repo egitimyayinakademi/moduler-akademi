@@ -314,6 +314,10 @@ export interface PersonelDeposu {
   rolleriDegistir(g: { kullaniciId: string; eklenecek: readonly string[]; kaldirilacak: readonly string[]; verenId: string }, tx: Baglam): Promise<void>;
   /** Sürümü bir artırır. Oturum iptali tetikleyiciyledir (0008). */
   durumYaz(id: string, durum: HesapDurumu, tx: Baglam): Promise<void>;
+  /** E-posta ve/veya telefon yazar (sürüm artar). Çakışma 23505 olarak yükselir (pgHataCevir). */
+  iletisimYaz(id: string, g: { eposta?: string; telefon?: string }, tx: Baglam): Promise<void>;
+  /** Hesabın açık oturumlarını ve bekleyen doğrulama kodlarını kapatır (giriş kimliği değişti). */
+  oturumVeKodlariKapat(id: string, tx: Baglam): Promise<void>;
   /** Hesabın açık davetlerini kapatır, yenisini yazar; bitişi döner. */
   davetYaz(g: DavetGirdisi, tx: Baglam): Promise<Date>;
   davetleriKapat(kullaniciId: string, tx: Baglam): Promise<void>;

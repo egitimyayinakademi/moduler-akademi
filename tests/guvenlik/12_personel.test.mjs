@@ -373,24 +373,37 @@ test('B-46 (0016): telefon normalize DB ile JS ayni: yabanci 10 haneli numara Tu
   assert.equal(b.durum, 201, `farkli numara ${b.durum} ${b.veri?.parametreler?.alan}`);
 });
 
-test('BULGU B-47: kilitli hesap pasif + aktif ile kilitten cikar (aktiflestir kilitliyi reddediyor, ara yol var)', { todo: 'B-47' }, async () => {
+test('B-47 (kapandi): kilitli hesap pasif + aktif ara yoluyla kilitten cikamaz: pasiflestirme kilitliyi reddeder', async () => {
   const s = await k.superHazir();
   const h = await k.kullaniciEkle({ roller: ['finans'], durum: 'kilitli' });
   assert.equal((await k.y(s, `/personel/${h.id}/aktiflestir`, 'POST', { gerekce: GEREKCE })).veri.parametreler.kural, 'DURUM_UYGUN_DEGIL');
-  assert.equal((await k.y(s, `/personel/${h.id}/pasiflestir`, 'POST', { gerekce: GEREKCE })).durum, 200);
+  const pasif = await k.y(s, `/personel/${h.id}/pasiflestir`, 'POST', { gerekce: GEREKCE });
+  assert.equal(pasif.durum, 400);
+  assert.equal(pasif.veri.parametreler.kural, 'DURUM_UYGUN_DEGIL');
   const r = await k.y(s, `/personel/${h.id}/aktiflestir`, 'POST', { gerekce: GEREKCE });
   assert.notEqual(r.veri.personel?.durum, 'aktif', 'kilit ara yoldan kalkmamali');
+  assert.equal((await k.hesap(h.id)).durum, 'kilitli');
 });
 
-test('BULGU B-43: yanlis girilen telefon ya da e-posta uygulamadan duzeltilemez: duzeltme ucu yok, yeniden ekleme 409', { todo: 'B-43' }, async () => {
+test('B-43 (kapandi): telefon ve e-posta duzeltilir: yalniz Super, gerekce zorunlu, kendi hesabi yasak, eski oturum kesilir, cakisma 409', async () => {
   const s = await k.superHazir();
   const h = await k.davetliEkle(s);
-  const yeniden = await k.y(s, '/personel', 'POST', personelVerisi({ eposta: h.eposta }));
-  assert.equal(yeniden.durum, 409);
-  const once = (await k.hesap(h.id)).telefon;
   const yeni = telefonUret();
-  for (const [y, yol] of [['PUT', `/personel/${h.id}`], ['PATCH', `/personel/${h.id}`], ['PUT', `/personel/${h.id}/telefon`]]) {
-    await k.y(s, yol, y, { telefon: yeni, gerekce: GEREKCE });
-  }
-  assert.notEqual((await k.hesap(h.id)).telefon, once, 'telefonu duzeltecek uc yok');
+  const yol = `/personel/${h.id}/iletisim`;
+  assert.equal((await k.y(s, yol, 'POST', { telefon: yeni })).durum, 400, 'gerekcesiz');
+  assert.equal((await k.y(s, yol, 'POST', { gerekce: GEREKCE })).durum, 400, 'bos govde');
+  assert.equal((await k.y(s, `/personel/${s.id}/iletisim`, 'POST', { telefon: yeni, gerekce: GEREKCE })).durum, 403, 'kendi hesabi');
+  const yabanci = await k.personel(['finans']);
+  assert.equal((await k.y(yabanci, yol, 'POST', { telefon: yeni, gerekce: GEREKCE })).durum, 403, 'Super disi');
+  const r = await k.y(s, yol, 'POST', { telefon: yeni, gerekce: GEREKCE });
+  assert.equal(r.durum, 200, JSON.stringify(r.veri));
+  assert.equal((await k.hesap(h.id)).telefon, yeni);
+  const yeniEposta = `d${Date.now()}@ornek.test`;
+  assert.equal((await k.y(s, yol, 'POST', { eposta: yeniEposta, gerekce: GEREKCE })).durum, 200);
+  assert.equal((await k.hesap(h.id)).eposta, yeniEposta);
+  const baska = await k.davetliEkle(s);
+  const cakisma = await k.y(s, yol, 'POST', { eposta: yeniEposta, gerekce: GEREKCE });
+  assert.ok([400, 409].includes(cakisma.durum));
+  const cakisma2 = await k.y(s, `/personel/${baska.id}/iletisim`, 'POST', { eposta: yeniEposta, gerekce: GEREKCE });
+  assert.equal(cakisma2.durum, 409);
 });
