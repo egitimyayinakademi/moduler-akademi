@@ -140,6 +140,8 @@ export interface OgrenciAyrintisi extends OgrenciSatiri {
   eposta: string | null;
   telefon: string | null;
   kvkkOnayTarihi: string | null;
+  /** Hesap davet bekliyor: "Daveti yenile" yalnız bu durumda sunulur. */
+  davetBekliyor: boolean;
   veliler: OgrenciVelisi[];
   randevular: OgrenciRandevusu[];
   /** Salt okunur: kullanılabilir hak toplamı. */

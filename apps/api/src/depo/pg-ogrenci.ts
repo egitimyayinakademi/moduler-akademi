@@ -27,14 +27,14 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
   }
 
   async ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null> {
-    const [r] = await tx<(SatirR & { kullanici_id: string | null; eposta: string | null; telefon: string | null; kvkk: string | null })[]>`
-      SELECT o.id, o.ad, o.soyad, o.dogum_tarihi::text AS dogum_tarihi, o.hesap_durumu, o.kullanici_id, k.eposta, k.telefon,
+    const [r] = await tx<(SatirR & { kullanici_id: string | null; eposta: string | null; telefon: string | null; kvkk: string | null; k_durum: string | null })[]>`
+      SELECT o.id, o.ad, o.soyad, o.dogum_tarihi::text AS dogum_tarihi, o.hesap_durumu, o.kullanici_id, k.eposta, k.telefon, k.durum AS k_durum,
              o.kvkk_onay_at::text AS kvkk,
              (SELECT min(lower(r.zaman_araligi)) FROM ders.randevu r
                WHERE r.ogrenci_id = o.id AND r.durum = 'onaylandi' AND lower(r.zaman_araligi) > now())::text AS yaklasan
       FROM kisi.ogrenci_profili o LEFT JOIN kimlik.kullanici k ON k.id = o.kullanici_id
       WHERE o.id = ${id} AND o.silindi_at IS NULL`;
-    return r ? { ...satir(r), kullaniciId: r.kullanici_id, eposta: r.eposta, telefon: r.telefon, kvkkOnayTarihi: r.kvkk } : null;
+    return r ? { ...satir(r), kullaniciId: r.kullanici_id, eposta: r.eposta, telefon: r.telefon, kvkkOnayTarihi: r.kvkk, davetBekliyor: r.k_durum === "davet_bekliyor" } : null;
   }
 
   async veliler(ogrenciId: string, tx: AktorTx): Promise<OgrenciVeliKaydi[]> {

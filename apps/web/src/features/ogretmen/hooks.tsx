@@ -17,7 +17,7 @@ export type OgretmenPaneli =
   | { tur: "branslar"; ogretmen: Ogretmen; secili: string[]; hatalar: FormHatalari; hata?: string | undefined };
 
 /** Tek seferlik bağlantı ve okunan iletişim yalnız bu bellekte: depolamaya, adrese, önbelleğe, konsola yazılmaz; ekran kapanınca silinir. */
-function useDavet() {
+export function useDavet() {
   const [davet, setDavet] = useState<{ adSoyad: string; baglanti: string } | null>(null);
   const [kopya, setKopya] = useState<"bos" | "tamam" | "hata">("bos");
   return {

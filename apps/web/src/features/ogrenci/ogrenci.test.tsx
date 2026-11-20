@@ -1,0 +1,291 @@
+import { bugunTR } from "@akademi/shared";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { onbellekTemizle } from "../../shared/sorgu";
+import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
+import { VeliSaglayici } from "../veli/hooks";
+import { VelilerMobil } from "../veli/mobile/VelilerMobil";
+import { VelilerWeb } from "../veli/web/VelilerWeb";
+import { OgrenciSaglayici } from "./hooks";
+import { OgrencilerMobil } from "./mobile/OgrencilerMobil";
+import { BOS_FORM, BOS_VELI, kayitGovdesi, kisiDenetle, onizleme, tumDenetle, veliDenetle } from "./model";
+import { OgrencilerWeb } from "./web/OgrencilerWeb";
+
+const BELIRTEC = "gizli-davet-belirteci-91";
+const VELI_NO = "+905559998877";
+const yanit = (status: number, govde?: unknown) => new Response(govde === undefined ? null : JSON.stringify(govde), { status });
+const yil = Number(bugunTR().slice(0, 4));
+const dogumYas = (yas: number) => `${yil - yas}-01-01`;
+
+const satir = (ek: Record<string, unknown> = {}) => ({ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", hesapDurumu: "aktif", yaklasanDers: null, ...ek });
+const ayrinti = (ek: Record<string, unknown> = {}) => ({
+  ...satir(), dogumTarihi: null, eposta: "deniz@ornek.test", telefon: null, kvkkOnayTarihi: "2026-11-01", davetBekliyor: false,
+  veliler: [{ veliId: "v1", adSoyad: "Ayşe Kaya", iliski: "anne", birincil: true }, { veliId: "v2", adSoyad: "Ali Kaya", iliski: "baba", birincil: false }],
+  randevular: [], kullanilabilirHak: 3, ...ek,
+});
+
+function sahteSunucu(ek: { isKalemleri?: unknown[]; yazma?: (yol: string, g: Record<string, unknown>) => { status: number; govde?: unknown } | null; ayrinti?: Record<string, unknown> } = {}) {
+  const liste = [satir(), satir({ id: "s2", adSoyad: "Mert Çelik", yasSinifi: "yas_18_ustu" })];
+  const yazmalar: Array<{ yol: string; g: Record<string, unknown> }> = [];
+  const okumalar: string[] = [];
+  const f = vi.fn(async (yol: string, s: RequestInit = {}) => {
+    const yontem = s.method ?? "GET";
+    if (yontem === "GET") {
+      okumalar.push(yol);
+      if (yol.startsWith("/ogrenciler/is-kalemleri")) return yanit(200, { kalemler: ek.isKalemleri ?? [] });
+      if (yol.startsWith("/ogrenciler?") || yol === "/ogrenciler") return yanit(200, { ogrenciler: liste });
+      if (yol.startsWith("/ogrenciler/")) return yanit(200, { ogrenci: ayrinti(ek.ayrinti) });
+      if (yol.startsWith("/veliler")) return yanit(200, { veliler: [{ id: "v1", adSoyad: "Ayşe Kaya", telefon: "+90*******77", eposta: "a***@***", iletisimMaskeli: true, cocuklar: [{ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", dogumTarihi: null }] }] });
+      return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
+    }
+    const g = JSON.parse(String(s.body ?? "{}")) as Record<string, unknown>;
+    yazmalar.push({ yol, g });
+    const ozel = ek.yazma?.(yol, g);
+    if (ozel) return yanit(ozel.status, ozel.govde);
+    if (yol === "/veliler/ara") return yanit(200, { sonuc: g.telefon === VELI_NO ? { bulundu: true, veliId: "v1", maskeliAd: "A*** K." } : { bulundu: false } });
+    if (yol === "/ogrenciler") return yanit(201, { ogrenci: satir({ id: "s9", adSoyad: g.adSoyad }), davetBelirteci: g.eposta ? BELIRTEC : null });
+    return yanit(200, {});
+  });
+  vi.stubGlobal("fetch", f);
+  return { yazmalar, okumalar };
+}
+
+const kullanici = (izinler: string[], rol: "yonetici" | "ogrenci" = "yonetici") =>
+  sahteKullanici(rol, { id: "benim", izinler: ["ogrenci.goruntule", ...izinler] });
+const DESTEK = ["ogrenci.duzenle", "veli.baglanti"];
+const YONETICI = [...DESTEK, "ogrenci.tam"];
+
+function ac(G: () => React.JSX.Element, izinler: string[], yol = "/ogrenciler") {
+  return sar(
+    <OgrenciSaglayici>
+      <Routes>
+        <Route path="/ogrenciler" element={<G />} />
+        <Route path="/ogrenciler/:id" element={<G />} />
+      </Routes>
+    </OgrenciSaglayici>,
+    { kullanici: kullanici(izinler), yol, api: sahteOturumApi({ yenidenDogrula: async () => {} }) },
+  );
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  onbellekTemizle();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+describe("öğrenci kayıt modeli (yaş sınıfına göre, karar 19)", () => {
+  const kisi = { ...BOS_FORM, adSoyad: "Deniz Kaya", eposta: "d@ornek.test", telefon: "" };
+
+  it("yaş sınıfı önizlemesi shared kuralıyla; geçersiz tarihte yok", () => {
+    expect(onizleme(dogumYas(10))?.hesap).toBe(false);
+    expect(onizleme(dogumYas(15))).toMatchObject({ hesap: true, veliZorunlu: true, telefonZorunlu: false });
+    expect(onizleme(dogumYas(20))).toMatchObject({ veliZorunlu: false, telefonZorunlu: true });
+    expect(onizleme("2999-01-01")).toBeNull();
+    expect(onizleme("")).toBeNull();
+  });
+
+  it("18+: telefon zorunlu; 13-17: telefon isteğe bağlı ama verilirse geçerli; e-posta ikisinde zorunlu", () => {
+    expect(kisiDenetle({ ...kisi, dogumTarihi: dogumYas(20) }).telefon).toBeDefined();
+    expect(kisiDenetle({ ...kisi, dogumTarihi: dogumYas(20), telefon: "05551112233" })).toEqual({});
+    expect(kisiDenetle({ ...kisi, dogumTarihi: dogumYas(15) })).toEqual({});
+    expect(kisiDenetle({ ...kisi, dogumTarihi: dogumYas(15), telefon: "123" }).telefon).toBeDefined();
+    expect(kisiDenetle({ ...kisi, dogumTarihi: dogumYas(15), eposta: "" }).eposta).toBeDefined();
+    expect(kisiDenetle({ ...kisi, dogumTarihi: dogumYas(10), eposta: "", telefon: "" })).toEqual({});
+  });
+
+  it("veli: 18 altı zorunlu (bulunan + teyit ya da bulunamadı + yeni veli), 18+ aranmaz", () => {
+    const f = { ...kisi, dogumTarihi: dogumYas(15) };
+    expect(veliDenetle(f).veli).toBe("18 yaş altı öğrenci için veli bilgisi zorunlu.");
+    expect(veliDenetle({ ...f, veli: { ...BOS_VELI, bulunan: { veliId: "v1", maskeliAd: "A*** K." } } }).veli).toBeDefined();
+    expect(veliDenetle({ ...f, veli: { ...BOS_VELI, bulunan: { veliId: "v1", maskeliAd: "A*** K." }, teyit: true } })).toEqual({});
+    const yeni = { ...BOS_VELI, bulunamadi: true, adSoyad: "Ayşe Kaya", telefon: "05551112233" };
+    expect(veliDenetle({ ...f, veli: yeni })).toEqual({});
+    expect(veliDenetle({ ...f, veli: { ...yeni, telefon: "1" } }).veliTelefon).toBeDefined();
+    expect(veliDenetle({ ...kisi, dogumTarihi: dogumYas(20) })).toEqual({});
+  });
+
+  it("gövde: 13 altında e-posta ve telefon gönderilmez; 18+ veli göndermez; KVKK zorunlu", () => {
+    const k = kayitGovdesi({ ...kisi, dogumTarihi: dogumYas(10), telefon: "05551112233", veli: { ...BOS_VELI, bulunan: { veliId: "v1", maskeliAd: "A" }, teyit: true }, kvkk: true }, false);
+    expect(k).not.toHaveProperty("eposta");
+    expect(k).not.toHaveProperty("telefon");
+    expect(k.veliler).toEqual([{ veliId: "v1", teyit: true, iliski: "anne" }]);
+    expect(kayitGovdesi({ ...kisi, dogumTarihi: dogumYas(20), telefon: "05551112233", kvkk: true }, false).veliler).toEqual([]);
+    expect(tumDenetle({ ...kisi, dogumTarihi: dogumYas(20), telefon: "05551112233", kvkk: false }).kvkk).toBeDefined();
+  });
+});
+
+describe("Öğrenciler web", () => {
+  it("liste: ad, yaş sınıfı, yaklaşan ders, durum; telefon ve e-posta listede yok", async () => {
+    sahteSunucu();
+    ac(OgrencilerWeb, DESTEK);
+    const tablo = await screen.findByRole("table");
+    expect(within(tablo).getByText("Deniz Kaya")).toBeInTheDocument();
+    expect(within(tablo).getByText("13-17 yaş")).toBeInTheDocument();
+    expect(tablo.textContent).not.toMatch(/@|\+90/);
+  });
+
+  it("Öğrenci ekle düğmesi yalnız ogrenci.duzenle olanda", async () => {
+    sahteSunucu();
+    const { unmount } = ac(OgrencilerWeb, ["veli.goruntule"]);
+    await screen.findByRole("table");
+    expect(screen.queryByRole("button", { name: "Öğrenci ekle" })).toBeNull();
+    unmount();
+    ac(OgrencilerWeb, DESTEK);
+    expect(await screen.findByRole("button", { name: "Öğrenci ekle" })).toBeInTheDocument();
+  });
+
+  it("18+ kayıt: davet bağlantısı bir kez pencerede, kopyala; belirteç adreste ve depoda yok", async () => {
+    const s = sahteSunucu();
+    ac(OgrencilerWeb, DESTEK);
+    await userEvent.click(await screen.findByRole("button", { name: "Öğrenci ekle" }));
+    const panel = await screen.findByRole("complementary", { name: "Öğrenci formu" });
+    await userEvent.type(within(panel).getByLabelText("Ad soyad"), "Ece Yıldız");
+    fireEvent.change(within(panel).getByLabelText("Doğum tarihi"), { target: { value: dogumYas(20) } });
+    await userEvent.type(await within(panel).findByLabelText("E-posta"), "ece@ornek.test");
+    await userEvent.type(within(panel).getByLabelText("Telefon"), "05551112233");
+    expect(within(panel).getByText(/18 yaş ve üstü öğrenciye veli bağlanmaz/)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("checkbox", { name: /KVKK/ }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Öğrenciyi kaydet" }));
+    expect(await screen.findByRole("dialog", { name: "Davet bağlantısı" })).toBeInTheDocument();
+    const gonderilen = s.yazmalar.find((y) => y.yol === "/ogrenciler")!.g;
+    expect(gonderilen).toMatchObject({ adSoyad: "Ece Yıldız", kvkkOnay: true, veliler: [] });
+    expect(JSON.stringify({ ...localStorage }) + window.location.href).not.toContain(BELIRTEC);
+  });
+
+  it("13-17 kayıt: veli numarayla aranır, maskeli ad + teyit; numara hiçbir yerde görünmez; kendi numarası boş bırakılabilir", async () => {
+    const s = sahteSunucu();
+    ac(OgrencilerWeb, DESTEK);
+    await userEvent.click(await screen.findByRole("button", { name: "Öğrenci ekle" }));
+    const panel = await screen.findByRole("complementary", { name: "Öğrenci formu" });
+    await userEvent.type(within(panel).getByLabelText("Ad soyad"), "Deniz Aksoy");
+    fireEvent.change(within(panel).getByLabelText("Doğum tarihi"), { target: { value: dogumYas(15) } });
+    await userEvent.type(await within(panel).findByLabelText("E-posta"), "deniz@ornek.test");
+    expect(within(panel).getByText(/Giriş kodu birincil veliye gider/)).toBeInTheDocument();
+    await userEvent.type(await within(panel).findByLabelText("Velinin telefonu"), VELI_NO);
+    await userEvent.click(within(panel).getByRole("button", { name: "Ara" }));
+    expect(await within(panel).findByText("A*** K.")).toBeInTheDocument();
+    expect(panel.textContent).not.toContain(VELI_NO.slice(-7));
+    await userEvent.click(within(panel).getByRole("checkbox", { name: /KVKK/ }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Öğrenciyi kaydet" }));
+    expect(await within(panel).findByText(/doğru veli olduğunu onaylayın/)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("checkbox", { name: "Evet, bu kişi" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Öğrenciyi kaydet" }));
+    await waitFor(() => expect(s.yazmalar.some((y) => y.yol === "/ogrenciler")).toBe(true));
+    const g = s.yazmalar.find((y) => y.yol === "/ogrenciler")!.g;
+    expect(g.veliler).toEqual([{ veliId: "v1", teyit: true, iliski: "anne" }]);
+    expect(g).not.toHaveProperty("telefon");
+  });
+
+  it("aynı ad ve doğum tarihi uyarısı: 'Yine de kaydet' yinelenenOnay ile yeniden gönderir", async () => {
+    let sira = 0;
+    const s = sahteSunucu({ yazma: (yol) => (yol === "/ogrenciler" && ++sira === 1 ? { status: 409, govde: { kod: "CAKISMA", parametreler: { kural: "YINELENEN_KAYIT" } } } : null) });
+    ac(OgrencilerWeb, DESTEK);
+    await userEvent.click(await screen.findByRole("button", { name: "Öğrenci ekle" }));
+    const panel = await screen.findByRole("complementary", { name: "Öğrenci formu" });
+    await userEvent.type(within(panel).getByLabelText("Ad soyad"), "Ece Yıldız");
+    fireEvent.change(within(panel).getByLabelText("Doğum tarihi"), { target: { value: dogumYas(20) } });
+    await userEvent.type(await within(panel).findByLabelText("E-posta"), "ece@ornek.test");
+    await userEvent.type(within(panel).getByLabelText("Telefon"), "05551112233");
+    await userEvent.click(within(panel).getByRole("checkbox", { name: /KVKK/ }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Öğrenciyi kaydet" }));
+    expect(await within(panel).findByText("Aynı ad ve doğum tarihiyle bir kayıt var.")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Yine de kaydet" }));
+    await waitFor(() => expect(s.yazmalar.filter((y) => y.yol === "/ogrenciler").length).toBe(2));
+    expect(s.yazmalar.filter((y) => y.yol === "/ogrenciler")[1]!.g.yinelenenOnay).toBe(true);
+  });
+
+  it("ayrıntı: Destek doğum tarihini ve hedef değiştiren eylemleri görmez; yönetici görür", async () => {
+    sahteSunucu();
+    const { unmount } = ac(OgrencilerWeb, DESTEK, "/ogrenciler/s1");
+    expect(await screen.findByRole("heading", { name: "Deniz Kaya" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "İletişimi düzelt" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Doğum tarihini düzelt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Birincil yap" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bağı kapat" })).toBeNull();
+    unmount();
+    onbellekTemizle();
+    ac(OgrencilerWeb, YONETICI, "/ogrenciler/s1");
+    expect(await screen.findByRole("button", { name: "Doğum tarihini düzelt" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Birincil yap" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Bağı kapat" }).length).toBe(2);
+  });
+
+  it("ayrıntı: veli numarası hiçbir yerde yok (yalnız ad ve ilişki)", async () => {
+    sahteSunucu();
+    ac(OgrencilerWeb, YONETICI, "/ogrenciler/s1");
+    await screen.findByRole("heading", { name: "Deniz Kaya" });
+    expect(document.body.textContent).not.toMatch(/\+90/);
+    expect(screen.getByText("Ayşe Kaya")).toBeInTheDocument();
+  });
+
+  it("hedef değiştirme: gerekçe + şifre onayı akışı; birincil yap gerekçeyle gönderilir", async () => {
+    const s = sahteSunucu({ yazma: (yol) => (yol.endsWith("/birincil") && !s0.denendi ? ((s0.denendi = true), { status: 403, govde: { kod: "YENIDEN_DOGRULAMA_GEREKLI", parametreler: {} } }) : null) });
+    const s0 = { denendi: false };
+    ac(OgrencilerWeb, YONETICI, "/ogrenciler/s1");
+    await userEvent.click(await screen.findByRole("button", { name: "Birincil yap" }));
+    await userEvent.type(await screen.findByLabelText(/Gerekçe/), "Veli talebi");
+    await userEvent.click(screen.getByRole("button", { name: "Birincil veli yap" }));
+    await userEvent.type(await screen.findByLabelText(/Şifre/), "Test-parola-1");
+    await userEvent.click(screen.getByRole("button", { name: /Onayla|Doğrula/ }));
+    await waitFor(() => expect(s.yazmalar.filter((y) => y.yol === "/ogrenciler/s1/veliler/v2/birincil").length).toBe(2));
+    expect(s.yazmalar.at(-1)!.g).toEqual({ gerekce: "Veli talebi" });
+  });
+
+  it("yapılacaklar: iş kalemleri yönetimde görünür, numara ve e-posta içermez", async () => {
+    sahteSunucu({ isKalemleri: [{ tur: "kod_gonderilemiyor", ogrenciId: "s1", adSoyad: "Deniz Kaya", kalanGun: null }, { tur: "on_sekize_giriyor", ogrenciId: "s2", adSoyad: "Mert Çelik", kalanGun: 10 }] });
+    ac(OgrencilerWeb, DESTEK);
+    const bolum = await screen.findByRole("region", { name: "Yapılacaklar" });
+    expect(within(bolum).getByText(/Giriş kodu gönderilemiyor/)).toBeInTheDocument();
+    expect(within(bolum).getByText(/10 gün sonra 18 yaşına giriyor/)).toBeInTheDocument();
+  });
+});
+
+describe("Öğrenciler mobil", () => {
+  it("arama öne; Fab ile iki adımlı kayıt: önce kişi, sonra veli ve hesap", async () => {
+    sahteSunucu();
+    ac(OgrencilerMobil, DESTEK);
+    expect(await screen.findByLabelText("Ara")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Öğrenci ekle" }));
+    expect(await screen.findByText(/1\s*\/\s*2|Adım 1/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Ad soyad"), "Deniz Aksoy");
+    fireEvent.change(screen.getByLabelText("Doğum tarihi"), { target: { value: dogumYas(15) } });
+    await userEvent.type(await screen.findByLabelText("E-posta"), "deniz@ornek.test");
+    await userEvent.click(screen.getByRole("button", { name: "İleri" }));
+    expect(await screen.findByLabelText("Velinin telefonu")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Öğrenciyi kaydet" })).toBeInTheDocument();
+  });
+
+  it("ayrıntı tam ekran: yönetici eylemleri tam genişlik düğme", async () => {
+    sahteSunucu();
+    ac(OgrencilerMobil, YONETICI, "/ogrenciler/s1");
+    expect(await screen.findByRole("heading", { name: "Deniz Kaya" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Doğum tarihini düzelt" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Öğrenciler/ })).toBeInTheDocument();
+  });
+});
+
+describe("Veliler", () => {
+  const ac2 = (G: () => React.JSX.Element, izinler: string[]) =>
+    sar(<VeliSaglayici><Routes><Route path="/veliler" element={<G />} /></Routes></VeliSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "benim", izinler }), yol: "/veliler", api: sahteOturumApi({ yenidenDogrula: async () => {} }) });
+
+  it("web: veli, öğrenci çipi (öğrenciye geçer), iletişim; maskeli numara arama bağlantısı olmaz", async () => {
+    sahteSunucu();
+    ac2(VelilerWeb, ["veli.goruntule"]);
+    const tablo = await screen.findByRole("table");
+    expect(within(tablo).getByRole("link", { name: "Deniz Kaya" })).toHaveAttribute("href", "/ogrenciler/s1");
+    expect(tablo.querySelector("a[href^='tel:']")).toBeNull();
+    expect(tablo.textContent).toContain("+90*******77");
+    expect(tablo.textContent).not.toMatch(/doğum/i);
+  });
+
+  it("mobil: satır öğrenci adlarını gösterir; dokununca alt sayfa", async () => {
+    sahteSunucu();
+    ac2(VelilerMobil, ["veli.goruntule"]);
+    await userEvent.click(await screen.findByRole("button", { name: /Ayşe Kaya/ }));
+    expect(await screen.findByRole("dialog", { name: "Veli" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ara" })).toBeNull();
+  });
+});

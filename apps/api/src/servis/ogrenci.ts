@@ -59,6 +59,7 @@ export class OgrenciServisi {
         eposta: iletisimAcik ? k.eposta : null,
         telefon: iletisimAcik ? k.telefon : null,
         kvkkOnayTarihi: k.kvkkOnayTarihi,
+        davetBekliyor: k.davetBekliyor,
         veliler: veliler.map((v) => ({ veliId: v.veliId, adSoyad: `${v.ad} ${v.soyad}`.trim(), iliski: v.iliski as OgrenciAyrintisi["veliler"][number]["iliski"], birincil: v.birincil })),
         randevular: randevular.map((r) => ({ id: r.id, baslangic: r.baslangic, durum: r.durum, dersAd: r.dersAd })),
         kullanilabilirHak: hak,

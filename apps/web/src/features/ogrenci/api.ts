@@ -1,0 +1,71 @@
+import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu } from "@akademi/shared";
+import { apiGet, apiPost } from "../../shared/api";
+import { ApiHata } from "../../shared/hata";
+import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
+
+export type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu };
+
+const nesne = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const metin = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+
+/** Biçim dışı yanıtta tahmin yürütülmez: web zod'a bağlanmaz, anahtar alanlar elle doğrulanır. */
+function sema<T>(dogru: (v: Record<string, unknown>) => boolean): Sema<T> {
+  return { safeParse: (v) => (nesne(v) && dogru(v) ? { success: true, data: v as T } : { success: false }) };
+}
+
+const satirSemasi = sema<OgrenciSatiri>((v) => metin(v.id) && metin(v.adSoyad) && metin(v.yasSinifi) && metin(v.hesapDurumu));
+const ayrintiSemasi = sema<OgrenciAyrintisi>((v) => metin(v.id) && metin(v.adSoyad) && Array.isArray(v.veliler) && Array.isArray(v.randevular));
+const veliSemasi = sema<VeliGorunumu>((v) => metin(v.id) && metin(v.adSoyad) && Array.isArray(v.cocuklar));
+const kalemSemasi = sema<OgrenciIsKalemi>((v) => metin(v.tur) && metin(v.ogrenciId) && metin(v.adSoyad));
+const aramaSemasi = sema<VeliAramaSonucu>((v) => typeof v.bulundu === "boolean");
+
+const yol = (id: string, ek = "") => `/ogrenciler/${encodeURIComponent(id)}${ek}`;
+const sorgu = (ara: string) => (ara.trim() ? `?ara=${encodeURIComponent(ara.trim())}` : "");
+
+export type VeliGirdisi =
+  | { veliId: string; teyit: true; iliski: string; gerekce?: string }
+  | { adSoyad: string; telefon: string; eposta?: string; iliski: string; gerekce?: string };
+
+export interface KayitGovdesi {
+  adSoyad: string;
+  dogumTarihi: string;
+  eposta?: string;
+  telefon?: string;
+  veliler: VeliGirdisi[];
+  kvkkOnay: true;
+  kvkkTarihi: string;
+  yinelenenOnay: boolean;
+}
+
+/** Davet belirteci yalnız dönüş değeridir: burada saklanmaz, yazılmaz. */
+function belirtecOku(y: { davetBelirteci?: unknown } | undefined): string | null {
+  if (y?.davetBelirteci === null) return null;
+  if (typeof y?.davetBelirteci !== "string" || !y.davetBelirteci) throw new ApiHata("BILINMEYEN");
+  return y.davetBelirteci;
+}
+
+/** Sözleşme: ekip/faz1/04_p6_ogrenci_veli_kaydi.md bölüm 4 ve 11. Veli numarası hiçbir öğrenci yanıtında yok. */
+export const ogrenciApi = {
+  listele: async (ara: string, signal: AbortSignal): Promise<OgrenciSatiri[]> => listeCoz<OgrenciSatiri>(satirSemasi, await apiGet(`/ogrenciler${sorgu(ara)}`, signal), "ogrenciler"),
+  /** İletişim görüntüleme denetime yazılır (karar 30): yalnız kişi isteyince, yanıt önbelleğe girmez. */
+  ayrinti: async (id: string, signal?: AbortSignal): Promise<OgrenciAyrintisi> =>
+    coz<OgrenciAyrintisi>(ayrintiSemasi, (await apiGet<{ ogrenci?: unknown }>(yol(id), signal))?.ogrenci),
+  isKalemleri: async (signal: AbortSignal): Promise<OgrenciIsKalemi[]> => listeCoz<OgrenciIsKalemi>(kalemSemasi, await apiGet("/ogrenciler/is-kalemleri", signal), "kalemler"),
+  kaydet: async (g: KayitGovdesi): Promise<{ ogrenci: OgrenciSatiri; davetBelirteci: string | null }> => {
+    const y = await apiPost<{ ogrenci?: unknown; davetBelirteci?: unknown }>("/ogrenciler", g);
+    return { ogrenci: coz<OgrenciSatiri>(satirSemasi, y?.ogrenci), davetBelirteci: belirtecOku(y) };
+  },
+  veliAra: async (telefon: string): Promise<VeliAramaSonucu> => coz<VeliAramaSonucu>(aramaSemasi, (await apiPost<{ sonuc?: unknown }>("/veliler/ara", { telefon }))?.sonuc),
+  veliEkle: (id: string, veli: VeliGirdisi) => apiPost(yol(id, "/veliler"), { veli }),
+  davetYenile: async (id: string): Promise<string> => {
+    const b = belirtecOku(await apiPost<{ davetBelirteci?: unknown }>(yol(id, "/davet")));
+    if (!b) throw new ApiHata("BILINMEYEN");
+    return b;
+  },
+  iletisim: (id: string, g: { eposta?: string; telefon?: string; gerekce: string }) => apiPost(yol(id, "/iletisim"), g),
+  dogumTarihi: (id: string, g: { dogumTarihi: string; gerekce: string }) => apiPost(yol(id, "/dogum-tarihi"), g),
+  bagKapat: (id: string, veliId: string, gerekce: string) => apiPost(yol(id, `/veliler/${encodeURIComponent(veliId)}/kapat`), { gerekce }),
+  birincilYap: (id: string, veliId: string, gerekce: string) => apiPost(yol(id, `/veliler/${encodeURIComponent(veliId)}/birincil`), { gerekce }),
+  veliTelefon: (veliId: string, g: { telefon: string; gerekce: string }) => apiPost(`/veliler/${encodeURIComponent(veliId)}/telefon`, g),
+  veliler: async (ara: string, signal: AbortSignal): Promise<VeliGorunumu[]> => listeCoz<VeliGorunumu>(veliSemasi, await apiGet(`/veliler${sorgu(ara)}`, signal), "veliler"),
+};

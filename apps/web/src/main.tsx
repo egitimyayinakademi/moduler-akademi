@@ -18,6 +18,7 @@ import "./features/personel/personel.css";
 import "./features/davet/davet.css";
 import "./features/kurs/kurs.css";
 import "./features/ogretmen/ogretmen.css";
+import "./features/ogrenci/ogrenci.css";
 
 klavyeIzle();
 

@@ -730,7 +730,7 @@ export interface OgrenciSatirKaydi {
   id: string; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; yaklasanDers: string | null;
 }
 export interface OgrenciAyrintiKaydi extends OgrenciSatirKaydi {
-  kullaniciId: string | null; eposta: string | null; telefon: string | null; kvkkOnayTarihi: string | null;
+  kullaniciId: string | null; eposta: string | null; telefon: string | null; kvkkOnayTarihi: string | null; davetBekliyor: boolean;
 }
 export interface OgrenciHedefi { id: string; dogumTarihi: string; hesapDurumu: string; kullaniciId: string | null }
 export interface OgrenciVeliKaydi { veliId: string; ad: string; soyad: string; iliski: string; birincil: boolean }

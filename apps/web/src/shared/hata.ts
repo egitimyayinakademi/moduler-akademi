@@ -62,6 +62,21 @@ const KURAL_SABLONLARI: Record<string, string> = {
   YOKLAMA_SURESI_GECTI: "Yoklama girme süresi geçti. Düzeltme için akademi yönetimine başvurun.",
   RANDEVU_LISTEDE_YOK: "Bu randevu dersin listesinde yok. Sayfayı yenileyip tekrar deneyin.",
   PLAN_DEGISMEDI: "Planda bir değişiklik yok. Değişiklik yapıp tekrar deneyin.",
+  // P6: öğrenci ve veli kaydı (ekip/faz1/03_ekranlar 11, 21). Başka kişinin verisi yok.
+  VELI_GEREKLI: "18 yaş altı öğrenci için veli bilgisi zorunlu.",
+  VELI_BAGLANAMAZ: "18 yaş ve üstü öğrenciye veli bağlanamaz.",
+  EPOSTA_GEREKLI: "Bu yaş için e-posta zorunlu.",
+  TELEFON_GEREKLI: "Bu yaş için kendi telefon numarası zorunlu.",
+  GIRISSIZ_HESAP: "Bu öğrencinin kendi girişi olmaz; e-posta ve telefon girilemez.",
+  IKINCI_VELI_GEREKCE: "İkinci veli için gerekçe yazın.",
+  EN_FAZLA_IKI_VELI: "Bir öğrencinin en fazla iki velisi olabilir.",
+  YINELENEN_KAYIT: "Aynı ad ve doğum tarihiyle bir kayıt var.",
+  VELI_TEKRAR: "Bu veli bu öğrenciye zaten bağlı.",
+  HESAP_YOK: "Bu öğrencinin kendi hesabı yok.",
+  DAVET_GEREKMIYOR: "Bu hesap davet beklemiyor, yeni davet gerekmez.",
+  DEGISIKLIK_YOK: "Değişiklik yok. Farklı bir değer yazın.",
+  YAS_SINIFI_UYGUNSUZ: "Bu doğum tarihi hesabın yaş kurallarına uymuyor.",
+  ZATEN_BIRINCIL: "Bu veli zaten birincil veli.",
 };
 
 /** Sunucunun retryAfter (saniye) değerini okunur süreye çevirir; kod kilidinde 24 saate kadar çıkabilir. */
