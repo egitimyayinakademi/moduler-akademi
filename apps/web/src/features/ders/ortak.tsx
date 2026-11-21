@@ -45,7 +45,8 @@ export function gosterimDurumu(o: OturumGorunumu, simdi: number = Date.now()): s
 }
 
 export function Durum({ o }: { o: OturumGorunumu }) {
-  return <DersDurumu durum={gosterimDurumu(o)} planDegisti={!!o.planDegistiAt && o.durum !== "iptal"} />;
+  // Tek hücre: durum ve "Planlama değişti" rozeti alt alta durur, ızgarada ayrı sütuna taşıp başlıkla çakışmaz.
+  return <span className="durum-sarma"><DersDurumu durum={gosterimDurumu(o)} planDegisti={!!o.planDegistiAt && o.durum !== "iptal"} /></span>;
 }
 
 function RandevuDurumu({ r }: { r: PersonelRandevuGorunumu }) {

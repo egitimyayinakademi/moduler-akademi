@@ -21,7 +21,7 @@ export function DerslerMobil() {
       <header className="mobil-baslik"><h1>Dersler</h1></header>
       <Segment tam etiket="Ders listesi" deger={o.segment} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "taslak", metin: "Taslak" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.segmentDegistir} />
       {o.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
-      {!s && <SonucBildirimi />}
+      {(!s || o.duzenleAcik || !!o.etkilenenId) && <SonucBildirimi />}
       {o.liste.yukleniyor && <Yukleniyor />}
       {!o.liste.veri && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
       {liste?.length === 0 && <Bos baslik={o.segment === "taslak" ? "Taslak ders yok." : BOS_METNI}>{""}</Bos>}
@@ -41,7 +41,7 @@ export function DerslerMobil() {
           </ul>
         </section>
       ))}
-      {s && (
+      {s && !o.duzenleAcik && !o.etkilenenId && (
         <AltSayfa etiket="Ders ayrıntısı" kapat={o.kapat}>
           <div className="onay">
             <h2>{s.kursAd}</h2>

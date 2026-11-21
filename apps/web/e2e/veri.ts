@@ -115,3 +115,51 @@ export async function sayaclariSifirla(): Promise<void> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface PlanTohumu {
+  ek: string;
+  brans: string;
+  kurs: string;
+  ogretmenA: string;
+  ogretmenB: string;
+}
+
+/**
+ * Ders sihirbazı ve düzenleme senaryosu: aktif branş + kurs + iki yetkin öğretmen (sabit odalı, yayın için bağlantı çözülür). Ders yok:
+ * dersleri senaryo arayüzden planlar. Bitince `planTohumunuKapat` branşı pasifleştirir (listeler paylaşılan veritabanında şişmesin).
+ */
+export async function planTohumu(): Promise<PlanTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const [ornek] = await sql`SELECT parola_hash FROM kimlik.kullanici WHERE eposta = 'ogretmen@gelistirme.test'`;
+    if (!ornek) throw new Error("Gelistirme kullanicilari yok (kurulum calismadi).");
+    // Test veritabanında önceki koşumların (e2e ve API testleri) gelecekteki randevusuz dersleri listeyi şişirip yeni dersi 1000 satır sınırının dışına itmesin.
+    await sql`UPDATE ders.ders_oturumu o SET durum = 'iptal', iptal_kaynak = 'yonetim', iptal_gerekce = 'e2e temizlik'
+      WHERE o.durum IN ('yayinda', 'taslak') AND o.baslangic_at > now()
+        AND NOT EXISTS (SELECT 1 FROM ders.randevu r WHERE r.oturum_id = o.id AND r.durum IN ('onay_bekliyor', 'onaylandi'))`;
+    const [brans] = await sql`INSERT INTO ders.brans (ad) VALUES (${`Plan Branş ${x}`}) RETURNING id`;
+    await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${brans.id}, ${`Plan Kurs ${x}`}, 'grup', 60, 1, 5)`;
+    const ogretmen = async (soyad: string) => {
+      const ad = `Plan ${soyad} ${x}`;
+      const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${`plan-${soyad.toLowerCase()}-${x}@e2e.test`}, ${`+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`}, ${ornek.parola_hash}, 'Plan', ${`${soyad} ${x}`}, 'aktif') RETURNING id`;
+      await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, 'ogretmen')`;
+      const [p] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${k.id}) RETURNING id`;
+      await sql`UPDATE kisi.ogretmen_profili SET sabit_link = 'https://zoom.us/j/1234567890' WHERE id = ${p.id}`;
+      await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${p.id}, ${brans.id})`;
+      return ad;
+    };
+    return { ek: x, brans: `Plan Branş ${x}`, kurs: `Plan Kurs ${x}`, ogretmenA: await ogretmen("Ayşe"), ogretmenB: await ogretmen("Berk") };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+export async function planTohumunuKapat(t: PlanTohumu): Promise<void> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    await sql`UPDATE ders.brans SET aktif = false WHERE ad = ${t.brans}`;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

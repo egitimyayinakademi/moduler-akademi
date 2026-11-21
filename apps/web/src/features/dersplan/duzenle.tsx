@@ -123,7 +123,7 @@ export function OnayAlani({ d, o }: { d: DuzenleCekirdegi; o: OturumGorunumu }) 
         {saatDegisti && <div><dt>Saat değişti</dt><dd>{zamanMetni(y.once)} → {zamanMetni(y.sonra)}</dd></div>}
         {ogrDegisti && <div><dt>Öğretmen değişti</dt><dd>{y.once.ogretmenAd} → {y.sonra.ogretmenAd}</dd></div>}
       </dl>
-      <p>{o.durum === "taslak" ? "Taslak ders: etkilenen öğrenci yok." : `${y.etkilenenOgrenciSayisi} öğrenci etkilenir. Randevuları korunur, derste kalabilir ya da telafi alabilirler.`}</p>
+      <p>{o.durum === "taslak" || y.etkilenenOgrenciSayisi === 0 ? "Randevusu olan öğrenci yok." : `${y.etkilenenOgrenciSayisi} öğrenci etkilenir. Randevuları korunur, derste kalabilir ya da telafi alabilirler.`}</p>
       {cakisanlar.length > 0 && (
         <div className="sh-cakisma" role="alert">
           <strong>Şu öğrenciler derse gelemeyecek, telafi tanımlanır:</strong>
