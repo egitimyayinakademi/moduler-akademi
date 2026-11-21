@@ -32,6 +32,15 @@ Sunucuda IPv6 varsa `listen [::]` satırlarını açın. Sunucuda başka bir `de
 
 Yerelde `pnpm db:yedek al` ve `pnpm db:yedek dogrula <dosya>` var, ama sunucu için yeterli değil. Pilot öncesi kurulacak (karar 8 ve 17): günlük `pg_dump` + WAL arşivi (RPO 15 dk, RTO 2 saat), ikinci yurt içi sağlayıcıda şifreli kopya, aylık otomatik geri yükleme denemesi.
 
+## İlk Süper Yönetici açılışı (bootstrap)
+Boş veritabanında hiç Süper Yönetici yoktur. İlk hesap, yetkili bir kişi tarafından sunucuda, migrasyon rolüyle (`DATABASE_URL`) açılır:
+
+```
+node scripts/ilk-super.mjs --ad "Ad Soyad" --eposta ornek@alan.tr --telefon +905XXXXXXXXX --site https://alan.adi
+```
+
+Parola oluşmaz. Hesap davet bekler; davet bağlantısı (`/davet#…`, 7 gün geçerli) yalnız betiği çalıştıranın terminaline bir kez basılır, hiçbir yere yazılmaz. Bağlantıyı güvenli bir kanaldan hesap sahibine iletin; terminal kaydını saklamayın. Aktif bir Süper varsa betik reddeder; sonraki Süper'ler uygulamadan (yeniden doğrulama ve gerekçeyle) eklenir. Kabul edilmemiş davet için betik yeniden çalıştırılabilir (eski davet kapanır). Test: `tests/guvenlik/14_ilk_super.test.mjs`.
+
 ## API ortamı
 
 Sırlar depoya ve bu klasöre yazılmaz, sunucudaki ortam dosyasında veya sır deposunda tutulur (`.env.example` ad listesidir).

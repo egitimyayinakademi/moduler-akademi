@@ -127,9 +127,7 @@ test('B-52, karar 17: depoda calisan yerel yedek ve geri yukleme betigi var; sun
   assert.ok(bulunan.length > 0, 'yedek betigi yok');
 });
 
-test('BULGU B-53: uretimde ilk Super yonetici acilisi yok: yalniz gelistirme betigi var', { todo: 'B-53' }, () => {
-  const metin = [...dosyalar(path.join(KOK, 'scripts')), ...dosyalar(path.join(KOK, 'deploy')), path.join(KOK, 'README.md')]
-    .filter((f) => !f.endsWith('gelistirme-kullanicilari.mjs'))
-    .map((f) => readFileSync(f, 'utf8')).join('\n');
-  assert.ok(/ilk s[üu]per|s[üu]per y[öo]netici (a[çc]|olu[şs]tur)|bootstrap/i.test(metin), 'ilk Super acma yolu belgelenmemis');
+test('B-53 (kapandi): uretimde ilk Super acma yolu betik ve deploy belgesinde; davranis 14_ilk_super testinde', () => {
+  assert.ok(oku('scripts/ilk-super.mjs').includes('super_yonetici'));
+  assert.ok(oku('deploy/README.md').includes('scripts/ilk-super.mjs'));
 });
