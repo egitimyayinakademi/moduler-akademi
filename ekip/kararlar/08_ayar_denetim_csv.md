@@ -75,4 +75,4 @@ Tam sayı zorunlu; metin sayı kabul edilmez. Listeler büyükten küçüğe sak
 3. **Ölü idempotency satırı:** `parmak_izi` değişmez (grants) ve uygulama silemez: süresi dolmuş satırı yalnız aynı istek yeniden kapar, farklı istek temizlik silene kadar 422 alır. Temizlik işlevi 0010'da var ama **zamanlanmış çalıştırması yok**: worker gelene kadar yönetim işi, üretimden önce devops'a bağlanmalı.
 4. **Kilit aşımında kalan risk:** Uzatma canlı işleyiciyi korur; süreç ölümü ve uzun duraklama için iş kuralları ayrıca tekil anahtarla korunmalıdır (PLAN 14).
 5. **Üretim ortam değişkeni:** `IDEMPOTENCY_SIFRE_ANAHTARI` dağıtıma ve `.env.example`'a eklenmeli (devops); yoksa üretim sunucusu açılmaz.
-6. **B-25 açık:** [KARAR] kuralı veritabanında yok, yukarıdaki bilinçli karar duruyor.
+6. **B-25 kabul edildi (2026-11-21, kararlar/04 madde 33):** [KARAR] kuralı veritabanında yok, bilinçli sınır yazılı kabul. Pilot öncesi yeniden değerlendirilir.

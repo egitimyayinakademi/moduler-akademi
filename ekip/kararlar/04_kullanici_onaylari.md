@@ -50,6 +50,8 @@ Gerekçe ve seçenekler: `ekip/faz1/01_gereksinim.md` bölüm 8 ve 10, `03_ekran
 | 31 | Ekranlar | Takvimde renk durumu anlatır; telefonda hafta dikeyde ajanda; öğretmende Ana ve Bugün tek "Bugün"; her rolde "siz"; uygun olmayan saate uyarı + "Yine de planla", çakışma her zaman engel; webde ders oluşturma tek ekran, mobilde 3 adım; takvim Pzt-Cmt, Pazar'da ders varsa sütun açılır; tablet için ayrı düzen yok. |
 | 32 | K-2 hedef değişimi yetkisi (K-P6-1) | Veli kod hedefini değiştiren işlemler (birincil veli değişimi, bağ kapatma, veli telefonu düzeltme) yalnız Süper/Yönetici; Destek davet üretebilir, hedef değiştiremez. Ayrıntı `ekip/faz1/04_p6_ogrenci_veli_kaydi.md` bölüm 6, 8. |
 
+| 33 | B-25 [KARAR] kuralının veritabanında korunması | 2026-11-21, kullanıcı AI önerisini onayladı: karar 08'deki bilinçli sınır yazılı kabul (uygulama yolu korumalı; veritabanı düzeyinde ek tetikleyici/0020 yapılmaz). Yeniden değerlendirme: pilot öncesi, VPS'te veritabanı erişimi kısıtlanınca. `11_ayarlar` B-25 testi `todo` kalır (bilinçli sınırı belgeler, kapıda kabul edilmiş istisna). |
+
 ## Hâlâ açık
 Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
 
