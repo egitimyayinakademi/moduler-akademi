@@ -26,3 +26,9 @@ Y1 `tests/pg/08_randevu` "son yer: 100 paralel" (tek kazanan, 40P01/40001 yok); 
 - `akademi_app` ile `verildi` (ve `acilis`, `duzeltme`...) yazma reddi: `tests/pg/09_qa_randevu_finans.test.mjs` QA-B7 (geçti) ve `05_sema_degismezleri` B-1.
 - Yeni `tests/guvenlik/15_tohum_derleme.test.mjs` (3 test, 3 ardışık koşum yeşil): web `vite build` çıktısında (js, css, html, json, sw, map) tohum kullanıcıları, `x-test-kullanici`, sahte/bellek depo ve gönderici adları, bağlantı adresi ve test veritabanı adı 0; `apps/api/src` içinde `'verildi'` hak türü üretimi 0 (`verildi_at` kolonu serbest); tohum betiği ve test kimlik başlığı uretim kodundan (yorum satırı hariç) referanslanmaz.
 - Not: API'nin derleme adımı yok (`tsx` ile çalışır); "derleme çıktısı" web çıktısıdır. Canlı dağıtım API paketlenirse aynı tarama o çıktıya genişletilir.
+
+# Kapı 11: migrasyon üç DB'de ve yedek/doğrulama (2026-11-21)
+- Üç veritabanında `migrate status`: `akademi_dev`, `akademi_test`, `akademi_test_qa` hepsi 0001-0019 uygulanmış, bekleyen yok.
+- down/up: `pnpm db:test` (PGlite, tam down/up zinciri) ve `node tests/pg/sifirla.mjs` (gerçek PG `akademi_test_qa`: down, up, grants; bu oturumda onlarca kez) geçti. Canlıda `down` çalıştırılmaz.
+- Yedek: `node scripts/yedek.mjs al` (akademi_dev, 166 KB, 365 öğe) ve `dogrula`: geçici veritabanına yüklendi, 29 tablo, 395 satır, 19 migrasyon kaydı, satır sayıları canlıyla aynı; geçici veritabanı silindi.
+- Sınır: yerel geliştirme yedeği; WAL arşivi, ikinci sağlayıcı, aylık otomatik deneme, RPO/RTO VPS gelince pilot öncesi (karar 17). `yedek/` git dışı, dump kişisel veri içerebilir (geliştirme tohumu).
