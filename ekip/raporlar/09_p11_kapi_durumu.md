@@ -11,9 +11,9 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 | 4 | Y1-Y13 üç koşum geçer | Bilinmiyor | Üç ardışık koşum yapılmadı |
 | 5 | Defter değişmezi, hak sayısı sorgu = API = ekran | Kısmen | API/DB tarafı testli; ekran tarafı yok (Faz 1 ekranları eksik) |
 | 6 | Web ve mobil e2e: dikey dilim, iptal dalı, ders iptali dalı, açık/koyu, mavi tarama | Kısmen | 21 Kas: web ve mobil ayrı dosya (apps/web/e2e/web|mobil/dikey-gercek.spec.ts), gerçek API: randevu al/iptal, ders iptali, öğretmen yoklama, açık/koyu mavi tarama 0, yatay taşma. Takvim ve Genel Bakış ekranları sonradan yazıldı (e2e yok); tam e2e 55 geçti |
-| 7 | Link taraması (yanıt, önbellek, SW, günlük, denetim, idempotency) | Bilinmiyor | Link kuralı API testli; kapsamlı tarama yazılmadı |
+| 7 | Link taraması (yanıt, önbellek, SW, günlük, denetim, idempotency) | Kapandı | `tests/guvenlik/14_tarama.test.mjs` M7: gerçek Faz 1 akışı, işaretçi bağlantı değerleri; yanıtta yalnız ayrıntı uçlarında ve izinli 4 rolde, Finans/öğretmen/öğrenci yanıtında 0, günlük/denetim/idempotency 0. SW önbelleği yalnız derleme çıktısı (11_web_pwa, pwa.test) |
 | 8 | Tohum ret senaryoları, derleme taraması | Bilinmiyor | |
-| 9 | Gizlilik: günlük/denetim/hata gövdesinde kişi verisi 0 | Kısmen | P6 için denetim ve yanıt testleri var; desenli genel tarama yok |
+| 9 | Gizlilik: günlük/denetim/hata gövdesinde kişi verisi 0 | Kapandı (1 karar açık) | `14_tarama` M9: günlük, denetim, idempotency, 20+ hata gövdesi (biçim, telefon deseni, kısıt/SQL/23P01 izi 0), listelerde telefon ve doğum tarihi yok. Tek istisna karar 09 tablosu (`/veliler`); ekran spec 20.2 ile çelişki `todo` (kullanıcı kararı) |
 | 10 | Performans (500 ders + 5000 randevu, p95 eşikleri, EXPLAIN) | Açık | Hiç ölçülmedi; RLS politikaları eklendi, ölçüm RLS'li olmalı |
 | 11 | Migrasyon 0012-0019 üç DB'de up/down + yedek/doğrula | Kısmen | up üç DB'de, db:test down/up; yedek + doğrula bu tur koşulmadı |
 | 12 | Kararlar, PLAN güncel, Kritik/Yüksek 0 | Kısmen | Kararlar yazılı; açık Orta/Yüksek listesi QA ile birleştirilecek |
