@@ -211,6 +211,8 @@ test('DB rol_izin, PLAN.md Bolum 3 matrisinden BAGIMSIZ turetilen beklentiyle bi
     'kurs.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
     'ogretmen.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
     'yoklama.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
+    // Faz 2 dilim 2 (karar 04/36): dekont yukleme.
+    'odeme.dekont.yukle': ['super_yonetici', 'yonetici', 'finans'],
     'randevu.istisna': ['super_yonetici', 'yonetici'],
   };
   for (const [izin, roller] of Object.entries(KARAR)) for (const r of roller) beklenen[r].add(izin);

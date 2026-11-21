@@ -18,6 +18,7 @@ describe("izin tablosu: kullanıcı kararları 04/10, 04/11, 04/16", () => {
     "ogretmen.duzenle": ["super_yonetici", "yonetici", "planlama"],
     "yoklama.duzenle": ["super_yonetici", "yonetici", "planlama"],
     "randevu.istisna": ["super_yonetici", "yonetici"],
+    "odeme.dekont.yukle": ["super_yonetici", "yonetici", "finans"],
     // Karar 04/12, PLAN 3: yalnız Süper yönetici.
     "personel.goruntule": ["super_yonetici"],
     "personel.duzenle": ["super_yonetici"],
