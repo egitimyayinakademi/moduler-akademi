@@ -1,7 +1,7 @@
 # Akademi Platformu: Ürün ve Teknik Plan (v5)
 
-Durum: Planlama, prototip ve ekip analizi (Faz 0 tartışması) tamamlandı, kodlamaya geçiş öncesi.
-Son güncelleme: 2026-11-07 (Faz 0 tamam; Faz 1 kararları işlendi, kayıt: `ekip/kararlar/04_kullanici_onaylari.md` madde 18-31, `10_faz1_lider_kararlari.md`)
+Durum: Faz 0 tamam (QA onaylı). Faz 1 (ders ve randevu) kodlandı, "bitti" kapısı (13 madde) kapatıldı: web ve mobil ekranlar, gerçek API e2e, güvenlik, yarış ve performans testleri yeşil. Kalan: birleştirme ve QA onayı, ürün işleri (Takvim Ay, boş hücre sihirbazı, öğrencinin kendi kalan hak toplamı, veli arama tam telefon). Güncel durum ve kanıt: `ekip/OZET.md`, `ekip/raporlar/09_p11_kapi_durumu.md`.
+Son güncelleme: 2026-11-21 (yalnız durum satırı; karar ve kapsam metinleri değişmedi. Faz 1 kararları: `ekip/kararlar/04_kullanici_onaylari.md` madde 18-33, `10_faz1_lider_kararlari.md`)
 Bu belge tek güncel kaynaktır. Eski sürümler: `arsiv/PLAN_v3_eski.md`, `arsiv/PLAN_v4_onceki.md`.
 
 **v5 değişiklikleri (kullanıcı onaylı, kayıt: `ekip/kararlar/04_kullanici_onaylari.md`):** tam doğum tarihi; yığın Vite + React SPA + ayrı Node API + worker + pg-boss (Next.js ve Redis yok); iptalde "iade" = hak iadesi, para iadesi ayrı talep; iade formülü ödenen net tutardan; süre dışı iptal reddedilir; MVP-A / MVP-B kesimi; tüm iade ve hak düzeltmelerinde iki kişi onayı; yedek hedefi RPO 15 dk / RTO 2 saat; maliyet kademeli ve her alımda kullanıcı onayı. Ekip kararlarının tamamı: `ekip/kararlar/03_faz0_karar_ozeti.md`.
