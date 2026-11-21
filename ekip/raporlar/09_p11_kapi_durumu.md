@@ -5,7 +5,7 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 
 | # | Kapı maddesi | Durum | Not |
 |---|---|---|---|
-| 1 | Tek committe sırayla tüm paketler | Kısmen | Paketler ayrı ayrı yeşil; tek committe ardışık koşum ve `pnpm test` (pnpm -r) bu tur yapılmadı |
+| 1 | Tek committe sırayla tüm paketler | Kapandı (63fcf1d, 2026-11-21) | Ardışık tam koşum: typecheck temiz; shared, api, web, db:test geçti; pg 137 test (135 geçti, 0 başarısız, 2 todo, `--test-concurrency=1`); güvenlik 379 (378 geçti, 0 başarısız, 1 todo B-25); e2e 58 geçti, 3 atlandı, 2 mobil giriş adımında düştü (kod girişi ekranı), ikisi tek başına geçti: dalgalı. Not: pg paketi paralel koşunca 75 sahte hata verir (deadlock), ardışık koşulmalı |
 | 2 | Güvenlikte `todo` 0 (ön koşullar yeşil) | Açık | todo: B-25 (bilinçli sınır). B-53 kapandı (`scripts/ilk-super.mjs` davetli betik, deploy/README bölümü, `14_ilk_super` testi). Güvenlikte todo yalnız B-25 (bilinçli sınır). B-51 kapandı (nginx CSP, tema betiği dış dosya). B-54 bilinçli sınır olarak belgelendi (yanıtta ms düzeyinde eski rol görünebilir, yetki sonraki istekte ve sunucuda doğru; test yeşil). Kapandı: B-43 (`POST /personel/:id/iletisim`, yalnız Süper, yeniden doğrulama, gerekçe, oturum ve kodlar kapanır), B-47, B-50 (SMS zaman aşımı 8 sn), sahiplik ekseni (API pg testlerinde, 13_matris kapsam korur); tests/pg: 03, 04, 09 içinde birer todo. B-46, B-49, B-55, B-48 yeşil |
 | 3 | Sahiplik matrisi %100 (kendi/yabancı/olmayan) | Açık | Uç × rol matrisi var; "kendi/yabancı/olmayan" ekseni todo |
 | 4 | Y1-Y13 üç koşum geçer | Bilinmiyor | Üç ardışık koşum yapılmadı |
