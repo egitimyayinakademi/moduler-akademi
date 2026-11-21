@@ -7,6 +7,7 @@ import { dersOturumuRotalariKaydet } from "./ders-oturumu";
 import { isListesiRotalariKaydet } from "./is-listesi";
 import { ogrenciRotalariKaydet } from "./ogrenci";
 import { ogretmenDersRotalariKaydet } from "./ogretmen-ders";
+import { paketRotalariKaydet } from "./paket";
 import { randevuRotalariKaydet } from "./randevu";
 import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, PersonelServisi } from "../servis";
 
@@ -64,6 +65,7 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   randevuRotalariKaydet(app, sql, depolar);
   ogretmenDersRotalariKaydet(app, sql, depolar);
   isListesiRotalariKaydet(app, sql, depolar);
+  paketRotalariKaydet(app, sql, depolar);
 
   // text/plain Fastify'da yerleşik; text/csv yalnız bu uç için anlamlı, metin olarak ayrıştırılır.
   app.addContentTypeParser("text/csv", { parseAs: "string" }, (_istek, govde, bitti) => { bitti(null, govde); });

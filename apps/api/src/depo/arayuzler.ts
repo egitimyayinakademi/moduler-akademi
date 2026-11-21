@@ -726,6 +726,7 @@ export interface Depolar {
   ogretmenDers: OgretmenDersDeposu;
   isListesi: IsListesiDeposu;
   ogrenci: OgrenciDeposu;
+  paket: PaketDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -792,4 +793,52 @@ export interface OgrenciDeposu {
   personelRoluVarMi(kullaniciId: string, tx: AktorTx): Promise<boolean>;
   /** Yaş sınıfına göre iş listesi kalemleri (hesap açılabilir, 18'e giriyor, giriş kodu gönderilemiyor). `limit` tür başınadır. */
   isKalemleri(limit: number, tx: AktorTx): Promise<{ tur: string; ogrenciId: string; ad: string; soyad: string; kalanGun: number | null }[]>;
+}
+
+// ---- Faz 2 dilim 1: paket tanımı, satış, ödeme (ekip/faz2/01_gereksinim_tasarim.md) --------------------------------------------------------------
+// Para tamsayı kuruş (`number`, güvenli tamsayı; sınır shared/paket.ts KURUS_EN_COK). Hak yazma ve ödeme kararı yalnız DEFINER işlevlerdedir (0021).
+
+export interface PaketTanimiKaydi {
+  id: string; kod: string; ad: string; tur: "bireysel" | "grup"; bransId: string; dersSayisi: number; gecerlilikGun: number;
+  fiyatKurus: number; aktif: boolean; surum: number;
+}
+export interface PaketTanimiGirdisi { ad: string; tur: "bireysel" | "grup"; bransId: string; dersSayisi: number; gecerlilikGun: number; fiyatKurus: number }
+export interface PaketTanimiDegisimi { ad: string; dersSayisi: number; gecerlilikGun: number; fiyatKurus: number }
+
+export interface OdemeKaydi {
+  id: string; satisId: string; yontem: "havale" | "elden"; tutarKurus: number; durum: string; eslestirmeKodu: string;
+  referans: string | null; notMetni: string | null; retNedeni: string | null; kararVerenId: string | null; kararAt: Date | null;
+  ogrenciPaketiId: string | null; olusmaAt: Date;
+}
+export interface SatisKaydi {
+  id: string; ogrenciId: string; paketTanimiId: string; dersSayisi: number; gecerlilikGun: number; dersTuru: "bireysel" | "grup"; bransId: string;
+  listeKurus: number; indirimKurus: number; netKurus: number; durum: string; olusturanId: string; olusmaAt: Date; odeme: OdemeKaydi | null;
+}
+export interface SatisGirdisi {
+  ogrenciId: string; paketTanimi: PaketTanimiKaydi; indirimKurus: number; indirimGerekce: string | null; olusturanId: string;
+  yontem: "havale" | "elden"; referans: string | null; notMetni: string | null;
+}
+export interface FinansAyarKaydi { anahtar: string; deger: number; surum: number; guncellemeAt: Date }
+export interface SatisSuzgeci { durum?: string; ogrenciId?: string; odemeDurumu?: string }
+
+export interface PaketDeposu {
+  tanimlar(aktif: boolean | undefined, tx: AktorTx): Promise<PaketTanimiKaydi[]>;
+  tanimBul(id: string, tx: AktorTx): Promise<PaketTanimiKaydi | null>;
+  /** Satış ile pasifleştirme sıralanır: satış açılırken paylaşımlı, değişimde özel kilit. */
+  tanimKilitle(id: string, ozel: boolean, tx: AktorTx): Promise<PaketTanimiKaydi | null>;
+  tanimEkle(g: PaketTanimiGirdisi, tx: AktorTx): Promise<PaketTanimiKaydi>;
+  tanimGuncelle(id: string, g: PaketTanimiDegisimi, tx: AktorTx): Promise<PaketTanimiKaydi>;
+  tanimPasiflestir(id: string, neden: string, tx: AktorTx): Promise<PaketTanimiKaydi>;
+  /** Satış açılabilir öğrenci: silinmemiş ve hesap durumu pasif/arşiv değil. */
+  ogrenciSatisUygunMu(ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  finansAyarlari(tx: AktorTx): Promise<FinansAyarKaydi[]>;
+  finansAyarKilitle(anahtar: string, tx: AktorTx): Promise<FinansAyarKaydi | null>;
+  finansAyarGuncelle(anahtar: string, deger: number, aktorId: string, tx: AktorTx): Promise<FinansAyarKaydi>;
+  satisEkle(g: SatisGirdisi, tx: AktorTx): Promise<SatisKaydi>;
+  satislar(s: SatisSuzgeci, tx: AktorTx): Promise<SatisKaydi[]>;
+  satisBulOdemeden(odemeId: string, tx: AktorTx): Promise<SatisKaydi | null>;
+  /** DEFINER işlev: ödeme onayı + paket + hak, tek işlem. Dönüş: yeni öğrenci paketi kimliği. */
+  odemeOnayla(odemeId: string, tx: AktorTx): Promise<string>;
+  /** DEFINER işlev: ödeme reddi, satış iptal; hak yazılmaz. */
+  odemeReddet(odemeId: string, neden: string, tx: AktorTx): Promise<void>;
 }

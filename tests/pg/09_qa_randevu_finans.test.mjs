@@ -185,7 +185,11 @@ test('QA-C1 ders semasindaki SECURITY DEFINER islevleri: yalniz TRIGGER, sabit s
   // 0019 RLS yardimcilari: bilincli, adlari sabit DEFINER islevler (trigger degil). Her biri sabit search_path, superuser olmayan sahip, PUBLIC'e kapali olmali.
   const RLS_YARDIMCILARI = new Set(['rls_izinli', 'rls_ogrenci_kendisi', 'rls_veli_baglisi', 'rls_oturum_ogretmeni', 'rls_randevu_oku', 'rls_randevu_yaz', 'rls_randevu_id_oku', 'rls_yoklama_yaz', 'rls_iptal_yaz', 'yer_tutan_sayisi']);
   for (const x of f) {
-    if (RLS_YARDIMCILARI.has(x.proname)) {
+    // 0021 (kararlar/04 madde 41): paket semasindaki iki DEFINER islev (odeme_onayla/odeme_reddet) trigger degildir; ozellikleri tests/pg/01_yetki allowlist'i
+    // ve apps/api/test/paket-pg.test.ts (sabit search_path, PUBLIC'e kapali, sahip superuser/BYPASSRLS degil) tarafindan ayrica sinanir.
+    if (['odeme_onayla', 'odeme_reddet'].includes(x.proname)) {
+      assert.equal(x.ret === 'uuid' || x.ret === 'void', true, `${x.proname} donus tipi`);
+    } else if (RLS_YARDIMCILARI.has(x.proname)) {
       const [p] = await mig`SELECT has_function_privilege('public', p.oid, 'EXECUTE') AS acik FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'ders' AND p.proname = ${x.proname}`;
       assert.equal(p.acik, false, `${x.proname} PUBLIC'e acik`);
     } else {

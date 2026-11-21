@@ -55,3 +55,12 @@ GRANT SELECT ON ders.katilim_gorunumu TO akademi_app;
 -- (kisi/paket genel GRANT'i yukarida UPDATE/DELETE verdigi icin once geri alinir; tablo duzeyi REVOKE kolon yetkisini de kaldirir.)
 REVOKE UPDATE, DELETE ON paket.ogrenci_paketi FROM akademi_app;
 GRANT UPDATE (hak_surum, durum) ON paket.ogrenci_paketi TO akademi_app;
+-- Paket satisi ve odeme (0021, Faz 2 dilim 1): paket tanimi silinmez; kod/para birimi/kimlik degistirilemez. satis ve odeme YALNIZ eklenir ve okunur:
+-- durum/hak degisimi paket.odeme_onayla ve paket.odeme_reddet DEFINER islevlerindedir (kararlar/04 madde 41). Finans ayari yalniz deger kolonlari guncellenir.
+REVOKE DELETE, TRUNCATE ON paket.paket_tanimi FROM akademi_app;
+REVOKE UPDATE ON paket.paket_tanimi FROM akademi_app;
+GRANT UPDATE (ad, tur, brans_id, ders_sayisi, gecerlilik_gun, fiyat_kurus, kapsam, aktif, pasif_neden, surum, guncelleme_at) ON paket.paket_tanimi TO akademi_app;
+REVOKE ALL ON paket.satis, paket.odeme, paket.finans_ayar FROM akademi_app;
+GRANT SELECT, INSERT ON paket.satis, paket.odeme TO akademi_app;
+GRANT SELECT ON paket.finans_ayar TO akademi_app;
+GRANT UPDATE (deger, surum, guncelleyen_id, guncelleme_at) ON paket.finans_ayar TO akademi_app;

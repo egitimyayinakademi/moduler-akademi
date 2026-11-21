@@ -8,6 +8,8 @@ export interface IslemBaglami {
   ip: string;
   cihaz: string | null;
   istekId: string;
+  /** Bu oturumun son 5 dakikada yeniden doğrulaması var mı (hassas işlemde servis kontrol eder). */
+  yenidenDogrulamaGecerli?: boolean;
 }
 
 /** Yalnız yetki kancasından geçmiş rotalarda çağrılır; kimlik yoksa güvenli tarafa düşer. */
@@ -21,5 +23,6 @@ export function islemBaglami(istek: FastifyRequest): IslemBaglami {
     ip: istek.ip,
     cihaz: ua ? ua.slice(0, 200) : null,
     istekId: String(istek.id),
+    yenidenDogrulamaGecerli: k.yenidenDogrulamaGecerli === true,
   };
 }

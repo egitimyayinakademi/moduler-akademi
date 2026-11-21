@@ -38,10 +38,13 @@ test('akademi_app hicbir tablonun/semanin/fonksiyonun sahibi degil', async () =>
   assert.deepEqual([...f], []);
 });
 
-test('uygulama semalarinda SECURITY DEFINER fonksiyon yok (yetki yukseltme yolu)', async () => {
+// Faz 2 (kararlar/04 madde 41): paket semasinda DEFINER YALNIZ bu allowlist'tedir; her biri hak yazan tek kontrollu yoldur
+// (icinde yetki, durum, dort goz dogrulanir). Yeni bir DEFINER eklemek bu listeyi ve ilgili migrasyon yorumunu bilincli degistirmek demektir.
+const PAKET_DEFINER_IZINLI = ['paket.odeme_onayla', 'paket.odeme_reddet'];
+test('uygulama semalarinda SECURITY DEFINER fonksiyon yok (yetki yukseltme yolu); paket semasinda yalniz allowlist', async () => {
   const f = await sql`SELECT n.nspname || '.' || p.proname AS ad FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-                       WHERE n.nspname IN ('kimlik','kisi','sistem','paket') AND p.prosecdef`;
-  assert.deepEqual([...f], []);
+                       WHERE n.nspname IN ('kimlik','kisi','sistem','paket') AND p.prosecdef ORDER BY 1`;
+  assert.deepEqual(f.map((x) => x.ad), PAKET_DEFINER_IZINLI);
 });
 
 for (const tablo of ['paket.hak_defteri', 'sistem.denetim_kaydi']) {

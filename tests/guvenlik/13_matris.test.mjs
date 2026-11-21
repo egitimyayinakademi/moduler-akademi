@@ -101,6 +101,18 @@ const UCLAR = [
   ['GET', '/veliler', 'veli.goruntule', [S, Y, D, F]],
   // Numara acma (spec 20.2): ayri istek, yalniz veli.baglanti (Finans acamaz); her acis denetlenir.
   ['GET', '/veliler/:id/iletisim', 'veli.baglanti', [S, Y, D]],
+  // Faz 2 dilim 1 (karar 04/34-41): paket tanimi, satis, odeme onayi/reti, finans ayari. Satis ve onay/ret Idempotency-Key ister. Indirimli satis ve ret yeniden dogrulamayi
+  // serviste ister (rota yapilandirmasi sabit); finans ayari rotada ister. Satis acma yalniz paket.duzenle (Super, Yonetici); onay ve ret finans.duzenle (Finans dahil).
+  ['GET', '/paketler', 'paket.goruntule', PERSONEL],
+  ['POST', '/paketler', 'paket.duzenle', [S, Y]],
+  ['PUT', '/paketler/:id', 'paket.duzenle', [S, Y]],
+  ['POST', '/paketler/:id/pasiflestir', 'paket.duzenle', [S, Y]],
+  ['GET', '/satislar', 'finans.goruntule', [S, Y, D, F]],
+  ['POST', '/satislar', 'paket.duzenle', [S, Y]],
+  ['POST', '/odemeler/:id/onayla', 'finans.duzenle', [S, Y, F]],
+  ['POST', '/odemeler/:id/reddet', 'finans.duzenle', [S, Y, F]],
+  ['GET', '/finans-ayarlari', 'finans.goruntule', [S, Y, D, F]],
+  ['PUT', '/finans-ayarlari/:anahtar', 'ayar.duzenle', [S, Y], { yeniden: true }],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);
