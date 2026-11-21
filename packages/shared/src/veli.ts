@@ -65,7 +65,7 @@ export function veliKaydiniFiltrele(kimlik: Kimlik | null | undefined, kayit: Ve
     adSoyad: kayit.adSoyad,
     telefon: kayit.telefon === null ? null : telefonMaskele(kayit.telefon),
     eposta: kayit.eposta === null ? null : epostaMaskele(kayit.eposta),
-    numaraAcilabilir: izinVarMi(kimlik, "veli.baglanti"),
+    numaraAcilabilir: izinVarMi(kimlik, "veli.baglanti") && kayit.cocuklar.some((c) => c.yasSinifi !== "yas_18_ustu"),
     cocuklar: kayit.cocuklar.map((c) => ({ id: c.id, adSoyad: c.adSoyad, yasSinifi: c.yasSinifi })),
   };
 }

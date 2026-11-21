@@ -170,7 +170,7 @@ export interface KullaniciDeposu {
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
 }
 
-export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon" | "veli_ara";
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon" | "veli_ara" | "veli_numara";
 
 /** Doğrulama kodunun gideceği numara. `veli`: 13-17 öğrencinin kendi numarası yok, kod birincil velinin numarasına gider (karar 19). */
 export interface KodHedefi {
@@ -744,7 +744,8 @@ export interface VeliListeKaydi {
   id: string; ad: string; soyad: string; telefon: string | null; eposta: string | null;
   cocuklar: { id: string; ad: string; soyad: string; dogumTarihi: string }[];
 }
-export interface VeliIletisimKaydi { telefon: string | null; eposta: string | null }
+/** `uygun`: velinin etkin bağlı, 18 yaşını geçmemiş en az bir çocuğu var (veli hesabı yalnız 18 yaş altı içindir; aksi halde numara açılmaz). */
+export interface VeliIletisimKaydi { telefon: string | null; eposta: string | null; uygun: boolean }
 
 export interface OgrenciDeposu {
   listele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<OgrenciSatirKaydi[]>;

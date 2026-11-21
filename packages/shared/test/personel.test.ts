@@ -128,6 +128,13 @@ describe("veli kaydı alan filtresi", () => {
     const metin = JSON.stringify(g);
     for (const sizinti of ["5551234567", "kurum.test", "2012-06-15", "dogumTarihi"]) expect(metin).not.toContain(sizinti);
   });
+  it("numaraAcilabilir: etkin bağlı 18 yaş altı çocuk yoksa (çocuksuz ya da hepsi 18 ve üstü) yetkili rolde bile false", () => {
+    const yetkili = rol("destek");
+    const cocuk = (yasSinifi: string) => ({ id: "c", adSoyad: "C", yasSinifi }) as VeliKaydi["cocuklar"][number];
+    expect(veliKaydiniFiltrele(yetkili, { ...kayit, cocuklar: [cocuk("yas_18_ustu")] })!.numaraAcilabilir).toBe(false);
+    expect(veliKaydiniFiltrele(yetkili, { ...kayit, cocuklar: [] })!.numaraAcilabilir).toBe(false);
+    expect(veliKaydiniFiltrele(yetkili, { ...kayit, cocuklar: [cocuk("yas_18_ustu"), cocuk("yas_13_alti")] })!.numaraAcilabilir).toBe(true);
+  });
   it("planlama, öğretmen, öğrenci, veli ve kimliksiz: kayıt dönmez", () => {
     expect(veliKaydiniFiltrele(rol("planlama"), kayit)).toBeNull();
     for (const tur of ["ogretmen", "ogrenci", "veli"] as const) expect(veliKaydiniFiltrele({ kullaniciId: "k", turler: [tur] }, kayit)).toBeNull();

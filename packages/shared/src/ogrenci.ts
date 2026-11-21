@@ -206,3 +206,5 @@ export interface OgrenciIsKalemi {
 
 /** Veli arama hız sınırı (aktör başına kayan pencere): telefon numaralandırmaya karşı (QA İ-6). Aşılınca 429. */
 export const VELI_ARAMA_SINIRI = { limit: 30, pencereSn: 15 * 60 } as const;
+/** Veli numara açma hız sınırı (aktör başına kayan pencere): toplu numara çekmeyi yavaşlatır (bağımsız gözden geçirme, bulgu 2). Aşılınca 429. */
+export const VELI_NUMARA_SINIRI = { limit: 60, pencereSn: 15 * 60 } as const;

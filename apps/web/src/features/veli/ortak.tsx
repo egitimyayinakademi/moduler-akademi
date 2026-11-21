@@ -27,11 +27,12 @@ export type NumaraDurumu = ReturnType<typeof useNumaraAc>;
 /** Maskeli numara aranmaz ve kopyalanmaz; açılan numara arama bağlantısı olur. Finans'ta açma yok. */
 export function Numara({ veli, durum }: { veli: VeliGorunumu; durum: NumaraDurumu }) {
   const { acik, bekliyor, hata, goster, gizle } = durum;
-  if (!veli.telefon) return <span className="soluk">Kayıtlı değil</span>;
+  // Telefon yok ama e-posta var: açma düğmesi yine gerekir (uç ikisini birlikte döndürür).
+  if (!veli.telefon && !(veli.eposta && veli.numaraAcilabilir)) return <span className="soluk">Kayıtlı değil</span>;
   const telefon = acik?.telefon ?? veli.telefon;
   return (
     <>
-      {acik?.telefon ? <a className="og-tel" href={`tel:${acik.telefon}`}>{telefon}</a> : <span aria-label="Maskeli numara">{telefon}</span>}
+      {!telefon ? <span className="soluk">Kayıtlı değil</span> : acik?.telefon ? <a className="og-tel" href={`tel:${acik.telefon}`}>{telefon}</a> : <span aria-label="Maskeli numara">{telefon}</span>}
       {veli.numaraAcilabilir && (
         <>
           {" "}

@@ -22,7 +22,7 @@ export interface OturumAyarlari {
   yenidenDogrulamaSn: number;
   /** Hesap başına kayan pencerede yanlış kod sınırı: aşılınca hesap kod ve parola adımında kilitlenir (B-05). */
   kodHataSiniri: SinirAyari;
-  sinirlar: Record<Exclude<SinirKapsami, "on_izleme_kullanici" | "veli_ara">, SinirAyari>;
+  sinirlar: Record<Exclude<SinirKapsami, "on_izleme_kullanici" | "veli_ara" | "veli_numara">, SinirAyari>;
 }
 
 const ON_BES_DAKIKA = 15 * 60;

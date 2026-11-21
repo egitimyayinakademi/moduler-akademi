@@ -6,7 +6,7 @@ Tek güncel plan: `PLAN.md` (v5). Kullanıcı onayları: `ekip/kararlar/04_kulla
 Tek ana oturum çalışır: analiz eder, tasarlar, kodlar, test eder, çalıştırır. Uzman ekip (ajan) sistemi kaldırıldı; eski ajan tanımları `arsiv/ekip/ajanlar_eski/` içinde. Alt ajan yalnız çok okuma gerektiren işte (çok dosyalı arama, envanter, test koşup özetleme) kullanılır; küçük iş için başlatılmaz. Para, güvenlik, yetki ve migrasyon koduna ajan yazmaz, yalnız okur.
 
 ## Durum
-Faz 0 bitti (QA onaylı). Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. **Güncel durum, bitenler, sırada ne var ve dosya haritası `ekip/OZET.md` içinde; önce onu oku.** Kurulu yapı: `apps/web` (Vite + React), `apps/api` (rota → servis → depo), `packages/shared`, `db/migrations` (sıralı, 0015'e kadar), `scripts/yedek.mjs`, `deploy/` (örnek, sınanmadı). Tasarım `ekip/faz1/`, lider kararları `ekip/kararlar/10_*`, "bitti" kapısı `ekip/tartisma/faz1_qa-security-engineer.md`.
+Faz 0 bitti (QA onaylı). Faz 1 (ders ve randevu) kodlanıyor, dal `faz-1-ders-randevu`. **Güncel durum, bitenler, sırada ne var ve dosya haritası `ekip/OZET.md` içinde; önce onu oku.** Kurulu yapı: `apps/web` (Vite + React), `apps/api` (rota → servis → depo), `packages/shared`, `db/migrations` (sıralı, 0020'ye kadar), `scripts/yedek.mjs`, `deploy/` (örnek, sınanmadı). Tasarım `ekip/faz1/`, lider kararları `ekip/kararlar/10_*`, "bitti" kapısı `ekip/tartisma/faz1_qa-security-engineer.md`.
 
 Yeni bir özellikte önce gereksinim ve tasarımı netleştir; plan metnini veya [KARAR] maddesini değiştiren konularda tartışıp kullanıcı onayı al (bkz. `ekip/PROTOKOL.md`), sonra kodla.
 

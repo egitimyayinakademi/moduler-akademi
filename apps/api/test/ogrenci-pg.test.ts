@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bugunTR } from "@akademi/shared";
+import { bugunTR, VELI_NUMARA_SINIRI } from "@akademi/shared";
 import { buildApp } from "../src/app";
 import { havuzOlustur, type Sql } from "../src/db";
 import { pgDepolari, type Depolar } from "../src/depo";
@@ -404,6 +404,50 @@ describe.skipIf(!SAHIP_URL)("öğrenci ve veli kaydı (gerçek PostgreSQL, uygul
       expect(acilislar).toHaveLength(3);
       for (const a of acilislar) for (const sizinti of [veli.telefon, veli.eposta]) expect(JSON.stringify(a.sonra)).not.toContain(sizinti);
       expect((await cagir("GET", "/veliler/00000000-0000-4000-8000-000000000000/iletisim", r.destek!)).statusCode).toBe(404);
+    });
+
+    it("numara açma: bağı kapanmış ya da tüm çocukları 18 yaşını geçmiş velinin numarası açılmaz (olmayan veliyle aynı 404); 18 yaş altı çocuklu veli açılır", async () => {
+      const veliAd = ad("Kapsam Veli");
+      const veli = veliYeni({ adSoyad: veliAd, eposta: yeniEposta() });
+      await kayitli(10, { veliler: [veli] });
+      const veliId = String((await cagir("GET", `/veliler?ara=${encodeURIComponent(veliAd)}`, r.destek!)).json().veliler[0].id);
+      const yol = `/veliler/${veliId}/iletisim`;
+      expect((await cagir("GET", yol, r.destek!)).statusCode).toBe(200);
+      const listeAc = async () => (await cagir("GET", `/veliler?ara=${encodeURIComponent(veliAd)}`, r.destek!)).json().veliler[0].numaraAcilabilir as boolean;
+      expect(await listeAc()).toBe(true);
+
+      // Tüm çocukları 18 yaşını geçti: liste bayrağı kapanır, uç olmayan veliyle aynı 404.
+      const ogrenciler = await sahip<{ id: string; dogum: string }[]>`SELECT o.id, o.dogum_tarihi::text AS dogum FROM kisi.veli_ogrenci vo JOIN kisi.ogrenci_profili o ON o.id = vo.ogrenci_id WHERE vo.veli_id = ${veliId}`;
+      try {
+        for (const o of ogrenciler) await sahip`UPDATE kisi.ogrenci_profili SET dogum_tarihi = DATE '2000-01-01' WHERE id = ${o.id}`;
+        expect(await listeAc()).toBe(false);
+        const yetim = await cagir("GET", yol, r.destek!);
+        const yok = await cagir("GET", "/veliler/00000000-0000-4000-8000-000000000000/iletisim", r.destek!);
+        expect(yetim.statusCode).toBe(404);
+        expect(yetim.body).toBe(yok.body);
+      } finally {
+        for (const o of ogrenciler) await sahip`UPDATE kisi.ogrenci_profili SET dogum_tarihi = ${o.dogum}::date WHERE id = ${o.id}`;
+      }
+      expect((await cagir("GET", yol, r.destek!)).statusCode).toBe(200);
+    });
+
+    it("numara açma hız sınırı: aktör başına pencerede 60 açış, 61. COK_FAZLA_DENEME 429 + Retry-After; sınır başka aktörü etkilemez", async () => {
+      const veliAd = ad("Sinir Veli");
+      await kayitli(10, { veliler: [veliYeni({ adSoyad: veliAd, eposta: yeniEposta() })] });
+      const veliId = String((await cagir("GET", `/veliler?ara=${encodeURIComponent(veliAd)}`, r.destek!)).json().veliler[0].id);
+      const yol = `/veliler/${veliId}/iletisim`;
+      await sahip`DELETE FROM kimlik.giris_siniri WHERE kapsam = 'veli_numara'`;
+      try {
+        for (let i = 0; i < VELI_NUMARA_SINIRI.limit; i++) expect((await cagir("GET", yol, r.destek!)).statusCode, `açış ${i + 1}`).toBe(200);
+        const asan = await cagir("GET", yol, r.destek!);
+        expect(asan.statusCode).toBe(429);
+        expect(asan.json().kod).toBe("COK_FAZLA_DENEME");
+        expect(Number(asan.headers["retry-after"])).toBeGreaterThan(0);
+        expect(asan.body).not.toMatch(/[+]90|@/);
+        expect((await cagir("GET", yol, r.yonetici!)).statusCode).toBe(200);
+      } finally {
+        await sahip`DELETE FROM kimlik.giris_siniri WHERE kapsam = 'veli_numara'`;
+      }
     });
   });
 });

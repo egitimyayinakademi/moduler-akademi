@@ -1,5 +1,5 @@
 import {
-  adMaskele, adSoyadAyir, bagKapatIstegiSemasi, birincilIstegiSemasi, dogumTarihiDuzeltIstegiSemasi, iletisimIstegiSemasi, OGRENCI_DUZELTME_KURALLARI, veliTelefonIstegiSemasi, VELI_ARAMA_SINIRI, kayitKurali, OGRENCI_KURALLARI, ogrenciKayitIstegiSemasi, ogrenciListeSorgusuSemasi, telefonNormalize, UygulamaHatasi, veliAraIstegiSemasi,
+  adMaskele, adSoyadAyir, bagKapatIstegiSemasi, birincilIstegiSemasi, dogumTarihiDuzeltIstegiSemasi, iletisimIstegiSemasi, OGRENCI_DUZELTME_KURALLARI, veliTelefonIstegiSemasi, VELI_ARAMA_SINIRI, VELI_NUMARA_SINIRI, kayitKurali, OGRENCI_KURALLARI, ogrenciKayitIstegiSemasi, ogrenciListeSorgusuSemasi, telefonNormalize, UygulamaHatasi, veliAraIstegiSemasi,
   veliBaglaIstegiSemasi, veliGirdisiVarMi, veliKaydiniFiltrele, veliListeSorgusuSemasi, yasSinifi,
   type Kimlik, type OgrenciAyrintisi, type OgrenciIsKalemi, type OgrenciIsKalemiTuru, type OgrenciSatiri, type VeliAramaSonucu, type VeliGirdisi, type VeliGorunumu, type VeliIletisimi, type YasSinifi,
 } from "@akademi/shared";
@@ -185,10 +185,14 @@ export class OgrenciServisi {
    */
   async veliIletisimiAc(veliIdHam: string, b: IslemBaglami): Promise<VeliIletisimi> {
     const veliId = kimlikCoz(veliIdHam);
+    // Hız sınırı işlemin DIŞINDA sayılır (başarısız istek sayacı geri almaz); aktör başına, toplu numara çekmeyi yavaşlatır.
+    const { sayac, kalanSn } = await this.d.oturum.sinirArtir("veli_numara", sha256(b.aktorId), VELI_NUMARA_SINIRI.pencereSn);
+    if (sayac > VELI_NUMARA_SINIRI.limit) throw new UygulamaHatasi("COK_FAZLA_DENEME", { retryAfter: Math.max(1, kalanSn) });
     return this.islem(b, async (tx) => {
       await this.izin(b, tx, "veli.baglanti");
       const k = await this.d.ogrenci.veliIletisim(veliId, tx);
-      if (!k) throw new UygulamaHatasi("BULUNAMADI", {});
+      // Veli hesabı yalnız 18 yaş altı içindir: etkin bağlı 18 yaş altı çocuğu kalmayan velinin numarası açılmaz (olmayan veliyle aynı yanıt).
+      if (!k || !k.uygun) throw new UygulamaHatasi("BULUNAMADI", {});
       await this.denetle("veli.numara_goruntulendi", "veli", veliId, b, tx, { sonra: { degisen: ["telefon", "eposta"] } });
       return { telefon: k.telefon, eposta: k.eposta };
     });

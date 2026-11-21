@@ -141,10 +141,13 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
   }
 
   async veliIletisim(veliId: string, tx: AktorTx): Promise<VeliIletisimKaydi | null> {
-    const [r] = await tx<{ telefon: string | null; eposta: string | null }[]>`
-      SELECT k.telefon, k.eposta FROM kisi.veli v JOIN kimlik.kullanici k ON k.id = v.kullanici_id
+    const [r] = await tx<{ telefon: string | null; eposta: string | null; uygun: boolean }[]>`
+      SELECT k.telefon, k.eposta,
+             EXISTS (SELECT 1 FROM kisi.veli_ogrenci vo JOIN kisi.ogrenci_profili o ON o.id = vo.ogrenci_id
+                      WHERE vo.veli_id = v.id AND vo.bitis_at IS NULL AND o.silindi_at IS NULL AND kisi.yas_sinifi(o.dogum_tarihi) <> 'yas_18_ustu') AS uygun
+        FROM kisi.veli v JOIN kimlik.kullanici k ON k.id = v.kullanici_id
        WHERE v.id = ${veliId} AND v.silindi_at IS NULL AND k.silindi_at IS NULL`;
-    return r ? { telefon: r.telefon, eposta: r.eposta } : null;
+    return r ? { telefon: r.telefon, eposta: r.eposta, uygun: r.uygun } : null;
   }
 
   async bagKilitle(veliId: string, ogrenciId: string, tx: AktorTx): Promise<{ bagId: string; birincil: boolean } | null> {
