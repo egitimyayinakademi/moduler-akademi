@@ -70,3 +70,7 @@ Eşleme (uç -> bayt bayt aynı 404 testi; "kendi" 200 ya da 404 değil):
 | `POST /ders-oturumlari/:id/yoklama-duzelt`, `/tamamla` (yönetim, kendi kaydı) | `qa-p9-pg` (KENDI_KAYDI 403), `duzeltme-is-listesi-pg` "yabancı ve olmayan randevu bayt bayt aynı 404" |
 | Personel yazma uçları (rol ekseni) | `13_matris` uç x 8 kimlik; rota tablosu gerçek uygulamadan okunur |
 `13_matris` koruması yeni dosyayı da kapsar (7/7 geçti, todo 0). Yeni test 3 ardışık koşumda yeşil. Veli uçları Faz 3 (girişi yok): matriste 403.
+
+# Kapı 5: hak sayısı sorgu = API = ekran (2026-11-21)
+Yeni `apps/web/e2e/ortak/hak-esitligi-gercek.spec.ts` (web ve mobil ayrı yerleşim, gerçek API, `akademi_test`; fikstür `veri.ts` `hakTohumu`, DB gerçeği `hakDurumu`). Senaryo: 5 haklık grup paketi olan öğrenci; personel (Süper) gerçek uçlarla randevu alır, sonra süre içinde iptal eder. Her adımda (açılış 5, randevu sonrası 4, iptal sonrası 5) üç kaynak karşılaştırılır: `paket.kullanilabilir_hak` görünümü toplamı = `GET /ogrenciler/:id` `kullanilabilirHak` = öğrenci ayrıntı ekranındaki "Kalan hak" (web `dd`, mobil `p`). Sonda defter değişmezi: randevu başına net hak `[0]` (yalnız -1 ya da 0). Web ve mobil 2 koşumda yeşil, taşma yok.
+Sınır: sayıyı gösteren ekran öğrenci ayrıntısıdır (yönetim). Öğrencinin kendi ekranında toplam hak sayısı yoktur (Ders Bul yalnız "1 hak kullanılır" ve bitiş gösterir; `dikey-gercek` bunu sınar); kalan toplam için uç henüz yok (ürün işi: "kalan hak toplamı uç").

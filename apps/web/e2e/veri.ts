@@ -245,3 +245,47 @@ export async function birikimiDenetle(): Promise<void> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface HakTohumu { ogrenciId: string; ogrenciAd: string; oturumId: string; baslangic: number }
+
+/**
+ * Hak eşitliği senaryosu: bu çalıştırmaya özel girişsiz öğrenci (5 haklık grup paketi, açılış), bu çalıştırmaya özel öğretmen/kurs ve ~30 saat sonra yayında grup dersi.
+ * Randevu ve iptal gerçek API üzerinden yapılır (spec); burada yalnız fikstür.
+ */
+export async function hakTohumu(): Promise<HakTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const [ornek] = await sql`SELECT parola_hash FROM kimlik.kullanici WHERE eposta = 'ogretmen@gelistirme.test'`;
+    if (!ornek) throw new Error("Gelistirme kullanicilari yok (kurulum calismadi).");
+    const [profil] = await sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Hak', ${`Eşitlik ${x}`}, DATE '2010-05-01') RETURNING id`;
+    const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${`e2e-hak-${x}@e2e.test`}, ${`+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`}, ${ornek.parola_hash}, 'Hak', ${`Hoca ${x}`}, 'aktif') RETURNING id`;
+    await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, 'ogretmen')`;
+    const [ogrt] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${k.id}) RETURNING id`;
+    const [brans] = await sql`INSERT INTO ders.brans (ad) VALUES (${`Hak Branş ${x}`}) RETURNING id`;
+    await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${ogrt.id}, ${brans.id})`;
+    const [kurs] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${brans.id}, ${`Hak Kurs ${x}`}, 'grup', 60, 1, 5) RETURNING id`;
+    const bas = Math.ceil((Date.now() + 30 * SAAT) / DAKIKA) * DAKIKA;
+    const [oturum] = await sql`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+      VALUES (${kurs.id}, ${ogrt.id}, ${new Date(bas).toISOString()}, 60, ${new Date(bas + 60 * DAKIKA).toISOString()}, 'grup', 1, 5, ${new Date(bas - SAAT).toISOString()}, 'yayinda', now()) RETURNING id`;
+    const [tanim] = await sql`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${`E2E-H-${x}`}, ${`Hak paketi ${x}`}, 'grup', 5, 90, 50000) RETURNING id`;
+    const [paket] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu)
+      VALUES (${profil.id}, ${tanim.id}, 5, 50000, now(), now() + interval '60 days', 'grup') RETURNING id`;
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paket.id}, 'acilis', 5, 'e2e acilis')`;
+    return { ogrenciId: profil.id, ogrenciAd: `Hak Eşitlik ${x}`, oturumId: oturum.id, baslangic: bas };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/** Veritabanı gerçeği: kullanılabilir hak (görünüm) ve randevu başına net hak (defter değişmezi: yalnız -1 ya da 0). */
+export async function hakDurumu(ogrenciId: string): Promise<{ kullanilabilir: number; netler: number[] }> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const [k] = await sql`SELECT COALESCE(sum(bakiye), 0)::int AS n FROM paket.kullanilabilir_hak WHERE ogrenci_id = ${ogrenciId}`;
+    const netler = await sql`SELECT COALESCE(sum(h.adet), 0)::int AS net FROM ders.randevu r JOIN paket.hak_defteri h ON h.randevu_id = r.id WHERE r.ogrenci_id = ${ogrenciId} GROUP BY r.id`;
+    return { kullanilabilir: k.n as number, netler: netler.map((r: { net: number }) => r.net) };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
