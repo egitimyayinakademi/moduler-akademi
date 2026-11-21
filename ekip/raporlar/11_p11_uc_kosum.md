@@ -12,4 +12,11 @@ Yöntem: her turda `node tests/pg/sifirla.mjs`, sonra `node --test --test-concur
 Dalgalı test yok; hiçbir turda yeniden koşum gerekmedi.
 
 ## Y eşlemesi (yarış testi nerede)
-Y1 `tests/pg/08_randevu` "son yer: 100 paralel" (tek kazanan, 40P01/40001 yok); Y2/Y3/Y9 `02_hak_defteri_yaris`, `09_qa_randevu_finans` (QA-A3..A5) ve `randevu-pg` idempotency; Y5 `08_randevu` (çakışma) ve `randevu-pg`; Y6-Y8, Y10 `randevu-pg`, `ders-oturumu-pg`, `duzeltme-is-listesi-pg`, `qa-p9-pg`; Y12 `yoklama-pg`/`qa-p9-pg`. Y4, Y11, Y13 için ayrı adlı test aramadım; kapsamı `02_hak_defteri_yaris` (kilit sırası), `aktor-pg`/idempotency testleri ve RLS paketleri (`tests/pg/11_rls_ders`) üstlenir. Satır satır doğrulanmış eşleme DEĞİL: Y4 (en yakın bitiş, SKIP LOCKED yok), Y11 (süreç ölümü + aynı anahtar) ve Y13 (RR altında 40001) için adlı kanıt açık kalır; gerekirse ayrı test yazılır.
+Y1 `tests/pg/08_randevu` "son yer: 100 paralel" (tek kazanan, 40P01/40001 yok); Y2/Y3/Y9 `02_hak_defteri_yaris`, `09_qa_randevu_finans` (QA-A3..A5) ve `randevu-pg` idempotency; Y5 `08_randevu` (çakışma) ve `randevu-pg`; Y6-Y8, Y10 `randevu-pg`, `ders-oturumu-pg`, `duzeltme-is-listesi-pg`, `qa-p9-pg`; Y12 `yoklama-pg`/`qa-p9-pg`. Y4, Y11 ve Y13 için adlı test yoktu; bu turda yazıldı (aşağıda).
+
+## Y4, Y11, Y13 testleri (eklendi)
+- **Y4** `apps/api/test/yaris-y4-y11-pg.test.ts`: öğrencinin en yakın bitişli paketi sahip bağlantıyla `FOR UPDATE` kilitlenir, `POST /randevularim` kilitte BEKLER (`pg_locks`, atlayıp uzak paketten düşmez); kilit düşünce hak en yakın paketten düşer, uzak paketin bakiyesi 1 kalır. Test içinde 3 tekrar.
+- **Y11** aynı dosya: istek kilitte beklerken arka ucu `pg_terminate_backend` ile sonlandırılır (süreç ölümü benzetimi; uygulama rolü kendi arka uçlarını sonlandırabilir, sahip rol edemez); istek 4xx/5xx döner, defterde hak yok; kilit süresi (1,5 sn) dolana kadar ara yanıtlar 5xx olmaz, aynı anahtar sonunda 201 alır, tekrar aynı randevu kimliğini döner; tek randevu, tek `kullanildi`. Test içinde 2 tekrar.
+- **Y13** `tests/pg/12_y13_rr_rls_kontenjan.test.mjs`: (a) RLS: 12 hesaplı öğrenci kendi aktörüyle 4 boş yere paralel, tam 4 başarı, 8 `23514`, öğrenci başkasının randevusunu göremez; (b) REPEATABLE READ: hatalar yalnız 23514/40001, kontenjan aşılmaz; (c) RR + yeniden deneme (aktorIslemi davranışı): tam 4 başarı, 40P01 yok; (d) RR bakiye: tek hak, iki derse paralel, tek başarı, bakiye 0.
+
+Üç ardışık koşum: bu üç dosya 3 turda da yeşil (4/4 ve 2/2). Y1-Y13 için artık adlı test var.
