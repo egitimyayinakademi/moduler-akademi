@@ -5,7 +5,7 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 
 | # | Kapı maddesi | Durum | Not |
 |---|---|---|---|
-| 1 | Tek committe sırayla tüm paketler | Kapandı (63fcf1d, 2026-11-21) | Ardışık tam koşum: typecheck temiz; shared, api, web, db:test geçti; pg 137 test (135 geçti, 0 başarısız, 2 todo, `--test-concurrency=1`); güvenlik 379 (378 geçti, 0 başarısız, 1 todo B-25); e2e 58 geçti, 3 atlandı, 2 mobil giriş adımında düştü (kod girişi ekranı), ikisi tek başına geçti: dalgalı. Not: pg paketi paralel koşunca 75 sahte hata verir (deadlock), ardışık koşulmalı |
+| 1 | Tek committe sırayla tüm paketler | Kapandı (2026-11-21, son tam koşum) | `11_p11_uc_kosum.md` son bölüm: typecheck temiz; shared 202, api 568, web 430, db:test 60, pg 139/141 (2 todo), güvenlik 381/382 (1 todo B-25), e2e 63 geçti 1 düştü (mobil ders-gercek goto ERR_ABORTED, düzeltildi, yalnız o spec yeniden koşuldu) |
 | 2 | Güvenlikte `todo` 0 (ön koşullar yeşil) | Kapandı, kabul edilmiş istisnayla (2026-11-21) | Tek todo B-25: bilinçli sınır, kullanıcı AI önerisini onayladı (kararlar/04 madde 33; pilot öncesi yeniden değerlendirilir). B-53, B-51 kapandı |
 | 3 | Sahiplik matrisi %100 (kendi/yabancı/olmayan) | Kapandı (2026-11-21) | `11_p11_uc_kosum.md` Kapı 3: uç -> test eşlemesi; yeni `sahiplik-matrisi-pg` (plan itirazı, randevu listesi, öğretmen üçlüsü), `13_matris` koruması genişledi |
 | 4 | Y1-Y13 üç koşum geçer | Kapandı (2026-11-21) | `11_p11_uc_kosum.md`: pg ve api yarış paketleri üç ardışık turda yeşil (135 + 118, 0 başarısız); Y4, Y11, Y13 için testler yazıldı ve 3 turda yeşil |

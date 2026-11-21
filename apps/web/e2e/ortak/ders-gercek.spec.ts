@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { girisYap, parola, YONETICI } from "../yardimci";
 import { surucu } from "./surucu";
+import { git } from "./dikey";
 
 /** Gerçek API + akademi_test: Süper yönetici branş + kurs + öğretmen ekler, kursu pasifleştirir. Yalnız web ve mobil dikey projelerinde. */
 test.describe("Kurs ve öğretmen (gerçek API)", () => {
@@ -42,7 +43,7 @@ test.describe("Kurs ve öğretmen (gerçek API)", () => {
     await expect(kForm2.getByText("Bu ad zaten kullanılıyor. Başka bir ad yazın.")).toBeVisible();
     await s.dokun(kForm2.getByRole("button", { name: "Vazgeç" }));
 
-    await page.goto("/ogretmenler");
+    await git(page, "/ogretmenler");
     await s.dokun(page.getByRole("button", { name: "Öğretmen ekle" }));
     await s.ogretmenDoldur({ ad, eposta: `ogretmen-${ek}@e2e.test`, telefon: `055${String(randomInt(10_000_000, 99_999_999))}`, brans });
     const onay = page.getByRole("dialog", { name: "Öğretmeni ekle" });
@@ -73,7 +74,7 @@ test.describe("Kurs ve öğretmen (gerçek API)", () => {
     await expect(page.getByRole("heading", { name: ad })).toBeVisible();
 
     // Yetkin öğretmen branş sayfasında görünür; kurs pasifleşir.
-    await page.goto("/kurslar");
+    await git(page, "/kurslar");
     await s.bransAc(brans);
     await expect(s.bransIcerigi(brans)).toContainText(ad);
     if (s.mobil) {

@@ -78,3 +78,16 @@ Sınır: sayıyı gösteren ekran öğrenci ayrıntısıdır (yönetim). Öğren
 # Kapı 6: Takvim ve Genel Bakış e2e (2026-11-21)
 Yeni `apps/web/e2e/ortak/takvim-genel-gercek.spec.ts` (web ve mobil ayrı yerleşim, gerçek API + `akademi_test`; fikstür `veri.ts` `genelTohumu`: bu koşuma özel öğretmen/kurs, 150 dk önce başlayıp biten, yoklaması girilmemiş yayında ders, iki öğrenci randevulu). Genel Bakış: "Yoklaması eksik" bölümünde kalem ("yoklama girilmedi (2 öğrenci)"), "Dersi aç" -> /dersler. Takvim: web hafta ızgarasında blok, mobil ajandada satır; ayrıntı (yan panel / alt sayfa) öğretmen adı ve doluluk; her iki ekranda açık ve koyu temada mavi tarama 0, yatay taşma yok. Web ve mobil 2'şer koşumda yeşil.
 Sınır: hafta ızgarası 08:00-24:00 olduğundan TR saatiyle 08:00 öncesine düşen ders ızgarada yok; o durumda spec yalnız "Bugün" düğmesi ve mavi taramayı sınar. Takvim "Ay", boş hücre tıklama ve taslak sihirbazı (ürün işleri) e2e kapsamında değil, ürün tamamlanınca eklenir.
+
+# Son tam koşum (2026-11-21, 1a72eea üstünde, ardışık, akademi_test e2e öncesi sıfırlandı)
+| Paket | Sonuç |
+|---|---|
+| typecheck | temiz |
+| shared | 202/202 |
+| api | 568 geçti, 5 atlandı (`--maxWorkers=1`) |
+| web | 430/430 |
+| db:test | 60/60 |
+| tests/pg (sıfırlanmış, `--test-concurrency=1`) | 141 test: 139 geçti, 0 başarısız, 2 todo (B-9, B-10) |
+| tests/guvenlik (`--test-concurrency=1`) | 382 test: 381 geçti, 0 başarısız, 1 todo (B-25, kabul edilmiş istisna) |
+| e2e | 63 geçti, 5 atlandı, 1 düştü |
+E2E düşen: mobil `ders-gercek`, `page.goto("/ogretmenler")` `net::ERR_ABORTED` (SPA yönlendirmesi sürerken tam sayfa gezintisi iptal; bilinen davranış, `dikey.ts` `git` yardımcısı bir kez yeniden dener). Tek başına da düştü (kalıcı, dalgalı değil). Düzeltme: `ders-gercek.spec.ts` iki `page.goto` yerine `git(page, ...)`; sonra web ve mobil geçti, mobil 3 koşumda yeşil. Düzeltme tam e2e'de yeniden koşulmadı; yalnız bu spec koşuldu.
