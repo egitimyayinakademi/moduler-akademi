@@ -27,7 +27,7 @@ const odemeGorunumu = (o: OdemeKaydi): OdemeGorunumu => ({
 const satisGorunumu = (s: SatisKaydi): SatisGorunumu => ({
   id: s.id, ogrenciId: s.ogrenciId, paketTanimiId: s.paketTanimiId, dersSayisi: s.dersSayisi, gecerlilikGun: s.gecerlilikGun, dersTuru: s.dersTuru,
   bransId: s.bransId, listeKurus: s.listeKurus, indirimKurus: s.indirimKurus, netKurus: s.netKurus, durum: s.durum as SatisDurumu,
-  olusturanId: s.olusturanId, olusmaAt: s.olusmaAt.toISOString(), odeme: s.odeme ? odemeGorunumu(s.odeme) : null,
+  olusturanId: s.olusturanId, olusmaAt: s.olusmaAt.toISOString(), yerTutmaSayisi: s.yerTutmaSayisi, odeme: s.odeme ? odemeGorunumu(s.odeme) : null,
 });
 const ayarGorunumu = (a: FinansAyarKaydi): FinansAyarGorunumu => ({
   anahtar: a.anahtar as FinansAyarGorunumu["anahtar"], deger: a.deger, surum: a.surum, guncellemeAt: a.guncellemeAt.toISOString(),

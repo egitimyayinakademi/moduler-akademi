@@ -18,19 +18,20 @@ interface SatisSatiri {
   brans_id: string; liste_kurus: string; indirim_kurus: string; net_kurus: string; durum: string; olusturan_id: string; olusma_at: Date;
   o_id: string | null; o_yontem: OdemeKaydi["yontem"] | null; o_tutar: string | null; o_durum: string | null; o_kod: string | null; o_referans: string | null;
   o_not: string | null; o_ret: string | null; o_karar_veren: string | null; o_karar_at: Date | null; o_paket: string | null; o_olusma: Date | null;
-  o_ara_not: string | null; d_id: string | null; d_ad: string | null; d_tur: DekontKaydi["tur"] | null; d_bayt: number | null; d_at: Date | null;
+  o_ara_not: string | null; yt_sayi: number; d_id: string | null; d_ad: string | null; d_tur: DekontKaydi["tur"] | null; d_bayt: number | null; d_at: Date | null;
 }
 const SATIS_ALANLARI = `s.id, s.ogrenci_id, s.paket_tanimi_id, s.ders_sayisi_anlik, s.gecerlilik_gun_anlik, s.ders_turu, s.brans_id,
   s.liste_kurus::text AS liste_kurus, s.indirim_kurus::text AS indirim_kurus, s.net_kurus::text AS net_kurus, s.durum, s.olusturan_id, s.olusma_at,
   o.id AS o_id, o.yontem AS o_yontem, o.tutar_kurus::text AS o_tutar, o.durum AS o_durum, o.eslestirme_kodu AS o_kod, o.referans AS o_referans,
   o.not_metni AS o_not, o.ret_nedeni AS o_ret, o.karar_veren_id AS o_karar_veren, o.karar_at AS o_karar_at, o.ogrenci_paketi_id AS o_paket, o.olusma_at AS o_olusma, o.ara_not AS o_ara_not,
+  (SELECT count(*)::int FROM ders.yer_tutma yt WHERE yt.odeme_id = o.id AND yt.durum = 'acik') AS yt_sayi,
   d.id AS d_id, d.dosya_adi AS d_ad, d.tur AS d_tur, d.bayt AS d_bayt, d.olusma_at AS d_at`;
 /** Son dekont: ödeme başına en yeni kayıt (yeniden yükleme eskisini geçersiz kılmaz, yalnız geride bırakır). */
 const DEKONT_BAGI = `LEFT JOIN LATERAL (SELECT x.id, x.dosya_adi, x.tur, x.bayt, x.olusma_at FROM paket.dekont x WHERE x.odeme_id = o.id ORDER BY x.olusma_at DESC, x.id DESC LIMIT 1) d ON true`;
 const satis = (r: SatisSatiri): SatisKaydi => ({
   id: r.id, ogrenciId: r.ogrenci_id, paketTanimiId: r.paket_tanimi_id, dersSayisi: r.ders_sayisi_anlik, gecerlilikGun: r.gecerlilik_gun_anlik,
   dersTuru: r.ders_turu, bransId: r.brans_id, listeKurus: Number(r.liste_kurus), indirimKurus: Number(r.indirim_kurus), netKurus: Number(r.net_kurus),
-  durum: r.durum, olusturanId: r.olusturan_id, olusmaAt: r.olusma_at,
+  durum: r.durum, olusturanId: r.olusturan_id, olusmaAt: r.olusma_at, yerTutmaSayisi: r.yt_sayi,
   odeme: r.o_id === null ? null : {
     id: r.o_id, satisId: r.id, yontem: r.o_yontem!, tutarKurus: Number(r.o_tutar), durum: r.o_durum!, eslestirmeKodu: r.o_kod!, referans: r.o_referans,
     notMetni: r.o_not, retNedeni: r.o_ret, kararVerenId: r.o_karar_veren, kararAt: r.o_karar_at, ogrenciPaketiId: r.o_paket, araNot: r.o_ara_not, olusmaAt: r.o_olusma!,

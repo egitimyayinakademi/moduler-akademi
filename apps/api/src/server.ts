@@ -3,6 +3,7 @@ import { buildApp } from "./app";
 import { havuzOlustur } from "./db";
 import { pgDepolari, PgIdempotencyDeposu } from "./depo";
 import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
+import { yerTutmaSupurucusuBaslat } from "./servis/yer-tutma-supurucu";
 import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
 
 // Karar .env.local okunmadan verilir: dosya NODE_ENV'i belirleyemez (ortamda zaten varsa ezmez, yoksa bakılmaz).
@@ -29,7 +30,9 @@ const app = await buildApp({
   mobilKokenleri: kokenListesi(process.env.MOBIL_ORIGIN ?? ""),
   guvenilirVekil: guvenilirVekilCoz(process.env.TRUST_PROXY, uretim),
 });
-app.addHook("onClose", async () => { await sql.end({ timeout: 5 }); });
+// Ödemeden önce yer tutma süre sonu (karar 04/34): pg-boss kurulana kadar API sürecinde dakikada bir; iş DB işlevinde.
+const supurucu = yerTutmaSupurucusuBaslat(sql, app.log);
+app.addHook("onClose", async () => { supurucu.durdur(); await sql.end({ timeout: 5 }); });
 for (const sinyal of ["SIGINT", "SIGTERM"] as const) {
   process.once(sinyal, () => { void app.close().then(() => process.exit(0)); });
 }

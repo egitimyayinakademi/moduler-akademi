@@ -597,6 +597,8 @@ export interface RandevuOzetKaydi {
   durum: RandevuKaydi["durum"]; katilim: string | null; iptalSonuAt: string; iptalEdilebilir: boolean; olusmaAt: string;
   telafi: { durum: "bekliyor" | "kullanildi" | "suresi_doldu"; bitisAt: string } | null;
   planItirazEdilebilir: boolean;
+  /** Açık yer tutma (ödeme beklenirken): bitiş hesaplanır, ödeme kontrol altındaysa donuk. */
+  yerTutma: { bitisAt: string; donuk: boolean; odemeId: string } | null;
   /** Yalnız personel listesinde dolu. */
   ogrenciId: string; ogrenciAd: string; yasSinifi: RandevuOgrencisi["yasSinifi"];
 }
@@ -659,6 +661,16 @@ export interface RandevuDeposu {
   ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
+  /** Yer tutma (Faz 2 dilim 3): ders türü + branşla eşleşen, kapasitesi olan en eski açık ödeme; yoksa null. */
+  yerTutmaOdemesi(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string }, tx: AktorTx): Promise<string | null>;
+  acikYerTutmaSayisi(ogrenciId: string, tx: AktorTx): Promise<number>;
+  /** Randevu (onay_bekliyor, hak harcanmaz) + yer tutma kaydı, tek işlemde. */
+  yerTutmaEkle(g: { oturumId: string; ogrenciId: string; odemeId: string; dersBaslangicAt: string; iptalSaat: number; olusturanId: string }, tx: AktorTx): Promise<string>;
+  yerTutmaAcikMi(randevuId: string, tx: AktorTx): Promise<boolean>;
+  /** acik -> iptal (uygulama rolünün yapabildiği tek geçiş). */
+  yerTutmaIptalEt(randevuId: string, tx: AktorTx): Promise<void>;
+  /** Süpürücü (DEFINER işlev): süresi dolmuş ve ödemesi kontrol altında olmayanları kapatır; sayı döner. */
+  yerTutmaSureleriniKapat(tx: AktorTx): Promise<number>;
 }
 
 /** Öğretmen ders satırı (G-17): yalnız öğretmene gösterilecek alanlar; bağlantı, ödeme, iletişim yok. */
@@ -815,6 +827,8 @@ export interface DekontKaydi { id: string; odemeId: string; dosyaAdi: string; tu
 export interface SatisKaydi {
   id: string; ogrenciId: string; paketTanimiId: string; dersSayisi: number; gecerlilikGun: number; dersTuru: "bireysel" | "grup"; bransId: string;
   listeKurus: number; indirimKurus: number; netKurus: number; durum: string; olusturanId: string; olusmaAt: Date; odeme: OdemeKaydi | null;
+  /** Bu ödemeye bağlı AÇIK yer tutma sayısı (Finans listesi: onayda kaç ders otomatik onaylanacak). */
+  yerTutmaSayisi: number;
 }
 export interface SatisGirdisi {
   ogrenciId: string; paketTanimi: PaketTanimiKaydi; indirimKurus: number; indirimGerekce: string | null; olusturanId: string;

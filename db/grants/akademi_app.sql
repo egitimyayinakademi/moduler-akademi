@@ -69,3 +69,8 @@ GRANT UPDATE (deger, surum, guncelleyen_id, guncelleme_at) ON paket.finans_ayar 
 REVOKE ALL ON paket.dekont FROM akademi_app;
 GRANT SELECT, INSERT ON paket.dekont TO akademi_app;
 GRANT UPDATE (durum, ara_not, guncelleme_at) ON paket.odeme TO akademi_app;
+-- Yer tutma (0023, Faz 2 dilim 3): ekle/oku; yalniz durum ve kapanma_at guncellenir (acik -> iptal tetikleyicide). Gorunum salt okunur (security_invoker).
+REVOKE ALL ON ders.yer_tutma, ders.yer_tutma_durumu FROM akademi_app;
+GRANT SELECT, INSERT ON ders.yer_tutma TO akademi_app;
+GRANT UPDATE (durum, kapanma_at) ON ders.yer_tutma TO akademi_app;
+GRANT SELECT ON ders.yer_tutma_durumu TO akademi_app;

@@ -12,3 +12,4 @@ export * from "./paket";
 export * from "./personel";
 export * from "./randevu";
 export * from "./ogretmen-ders";
+export * from "./yer-tutma-supurucu";

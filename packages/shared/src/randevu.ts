@@ -11,7 +11,7 @@ export type RandevuDurumu = (typeof RANDEVU_DURUMLARI)[number];
 export const YER_TUTAN_DURUMLAR = ["onay_bekliyor", "onaylandi", "tamamlandi", "katilmadi"] as const;
 
 /** `iptal_olayi.kaynak` değerleri. Faz 1'de ogrenci (G-14, personel adına da), istisna (G-15) ve akademi (ders iptali) yazılır. */
-export const IPTAL_KAYNAKLARI = ["ogrenci", "yonetim", "istisna", "akademi", "ogretmen_yapamadi", "plan_itirazi", "min_katilimci"] as const;
+export const IPTAL_KAYNAKLARI = ["ogrenci", "yonetim", "istisna", "akademi", "ogretmen_yapamadi", "plan_itirazi", "min_katilimci", "yer_tutma_suresi", "odeme_reddi"] as const;
 
 /** Telafi türetilmiş durumu (L-7): randevu `telafi_bekliyor` kalır, durum telafi paketinden çıkar. */
 export const TELAFI_DURUMLARI = ["bekliyor", "kullanildi", "suresi_doldu"] as const;
@@ -22,6 +22,8 @@ export const HAK_NEDENLERI = { ogrenciIptali: "ogrenci_iptali", istisna: "istisn
 
 /** `DOGRULAMA_HATASI` / `CAKISMA` için `parametreler.kural` değerleri. */
 export const RANDEVU_KURALLARI = {
+  /** 409 `CAKISMA`: öğrencinin en çok 2 açık yer tutması var (karar 04/34). */
+  yerTutmaLimiti: "YER_TUTMA_LIMITI",
   /** 409 `CAKISMA`: öğrencinin bu derste zaten yer tutan randevusu var. */
   zatenRandevu: "ZATEN_RANDEVU",
   /** 400: ders yayında değil, iptal edilmiş ya da rezervasyon kapanışı geçmiş. */
@@ -89,6 +91,8 @@ export const randevuGorunumuSemasi = z.object({
   olusmaAt: z.string(),
   /** Plan itirazı (G-07): ders planı randevudan sonra değişti, ders başlamadı, randevu onaylı. `iptal_sonu` geçmiş olsa da "Bu değişiklik bana uymuyor" ile telafi alınır. */
   planItirazEdilebilir: z.boolean(),
+  /** Ödemeden önce yer tutma (karar 04/34): randevu `onay_bekliyor`, hak harcanmadı. `bitisAt` hesaplanır; ödeme kontrol altındaysa `donuk` (sayaç durur). Yoksa alan gelmez. */
+  yerTutma: z.object({ bitisAt: z.string(), donuk: z.boolean() }).optional(),
 });
 export type RandevuGorunumu = z.infer<typeof randevuGorunumuSemasi>;
 

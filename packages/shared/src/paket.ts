@@ -105,6 +105,8 @@ export interface SatisGorunumu {
   id: string; ogrenciId: string; paketTanimiId: string; dersSayisi: number; gecerlilikGun: number; dersTuru: (typeof DERS_TURLERI)[number]; bransId: string;
   listeKurus: number; indirimKurus: number; netKurus: number; durum: SatisDurumu; olusturanId: string; olusmaAt: string;
   odeme: OdemeGorunumu | null;
+  /** Ödemeye bağlı açık yer tutma sayısı (onayda hak yettiği kadarı otomatik onaylanır). */
+  yerTutmaSayisi: number;
 }
 export interface OdemeGorunumu {
   id: string; satisId: string; yontem: OdemeYontemi; tutarKurus: number; durum: OdemeDurumu; eslestirmeKodu: string;
