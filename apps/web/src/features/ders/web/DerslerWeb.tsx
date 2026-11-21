@@ -2,6 +2,7 @@ import { HassasAkis } from "../../../app/hassasIslem";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor, YanPanel } from "../../../ui";
 import { useDersler } from "../hooks";
 import { SihirbazWeb } from "../../dersplan/web/SihirbazWeb";
+import { DuzenleWeb, EtkilenenPenceresi } from "../../dersplan/web/DuzenleWeb";
 import { AyrintiSatirlari, BAGLANTI_YOK, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni, zaman } from "../ortak";
 
 /**
@@ -59,6 +60,8 @@ export function DerslerWeb() {
           </YanPanel>
         )}
       </div>
+      {o.duzenleAcik && s && <DuzenleWeb oturum={s} onBitti={o.duzenleBitti} kapat={o.duzenleKapat} />}
+      {o.etkilenenId && <EtkilenenPenceresi dersId={o.etkilenenId} baslik={s ? `${s.kursAd}, ${zaman(s)}` : ""} kapat={o.etkilenenKapat} />}
       {o.yeniAcik && <SihirbazWeb onBitti={o.yeniBitti} kapat={o.yeniKapat} />}
       <HassasAkis akis={o.akis} kabuk="pencere" ozetle={islemOzeti} />
     </div>

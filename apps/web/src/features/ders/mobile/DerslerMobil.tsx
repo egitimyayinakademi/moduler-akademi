@@ -4,6 +4,7 @@ import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
 import { useDersler } from "../hooks";
 import { SihirbazMobil } from "../../dersplan/mobile/SihirbazMobil";
+import { DuzenleMobil, EtkilenenSayfasi } from "../../dersplan/mobile/DuzenleMobil";
 import { AyrintiSatirlari, BAGLANTI_YOK, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni } from "../ortak";
 
 /**
@@ -60,6 +61,8 @@ export function DerslerMobil() {
         </AltSayfa>
       )}
       {o.duzenlenebilir && !s && <Fab onClick={o.yeniAc}>Yeni ders</Fab>}
+      {o.duzenleAcik && s && <DuzenleMobil oturum={s} onBitti={o.duzenleBitti} kapat={o.duzenleKapat} />}
+      {o.etkilenenId && <EtkilenenSayfasi dersId={o.etkilenenId} baslik={s ? s.kursAd : ""} kapat={o.etkilenenKapat} />}
       {o.yeniAcik && <SihirbazMobil onBitti={o.yeniBitti} kapat={o.yeniKapat} />}
       <HassasAkis akis={o.akis} kabuk="alt-sayfa" ozetle={islemOzeti} />
     </div>

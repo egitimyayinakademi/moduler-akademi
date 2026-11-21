@@ -4,6 +4,7 @@ import { durumBul, KATILIM_DURUMLARI, RANDEVU_DURUMLARI } from "../../shared/dur
 import { Etiket } from "../../ui";
 import type { IslemOzeti } from "../../app/hassasIslem";
 import type { OturumGorunumu, PersonelRandevuGorunumu } from "./api";
+import { duzenlenebilirMi } from "../dersplan/duzenle";
 import { useDersler, type DersIslemi } from "./hooks";
 
 export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
@@ -115,6 +116,8 @@ export function Eylemler({ o, tam }: { o: OturumGorunumu; tam?: boolean }) {
       {o.durum === "taslak" && <Dugme tam={t} disabled={!d.cevrimici || d.durumMesgul} onClick={() => void d.durumDegistir("yayinla")}>Yayınla</Dugme>}
       {o.durum === "yayinda" && d.randevuYazabilir && <Dugme tam={t} disabled={!d.cevrimici} onClick={d.ekleAc}>Öğrenci ekle</Dugme>}
       {o.durum === "yayinda" && o.randevuSayisi === 0 && <Dugme tur="ikincil" tam={t} disabled={!d.cevrimici || d.durumMesgul} onClick={() => void d.durumDegistir("yayindanAl")}>Yayından al</Dugme>}
+      {duzenlenebilirMi(o) && <Dugme tur="ikincil" tam={t} disabled={!d.cevrimici} onClick={d.duzenleAc}>Düzenle</Dugme>}
+      {(o.durum === "iptal" || !!o.planDegistiAt) && <Dugme tur="ikincil" tam={t} onClick={() => d.etkilenenAc(o.id)}>Etkilenenler</Dugme>}
       {yazilabilir && <Dugme tur="metin" tam={t} disabled={!d.cevrimici} onClick={() => void d.iptalBaslat()}>Dersi iptal et</Dugme>}
     </div>
   );
