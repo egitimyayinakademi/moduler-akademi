@@ -16,7 +16,7 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 | 9 | Gizlilik: günlük/denetim/hata gövdesinde kişi verisi 0 | Kapandı | `14_tarama` M9: günlük, denetim, idempotency, 20+ hata gövdesi (biçim, telefon deseni, kısıt/SQL/23P01 izi 0), hiçbir listede (veli listesi dahil) telefon, e-posta, doğum tarihi yok; veli numarası yalnız `GET /veliler/:id/iletisim` ucunda ve yalnız Süper, Yönetici, Destek yanıtında. Karar 09 ile spec 20.2 çelişkisi 2026-11-21'de spec lehine kapandı |
 | 10 | Performans (500 ders + 5000 randevu, p95 eşikleri, EXPLAIN) | Kapandı (2026-11-21) | `10_p11_performans.md`: RLS açık ölçümde takvim 933 -> 40 ms, Ders Bul 1872 -> 97 ms (iki sorgu düzeltildi); tüm eşikler geçti. Eşzamanlı yazma ve gerçek HTTP ölçülmedi |
 | 11 | Migrasyon 0012-0019 üç DB'de up/down + yedek/doğrula | Kapandı (2026-11-21) | `11_p11_uc_kosum.md` Kapı 11: üç DB 0001-0019 uygulanmış; db:test ve sifirla down/up; yedek al + doğrula 29 tablo, 395 satır aynı. Sunucu yedeği (WAL, RPO/RTO) VPS ile pilot öncesi |
-| 12 | Kararlar, PLAN güncel, Kritik/Yüksek 0 | Kısmen | Kararlar yazılı; açık Orta/Yüksek listesi QA ile birleştirilecek |
+| 12 | Kararlar, PLAN güncel, Kritik/Yüksek 0 | Kısmen (2026-11-21) | `11_p11_uc_kosum.md` Kapı 12: Kritik 0, Yüksek 0 açık; açık Normal: P4-B4, Y1 30 günlük sayaç (bilinçli), P9 N5 (belirsiz). PLAN.md güncelliği ve B-25 kararı kullanıcıda |
 | 13 | Denenmeyenler listesi | Hazır | Gerçek cihaz, SMS, Nginx/TLS, veli uçları (Faz 3) |
 
 ## Sonuç

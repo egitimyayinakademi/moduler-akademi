@@ -116,6 +116,19 @@ export async function sayaclariSifirla(): Promise<void> {
   }
 }
 
+/**
+ * Yalnız giriş hız sınırı sayaçları (hafif). Tam koşumda aynı hesap + IP 15 dakikada 10 girişi aşar (giris_hesap_ip); girişin kendisi bu testlerin konusu değildir
+ * (sınır davranışı tests/guvenlik/03_sinirlar'da sınanır), bu yüzden her e2e girişinden önce sayaç sıfırlanır.
+ */
+export async function girisSayaclariniSifirla(): Promise<void> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    await sql`TRUNCATE kimlik.giris_siniri`;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
 export interface PlanTohumu {
   ek: string;
   brans: string;

@@ -32,3 +32,24 @@ Y1 `tests/pg/08_randevu` "son yer: 100 paralel" (tek kazanan, 40P01/40001 yok); 
 - down/up: `pnpm db:test` (PGlite, tam down/up zinciri) ve `node tests/pg/sifirla.mjs` (gerçek PG `akademi_test_qa`: down, up, grants; bu oturumda onlarca kez) geçti. Canlıda `down` çalıştırılmaz.
 - Yedek: `node scripts/yedek.mjs al` (akademi_dev, 166 KB, 365 öğe) ve `dogrula`: geçici veritabanına yüklendi, 29 tablo, 395 satır, 19 migrasyon kaydı, satır sayıları canlıyla aynı; geçici veritabanı silindi.
 - Sınır: yerel geliştirme yedeği; WAL arşivi, ikinci sağlayıcı, aylık otomatik deneme, RPO/RTO VPS gelince pilot öncesi (karar 17). `yedek/` git dışı, dump kişisel veri içerebilir (geliştirme tohumu).
+
+# Kapı 12: açık Orta/Yüksek bulgu listesi (2026-11-21)
+Yöntem: QA raporlarındaki (10, 12, 14, 08_p6) Yüksek/Orta bulgular okuma ajanıyla kod ve test dosyalarına karşı tarandı; kanıt dosya düzeyindedir (ajan testleri koşmadı, tam paketler ayrıca yeşil: rapor 09 madde 1). Üç kanıt (vekil listesi, B-43 testi, kalan todo listesi) ayrıca elle doğrulandı.
+
+**Kritik: 0. Yüksek: 0 açık.** Yüksek bulguların hepsi kapandı: P4-B1 (sabit oda silinince bağlantısız ders: `BAGLANTI_YOK` reddi), N7/N3 (DB hak üretimi: 0015, QA-B3/B7), Y1 (ders başladıktan sonra yapamadım: yalnız yönetim; kısmi önlem, aşağıya bak), Y2 (pasif öğretmen yazamaz).
+
+Orta/Normal: P4-B2, P4-B3, 12 N1, N2, N4, N5, N6, N8, 14 N1, N2, N3, N4 kapandı. 08_p6 madde 3 (vekil yolları) ve 4 (B-43 `/personel` iletişim) kapanmıştı, rapor tablosu bayattı, bu turda "Kapandı" yazıldı.
+
+**Açık kalanlar (Yüksek değil):**
+| Kimlik | Durum | Not |
+|---|---|---|
+| P4-B4 | Açık (Normal) | Branş kaldırınca yayındaki derslerde öğretmen yetkin dışı kalabilir, uyarı yok; çakışma/yayın yolunda tetikleyici korur. Karar 12 "açık iş" |
+| Y1 kalıntısı | Bilinçli | Öğretmen başına 30 günlük yapamadım sayacı yapılmadı (karar 22'nin ek önlemi); kapatıcı önlem "başladıktan sonra yalnız yönetim" |
+| P9 N5 | Belirsiz | Web hata metinleri (UI/UX) için ayrı kanıt yok; kapı için sorun değil |
+| B-25 | `todo` | Karar 08 bilinçli sınır; DB tetikleyicisi (0020) ya da yazılı kabul, kullanıcı kararı |
+| B-9, B-10 | `todo` (pg) | NFC/NFD e-posta eşdeğeri DB'de yok; `kisi.veli.kullanici_id = ogrenci_profili.kullanici_id` kısıtı yok (uygulama koruyor) |
+| 13_matris sahiplik ekseni | `todo` | Kapı madde 3 |
+
+# Dalgalı e2e (2026-11-21)
+- Mobil `istisna-gercek` ve `plan-gercek` (giriş kod adımında düşüyordu): olası kök neden giriş hız sınırı (`giris_hesap_ip` 10 / 15 dk, tam koşumda yönetici girişi sayısı aşıyor; HİPOTEZ, düşme anındaki uyarı metni kaydedilmemişti). Düzeltme: `apps/web/e2e/yardimci.ts` `girisYap` her girişten önce yalnız `kimlik.giris_siniri` sayaçlarını sıfırlar (`veri.ts` `girisSayaclariniSifirla`) ve kod adımına geçilmezse uyarı metniyle net hata verir. Sınır davranışı `tests/guvenlik/03_sinirlar`'da sınanmaya devam eder. Sonuç: tam e2e 59 geçti, 3 atlandı, 1 düştü; bu iki mobil test geçti (tek tam koşum: kanıt orta, birkaç koşumda izlenmeli).
+- Web `ders-gercek` (düşen tek test): "Kurs ekle" Kaydet sonrası branş bölümü "Bu branşta henüz kurs yok." gösterdi, beklenen kurs satırı gelmedi (10 sn). Tek başına yeniden koşunca geçti: DALGALI. Kök neden bilinmiyor; şüphe: kurs ekleme sonrası `gecersizKil("kurslar")` ile liste tazelemesi ya da sunucu yanıtı arasında yarış (`apps/web/src/shared/sorgu.ts`, `features/kurs/hooks.tsx`). Karantina yok, düzeltme açık iş; gerçek bir arayüz hatası olabilir (liste yenilenmiyor), bu yüzden gizlenmedi.

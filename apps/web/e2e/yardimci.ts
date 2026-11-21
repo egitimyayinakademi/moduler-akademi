@@ -2,6 +2,7 @@ import { existsSync, openSync, readFileSync, readSync, closeSync, statSync } fro
 import { join } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { API_GUNLUGU, PAROLA_DOSYASI, WEB_KOKU } from "./ortam";
+import { girisSayaclariniSifirla } from "./veri";
 
 export const WEB_KOKU_ = WEB_KOKU;
 
@@ -50,9 +51,13 @@ export async function kodBekle(baslangic: number): Promise<string> {
 export async function girisYap(page: Page, eposta: string) {
   await page.getByLabel("E-posta").fill(eposta);
   await page.getByLabel("Şifre", { exact: true }).fill(parola());
+  await girisSayaclariniSifirla();
   const baslangic = gunlukBoyutu();
   await page.getByRole("button", { name: "Devam et" }).click();
-  await expect(page.getByRole("heading", { name: "Kodu girin" })).toBeVisible();
+  const kodBasligi = page.getByRole("heading", { name: "Kodu girin" });
+  const uyari = page.getByRole("alert");
+  await expect(kodBasligi.or(uyari).first()).toBeVisible();
+  if (!(await kodBasligi.isVisible())) throw new Error(`Giriş kod adımına geçmedi: ${(await uyari.first().textContent())?.slice(0, 160)}`);
   await page.getByLabel("Doğrulama kodu").fill(await kodBekle(baslangic));
   await page.getByRole("button", { name: "Giriş yap" }).click();
 }
