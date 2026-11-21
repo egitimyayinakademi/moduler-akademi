@@ -20,3 +20,9 @@ Y1 `tests/pg/08_randevu` "son yer: 100 paralel" (tek kazanan, 40P01/40001 yok); 
 - **Y13** `tests/pg/12_y13_rr_rls_kontenjan.test.mjs`: (a) RLS: 12 hesaplı öğrenci kendi aktörüyle 4 boş yere paralel, tam 4 başarı, 8 `23514`, öğrenci başkasının randevusunu göremez; (b) REPEATABLE READ: hatalar yalnız 23514/40001, kontenjan aşılmaz; (c) RR + yeniden deneme (aktorIslemi davranışı): tam 4 başarı, 40P01 yok; (d) RR bakiye: tek hak, iki derse paralel, tek başarı, bakiye 0.
 
 Üç ardışık koşum: bu üç dosya 3 turda da yeşil (4/4 ve 2/2). Y1-Y13 için artık adlı test var.
+
+# Kapı 8: tohum ret senaryoları ve derleme taraması (2026-11-21)
+- Tohum, üretim bayrağıyla ret: `tests/guvenlik/08_uretim_betik.test.mjs` (14 test, geçti): `NODE_ENV` production/boş/yanlış değerde betik reddeder ve DB'ye yazmaz; hedef veritabanı `akademi_dev` değilse reddeder; `GELISTIRME_IZINLI_DB` adı korumayı genişletmez; parola stdout'a basılmaz.
+- `akademi_app` ile `verildi` (ve `acilis`, `duzeltme`...) yazma reddi: `tests/pg/09_qa_randevu_finans.test.mjs` QA-B7 (geçti) ve `05_sema_degismezleri` B-1.
+- Yeni `tests/guvenlik/15_tohum_derleme.test.mjs` (3 test, 3 ardışık koşum yeşil): web `vite build` çıktısında (js, css, html, json, sw, map) tohum kullanıcıları, `x-test-kullanici`, sahte/bellek depo ve gönderici adları, bağlantı adresi ve test veritabanı adı 0; `apps/api/src` içinde `'verildi'` hak türü üretimi 0 (`verildi_at` kolonu serbest); tohum betiği ve test kimlik başlığı uretim kodundan (yorum satırı hariç) referanslanmaz.
+- Not: API'nin derleme adımı yok (`tsx` ile çalışır); "derleme çıktısı" web çıktısıdır. Canlı dağıtım API paketlenirse aynı tarama o çıktıya genişletilir.
