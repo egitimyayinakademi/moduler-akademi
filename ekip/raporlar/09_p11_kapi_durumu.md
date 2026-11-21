@@ -14,7 +14,7 @@ Son koşumlar (commit 93fa67f): db:test 60/60, tests/pg 135, API 563/563, güven
 | 7 | Link taraması (yanıt, önbellek, SW, günlük, denetim, idempotency) | Kapandı | `tests/guvenlik/14_tarama.test.mjs` M7: gerçek Faz 1 akışı, işaretçi bağlantı değerleri; yanıtta yalnız ayrıntı uçlarında ve izinli 4 rolde, Finans/öğretmen/öğrenci yanıtında 0, günlük/denetim/idempotency 0. SW önbelleği yalnız derleme çıktısı (11_web_pwa, pwa.test) |
 | 8 | Tohum ret senaryoları, derleme taraması | Bilinmiyor | |
 | 9 | Gizlilik: günlük/denetim/hata gövdesinde kişi verisi 0 | Kapandı | `14_tarama` M9: günlük, denetim, idempotency, 20+ hata gövdesi (biçim, telefon deseni, kısıt/SQL/23P01 izi 0), hiçbir listede (veli listesi dahil) telefon, e-posta, doğum tarihi yok; veli numarası yalnız `GET /veliler/:id/iletisim` ucunda ve yalnız Süper, Yönetici, Destek yanıtında. Karar 09 ile spec 20.2 çelişkisi 2026-11-21'de spec lehine kapandı |
-| 10 | Performans (500 ders + 5000 randevu, p95 eşikleri, EXPLAIN) | Açık | Hiç ölçülmedi; RLS politikaları eklendi, ölçüm RLS'li olmalı |
+| 10 | Performans (500 ders + 5000 randevu, p95 eşikleri, EXPLAIN) | Kapandı (2026-11-21) | `10_p11_performans.md`: RLS açık ölçümde takvim 933 -> 40 ms, Ders Bul 1872 -> 97 ms (iki sorgu düzeltildi); tüm eşikler geçti. Eşzamanlı yazma ve gerçek HTTP ölçülmedi |
 | 11 | Migrasyon 0012-0019 üç DB'de up/down + yedek/doğrula | Kısmen | up üç DB'de, db:test down/up; yedek + doğrula bu tur koşulmadı |
 | 12 | Kararlar, PLAN güncel, Kritik/Yüksek 0 | Kısmen | Kararlar yazılı; açık Orta/Yüksek listesi QA ile birleştirilecek |
 | 13 | Denenmeyenler listesi | Hazır | Gerçek cihaz, SMS, Nginx/TLS, veli uçları (Faz 3) |

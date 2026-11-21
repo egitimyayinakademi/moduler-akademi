@@ -25,12 +25,15 @@ const ayrinti = (r: AyrintiSatiri): OturumAyrintiKaydi => ({
   yayinlanmaAt: r.yayinlanma_at ? iso(r.yayinlanma_at) : null,
 });
 
-/** Ortak SELECT listesi (liste, ayrıntı, kilitli okuma). Bağlantı değerleri yalnız ayrıntı sürümünde. */
+/**
+ * Ortak SELECT listesi (liste, ayrıntı, kilitli okuma). Bağlantı değerleri yalnız ayrıntı sürümünde.
+ * `randevu_sayisi` doluluk işleviyle (0019, DEFINER, yalnız sayı) alınır: ham `ders.randevu` sayımı her randevu satırında RLS işlevi çağırır (haftalık takvimde ~1000 çağrı).
+ */
 const SECIM = (tx: AktorTx) => tx`
   o.id, o.kurs_id, k.ad AS kurs_ad, k.brans_id, o.ogretmen_id, btrim(ku.ad || ' ' || ku.soyad) AS ogretmen_ad, o.seri_id, o.seri_sira,
   o.seriden_ayrildi_at IS NOT NULL AS seriden_ayrildi, o.baslangic_at, o.bitis_at, o.sure_dk, o.tur, o.min_kontenjan, o.max_kontenjan,
   o.rezervasyon_kapanis_at, o.durum, o.plan_degisti_at, o.link_modu, (o.link_modu = 'derse_ozel' OR p.sabit_link IS NOT NULL) AS baglanti_var, o.surum,
-  (SELECT count(*)::int FROM ders.randevu rr WHERE rr.oturum_id = o.id AND rr.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) AS randevu_sayisi`;
+  ders.yer_tutan_sayisi(o.id) AS randevu_sayisi`;
 const AYRINTI_SECIM = (tx: AktorTx) => tx`${SECIM(tx)}, o.ozel_link, p.sabit_link, o.iptal_kaynak, o.iptal_gerekce, o.yayinlanma_at`;
 const KAYNAK = (tx: AktorTx) => tx`
   FROM ders.ders_oturumu o

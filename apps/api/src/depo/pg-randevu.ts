@@ -240,11 +240,16 @@ export class PgRandevuDeposu implements RandevuDeposu {
       min_kontenjan: number; max_kontenjan: number; kalan_yer: number; rezervasyon_kapanis_at: Date; benim: boolean; cakisiyor: boolean;
       hak_bitis: Date | null; hak_telafi: boolean | null; iptal_sonu: Date;
     }[]>`
+      -- Öğrencinin yer tutan randevuları BİR kez okunur (RLS işlevi satır başına bir kez). Ders başına EXISTS ile okunursa her aday ders için
+      -- öğrencinin tüm randevuları RLS işleviyle yeniden süzülür (50 randevu x 200 ders = 10.000 çağrı, ~1 sn; ekip/raporlar/10_p11_performans.md).
+      WITH benim AS MATERIALIZED (
+        SELECT b.oturum_id, b.zaman_araligi FROM ders.randevu b
+        WHERE b.ogrenci_id = ${g.ogrenciId} AND b.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')
+      )
       SELECT o.id AS oturum_id, o.kurs_id, k.ad AS kurs_ad, btrim(ou.ad || ' ' || ou.soyad) AS ogretmen_ad, o.baslangic_at, o.bitis_at, o.sure_dk, o.tur,
         o.min_kontenjan, o.max_kontenjan, greatest(0, o.max_kontenjan - sayi.n)::int AS kalan_yer, o.rezervasyon_kapanis_at,
-        EXISTS (SELECT 1 FROM ders.randevu b WHERE b.oturum_id = o.id AND b.ogrenci_id = ${g.ogrenciId} AND b.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')) AS benim,
-        EXISTS (SELECT 1 FROM ders.randevu c WHERE c.ogrenci_id = ${g.ogrenciId} AND c.durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')
-          AND c.oturum_id <> o.id AND c.zaman_araligi && o.zaman_araligi) AS cakisiyor,
+        EXISTS (SELECT 1 FROM benim b WHERE b.oturum_id = o.id) AS benim,
+        EXISTS (SELECT 1 FROM benim c WHERE c.oturum_id <> o.id AND c.zaman_araligi && o.zaman_araligi) AS cakisiyor,
         h.bitis_at AS hak_bitis, h.telafi AS hak_telafi,
         o.baslangic_at - make_interval(hours => ${g.iptalSaat}::int) AS iptal_sonu
       FROM ders.ders_oturumu o

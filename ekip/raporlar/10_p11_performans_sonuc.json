@@ -1,0 +1,57 @@
+{
+  "tohum": {
+    "ders": 500,
+    "randevu": 5000
+  },
+  "hafta_takvimi": {
+    "n": 60,
+    "ortMs": 28.6,
+    "p95Ms": 39.9,
+    "enBuyukMs": 70.5,
+    "govdeBayt": 71827
+  },
+  "ders_bul_14gun": {
+    "n": 60,
+    "ortMs": 62.6,
+    "p95Ms": 97.1,
+    "enBuyukMs": 136.2,
+    "govdeBayt": 97677
+  },
+  "ders_bul_42gun": {
+    "n": 60,
+    "ortMs": 44.9,
+    "p95Ms": 56.7,
+    "enBuyukMs": 73.6,
+    "govdeBayt": 97677
+  },
+  "ogretmen_bugun": {
+    "n": 60,
+    "ortMs": 11.4,
+    "p95Ms": 12.8,
+    "enBuyukMs": 21.1,
+    "govdeBayt": 486
+  },
+  "ogretmen_hafta": {
+    "n": 60,
+    "ortMs": 19,
+    "p95Ms": 25.9,
+    "enBuyukMs": 38.5,
+    "govdeBayt": 841
+  },
+  "randevu_yazma_ardisik": {
+    "n": 150,
+    "ortMs": 15.7,
+    "p95Ms": 23.8,
+    "enBuyukMs": 80.1,
+    "govdeBayt": 453
+  },
+  "randevu_yazma_10_esZamanli": {
+    "enBuyukMs": 529.9,
+    "toplamMs": 530.3
+  },
+  "explain": {
+    "hafta_takvimi": "Limit (actual rows=120.00 loops=1)\n  Buffers: shared hit=329\n  ->  Result (actual rows=120.00 loops=1)\n        Buffers: shared hit=329\n        ->  Sort (actual rows=120.00 loops=1)\n              Sort Key: o.baslangic_at, o.id\n              Sort Method: quicksort  Memory: 33kB\n              Buffers: shared hit=36\n              ->  Hash Join (actual rows=120.00 loops=1)\n                    Hash Cond: (o.kurs_id = k.id)\n                    Buffers: shared hit=36\n                    ->  Hash Join (actual rows=120.00 loops=1)\n                          Hash Cond: (o.ogretmen_id = p.id)\n                          Buffers: shared hit=35\n                          ->  Index Scan using ders_oturumu_baslangic_idx on ders_oturumu o (actual rows=120.00 loops=1)\n                                Index Cond: ((baslangic_at >= '2026-11-21 13:26:03.144+00'::timestamp with time zone) AND (baslangic_at < '2026-11-28 13:26:03.144+00'::timestamp with time zone))\n                                Index Searches: 1\n                                Buffers: shared hit=24\n                          ->  Hash (actual rows=10.00 loops=1)\n                                Buckets: 1024  Batches: 1  Memory Usage: 9kB\n                                Buffers: shared hit=11\n                                ->  Hash Join (actual rows=10.00 loops=1)\n                                      Hash Cond: (ku.id = p.kullanici_id)\n                                      Buffers: shared hit=11\n                                      ->  Seq Scan on kullanici ku (actual rows=312.00 loops=1)\n                                            Buffers: shared hit=10\n                                      ->  Hash (actual rows=10.00 loops=1)\n                                            Buckets: 1024  Batches: 1  Memory Usage: 9kB\n                                            Buffers: shared hit=1\n                                            ->  Seq Scan on ogretmen_profili p (actual rows=10.00 loops=1)\n                                                  Buffers: shared hit=1\n                    ->  Hash (actual rows=20.00 loops=1)\n                          Buckets: 1024  Batches: 1  Memory Usage: 9kB\n                          Buffers: shared hit=1\n                          ->  Seq Scan on kurs k (actual rows=20.00 loops=1)\n                                Buffers: shared hit=1\n        SubPlan 1\n          ->  Aggregate (actual rows=1.00 loops=120)\n                Buffers: shared hit=293\n                ->  Index Only Scan using randevu_oturum_yer_tutan_idx on randevu rr (actual rows=10.43 loops=120)\n                      Index Cond: (oturum_id = o.id)\n                      Heap Fetches: 52\n                      Index Searches: 120\n                      Buffers: shared hit=293\nPlanning:\n  Buffers: shared hit=144\nPlanning Time: 17.568 ms\nExecution Time: 2.305 ms",
+    "ogretmen_program": "Limit (actual rows=12.00 loops=1)\n  Buffers: shared hit=25\n  ->  Sort (actual rows=12.00 loops=1)\n        Sort Key: o.baslangic_at, o.id\n        Sort Method: quicksort  Memory: 25kB\n        Buffers: shared hit=25\n        ->  Hash Join (actual rows=12.00 loops=1)\n              Hash Cond: (o.kurs_id = k.id)\n              Buffers: shared hit=25\n              ->  Index Scan using ders_oturumu_baslangic_idx on ders_oturumu o (actual rows=12.00 loops=1)\n                    Index Cond: ((baslangic_at >= '2026-11-21 13:26:03.144+00'::timestamp with time zone) AND (baslangic_at < '2026-11-28 13:26:03.144+00'::timestamp with time zone))\n                    Filter: ((durum <> 'taslak'::text) AND (ogretmen_id = '52c0bc11-a4a1-4a49-89c4-f487b0b0cf86'::uuid))\n                    Rows Removed by Filter: 108\n                    Index Searches: 1\n                    Buffers: shared hit=24\n              ->  Hash (actual rows=20.00 loops=1)\n                    Buckets: 1024  Batches: 1  Memory Usage: 9kB\n                    Buffers: shared hit=1\n                    ->  Seq Scan on kurs k (actual rows=20.00 loops=1)\n                          Buffers: shared hit=1\nPlanning:\n  Buffers: shared hit=13\nPlanning Time: 0.786 ms\nExecution Time: 0.283 ms",
+    "ders_bul": "Limit (actual rows=200.00 loops=1)\n  Buffers: shared hit=1487\n  ->  Index Scan using ders_oturumu_yayinda_baslangic_idx on ders_oturumu o (actual rows=200.00 loops=1)\n        Index Cond: ((baslangic_at >= '2026-11-21 13:26:03.144+00'::timestamp with time zone) AND (baslangic_at < '2026-12-05 13:26:03.144+00'::timestamp with time zone))\n        Index Searches: 1\n        Buffers: shared hit=1487\n        SubPlan 2\n          ->  Bitmap Heap Scan on randevu b (actual rows=50.00 loops=1)\n                Recheck Cond: ((ogrenci_id = 'e81eef22-ab39-4918-9aa6-54ee00d93847'::uuid) AND (durum = ANY ('{onay_bekliyor,onaylandi,tamamlandi,katilmadi}'::text[])))\n                Heap Blocks: exact=9\n                Buffers: shared hit=13\n                ->  Bitmap Index Scan on randevu_ogrenci_cakisma (actual rows=50.00 loops=1)\n                      Index Cond: (ogrenci_id = 'e81eef22-ab39-4918-9aa6-54ee00d93847'::uuid)\n                      Index Searches: 1\n                      Buffers: shared hit=4\n        SubPlan 3\n          ->  Index Scan using randevu_ogrenci_cakisma on randevu c (actual rows=0.90 loops=200)\n                Index Cond: ((ogrenci_id = 'e81eef22-ab39-4918-9aa6-54ee00d93847'::uuid) AND (zaman_araligi && o.zaman_araligi))\n                Filter: (oturum_id <> o.id)\n                Rows Removed by Filter: 0\n                Index Searches: 200\n                Buffers: shared hit=772\nPlanning:\n  Buffers: shared hit=14\nPlanning Time: 1.685 ms\nExecution Time: 19.245 ms"
+  }
+}
