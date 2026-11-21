@@ -188,6 +188,8 @@ test('sahiplik ekseni: ders, randevu, yoklama ve duzeltme uclarinin yabanci/olma
     ['yoklama-pg.test.ts', /başkasının dersi, olmayan ders ve taslak ders bayt bayt aynı 404/],
     ['qa-p9-pg.test.ts', /yabancı ders 404 baytları olmayan dersle aynı/],
     ['duzeltme-is-listesi-pg.test.ts', /yabancı ve olmayan randevu bayt bayt aynı 404/],
+    ['sahiplik-matrisi-pg.test.ts', /plan itirazı: yabancı öğrencinin randevusu ve olmayan kimlik bayt bayt aynı 404/],
+    ['sahiplik-matrisi-pg.test.ts', /kendi \/ yabancı \/ olmayan üçlüsü/],
   ];
   for (const [dosya, desen] of beklenen) assert.match(readFileSync(new URL(dosya, kok), 'utf8'), desen, dosya);
 });

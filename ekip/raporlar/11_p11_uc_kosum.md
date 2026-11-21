@@ -58,3 +58,15 @@ Orta/Normal: P4-B2, P4-B3, 12 N1, N2, N4, N5, N6, N8, 14 N1, N2, N3, N4 kapandı
 Trace'li tekrarlı koşumda (ilk tekrar düştü) hata anında sayfa anlık görüntüsü 13.800 satır: paylaşılan `akademi_test`'te 4577 branş ve 3656 kurs birikmişti (api/guvenlik testleri her koşumda branş/kurs ekler; e2e yalnız kendi adlarını pasifleştirir). Kurslar ekranı tüm branşları çizdiği için sayfa yavaşladı, beklenen bölüm 10 sn eşiğini ara sıra aştı. Kod hatası değil, veri birikimi. Önceki iki farklı hata biçimi ("kurs satırı gelmedi", "branş bölümü bulunamadı") aynı nedenin farklı anlarıdır.
 Düzeltme: `akademi_test` sıfırlandı (`node scripts/test-db-sifirla.mjs akademi_test`); sonra `ders-gercek` 4/4 geçti ve 3 dk yerine 1,5 dk sürdü. Kalıcı önlem: e2e kurulumu `birikimiDenetle` (eşik 1500 branş) aşılırsa açık yönergeyle durur; CLAUDE.md'ye "e2e öncesi akademi_test'i sıfırla" yazıldı.
 Ürün notu: Kurslar ekranı binlerce branşta yavaşlar (sayfalama/sanallaştırma yok). Gerçek kurumda onlarca branş beklenir, bu yüzden iş açılmadı; ölçek büyürse ele alınır.
+
+# Kapı 3: sahiplik ekseni (kendi / yabancı / olmayan) (2026-11-21)
+Eşleme (uç -> bayt bayt aynı 404 testi; "kendi" 200 ya da 404 değil):
+| Uç | Test |
+|---|---|
+| `POST /randevularim/:id/iptal` | `randevu-pg` "sahiplik: yabancı öğrencinin randevusu ve olmayan kimlik bayt bayt aynı 404" |
+| `POST /randevularim/:id/plan-itirazi` | YENİ `sahiplik-matrisi-pg` (yabancı = olmayan bayt ve içerik türü; kendi 404 değil) |
+| `GET /randevularim` (liste kapsamı) | YENİ `sahiplik-matrisi-pg`: iki öğrenci karşılıklı, yabancı randevu kimliği gövdede yok |
+| `GET/POST /ogretmen/dersler/:id` (+ tamamla, yapamadim, önizleme) | `yoklama-pg` "başkasının dersi, olmayan ders ve taslak ders bayt bayt aynı 404"; `qa-p9-pg`; YENİ üçlü (kendi 200, yabancı = olmayan 404, liste yabancı dersi içermez) |
+| `POST /ders-oturumlari/:id/yoklama-duzelt`, `/tamamla` (yönetim, kendi kaydı) | `qa-p9-pg` (KENDI_KAYDI 403), `duzeltme-is-listesi-pg` "yabancı ve olmayan randevu bayt bayt aynı 404" |
+| Personel yazma uçları (rol ekseni) | `13_matris` uç x 8 kimlik; rota tablosu gerçek uygulamadan okunur |
+`13_matris` koruması yeni dosyayı da kapsar (7/7 geçti, todo 0). Yeni test 3 ardışık koşumda yeşil. Veli uçları Faz 3 (girişi yok): matriste 403.
