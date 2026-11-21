@@ -121,3 +121,28 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-gun[aria-current="date"] { border-color: var(--ink); }
 .tk-gun-baslik { position: sticky; top: 0; background: var(--bg); z-index: 1; }
 .tk-ayrinti { display: grid; gap: 10px; }
+
+/* Yeni ders sihirbazı (features/dersplan, G-04..G-06). Web: Pencere 860 px, sol form + sağ sabit Kontrol. Mobil: AdimKabugu içinde tek sütun. */
+.pencere.sh-pencere { width: min(860px, calc(100vw - 48px)); padding: 0; gap: 0; }
+.sh-web { display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.sh-sol { display: grid; gap: 14px; padding: 24px; align-content: start; }
+.sh-sag { padding: 24px; background: var(--soft); border-radius: 0 var(--r) var(--r) 0; align-self: stretch; }
+.sh-bolum { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; }
+.sh-bolum > legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.sh-cift { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sh-eylem { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.sh-katli summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
+.sh-katli[open] { display: grid; gap: 12px; }
+.sh-kontrol { display: grid; gap: 10px; position: sticky; top: 0; }
+.sh-kontrol h3 { margin: 0; }
+.sh-temiz { color: var(--ok); font-weight: 600; margin: 0; }
+.sh-cakisma { display: grid; gap: 4px; padding: 10px 12px; border: 2px solid var(--bad); border-radius: var(--rs); background: var(--warnbg); }
+.sh-cakisma ul, .sh-tarihler ul { margin: 0; padding-left: 18px; }
+.sh-atla { text-decoration: line-through; color: var(--muted); }
+.sh-ozet { display: grid; gap: 6px; margin: 0; }
+.sh-ozet div { display: grid; gap: 0; }
+.sh-ozet dt { color: var(--muted); font-size: 13px; }
+.sh-ozet dd { margin: 0; font-weight: 600; }
+.adim-govde .sh-cakisma, .adim-govde .sh-kontrol { margin-top: 8px; }
+.adim-govde .alan input, .adim-govde .alan select { font-size: 16px; }
+@media (max-width: 760px) { .sh-web { grid-template-columns: 1fr; } .sh-sag { border-radius: 0 0 var(--r) var(--r); } }

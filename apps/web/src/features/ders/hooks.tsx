@@ -23,6 +23,7 @@ function useDersCekirdek() {
   const randevular = useSorgu(seciliId ? `ders-oturumlari/${seciliId}/randevular` : null, (s) => dersApi.randevular(seciliId!, s));
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const [ekleAcik, setEkleAcik] = useState(false);
+  const [yeniAcik, setYeniAcik] = useState(false);
 
   // Öğrenci ekleme: arama gecikmeli, yalnız ekleme açıkken.
   const [ara, setAra] = useState("");
@@ -97,6 +98,9 @@ function useDersCekirdek() {
     ekleAcik, ekleAc: () => { setEkleAcik(true); setOgrenciId(null); setAra(""); randevuYaz.niyetiBitir(); }, ekleKapat: () => setEkleAcik(false),
     ara, araYaz: (a: string) => { setAra(a); setOgrenciId(null); }, adaylar, ogrenciId, ogrenciSec: setOgrenciId, randevuOlustur, randevuMesgul: randevuYaz.mesgul,
     randevuIptal, randevuIptalMesgul: randevuIptalYaz.mesgul,
+    // Yeni ders sihirbazı (G-04..G-06): features/dersplan.
+    yeniAcik, yeniAc: () => { setYeniAcik(true); setSonuc(null); }, yeniKapat: () => setYeniAcik(false),
+    yeniBitti: (mesaj: string) => { setYeniAcik(false); setSonuc({ tamam: true, mesaj }); },
   };
 }
 

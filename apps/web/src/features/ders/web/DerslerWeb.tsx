@@ -1,6 +1,7 @@
 import { HassasAkis } from "../../../app/hassasIslem";
-import { Bildirim, Bos, Hata, Segment, Yukleniyor, YanPanel } from "../../../ui";
+import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor, YanPanel } from "../../../ui";
 import { useDersler } from "../hooks";
+import { SihirbazWeb } from "../../dersplan/web/SihirbazWeb";
 import { AyrintiSatirlari, BAGLANTI_YOK, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni, zaman } from "../ortak";
 
 /**
@@ -15,6 +16,7 @@ export function DerslerWeb() {
     <div className="rw-sayfa" data-yerlesim="web">
       <header className="rw-ust">
         <div><h1>Dersler</h1><p className="soluk">Önümüzdeki 28 gün (geçmişte son 28 gün).</p></div>
+        {o.duzenlenebilir && <Dugme tur="ana" onClick={o.yeniAc}>Yeni ders</Dugme>}
         <Segment etiket="Ders listesi" deger={o.segment} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "taslak", metin: "Taslak" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.segmentDegistir} />
       </header>
       {o.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
@@ -57,6 +59,7 @@ export function DerslerWeb() {
           </YanPanel>
         )}
       </div>
+      {o.yeniAcik && <SihirbazWeb onBitti={o.yeniBitti} kapat={o.yeniKapat} />}
       <HassasAkis akis={o.akis} kabuk="pencere" ozetle={islemOzeti} />
     </div>
   );

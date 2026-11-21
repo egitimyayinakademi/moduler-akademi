@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { AltSayfa, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
+import { izinVarMi, useOturum } from "../../../app/oturum";
+import { SihirbazMobil } from "../../dersplan/mobile/SihirbazMobil";
+import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { turMetni } from "../../ders/ortak";
 import { useTakvim } from "../hooks";
@@ -14,6 +16,9 @@ import { gunlereBol } from "../../randevu/model";
 export function TakvimMobil() {
   const t = useTakvim();
   const [filtreAcik, setFiltreAcik] = useState(false);
+  const duzenleyebilir = izinVarMi(useOturum(), "takvim.duzenle");
+  const [yeniAcik, setYeniAcik] = useState(false);
+  const [yeniMesaj, setYeniMesaj] = useState<string | null>(null);
   const gunler = haftaGunleri(t.odak, t.tumu);
   const secilenler = t.gorunum === "gun" ? t.gunOturumlari(t.odak) : t.gorunen;
   const gruplar = gunlereBol(secilenler, (o) => o.baslangicAt, new Date());
@@ -36,6 +41,7 @@ export function TakvimMobil() {
       </div>
       <Segment tam etiket="Görünüm" deger={t.gorunum} secenekler={[{ deger: "gun", metin: "Gün" }, { deger: "hafta", metin: "Hafta" }]} degistir={t.gorunumYaz} />
       <Dugme tur="ikincil" onClick={() => setFiltreAcik(true)}>Filtre{t.filtreli ? " (açık)" : ""}</Dugme>
+      {yeniMesaj && <Bildirim ton="ok" kapat={() => setYeniMesaj(null)}>{yeniMesaj}</Bildirim>}
       <Uyari />
       {t.liste.yukleniyor && <Yukleniyor />}
       {!t.liste.veri && t.liste.hata && <Hata tekrar={t.liste.yenile}>{t.liste.hata}</Hata>}
@@ -58,6 +64,8 @@ export function TakvimMobil() {
           </ul>
         </section>
       ))}
+      {duzenleyebilir && !t.secili && <Fab onClick={() => { setYeniMesaj(null); setYeniAcik(true); }}>Yeni ders</Fab>}
+      {yeniAcik && <SihirbazMobil onBitti={(m) => { setYeniAcik(false); setYeniMesaj(m); }} kapat={() => setYeniAcik(false)} />}
       {filtreAcik && (
         <AltSayfa etiket="Filtre" kapat={() => setFiltreAcik(false)}>
           <div className="onay"><h2>Filtre</h2><Suzgec tam /><Dugme tam onClick={() => setFiltreAcik(false)}>Uygula</Dugme></div>

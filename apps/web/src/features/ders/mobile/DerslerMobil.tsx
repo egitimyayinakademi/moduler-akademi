@@ -1,8 +1,9 @@
 import { HassasAkis } from "../../../app/hassasIslem";
-import { AltSayfa, Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
+import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
 import { useDersler } from "../hooks";
+import { SihirbazMobil } from "../../dersplan/mobile/SihirbazMobil";
 import { AyrintiSatirlari, BAGLANTI_YOK, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni } from "../ortak";
 
 /**
@@ -58,6 +59,8 @@ export function DerslerMobil() {
           </div>
         </AltSayfa>
       )}
+      {o.duzenlenebilir && !s && <Fab onClick={o.yeniAc}>Yeni ders</Fab>}
+      {o.yeniAcik && <SihirbazMobil onBitti={o.yeniBitti} kapat={o.yeniKapat} />}
       <HassasAkis akis={o.akis} kabuk="alt-sayfa" ozetle={islemOzeti} />
     </div>
   );

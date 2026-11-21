@@ -1,4 +1,7 @@
+import { useState } from "react";
+import { izinVarMi, useOturum } from "../../../app/oturum";
 import { Bildirim, Bos, Dugme, Hata, Segment, YanPanel, Yukleniyor } from "../../../ui";
+import { SihirbazWeb } from "../../dersplan/web/SihirbazWeb";
 import { saatYaz } from "../../../shared/tarih";
 import type { OturumGorunumu } from "../../ders/api";
 import { turMetni } from "../../ders/ortak";
@@ -35,6 +38,9 @@ function Sutun({ baslik, alt, oturumlar, vurgu }: { baslik: string; alt?: string
  */
 export function TakvimWeb() {
   const t = useTakvim();
+  const duzenleyebilir = izinVarMi(useOturum(), "takvim.duzenle");
+  const [yeniAcik, setYeniAcik] = useState(false);
+  const [yeniMesaj, setYeniMesaj] = useState<string | null>(null);
   const gunler = haftaGunleri(t.odak, t.gorunen);
   const ogretmenSutunlari = t.ogretmenler.filter((o) => t.gorunen.some((d) => d.ogretmenId === o.id));
   const bos = t.liste.veri && t.gorunen.length === 0;
@@ -50,8 +56,10 @@ export function TakvimWeb() {
             <strong>{aralikBasligi(t.odak, t.gorunum, gunler)}</strong>
           </div>
         </div>
+        {duzenleyebilir && <Dugme tur="ana" onClick={() => { setYeniMesaj(null); setYeniAcik(true); }}>Yeni ders</Dugme>}
         <Segment etiket="Görünüm" deger={t.gorunum} secenekler={[{ deger: "gun", metin: "Gün" }, { deger: "hafta", metin: "Hafta" }]} degistir={t.gorunumYaz} />
       </header>
+      {yeniMesaj && <Bildirim ton="ok" kapat={() => setYeniMesaj(null)}>{yeniMesaj}</Bildirim>}
       <Suzgec />
       <Uyari />
       {t.liste.yukleniyor && <Yukleniyor />}
@@ -79,6 +87,7 @@ export function TakvimWeb() {
           </YanPanel>
         )}
       </div>
+      {yeniAcik && <SihirbazWeb onBitti={(m) => { setYeniAcik(false); setYeniMesaj(m); }} kapat={() => setYeniAcik(false)} />}
     </div>
   );
 }
