@@ -228,3 +228,20 @@ export async function istisnaSonucu(randevuId: string): Promise<{ durum: string;
     await sql.end({ timeout: 5 });
   }
 }
+
+/**
+ * Kurslar sayfası tüm branşları çizer; paylaşılan akademi_test'te diğer paketlerin biriktirdiği binlerce branş sayfayı e2e süresini aşacak kadar yavaşlatır
+ * (21 Kas 2026: 4577 branş, `ders-gercek` dalgalı düştü). Eşik aşılırsa dalgalı hata yerine açık yönergeyle dur.
+ */
+export const BRANS_BIRIKIM_ESIGI = 1500;
+export async function birikimiDenetle(): Promise<void> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const [r] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM ders.brans`;
+    if (r!.n > BRANS_BIRIKIM_ESIGI) {
+      throw new Error(`akademi_test'te ${r!.n} branş birikmiş (eşik ${BRANS_BIRIKIM_ESIGI}); Kurslar ekranı yavaşlar ve e2e dalgalanır. Önce: node scripts/test-db-sifirla.mjs akademi_test`);
+    }
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

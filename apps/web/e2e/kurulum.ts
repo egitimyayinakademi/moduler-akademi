@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { CALISMA, KOK, PAROLA_DOSYASI, testVeritabaniAdresi } from "./ortam";
-import { sayaclariSifirla } from "./veri";
+import { birikimiDenetle, sayaclariSifirla } from "./veri";
 
 /**
  * Test kullanıcılarını akademi_test'e ekler: scripts/gelistirme-kullanicilari.mjs izin kuralları içinde
@@ -19,4 +19,5 @@ export default async function kurulum() {
   });
   if (r.status !== 0) throw new Error(`Test kullanıcıları oluşturulamadı: ${r.stderr.split(adres).join("<adres>")}`);
   await sayaclariSifirla();
+  await birikimiDenetle();
 }
