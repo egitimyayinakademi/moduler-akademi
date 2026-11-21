@@ -190,10 +190,12 @@ export class PgDersOturumuDeposu implements DersOturumuDeposu {
     return (await this.ayrinti(id, tx))!;
   }
 
-  /** Yer tutan randevu sayısı: DB tetikleyicisi (kontenjan) ile aynı küme. */
+  /**
+   * Yer tutan randevu sayısı: DB tetikleyicisi (kontenjan) ile aynı küme. Servis kuralları (yayından alma, max indirme) bu sayıya dayanır:
+   * `yer_tutan_sayisi` (0019, DEFINER) RLS'ten bağımsız sayar; ham sayım `randevu.goruntule` izni olmayan bir role 0 gösterir ve kuralı atlatırdı.
+   */
   async randevuSayisi(oturumId: string, tx: AktorTx): Promise<number> {
-    const [r] = await tx<{ n: number }[]>`
-      SELECT count(*)::int AS n FROM ders.randevu WHERE oturum_id = ${oturumId} AND durum IN ('onay_bekliyor','onaylandi','tamamlandi','katilmadi')`;
+    const [r] = await tx<{ n: number }[]>`SELECT ders.yer_tutan_sayisi(${oturumId}) AS n`;
     return r!.n;
   }
 
