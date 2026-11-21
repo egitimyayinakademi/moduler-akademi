@@ -1,6 +1,7 @@
+import { HassasAkis } from "../../../app/hassasIslem";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { useRandevular } from "../hooks";
-import { BOS_METNI, Durum, ILK_METIN, OgrenciArama, Sonuc, zaman } from "../ortak";
+import { BOS_METNI, Durum, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
 
 /** WEB: öğrenci ara, sonra Yaklaşan/Geçmiş tablosu (Ders, Zaman, Öğretmen, Durum); süre içi randevuda "Randevuyu iptal et". İstisna sonraki dilim. */
 export function RandevularWeb() {
@@ -27,13 +28,14 @@ export function RandevularWeb() {
               {liste.map((r) => (
                 <tr key={r.id}>
                   <td>{r.kursAd}</td><td>{zaman(r)}</td><td>{r.ogretmenAd}</td><td><Durum r={r} /></td>
-                  <td>{o.yazabilir && r.durum === "onaylandi" && r.iptalEdilebilir && <Dugme tur="metin" disabled={!o.cevrimici || o.iptalMesgul} onClick={() => void o.iptal(r.id)}>Randevuyu iptal et</Dugme>}</td>
+                  <td>{o.yazabilir && r.durum === "onaylandi" && r.iptalEdilebilir && <Dugme tur="metin" disabled={!o.cevrimici || o.iptalMesgul} onClick={() => void o.iptal(r.id)}>Randevuyu iptal et</Dugme>}<IstisnaDugmesi r={r} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </section>
+      <HassasAkis akis={o.istisnaAkis} kabuk="pencere" ozetle={istisnaOzeti} />
     </div>
   );
 }

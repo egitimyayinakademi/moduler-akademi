@@ -1,8 +1,9 @@
+import { HassasAkis } from "../../../app/hassasIslem";
 import { AltSayfa, Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
 import { useRandevular } from "../hooks";
-import { BOS_METNI, Durum, ILK_METIN, OgrenciArama, Sonuc, zaman } from "../ortak";
+import { BOS_METNI, Durum, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
 
 /** MOBİL: arama öne; öğrenci seçilince gün gruplu satırlar (saat, ders, öğretmen, durum); satıra dokun: alt sayfa, tek ana eylem "Randevuyu iptal et". */
 export function RandevularMobil() {
@@ -37,7 +38,7 @@ export function RandevularMobil() {
           </ul>
         </section>
       ))}
-      {s && (
+      {s && !o.istisnaAkis.islem && (
         <AltSayfa etiket="Randevu ayrıntısı" kapat={() => o.sec(null)}>
           <div className="onay">
             <h2>{s.kursAd}</h2>
@@ -45,11 +46,13 @@ export function RandevularMobil() {
             <p><Durum r={s} /></p>
             <div className="onay-eylem-mobil">
               {o.yazabilir && s.durum === "onaylandi" && s.iptalEdilebilir && <Dugme tam disabled={!o.cevrimici || o.iptalMesgul} onClick={() => void o.iptal(s.id)}>Randevuyu iptal et</Dugme>}
+              <IstisnaDugmesi r={s} tam />
               <Dugme tur="metin" tam onClick={() => o.sec(null)}>Kapat</Dugme>
             </div>
           </div>
         </AltSayfa>
       )}
+      <HassasAkis akis={o.istisnaAkis} kabuk="alt-sayfa" ozetle={istisnaOzeti} />
     </div>
   );
 }

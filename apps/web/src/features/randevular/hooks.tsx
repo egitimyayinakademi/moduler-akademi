@@ -3,7 +3,8 @@ import { izinVarMi, useOturum } from "../../app/oturum";
 import { apiGet, apiPost } from "../../shared/api";
 import { hataMetniDan } from "../../shared/hata";
 import { listeCoz, type Sema } from "../../shared/sozlesme";
-import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
+import { anahtarUret, gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
+import { useHassasIslem } from "../../app/hassasIslem";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
 import type { PersonelRandevuGorunumu } from "../ders/api";
 import { ogrenciApi, type OgrenciSatiri } from "../ogrenci/api";
@@ -12,11 +13,22 @@ const semaR: Sema<PersonelRandevuGorunumu> = { safeParse: (v) => (v && typeof v 
 
 export type Kapsam = "yaklasan" | "gecmis";
 
+/** İstisna (G-15): süre dışı iptal ya da "Katılmadı" için hak iadesi. Anahtar işlem başında üretilir: şifre onayından sonra aynı istek aynı anahtarla gider. */
+export interface IstisnaIslemi { randevu: PersonelRandevuGorunumu; tur: "iptal" | "katilmadi"; anahtar: string }
+
+/** Hangi istisna uygulanabilir: süresi geçmiş onaylı randevu iptal eder, "Katılmadı" hakkı geri verir; başkası için eylem yok. */
+export function istisnaTuru(r: PersonelRandevuGorunumu): "iptal" | "katilmadi" | null {
+  if (r.durum === "onaylandi" && !r.iptalEdilebilir) return "iptal";
+  if (r.durum === "katilmadi") return "katilmadi";
+  return null;
+}
+
 /** Randevular (yönetim): API `oturumId` ya da `ogrenciId` ister (tüm randevuları dökmez). Ekran öğrenciyle başlar; derse göre görünüm Dersler panelindedir. */
 function useRandevularCekirdek() {
   const kullanici = useOturum();
   const cevrimici = useCevrimici();
   const yazabilir = izinVarMi(kullanici, "randevu.duzenle");
+  const istisnaVerebilir = izinVarMi(kullanici, "randevu.istisna");
   const ogrenciGorur = izinVarMi(kullanici, "ogrenci.goruntule");
   const [ara, setAra] = useState("");
   const [uygulanan, setUygulanan] = useState("");
@@ -30,6 +42,21 @@ function useRandevularCekirdek() {
   const [sonuc, setSonuc] = useState<{ tamam: boolean; mesaj: string } | null>(null);
   const iptalYaz = useYazma((id: string, ek) => apiPost(`/randevular/${encodeURIComponent(id)}/iptal`, {}, ek.basliklar), { idempotent: true, gecersiz: ["randevular", "ders-oturumlari"] });
 
+  const istisnaAkis = useHassasIslem<IstisnaIslemi>({
+    yurut: async (i, gerekce) => {
+      await apiPost(`/randevular/${encodeURIComponent(i.randevu.id)}/istisna`, { gerekce }, { "Idempotency-Key": i.anahtar });
+      gecersizKil("randevular");
+      gecersizKil("ders-oturumlari");
+      setSecili(null);
+      return "İstisna kaydedildi, ders hakkı geri verildi.";
+    },
+    hataCevir: (e) => { gecersizKil("randevular"); return { metin: yazmaHataMetni(e) || hataMetniDan(e) }; },
+  });
+  const istisnaBaslat = (r: PersonelRandevuGorunumu) => {
+    const tur = istisnaTuru(r);
+    if (tur) { setSonuc(null); istisnaAkis.baslat({ randevu: r, tur, anahtar: anahtarUret() }); }
+  };
+
   async function iptal(id: string) {
     try {
       await iptalYaz.calistir(id);
@@ -42,7 +69,7 @@ function useRandevularCekirdek() {
   }
 
   return {
-    cevrimici, yazabilir, ogrenciGorur, ara, araYaz: setAra, adaylar,
+    cevrimici, yazabilir, istisnaVerebilir, istisnaAkis, istisnaBaslat, ogrenciGorur, ara, araYaz: setAra, adaylar,
     ogrenci, ogrenciSec: (o: OgrenciSatiri) => { setOgrenci(o); setSecili(null); setSonuc(null); setAra(""); }, ogrenciTemizle: () => { setOgrenci(null); setSecili(null); },
     kapsam, kapsamDegistir: (k: Kapsam) => { setKapsam(k); setSecili(null); },
     liste, secili: liste.veri?.find((r) => r.id === secili), sec: setSecili, sonuc, sonucuKapat: () => setSonuc(null), iptal, iptalMesgul: iptalYaz.mesgul,

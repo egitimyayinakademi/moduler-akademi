@@ -163,3 +163,55 @@ export async function planTohumunuKapat(t: PlanTohumu): Promise<void> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface IstisnaTohumu { kurs: string; randevuId: string; ogrenciAd: string }
+
+/**
+ * Randevu istisnası: gelistirme öğrencisinin süresi geçmiş (iptal sonu geçmiş) onaylı randevusu, hak harcaması ve açılış bakiyesiyle.
+ * Ders ~3 saat sonra yayında; bu çalıştırmaya özel öğretmen ve kurs (çakışma olmaz).
+ */
+export async function istisnaTohumu(): Promise<IstisnaTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const [ogrKullanici] = await sql`SELECT id FROM kimlik.kullanici WHERE eposta = 'ogrenci@gelistirme.test'`;
+    const [ornek] = await sql`SELECT parola_hash FROM kimlik.kullanici WHERE eposta = 'ogretmen@gelistirme.test'`;
+    if (!ogrKullanici || !ornek) throw new Error("Gelistirme kullanicilari yok (kurulum calismadi).");
+    let [profil] = await sql`SELECT id, ad, soyad FROM kisi.ogrenci_profili WHERE kullanici_id = ${ogrKullanici.id}`;
+    if (!profil) [profil] = await sql`INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi) VALUES (${ogrKullanici.id}, 'Öğrenci', 'Geliştirme', DATE '2011-05-01') RETURNING id, ad, soyad`;
+    await sql`UPDATE ders.randevu SET durum = 'iptal', iptal_at = now() WHERE ogrenci_id = ${profil.id} AND durum IN ('onay_bekliyor', 'onaylandi') AND lower(zaman_araligi) > now()`;
+
+    const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${`e2e-istisna-${x}@e2e.test`}, ${`+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`}, ${ornek.parola_hash}, 'Istisna', ${`Hoca ${x}`}, 'aktif') RETURNING id`;
+    await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, 'ogretmen')`;
+    const [ogrt] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id) VALUES (${k.id}) RETURNING id`;
+    const [brans] = await sql`INSERT INTO ders.brans (ad) VALUES (${`İstisna Branş ${x}`}) RETURNING id`;
+    await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${ogrt.id}, ${brans.id})`;
+    const kursAd = `İstisna Kurs ${x}`;
+    const [kurs] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${brans.id}, ${kursAd}, 'grup', 60, 1, 5) RETURNING id`;
+    const bas = Math.ceil((Date.now() + 3 * SAAT + randomInt(0, 30) * DAKIKA) / DAKIKA) * DAKIKA;
+    const [oturum] = await sql`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+      VALUES (${kurs.id}, ${ogrt.id}, ${new Date(bas).toISOString()}, 60, ${new Date(bas + 60 * DAKIKA).toISOString()}, 'grup', 1, 5, ${new Date(bas - SAAT).toISOString()}, 'yayinda', now()) RETURNING id`;
+    const [tanim] = await sql`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${`E2E-I-${x}`}, ${`İstisna paketi ${x}`}, 'grup', 10, 90, 100000) RETURNING id`;
+    const [paket] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu)
+      VALUES (${profil.id}, ${tanim.id}, 10, 100000, now(), now() + interval '60 days', 'grup') RETURNING id`;
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paket.id}, 'acilis', 10, 'e2e acilis')`;
+    const [r] = await sql`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES (${oturum.id}, ${profil.id}, 'onaylandi', now() - interval '1 hour') RETURNING id`;
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES (${paket.id}, 'kullanildi', -1, ${r.id})`;
+    return { kurs: kursAd, randevuId: r.id, ogrenciAd: `${profil.ad} ${profil.soyad}` };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/** Senaryo sonrası kayıt durumu ve hak hareketi (istisna yazıldı mı). */
+export async function istisnaSonucu(randevuId: string): Promise<{ durum: string; kaynak: string | null; iade: number }> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const [r] = await sql`SELECT durum FROM ders.randevu WHERE id = ${randevuId}`;
+    const [i] = await sql`SELECT kaynak FROM ders.iptal_olayi WHERE randevu_id = ${randevuId} ORDER BY id DESC LIMIT 1`;
+    const [h] = await sql`SELECT count(*)::int AS n FROM paket.hak_defteri WHERE randevu_id = ${randevuId} AND tur = 'iade'`;
+    return { durum: r.durum, kaynak: i?.kaynak ?? null, iade: h.n };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
