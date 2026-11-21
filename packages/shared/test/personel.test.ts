@@ -119,26 +119,14 @@ describe("veli kaydı alan filtresi", () => {
   } as unknown as VeliKaydi;
   const rol = (r: PersonelRolu): Kimlik => ({ kullaniciId: "k", turler: ["yonetici"], personelRolleri: [r] });
 
-  it.each([["super_yonetici"], ["yonetici"]] as const)("%s: iletişim ve doğum tarihi açık", (r) => {
+  it.each([["super_yonetici", true], ["yonetici", true], ["destek", true], ["finans", false]] as const)("%s: listede iletişim maskeli, doğum tarihi yok; numara açma=%s", (r, acilir) => {
     const g = veliKaydiniFiltrele(rol(r), kayit)!;
-    expect(g.telefon).toBe("+905551234567");
-    expect(g.eposta).toBe("veli@kurum.test");
-    expect(g.iletisimMaskeli).toBe(false);
-    expect(g.cocuklar[0]!.dogumTarihi).toBe("2012-06-15");
-  });
-  it("destek: iletişim açık, doğum tarihi yok, yalnız yaş sınıfı (PLAN)", () => {
-    const g = veliKaydiniFiltrele(rol("destek"), kayit)!;
-    expect(g.telefon).toBe("+905551234567");
-    expect(g.cocuklar[0]).toEqual({ id: "c1", adSoyad: "Çocuk Kişi", yasSinifi: "yas_13_17", dogumTarihi: null });
-  });
-  it("finans: iletişim maskeli, doğum tarihi yok", () => {
-    const g = veliKaydiniFiltrele(rol("finans"), kayit)!;
-    expect(g.iletisimMaskeli).toBe(true);
     expect(g.telefon).toBe("+90********67");
     expect(g.eposta).toBe("v***@***");
-    expect(JSON.stringify(g)).not.toContain("5551234567");
-    expect(JSON.stringify(g)).not.toContain("kurum.test");
-    expect(g.cocuklar[0]!.dogumTarihi).toBeNull();
+    expect(g.numaraAcilabilir).toBe(acilir);
+    expect(g.cocuklar[0]).toEqual({ id: "c1", adSoyad: "Çocuk Kişi", yasSinifi: "yas_13_17" });
+    const metin = JSON.stringify(g);
+    for (const sizinti of ["5551234567", "kurum.test", "2012-06-15", "dogumTarihi"]) expect(metin).not.toContain(sizinti);
   });
   it("planlama, öğretmen, öğrenci, veli ve kimliksiz: kayıt dönmez", () => {
     expect(veliKaydiniFiltrele(rol("planlama"), kayit)).toBeNull();
@@ -148,12 +136,13 @@ describe("veli kaydı alan filtresi", () => {
   it("karar veritabanı izinleriyle verilir, rol adıyla değil", () => {
     const yalniz = (izinler: string[]): Kimlik => ({ kullaniciId: "k", turler: ["yonetici"], personelRolleri: ["super_yonetici"], izinler });
     expect(veliKaydiniFiltrele(yalniz([]), kayit)).toBeNull();
-    expect(veliKaydiniFiltrele(yalniz(["veli.goruntule"]), kayit)!.iletisimMaskeli).toBe(true);
+    expect(veliKaydiniFiltrele(yalniz(["veli.goruntule"]), kayit)!.numaraAcilabilir).toBe(false);
     expect(izinVarMi(yalniz(["veli.goruntule"]), "veli.baglanti")).toBe(false);
   });
   it("beklenmeyen alan çıktıya geçmez; boş iletişim boş kalır", () => {
     const metin = JSON.stringify(veliKaydiniFiltrele(rol("super_yonetici"), kayit));
     expect(metin).not.toContain("gizli");
+    expect(metin).not.toContain("adres");
     const g = veliKaydiniFiltrele(rol("finans"), { ...kayit, telefon: null, eposta: null })!;
     expect([g.telefon, g.eposta]).toEqual([null, null]);
   });

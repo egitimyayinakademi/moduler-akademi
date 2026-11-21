@@ -99,6 +99,8 @@ const UCLAR = [
   ['POST', '/veliler/:id/telefon', 'ogrenci.tam', [S, Y], { yeniden: true }],
   ['POST', '/veliler/ara', 'veli.baglanti', [S, Y, D]],
   ['GET', '/veliler', 'veli.goruntule', [S, Y, D, F]],
+  // Numara acma (spec 20.2): ayri istek, yalniz veli.baglanti (Finans acamaz); her acis denetlenir.
+  ['GET', '/veliler/:id/iletisim', 'veli.baglanti', [S, Y, D]],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);

@@ -80,13 +80,13 @@ Menü izinleri web'de bu anahtarlara bağlanır. Uçlar Faz 1'de gelir: yalnız 
 ## Veli iletişim alan filtresi (uç yok, Faz 1)
 `veliKaydiniFiltrele(kimlik, kayit)` (`packages/shared/src/veli.ts`). **Kullanım kuralı:** Faz 1'de Veliler ucu her kaydı yanıta koymadan önce bundan geçirir; `null` dönen kayıt yanıta girmez; uçta alan seçimi tekrarlanmaz, çıktı izin listesidir. Listede `kimlik` istek kimliğidir, rol adına bakılmaz.
 
-| Yetki | Bugünkü rol | Telefon, e-posta | Çocuğun doğum tarihi |
-|---|---|---|---|
-| `veli.goruntule` + `veli.baglanti` | Süper, Yönetici, Destek | açık | yalnız `ogrenci.tam` (Süper, Yönetici) |
-| `veli.goruntule` | Finans | maskeli (`+90********67`, `v***@***`), `iletisimMaskeli:true` | yok |
-| yok | Planlama, diğer türler | kayıt dönmez | |
+| Yetki | Bugünkü rol | Listede telefon, e-posta | Numarayı açma (`GET /veliler/:id/iletisim`) | Çocuğun doğum tarihi |
+|---|---|---|---|---|
+| `veli.goruntule` + `veli.baglanti` | Süper, Yönetici, Destek | maskeli (`+90********67`, `v***@***`) | evet, her açış denetlenir (`veli.numara_goruntulendi`, değer yazılmaz) | hiçbir rolde yok (yalnız yaş sınıfı) |
+| `veli.goruntule` | Finans | maskeli | hayır (`numaraAcilabilir:false`) | yok |
+| yok | Planlama, diğer türler | kayıt dönmez | 403 | |
 
-**Yorum, kullanıcıya sorulmalı:** Karar 04/16 alan listesi vermiyor. PLAN'daki Destek sınırı "yalnız yaş sınıfını görür" iletişim değil doğum bilgisi için: Destek veli bağlama işini yaptığı için iletişimi görür, doğum tarihini görmez. Finans'ın maskesi veri asgarisi için varsayılan; ödeme takibinde telefon gerekirse tek satır değişir.
+**Karar (kullanıcı, 2026-11-21): ekran spec 20.2'ye uyulur.** Liste hiçbir rolde açık numara, e-posta ya da doğum tarihi taşımaz; numara yalnız ayrı istekle açılır (karar 28, 30). Önceki yorum (Süper/Yönetici/Destek listede açık, doğum tarihi `ogrenci.tam`'a açık) geçersiz. Gerçekleme: `veliKaydiniFiltrele` ve `OgrenciServisi.veliIletisimiAc`; testler `tests/guvenlik/14_tarama` M9, `12_randevu_veli_kaynak` V1, `13_matris`, `apps/api/test/ogrenci-pg`. Bilinen sınır: açma ucuna hız sınırı yok, denetim izi var.
 
 ## Açık işler
 1. **`tests/guvenlik` düzeltilmeli (QA):** `yardimci.mjs` `kullaniciEkle` varsayılanı `telefon = null`; giriş yapan her test artık 401 alır. Varsayılan benzersiz telefon olmalı. `06_` içindeki B-01 `todo` testleri ve `denetim.oku` bağsız varsayan yorumlar güncellenmeli.

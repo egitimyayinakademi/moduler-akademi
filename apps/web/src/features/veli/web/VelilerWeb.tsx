@@ -1,9 +1,17 @@
 import { Link } from "react-router";
 import { Bildirim, Bos, Girdi, Hata, Yukleniyor } from "../../../ui";
 import { useVeliler } from "../hooks";
-import { aramaYok, Numara, VELI_BOS } from "../ortak";
+import type { VeliGorunumu } from "@akademi/shared";
+import { aramaYok, epostaMetni, Numara, useNumaraAc, VELI_BOS } from "../ortak";
 
-/** WEB: arama + 3 sütunlu tablo: Veli, Öğrenciler (çip, öğrenciye geçer), İletişim. Doğum tarihi hiçbir rolde yok (karar 28). */
+/** Satır başına durum: numara yalnız bu satırda açılır, satır kalkınca kapanır. */
+function Iletisim({ veli }: { veli: VeliGorunumu }) {
+  const durum = useNumaraAc(veli);
+  const eposta = epostaMetni(veli, durum);
+  return <><Numara veli={veli} durum={durum} />{eposta && <><br /><span className="o-kirilir soluk">{eposta}</span></>}</>;
+}
+
+/** WEB: arama + 3 sütunlu tablo: Veli, Öğrenciler (çip, öğrenciye geçer), İletişim. Doğum tarihi hiçbir rolde yok; numara maskeli gelir, "Göster" ile açılır (karar 28, 30). */
 export function VelilerWeb() {
   const v = useVeliler();
   const liste = v.liste.veri;
@@ -25,7 +33,7 @@ export function VelilerWeb() {
                 <tr key={x.id}>
                   <td>{x.adSoyad}</td>
                   <td className="og-cipler">{x.cocuklar.length === 0 ? <span className="soluk">—</span> : x.cocuklar.map((c) => <Link key={c.id} className="og-cip" to={`/ogrenciler/${c.id}`}>{c.adSoyad}</Link>)}</td>
-                  <td><Numara veli={x} />{x.eposta && <><br /><span className="o-kirilir soluk">{x.eposta}</span></>}</td>
+                  <td><Iletisim veli={x} /></td>
                 </tr>
               ))}
             </tbody>

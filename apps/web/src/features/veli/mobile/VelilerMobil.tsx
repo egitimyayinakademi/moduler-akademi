@@ -3,7 +3,31 @@ import { Link } from "react-router";
 import type { VeliGorunumu } from "@akademi/shared";
 import { AltSayfa, Bildirim, Bos, Dugme, Girdi, Hata, Yukleniyor } from "../../../ui";
 import { useVeliler } from "../hooks";
-import { aramaYok, Numara, VELI_BOS } from "../ortak";
+import { aramaYok, epostaMetni, Numara, useNumaraAc, VELI_BOS } from "../ortak";
+
+/** Alt sayfa içeriği: sayfa her açılışta yeniden kurulur, açılan numara kapanınca kaybolur. */
+function VeliAyrintisi({ veli, kapat }: { veli: VeliGorunumu; kapat: () => void }) {
+  const durum = useNumaraAc(veli);
+  const eposta = epostaMetni(veli, durum);
+  return (
+    <div className="onay">
+      <h2>{veli.adSoyad}</h2>
+      <section aria-label="Öğrenciler">
+        <p className="soluk">Öğrenciler</p>
+        {veli.cocuklar.length === 0 ? <p>—</p> : veli.cocuklar.map((c) => <p key={c.id}><Link className="og-tel" to={`/ogrenciler/${c.id}`}>{c.adSoyad}</Link></p>)}
+      </section>
+      <section aria-label="İletişim">
+        <p className="soluk">İletişim</p>
+        <p><Numara veli={veli} durum={durum} /></p>
+        {eposta && <p className="o-kirilir">{eposta}</p>}
+      </section>
+      <div className="onay-eylem-mobil">
+        {durum.acik?.telefon && <a className="dugme dugme-birincil dugme-tam" href={`tel:${durum.acik.telefon}`}>Ara</a>}
+        <Dugme tur="metin" tam onClick={kapat}>Kapat</Dugme>
+      </div>
+    </div>
+  );
+}
 
 /** MOBİL: arama öne; satır: ad, öğrenci adları. Dokun: alt sayfa (öğrenciler, iletişim, yetkiliye "Ara"). `Fab` yok. */
 export function VelilerMobil() {
@@ -32,22 +56,7 @@ export function VelilerMobil() {
       )}
       {secili && (
         <AltSayfa etiket="Veli" kapat={() => setSecili(null)}>
-          <div className="onay">
-            <h2>{secili.adSoyad}</h2>
-            <section aria-label="Öğrenciler">
-              <p className="soluk">Öğrenciler</p>
-              {secili.cocuklar.length === 0 ? <p>—</p> : secili.cocuklar.map((c) => <p key={c.id}><Link className="og-tel" to={`/ogrenciler/${c.id}`}>{c.adSoyad}</Link></p>)}
-            </section>
-            <section aria-label="İletişim">
-              <p className="soluk">İletişim</p>
-              <p><Numara veli={secili} /></p>
-              {secili.eposta && <p className="o-kirilir">{secili.eposta}</p>}
-            </section>
-            <div className="onay-eylem-mobil">
-              {secili.telefon && !secili.iletisimMaskeli && <a className="dugme dugme-birincil dugme-tam" href={`tel:${secili.telefon}`}>Ara</a>}
-              <Dugme tur="metin" tam onClick={() => setSecili(null)}>Kapat</Dugme>
-            </div>
-          </div>
+          <VeliAyrintisi key={secili.id} veli={secili} kapat={() => setSecili(null)} />
         </AltSayfa>
       )}
     </div>

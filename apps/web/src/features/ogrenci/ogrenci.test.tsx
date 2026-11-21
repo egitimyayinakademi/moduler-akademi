@@ -26,7 +26,7 @@ const ayrinti = (ek: Record<string, unknown> = {}) => ({
   randevular: [], kullanilabilirHak: 3, ...ek,
 });
 
-function sahteSunucu(ek: { isKalemleri?: unknown[]; yazma?: (yol: string, g: Record<string, unknown>) => { status: number; govde?: unknown } | null; ayrinti?: Record<string, unknown> } = {}) {
+function sahteSunucu(ek: { isKalemleri?: unknown[]; yazma?: (yol: string, g: Record<string, unknown>) => { status: number; govde?: unknown } | null; ayrinti?: Record<string, unknown>; numaraAcilabilir?: boolean } = {}) {
   const liste = [satir(), satir({ id: "s2", adSoyad: "Mert Çelik", yasSinifi: "yas_18_ustu" })];
   const yazmalar: Array<{ yol: string; g: Record<string, unknown> }> = [];
   const okumalar: string[] = [];
@@ -37,7 +37,8 @@ function sahteSunucu(ek: { isKalemleri?: unknown[]; yazma?: (yol: string, g: Rec
       if (yol.startsWith("/ogrenciler/is-kalemleri")) return yanit(200, { kalemler: ek.isKalemleri ?? [] });
       if (yol.startsWith("/ogrenciler?") || yol === "/ogrenciler") return yanit(200, { ogrenciler: liste });
       if (yol.startsWith("/ogrenciler/")) return yanit(200, { ogrenci: ayrinti(ek.ayrinti) });
-      if (yol.startsWith("/veliler")) return yanit(200, { veliler: [{ id: "v1", adSoyad: "Ayşe Kaya", telefon: "+90*******77", eposta: "a***@***", iletisimMaskeli: true, cocuklar: [{ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", dogumTarihi: null }] }] });
+      if (yol === "/veliler/v1/iletisim") return yanit(200, { iletisim: { telefon: "+905551112277", eposta: "ayse@kaya.test" } });
+      if (yol.startsWith("/veliler")) return yanit(200, { veliler: [{ id: "v1", adSoyad: "Ayşe Kaya", telefon: "+90*******77", eposta: "a***@***", numaraAcilabilir: ek.numaraAcilabilir ?? true, cocuklar: [{ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17" }] }] });
       return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
     }
     const g = JSON.parse(String(s.body ?? "{}")) as Record<string, unknown>;
@@ -281,11 +282,56 @@ describe("Veliler", () => {
     expect(tablo.textContent).not.toMatch(/doğum/i);
   });
 
+  it("web: Göster numarayı ayrı istekle açar (arama bağlantısı, e-posta), Gizle geri kapatır; Finans'ta düğme yok", async () => {
+    const s = sahteSunucu();
+    ac2(VelilerWeb, ["veli.goruntule", "veli.baglanti"]);
+    const tablo = await screen.findByRole("table");
+    expect(s.okumalar).not.toContain("/veliler/v1/iletisim");
+    await userEvent.click(within(tablo).getByRole("button", { name: "Göster" }));
+    await waitFor(() => expect(tablo.querySelector("a[href='tel:+905551112277']")).not.toBeNull());
+    expect(tablo.textContent).toContain("ayse@kaya.test");
+    expect(s.okumalar.filter((y) => y === "/veliler/v1/iletisim")).toHaveLength(1);
+    await userEvent.click(within(tablo).getByRole("button", { name: "Gizle" }));
+    expect(tablo.querySelector("a[href^='tel:']")).toBeNull();
+    expect(tablo.textContent).not.toContain("ayse@kaya.test");
+  });
+
+  it("web: numara açma yetkisi yoksa Göster düğmesi çizilmez", async () => {
+    sahteSunucu({ numaraAcilabilir: false });
+    ac2(VelilerWeb, ["veli.goruntule"]);
+    const tablo = await screen.findByRole("table");
+    expect(within(tablo).queryByRole("button", { name: "Göster" })).toBeNull();
+  });
+
+  it("web: açma isteği başarısız olursa maskeli kalır ve hata görünür", async () => {
+    const s = sahteSunucu();
+    const eski = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (yol: string, i?: RequestInit) => (yol === "/veliler/v1/iletisim" ? yanit(500, { kod: "SUNUCU_HATASI", parametreler: {} }) : eski(yol, i))));
+    ac2(VelilerWeb, ["veli.goruntule", "veli.baglanti"]);
+    const tablo = await screen.findByRole("table");
+    await userEvent.click(within(tablo).getByRole("button", { name: "Göster" }));
+    expect(await screen.findByText(/Numara açılamadı/)).toBeInTheDocument();
+    expect(tablo.querySelector("a[href^='tel:']")).toBeNull();
+    void s;
+  });
+
   it("mobil: satır öğrenci adlarını gösterir; dokununca alt sayfa", async () => {
     sahteSunucu();
     ac2(VelilerMobil, ["veli.goruntule"]);
     await userEvent.click(await screen.findByRole("button", { name: /Ayşe Kaya/ }));
     expect(await screen.findByRole("dialog", { name: "Veli" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ara" })).toBeNull();
+  });
+
+  it("mobil: Göster sonrası Ara bağlantısı çıkar; alt sayfa kapanıp açılınca numara yine maskeli", async () => {
+    sahteSunucu();
+    ac2(VelilerMobil, ["veli.goruntule", "veli.baglanti"]);
+    await userEvent.click(await screen.findByRole("button", { name: /Ayşe Kaya/ }));
+    const sayfa = await screen.findByRole("dialog", { name: "Veli" });
+    await userEvent.click(within(sayfa).getByRole("button", { name: "Göster" }));
+    expect(await within(sayfa).findByRole("link", { name: "Ara" })).toHaveAttribute("href", "tel:+905551112277");
+    await userEvent.click(within(sayfa).getByRole("button", { name: "Kapat" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Ayşe Kaya/ }));
     expect(screen.queryByRole("link", { name: "Ara" })).toBeNull();
   });
 });

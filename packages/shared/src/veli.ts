@@ -1,22 +1,22 @@
 import { izinVarMi, type Kimlik } from "./yetki";
 
 /**
- * Veli kaydı alan filtresi (karar 04/16; PLAN 3 ve 7: "öğretmen ve destek yalnız yaş sınıfını görür").
- * Veli veri ucu Faz 1'de gelir; uç yanıtı bu işlevden geçmeden dönmez. Karar izin anahtarıyla verilir, rol adıyla değil.
+ * Veli listesi alan filtresi (karar 04/16, 04/28, 04/30; ekran spec 20.2).
+ * Liste hiçbir rolde doğum tarihi ve açık numara taşımaz: telefon ve e-posta her zaman maskeli döner.
+ * Numara ayrı istekle açılır (`GET /veliler/:id/iletisim`, `veli.baglanti`), her açış denetime yazılır, değer yazılmaz.
  *
- * | Yetki                                   | Rol (bugünkü matris)     | Telefon, e-posta | Çocuğun doğum tarihi |
- * | veli.goruntule + veli.baglanti          | Süper, Yönetici, Destek  | açık             | ogrenci.tam ister    |
- * | veli.goruntule, veli.baglanti yok       | Finans                   | maskeli          | yok                  |
- * | veli.goruntule yok                      | Planlama, diğer türler   | kayıt dönmez     | -                    |
+ * | Yetki                                   | Rol (bugünkü matris)     | Listede telefon, e-posta | Numarayı açabilir |
+ * | veli.goruntule + veli.baglanti          | Süper, Yönetici, Destek  | maskeli                  | evet              |
+ * | veli.goruntule, veli.baglanti yok       | Finans                   | maskeli                  | hayır             |
+ * | veli.goruntule yok                      | Planlama, diğer türler   | kayıt dönmez             | -                 |
  *
- * Doğum tarihi yalnız `ogrenci.tam` (Süper, Yönetici): Destek ve Finans yalnız yaş sınıfını görür.
- * Finans'ın maskesi veri asgarisi için varsayılandır; kararda alan ayrıntısı yok (bkz. ekip/kararlar/09).
+ * Doğum tarihi hiçbir rolde yok: çocuk için yalnız yaş sınıfı döner. Kararda alan ayrıntısı yok (bkz. ekip/kararlar/09);
+ * kullanıcı 2026-11-21'de ekran spec 20.2'ye uymayı seçti.
  */
 export interface VeliCocugu {
   id: string;
   adSoyad: string;
   yasSinifi: string;
-  dogumTarihi: string | null;
 }
 
 export interface VeliKaydi {
@@ -27,9 +27,21 @@ export interface VeliKaydi {
   cocuklar: readonly VeliCocugu[];
 }
 
-export interface VeliGorunumu extends VeliKaydi {
-  /** true: telefon ve e-posta maskelidir; arayüz arama ve kopyalama sunmaz. */
-  iletisimMaskeli: boolean;
+export interface VeliGorunumu {
+  id: string;
+  adSoyad: string;
+  /** Her zaman maskeli. Açık değer yalnız `VeliIletisimi` ile gelir. */
+  telefon: string | null;
+  eposta: string | null;
+  /** true: kullanıcı numarayı ayrı istekle açabilir (veli.baglanti). Finans'ta false: açma yok. */
+  numaraAcilabilir: boolean;
+  cocuklar: readonly VeliCocugu[];
+}
+
+/** `GET /veliler/:id/iletisim` yanıtı: açık değerler yalnız bu uçta ve yalnız `veli.baglanti` sahibine. */
+export interface VeliIletisimi {
+  telefon: string | null;
+  eposta: string | null;
 }
 
 /** "+905551234567" -> "+90*******67". */
@@ -45,22 +57,15 @@ export function epostaMaskele(eposta: string): string {
   return `${ilk}***@***`;
 }
 
-/** İzin listesi yaklaşımı: çıktı yeni nesnedir, girdideki beklenmeyen alan (not, adres) hiçbir koşulda geçmez. */
+/** İzin listesi yaklaşımı: çıktı yeni nesnedir, girdideki beklenmeyen alan (not, adres, doğum tarihi) hiçbir koşulda geçmez. */
 export function veliKaydiniFiltrele(kimlik: Kimlik | null | undefined, kayit: VeliKaydi): VeliGorunumu | null {
   if (!izinVarMi(kimlik, "veli.goruntule")) return null;
-  const acik = izinVarMi(kimlik, "veli.baglanti");
-  const dogumAcik = izinVarMi(kimlik, "ogrenci.tam");
   return {
     id: kayit.id,
     adSoyad: kayit.adSoyad,
-    telefon: kayit.telefon === null ? null : acik ? kayit.telefon : telefonMaskele(kayit.telefon),
-    eposta: kayit.eposta === null ? null : acik ? kayit.eposta : epostaMaskele(kayit.eposta),
-    iletisimMaskeli: !acik,
-    cocuklar: kayit.cocuklar.map((c) => ({
-      id: c.id,
-      adSoyad: c.adSoyad,
-      yasSinifi: c.yasSinifi,
-      dogumTarihi: dogumAcik ? c.dogumTarihi : null,
-    })),
+    telefon: kayit.telefon === null ? null : telefonMaskele(kayit.telefon),
+    eposta: kayit.eposta === null ? null : epostaMaskele(kayit.eposta),
+    numaraAcilabilir: izinVarMi(kimlik, "veli.baglanti"),
+    cocuklar: kayit.cocuklar.map((c) => ({ id: c.id, adSoyad: c.adSoyad, yasSinifi: c.yasSinifi })),
   };
 }

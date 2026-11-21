@@ -378,22 +378,32 @@ describe.skipIf(!SAHIP_URL)("öğrenci ve veli kaydı (gerçek PostgreSQL, uygul
       }
     });
 
-    it("Veliler listesi: Destek ve Yönetici açık, Finans maskeli; telefonla arama yok; doğum tarihi yalnız Yönetici/Süper", async () => {
+    it("Veliler listesi: her rolde maskeli ve doğum tarihsiz; numara yalnız ayrı istekle, Finans açamaz, her açış denetlenir", async () => {
       const nesrin = ad("Nesrin Çelik");
       const veli = veliYeni({ adSoyad: nesrin, eposta: yeniEposta() });
       const { govde } = await kayitli(10, { veliler: [veli] });
       const al = async (rol: string, ara: string) => (await cagir("GET", `/veliler?ara=${encodeURIComponent(ara)}`, r[rol]!)).json().veliler as Record<string, unknown>[];
-      const finans = (await al("finans", nesrin))[0]!;
-      expect(finans.iletisimMaskeli).toBe(true);
-      expect(String(finans.telefon)).toContain("*");
-      expect(String(finans.telefon)).not.toBe(veli.telefon);
-      expect(JSON.stringify(finans)).not.toContain(govde.dogumTarihi);
-      const destek = (await al("destek", nesrin))[0]!;
-      expect(destek).toMatchObject({ telefon: veli.telefon, eposta: veli.eposta, iletisimMaskeli: false });
-      expect(JSON.stringify(destek)).not.toContain(govde.dogumTarihi);
-      const yonetici = (await al("yonetici", nesrin))[0]!;
-      expect(JSON.stringify(yonetici)).toContain(govde.dogumTarihi);
+      for (const [rol, acilir] of [["super_yonetici", true], ["yonetici", true], ["destek", true], ["finans", false]] as const) {
+        const k = (await al(rol, nesrin))[0]!;
+        expect(k.numaraAcilabilir, rol).toBe(acilir);
+        expect(String(k.telefon), rol).toContain("*");
+        const metin = JSON.stringify(k);
+        for (const sizinti of [veli.telefon, veli.eposta, govde.dogumTarihi, "dogumTarihi"]) expect(metin, rol).not.toContain(sizinti);
+      }
       expect(await al("finans", veli.telefon)).toHaveLength(0);
+
+      const veliId = String((await al("destek", nesrin))[0]!.id);
+      const yol = `/veliler/${veliId}/iletisim`;
+      for (const rol of ["destek", "yonetici", "super_yonetici"]) {
+        const c = await cagir("GET", yol, r[rol]!);
+        expect(c.statusCode, rol).toBe(200);
+        expect(c.json().iletisim, rol).toEqual({ telefon: veli.telefon, eposta: veli.eposta });
+      }
+      for (const rol of ["finans", "planlama"]) expect((await cagir("GET", yol, r[rol]!)).statusCode, rol).toBe(403);
+      const acilislar = await sahip<{ sonra: unknown }[]>`SELECT sonra FROM sistem.denetim_kaydi WHERE nesne_id = ${veliId} AND eylem = 'veli.numara_goruntulendi'`;
+      expect(acilislar).toHaveLength(3);
+      for (const a of acilislar) for (const sizinti of [veli.telefon, veli.eposta]) expect(JSON.stringify(a.sonra)).not.toContain(sizinti);
+      expect((await cagir("GET", "/veliler/00000000-0000-4000-8000-000000000000/iletisim", r.destek!)).statusCode).toBe(404);
     });
   });
 });

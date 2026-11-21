@@ -1,7 +1,7 @@
 import {
   adMaskele, adSoyadAyir, bagKapatIstegiSemasi, birincilIstegiSemasi, dogumTarihiDuzeltIstegiSemasi, iletisimIstegiSemasi, OGRENCI_DUZELTME_KURALLARI, veliTelefonIstegiSemasi, VELI_ARAMA_SINIRI, kayitKurali, OGRENCI_KURALLARI, ogrenciKayitIstegiSemasi, ogrenciListeSorgusuSemasi, telefonNormalize, UygulamaHatasi, veliAraIstegiSemasi,
   veliBaglaIstegiSemasi, veliGirdisiVarMi, veliKaydiniFiltrele, veliListeSorgusuSemasi, yasSinifi,
-  type Kimlik, type OgrenciAyrintisi, type OgrenciIsKalemi, type OgrenciIsKalemiTuru, type OgrenciSatiri, type VeliAramaSonucu, type VeliGirdisi, type VeliGorunumu, type YasSinifi,
+  type Kimlik, type OgrenciAyrintisi, type OgrenciIsKalemi, type OgrenciIsKalemiTuru, type OgrenciSatiri, type VeliAramaSonucu, type VeliGirdisi, type VeliGorunumu, type VeliIletisimi, type YasSinifi,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
@@ -173,9 +173,24 @@ export class OgrenciServisi {
     return rows.flatMap((r) => {
       const g = veliKaydiniFiltrele(kimlik, {
         id: r.id, adSoyad: `${r.ad} ${r.soyad}`.trim(), telefon: r.telefon, eposta: r.eposta,
-        cocuklar: r.cocuklar.map((c) => ({ id: c.id, adSoyad: `${c.ad} ${c.soyad}`.trim(), yasSinifi: yasSinifi(c.dogumTarihi), dogumTarihi: c.dogumTarihi })),
+        cocuklar: r.cocuklar.map((c) => ({ id: c.id, adSoyad: `${c.ad} ${c.soyad}`.trim(), yasSinifi: yasSinifi(c.dogumTarihi) })),
       });
       return g ? [g] : [];
+    });
+  }
+
+  /**
+   * Numara açma (spec 20.2, karar 28/30): yalnız `veli.baglanti` (rota + servis). Her açış denetime yazılır, değer yazılmaz.
+   * Listeye açık değer hiç gitmez; bu uç idempotent değil (değer idempotency kaydına girmesin).
+   */
+  async veliIletisimiAc(veliIdHam: string, b: IslemBaglami): Promise<VeliIletisimi> {
+    const veliId = kimlikCoz(veliIdHam);
+    return this.islem(b, async (tx) => {
+      await this.izin(b, tx, "veli.baglanti");
+      const k = await this.d.ogrenci.veliIletisim(veliId, tx);
+      if (!k) throw new UygulamaHatasi("BULUNAMADI", {});
+      await this.denetle("veli.numara_goruntulendi", "veli", veliId, b, tx, { sonra: { degisen: ["telefon", "eposta"] } });
+      return { telefon: k.telefon, eposta: k.eposta };
     });
   }
 

@@ -9,7 +9,7 @@ Kapsam: P6-1..P6-4 (commit 467b923 .. d7c85be + bu tur). Odak: yetki, hesap ele 
 | 2 | Vekil yol listesi `/ogrenciler` ve `/veliler` içermiyordu (ekran API'ye 404). | Orta | Kapandı (vekil, nginx örneği, iki sabit liste testi). |
 | 3 | `/ders-oturumlari`, `/randevular` gibi diğer Faz 1 yolları da vekil listesinde yok. | Orta | Açık, web ekranları gelince (P11). |
 | 4 | B-43'ün `/personel` iletişim düzeltme kısmı yok. | Orta | Açık (`12_personel` todo). |
-| 5 | Veliler ekranında "numarayı aç" (NumaraGoster) yok; açık roller numarayı doğrudan görüyor. | Düşük | Kabul edilen sapma, tasarım notu bölüm 11. |
+| 5 | Veliler ekranında "numarayı aç" (NumaraGoster) yok; açık roller numarayı doğrudan görüyor. | Düşük | Kapandı 2026-11-21: liste maskeli, "Göster" ayrı istek ve denetim (`GET /veliler/:id/iletisim`). |
 
 ## Doğrulananlar
 - Kod hedefi: ikinci/pasif/silinmiş veli ve 18 yaş aynı 401; kanal oturumda; 18. gün reddi; numara yanıt ve denetimde yok (apps/api/test/oturum-k2-pg).

@@ -1,6 +1,6 @@
 import { ON_SEKIZE_GIRIS_GUN } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
-import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliListeKaydi } from "./arayuzler";
+import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliIletisimKaydi, VeliListeKaydi } from "./arayuzler";
 
 /** LIKE joker karakterlerini kaçırır: arama metni kalıp olarak yorumlanmasın. */
 const kalip = (ara: string | undefined): string | null => (ara ? `%${ara.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null);
@@ -138,6 +138,13 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
       ORDER BY k.ad, k.soyad, v.id
       LIMIT ${s.limit} OFFSET ${s.sayfa * s.limit}`;
     return rows.map((r) => ({ id: r.id, ad: r.ad, soyad: r.soyad, telefon: r.telefon, eposta: r.eposta, cocuklar: r.cocuklar }));
+  }
+
+  async veliIletisim(veliId: string, tx: AktorTx): Promise<VeliIletisimKaydi | null> {
+    const [r] = await tx<{ telefon: string | null; eposta: string | null }[]>`
+      SELECT k.telefon, k.eposta FROM kisi.veli v JOIN kimlik.kullanici k ON k.id = v.kullanici_id
+       WHERE v.id = ${veliId} AND v.silindi_at IS NULL AND k.silindi_at IS NULL`;
+    return r ? { telefon: r.telefon, eposta: r.eposta } : null;
   }
 
   async bagKilitle(veliId: string, ogrenciId: string, tx: AktorTx): Promise<{ bagId: string; birincil: boolean } | null> {

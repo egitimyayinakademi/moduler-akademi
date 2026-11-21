@@ -1,9 +1,9 @@
-import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu } from "@akademi/shared";
+import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
 
-export type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu };
+export type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi };
 
 const nesne = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const metin = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -67,5 +67,12 @@ export const ogrenciApi = {
   bagKapat: (id: string, veliId: string, gerekce: string) => apiPost(yol(id, `/veliler/${encodeURIComponent(veliId)}/kapat`), { gerekce }),
   birincilYap: (id: string, veliId: string, gerekce: string) => apiPost(yol(id, `/veliler/${encodeURIComponent(veliId)}/birincil`), { gerekce }),
   veliTelefon: (veliId: string, g: { telefon: string; gerekce: string }) => apiPost(`/veliler/${encodeURIComponent(veliId)}/telefon`, g),
+  /** Numara açma (spec 20.2): ayrı istek, yalnız veli.baglanti; sunucu her açışı denetime yazar. */
+  veliIletisim: async (veliId: string): Promise<VeliIletisimi> => {
+    const y = await apiGet<{ iletisim?: Partial<VeliIletisimi> }>(`/veliler/${encodeURIComponent(veliId)}/iletisim`);
+    const i = y.iletisim;
+    if (!nesne(i)) throw new ApiHata("BILINMEYEN");
+    return { telefon: typeof i.telefon === "string" ? i.telefon : null, eposta: typeof i.eposta === "string" ? i.eposta : null };
+  },
   veliler: async (ara: string, signal: AbortSignal): Promise<VeliGorunumu[]> => listeCoz<VeliGorunumu>(veliSemasi, await apiGet(`/veliler${sorgu(ara)}`, signal), "veliler"),
 };

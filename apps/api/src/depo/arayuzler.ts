@@ -744,6 +744,7 @@ export interface VeliListeKaydi {
   id: string; ad: string; soyad: string; telefon: string | null; eposta: string | null;
   cocuklar: { id: string; ad: string; soyad: string; dogumTarihi: string }[];
 }
+export interface VeliIletisimKaydi { telefon: string | null; eposta: string | null }
 
 export interface OgrenciDeposu {
   listele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<OgrenciSatirKaydi[]>;
@@ -766,6 +767,8 @@ export interface OgrenciDeposu {
   bagVarMi(veliId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
   bagEkle(g: { veliId: string; ogrenciId: string; iliski: string; birincil: boolean; gerekce: string | null; ekleyenId: string }, tx: AktorTx): Promise<void>;
   veliListele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<VeliListeKaydi[]>;
+  /** Veli hesabının açık telefon ve e-postası (yalnız numara açma ucu). Silinmiş ya da bilinmeyen: null. */
+  veliIletisim(veliId: string, tx: AktorTx): Promise<VeliIletisimKaydi | null>;
 
   // ---- P6-3 ----
   /** Aktif bağı kilitler (veli + öğrenci). Yok ya da kapalı: null. */

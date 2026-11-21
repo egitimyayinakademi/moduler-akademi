@@ -13,6 +13,7 @@ const SAAT = 3_600_000;
 
 const sayi = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
 const telefonUret = () => `+905${sayi(9)}`;
+let veliAd = "";
 const M = {
   ogretmenLink: `https://zoom.us/j/${sayi(11)}`,
   dersLink: `https://zoom.us/j/${sayi(11)}`,
@@ -73,10 +74,12 @@ test('Faz 1 akışı: kayıtlar oluşur (tarama ön koşulu)', { timeout: 240000
   const bugun = new Date().toISOString().slice(0, 10);
   const kayit = await k.y(rol.destek, '/ogrenciler', 'POST', {
     adSoyad: `Tarama Ogrenci ${rastgele(3)}`, dogumTarihi: M.dogum, eposta: M.ogrenciEposta,
-    veliler: [{ adSoyad: `Tarama Veli ${rastgele(3)}`, telefon: M.veliTelefon, eposta: M.veliEposta, iliski: 'anne' }], kvkkOnay: true, kvkkTarihi: bugun,
+    veliler: [{ adSoyad: veliAd = `Tarama Veli ${rastgele(3)}`, telefon: M.veliTelefon, eposta: M.veliEposta, iliski: 'anne' }], kvkkOnay: true, kvkkTarihi: bugun,
   });
   assert.equal(kayit.durum, 201, `ogrenci ${kayit.veri?.kod} ${JSON.stringify(kayit.veri?.parametreler ?? {})}`);
   const ogrenciId = kayit.veri.ogrenci?.id ?? kayit.veri.id;
+  const veliId = (await k.y(rol.destek, `/veliler?ara=${encodeURIComponent(veliAd)}`)).veri.veliler.find((v) => v.adSoyad === veliAd)?.id;
+  assert.ok(veliId, 'veli kimligi');
   assert.ok(ogrenciId, 'ogrenci kimligi');
   // Hak: tablo sahibi rolle (uygulama rolu hak veremez).
   const [tanim] = await k.m`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${`T-${rastgele(4)}`}, 'Tarama paketi', 'grup', 10, 90, 100000) RETURNING id`;
@@ -101,6 +104,7 @@ test('Faz 1 akışı: kayıtlar oluşur (tarama ön koşulu)', { timeout: 240000
     await k.y(s, '/ogrenciler');
     await k.y(s, `/ogrenciler/${ogrenciId}`);
     await k.y(s, '/veliler');
+    await k.y(s, `/veliler/${veliId}/iletisim`);
     await k.y(s, '/ogretmenler');
     await k.y(s, `/ogretmenler/${og.veri.ogretmen.id}`);
     await k.y(s, '/is-listesi');
@@ -189,37 +193,30 @@ test('M9 hata gövdeleri yalnız {kod, parametreler}; parametrelerde hassas değ
   }
 });
 
-// Karar 09 tablosu (`veliKaydiniFiltrele`): /veliler listesinde telefon ve e-posta Süper, Yönetici, Destek'e açık; çocuğun doğum tarihi yalnız Süper ve Yönetici'ye.
-// Başka hiçbir listede telefon, e-posta ya da doğum tarihi yok.
-test('M9 liste yanıtlarında telefon ve doğum tarihi yok; tek istisna karar 09 tablosundaki /veliler (rol bazlı)', () => {
+// Spec 20.2 (kullanıcı kararı 2026-11-21): hiçbir listede telefon, e-posta, doğum tarihi yok; veli numarası yalnız ayrı açma ucunda (veli.baglanti: Süper, Yönetici, Destek).
+test('M9 liste yanıtlarında telefon, e-posta ve doğum tarihi yok (veli listesi dahil, her rol)', () => {
   const LISTE_YOLLARI = new Set(['/ogrenciler', '/veliler', '/ogretmenler', '/ders-oturumlari', '/randevular', '/is-listesi', '/ogretmen/dersler', '/ders-bul', '/randevularim']);
-  const LISTE = { test: (y) => LISTE_YOLLARI.has(y) };
-  const VELI_ILETISIM = ['super_yonetici', 'yonetici', 'destek'];
-  const VELI_DOGUM = ['super_yonetici', 'yonetici'];
   const ihlal = [];
-  for (const x of KAYIT.filter((y) => y.yontem === 'GET' && LISTE.test(y.yol) && y.durum === 200)) {
-    const veli = x.yol === '/veliler';
-    const telefonlar = [M.ogretmenTelefon, M.ogrenciTelefon, M.veliTelefon];
-    for (const h of telefonlar) if (x.metin.includes(h) && !(veli && h === M.veliTelefon && VELI_ILETISIM.includes(x.rol))) ihlal.push(`${x.rol} ${x.yol} telefon`);
-    if (x.metin.includes(M.dogum) && !(veli && VELI_DOGUM.includes(x.rol))) ihlal.push(`${x.rol} ${x.yol} dogum`);
-    for (const h of [M.ogretmenEposta, M.ogrenciEposta]) if (x.metin.includes(h)) ihlal.push(`${x.rol} ${x.yol} eposta`);
-    if (x.metin.includes(M.veliEposta) && !(veli && VELI_ILETISIM.includes(x.rol))) ihlal.push(`${x.rol} ${x.yol} veli eposta`);
-    if (TELEFON_DESENI.test(x.metin) && !(veli && VELI_ILETISIM.includes(x.rol))) ihlal.push(`${x.rol} ${x.yol} desen`);
+  for (const x of KAYIT.filter((y) => y.yontem === 'GET' && LISTE_YOLLARI.has(y.yol) && y.durum === 200)) {
+    for (const h of [M.ogretmenTelefon, M.ogrenciTelefon, M.veliTelefon]) if (x.metin.includes(h)) ihlal.push(`${x.rol} ${x.yol} telefon`);
+    if (x.metin.includes(M.dogum)) ihlal.push(`${x.rol} ${x.yol} dogum`);
+    for (const h of [M.ogretmenEposta, M.ogrenciEposta, M.veliEposta]) if (x.metin.includes(h)) ihlal.push(`${x.rol} ${x.yol} eposta`);
+    if (TELEFON_DESENI.test(x.metin)) ihlal.push(`${x.rol} ${x.yol} desen`);
   }
   assert.deepEqual(ihlal, [], 'liste yanıtı kişi verisi taşıyor');
 });
 
-test('M9 Finans /veliler yanıtında veli telefonu ve e-postası açık değil (maskeli), doğum tarihi yok', () => {
-  for (const x of KAYIT.filter((y) => y.rol === 'finans' && y.yol === '/veliler' && y.durum === 200)) {
-    assert.ok(!x.metin.includes(M.veliTelefon) && !x.metin.includes(M.veliEposta) && !x.metin.includes(M.dogum));
+test('M9 veli numarası yalnız /veliler/:id/iletisim ucunda ve yalnız Süper, Yönetici, Destek yanıtında; Finans ve diğerleri açık değer görmez', () => {
+  const acma = KAYIT.filter((x) => x.yontem === 'GET' && /^[/]veliler[/][0-9a-f-]{36}[/]iletisim$/.test(x.yol));
+  assert.ok(acma.length >= 5, 'her rol için açma isteği kaydı var');
+  for (const x of acma) {
+    const izinli = ['super_yonetici', 'yonetici', 'destek'].includes(x.rol);
+    assert.equal(x.durum === 200, izinli, `${x.rol} durum ${x.durum}`);
+    assert.equal(x.metin.includes(M.veliTelefon), izinli, `${x.rol} telefon`);
+    assert.ok(!x.metin.includes(M.dogum), `${x.rol} dogum`);
   }
-});
-
-test('M9-KARAR ekran spesifikasyonu (03 bölüm 20.2: hiçbir rol veli listesinde doğum tarihi görmez; numara NumaraGoster ile açılır) ile API (karar 09 tablosu) uyuşmuyor', { todo: 'kullanıcı kararı: karar 09 "kullanıcıya sorulmalı", 03/20.2' }, () => {
-  const dogumGorenler = KAYIT.filter((x) => x.yol === '/veliler' && x.durum === 200 && x.metin.includes(M.dogum)).map((x) => x.rol);
-  const telefonAcik = KAYIT.filter((x) => x.yol === '/veliler' && x.durum === 200 && x.metin.includes(M.veliTelefon)).map((x) => x.rol);
-  assert.deepEqual([...new Set(dogumGorenler)], [], 'veli listesinde doğum tarihi');
-  assert.deepEqual([...new Set(telefonAcik)], [], 'veli listesinde açık numara');
+  const baskaYer = KAYIT.filter((x) => x.durum < 400 && x.metin.includes(M.veliTelefon) && !/^[/]veliler[/][0-9a-f-]{36}[/]iletisim$/.test(x.yol)).map((x) => `${x.rol} ${x.yontem} ${x.yol.replace(/[0-9a-f-]{36}/g, ':id')}`);
+  assert.deepEqual([...new Set(baskaYer)], [], 'veli telefonu açma ucu dışında yanıtta görünüyor');
 });
 
 test('M9 hassas değerlerin yanıtlarda göründüğü yerler (inceleme çıktısı: yalnız uç ve rol, değer yok)', (t) => {

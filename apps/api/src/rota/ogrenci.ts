@@ -35,6 +35,8 @@ export function ogrenciRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post<{ Params: { id: string } }>("/veliler/:id/telefon", hassas("ogrenci.tam"), async (istek) => ogrenci.veliTelefonDuzelt(istek.params.id, istek.body, islemBaglami(istek)));
 
   app.post("/veliler/ara", veliBagla, async (istek) => ({ sonuc: await ogrenci.veliAra(istek.body, islemBaglami(istek)) }));
+  // Numara açma: ayrı istek, yalnız veli.baglanti; denetime yazılır. GET olduğu için idempotency kaydı oluşmaz.
+  app.get<{ Params: { id: string } }>("/veliler/:id/iletisim", veliBagla, async (istek) => ({ iletisim: await ogrenci.veliIletisimiAc(istek.params.id, islemBaglami(istek)) }));
   app.get("/veliler", { config: { izin: "veli.goruntule" } }, async (istek) => ({
     veliler: await ogrenci.veliListele(istek.query, islemBaglami(istek), istek.kimlik),
   }));

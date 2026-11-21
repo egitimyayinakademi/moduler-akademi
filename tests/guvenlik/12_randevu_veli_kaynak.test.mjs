@@ -63,19 +63,14 @@ test('V1 veli filtresi (UZMAN VARSAYIMI, karar yok): izin anahtarina gore; bekle
     yok: null,
   }, kayit);
   for (const a of ['planlama', 'ogretmen', 'veli', 'ogrenci', 'bosIzin', 'yok']) assert.equal(sonuc[a], null, a);
-  for (const a of ['super', 'yonetici']) {
-    assert.equal(sonuc[a].telefon, kayit.telefon);
-    assert.equal(sonuc[a].cocuklar[0].dogumTarihi, '2012-05-05');
+  // Spec 20.2 (kullanici karari 2026-11-21): liste hicbir rolde acik numara ve dogum tarihi tasimaz; numara ayri istekle acilir.
+  for (const [a, acilir] of [['super', true], ['yonetici', true], ['destek', true], ['finans', false]]) {
+    assert.equal(sonuc[a].numaraAcilabilir, acilir, a);
+    assert.ok(sonuc[a].telefon.includes('*') && !sonuc[a].telefon.includes('5551234'), a);
+    assert.ok(!sonuc[a].eposta.includes('ornek.test'), a);
+    assert.equal(sonuc[a].cocuklar[0].yasSinifi, '13-17');
+    assert.ok(!('dogumTarihi' in sonuc[a].cocuklar[0]) && !JSON.stringify(sonuc[a]).includes('2012-05-05'), a);
   }
-  // Karar 04/1 ve PLAN 4: destek yalniz yas sinifini gorur.
-  assert.equal(sonuc.destek.telefon, kayit.telefon, 'varsayim: Destek iletisimi acik');
-  assert.equal(sonuc.destek.cocuklar[0].dogumTarihi, null);
-  assert.equal(sonuc.destek.cocuklar[0].yasSinifi, '13-17');
-  // Varsayim: Finans maskeli.
-  assert.equal(sonuc.finans.iletisimMaskeli, true);
-  assert.ok(!sonuc.finans.telefon.includes('5551234'));
-  assert.ok(!sonuc.finans.eposta.includes('ornek.test'));
-  assert.equal(sonuc.finans.cocuklar[0].dogumTarihi, null);
   for (const v of Object.values(sonuc).filter(Boolean)) {
     const m = JSON.stringify(v);
     for (const g of ['gizli', 'not', 'adres', 'tckn']) assert.ok(!m.includes(g), g);
