@@ -13,6 +13,7 @@ import { PgOgretmenDeposu } from "./pg-ogretmen";
 import { PgOgretmenDersDeposu } from "./pg-ogretmen-ders";
 import { PgOturumDeposu } from "./pg-oturum";
 import { PgPaketDeposu } from "./pg-paket";
+import { YerelDekontDeposu } from "./dekont-dosya";
 import { PgPersonelDeposu } from "./pg-personel";
 import { PgRandevuDeposu } from "./pg-randevu";
 
@@ -21,7 +22,14 @@ export { PgAyarDeposu, PgDenetimDeposu, PgDersOturumuDeposu, PgHakDefteriDeposu,
 export { PgIdempotencyDeposu } from "./pg-idempotency";
 export { epostaNormalizeEt } from "./pg-kullanici";
 
-export function pgDepolari(sql: Sql): Depolar {
+export { YerelDekontDeposu };
+
+export interface DepoSecenekleri {
+  /** Dekont dosyalarının dizini (DEKONT_DIZIN). Verilmezse dekont yükleme/indirme SUNUCU_HATASI verir. */
+  dekontDizin?: string | undefined;
+}
+
+export function pgDepolari(sql: Sql, sec: DepoSecenekleri = {}): Depolar {
   return {
     hakDefteri: new PgHakDefteriDeposu(sql),
     denetim: new PgDenetimDeposu(sql),
@@ -38,5 +46,6 @@ export function pgDepolari(sql: Sql): Depolar {
     isListesi: new PgIsListesiDeposu(),
     ogrenci: new PgOgrenciDeposu(),
     paket: new PgPaketDeposu(),
+    dekontDosya: new YerelDekontDeposu(sec.dekontDizin),
   };
 }

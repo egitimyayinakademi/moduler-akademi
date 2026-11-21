@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { DEKONT_BAYT_SINIRI, DEKONT_ICERIK_TURLERI } from "@akademi/shared";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
 import { islemBaglami, PaketServisi } from "../servis";
@@ -10,6 +11,10 @@ import { islemBaglami, PaketServisi } from "../servis";
  */
 export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Depolar): void {
   const paket = new PaketServisi(sql, depolar);
+  // Dekont gövdesi ham ikili: yalnız bu üç tür ayrıştırılır (Buffer). Gerçek tür içerik imzasından belirlenir, Content-Type yalnız ayrıştırıcıyı seçer.
+  for (const tur of Object.values(DEKONT_ICERIK_TURLERI)) app.addContentTypeParser(tur, { parseAs: "buffer", bodyLimit: DEKONT_BAYT_SINIRI }, (_i, govde, bitti) => { bitti(null, govde); });
+  const dekontYukle = { bodyLimit: DEKONT_BAYT_SINIRI, config: { izin: "odeme.dekont.yukle" } };
+  const ogrenciDekontYukle = { bodyLimit: DEKONT_BAYT_SINIRI, config: { izin: "odeme.kendi.dekont" } };
   const oku = { config: { izin: "paket.goruntule" } };
   const yaz = { config: { izin: "paket.duzenle" } };
   const satisYaz = { config: { izin: "paket.duzenle", idempotent: true } };
@@ -31,6 +36,29 @@ export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
   app.post<{ Params: { id: string } }>("/odemeler/:id/reddet", odemeYaz, async (istek) => ({
     satis: await paket.odemeReddet(istek.params.id, istek.body, islemBaglami(istek)),
   }));
+
+  app.post<{ Params: { id: string } }>("/odemeler/:id/incele", odemeYaz, async (istek) => ({
+    satis: await paket.odemeIncele(istek.params.id, istek.body, islemBaglami(istek)),
+  }));
+
+  // Dekont: idempotent DEĞİL (5 MiB gövde JSON parmak izine uygun değil); tekrar aynı dosya SHA-256 ile tek kayda iner. İndirme attachment, tür sabit, nosniff; CSP genel başlık kancasından (default-src none).
+  app.post<{ Params: { id: string } }>("/odemeler/:id/dekont", dekontYukle, async (istek, cevap) =>
+    cevap.status(201).send(await paket.dekontYukle(istek.params.id, istek.body, islemBaglami(istek), "personel")),
+  );
+  app.post<{ Params: { id: string } }>("/odemelerim/:id/dekont", ogrenciDekontYukle, async (istek, cevap) =>
+    cevap.status(201).send(await paket.dekontYukle(istek.params.id, istek.body, islemBaglami(istek), "ogrenci")),
+  );
+  const indir = async (id: string, istek: Parameters<typeof islemBaglami>[0], cevap: { header: (a: string, b: string) => unknown; send: (b: Buffer) => unknown }) => {
+    const d = await paket.dekontIndir(id, islemBaglami(istek));
+    cevap.header("content-type", DEKONT_ICERIK_TURLERI[d.tur]);
+    cevap.header("content-disposition", `attachment; filename="dekont.${d.tur}"`);
+    cevap.header("x-content-type-options", "nosniff");
+    cevap.header("cache-control", "private, no-store");
+    return cevap.send(d.icerik);
+  };
+  app.get<{ Params: { id: string } }>("/odemeler/:id/dekont", finansOku, async (istek, cevap) => indir(istek.params.id, istek, cevap));
+  app.get<{ Params: { id: string } }>("/odemelerim/:id/dekont", { config: { izin: "odeme.kendi.goruntule" } }, async (istek, cevap) => indir(istek.params.id, istek, cevap));
+  app.get("/odemelerim", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => ({ odemeler: await paket.ogrenciOdemeleri(islemBaglami(istek)) }));
 
   app.get("/finans-ayarlari", finansOku, async (istek) => ({ ayarlar: await paket.finansAyarlari(islemBaglami(istek)) }));
   app.put<{ Params: { anahtar: string } }>(

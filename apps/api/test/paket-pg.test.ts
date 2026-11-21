@@ -411,7 +411,9 @@ describe.skipIf(!SAHIP_URL)("paket tanımı, satış, ödeme onayı (gerçek Pos
 
     it("P2: uygulama rolü ödeme/satış durumunu doğrudan değiştiremez, silemez; finans ayarını yalnız deger kolonlarıyla günceller", async () => {
       const { satis } = await satisAc();
-      expect(await kod(() => sql`UPDATE paket.odeme SET durum = 'basarili' WHERE id = ${satis.odeme.id}`)).toBe("42501");
+      // 0022: odeme UPDATE yalniz durum/ara_not/guncelleme_at kolonlarinda ve yalniz acik durumlar arasinda (tetikleyici); diger kolon 42501.
+      expect(await kod(() => aktorlu(r.finans!, (tx) => tx`UPDATE paket.odeme SET durum = 'basarili' WHERE id = ${satis.odeme.id}`))).toBe("odeme_app_durum");
+      expect(await kod(() => aktorlu(r.finans!, (tx) => tx`UPDATE paket.odeme SET tutar_kurus = 1 WHERE id = ${satis.odeme.id}`))).toBe("42501");
       expect(await kod(() => sql`UPDATE paket.satis SET durum = 'odendi' WHERE id = ${satis.id}`)).toBe("42501");
       expect(await kod(() => sql`DELETE FROM paket.odeme WHERE id = ${satis.odeme.id}`)).toBe("42501");
       expect(await kod(() => sql`DELETE FROM paket.satis WHERE id = ${satis.id}`)).toBe("42501");

@@ -75,6 +75,10 @@ export const satisEkleIstegiSemasi = z.strictObject({
   if (g.yontem === "elden" && !g.referans) c.addIssue({ code: "custom", path: ["referans"], message: "makbuz_notu_gerekli" });
 });
 
+/** Finans incelemesi: ödeme karara bağlanmadan önce ara sonuç (PLAN 4/8). Ret ve onay ayrıdır. */
+export const ODEME_INCELEME_DURUMLARI = ["eksik_bilgi", "tutar_uyusmazligi", "yanlis_hesap"] as const;
+export const odemeIncelemeIstegiSemasi = z.strictObject({ durum: z.enum(ODEME_INCELEME_DURUMLARI), gerekce: gerekceSemasi });
+
 export const odemeOnaylaIstegiSemasi = z.strictObject({});
 export const odemeReddetIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
 
@@ -105,6 +109,28 @@ export interface SatisGorunumu {
 export interface OdemeGorunumu {
   id: string; satisId: string; yontem: OdemeYontemi; tutarKurus: number; durum: OdemeDurumu; eslestirmeKodu: string;
   referans: string | null; notMetni: string | null; retNedeni: string | null; kararVerenId: string | null; kararAt: string | null;
-  ogrenciPaketiId: string | null; olusmaAt: string;
+  ogrenciPaketiId: string | null; araNot: string | null; dekont: DekontOzeti | null; olusmaAt: string;
 }
+export interface DekontOzeti { id: string; tur: DekontTuru; bayt: number; olusmaAt: string }
 export interface FinansAyarGorunumu { anahtar: FinansAyarAnahtari; deger: number; surum: number; guncellemeAt: string }
+
+/** Dekont dosyası: 5 MiB, yalnız PDF/JPEG/PNG (içerik imzasıyla doğrulanır, uzantı ve Content-Type yetmez). Ayrıntı: apps/api/src/servis/dekont-dosya.ts. */
+export const DEKONT_BAYT_SINIRI = 5 * 1024 * 1024;
+export const DEKONT_TURLERI = ["pdf", "jpg", "png"] as const;
+export type DekontTuru = (typeof DEKONT_TURLERI)[number];
+export const DEKONT_ICERIK_TURLERI: Record<DekontTuru, string> = { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" };
+
+/** Dekont yükleme/indirme kural kodları: `{kod: DOGRULAMA_HATASI, parametreler: {kural}}`. */
+export const DEKONT_KURALLARI = {
+  bos: "DEKONT_BOS",
+  cokBuyuk: "DEKONT_COK_BUYUK",
+  turDesteklenmiyor: "DEKONT_TUR_DESTEKLENMIYOR",
+  aktifIcerik: "DEKONT_AKTIF_ICERIK",
+  yontemUygunDegil: "DEKONT_YONTEM_UYGUN_DEGIL",
+} as const;
+
+/** Öğrencinin kendi ekranı: personel kimlikleri (oluşturan, karar veren) ve iç notlar yok. */
+export interface OgrenciOdemeGorunumu {
+  odemeId: string; satisId: string; dersSayisi: number; netKurus: number; yontem: OdemeYontemi; durum: OdemeDurumu;
+  eslestirmeKodu: string; araNot: string | null; retNedeni: string | null; dekont: DekontOzeti | null; olusmaAt: string;
+}

@@ -1,12 +1,15 @@
+import { createHash } from "node:crypto";
 import {
+  DEKONT_KURALLARI, ODEME_ACIK_DURUMLARI, odemeIncelemeIstegiSemasi, type DekontOzeti, type DekontTuru, type OgrenciOdemeGorunumu,
   finansAyarAnahtariSemasi, finansAyarGuncelleIstegiSemasi, indirimTavaniKurus, odemeOnaylaIstegiSemasi, odemeReddetIstegiSemasi, PAKET_KURALLARI,
   paketPasiflestirIstegiSemasi, paketSuzgecSemasi, paketTanimiEkleIstegiSemasi, paketTanimiGuncelleIstegiSemasi, satisEkleIstegiSemasi, UygulamaHatasi,
   type FinansAyarGorunumu, type OdemeDurumu, type OdemeGorunumu, type OdemeYontemi, type PaketTanimiGorunumu, type SatisDurumu, type SatisGorunumu,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
-import type { Depolar, FinansAyarKaydi, OdemeKaydi, PaketTanimiKaydi, SatisKaydi } from "../depo";
+import type { DekontKaydi, Depolar, FinansAyarKaydi, OdemeKaydi, PaketTanimiKaydi, SatisKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
+import { dekontIcerigiDogrula } from "./dekont-dosya";
 import { kimlikCoz } from "./personel";
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
@@ -15,10 +18,11 @@ const tanimGorunumu = (k: PaketTanimiKaydi): PaketTanimiGorunumu => ({
   id: k.id, kod: k.kod, ad: k.ad, tur: k.tur, bransId: k.bransId, dersSayisi: k.dersSayisi, gecerlilikGun: k.gecerlilikGun,
   fiyatKurus: k.fiyatKurus, aktif: k.aktif, surum: k.surum,
 });
+const dekontOzeti = (k: DekontKaydi): DekontOzeti => ({ id: k.id, tur: k.tur as DekontTuru, bayt: k.bayt, olusmaAt: k.olusmaAt.toISOString() });
 const odemeGorunumu = (o: OdemeKaydi): OdemeGorunumu => ({
   id: o.id, satisId: o.satisId, yontem: o.yontem as OdemeYontemi, tutarKurus: o.tutarKurus, durum: o.durum as OdemeDurumu, eslestirmeKodu: o.eslestirmeKodu,
   referans: o.referans, notMetni: o.notMetni, retNedeni: o.retNedeni, kararVerenId: o.kararVerenId, kararAt: iso(o.kararAt), ogrenciPaketiId: o.ogrenciPaketiId,
-  olusmaAt: o.olusmaAt.toISOString(),
+  araNot: o.araNot, dekont: o.dekont ? dekontOzeti(o.dekont) : null, olusmaAt: o.olusmaAt.toISOString(),
 });
 const satisGorunumu = (s: SatisKaydi): SatisGorunumu => ({
   id: s.id, ogrenciId: s.ogrenciId, paketTanimiId: s.paketTanimiId, dersSayisi: s.dersSayisi, gecerlilikGun: s.gecerlilikGun, dersTuru: s.dersTuru,
@@ -41,7 +45,7 @@ const AYAR_INDIRIM = "satis.indirim_tavan_yuzde";
  */
 export class PaketServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "paket" | "kurs" | "personel" | "denetim">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "paket" | "kurs" | "personel" | "denetim" | "dekontDosya">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -182,6 +186,81 @@ export class PaketServisi {
       await this.denetle("odeme.reddedildi", "odeme", id, b, tx, { once: { durum: once.odeme.durum }, sonra: { durum: "reddedildi" }, gerekce });
       const sonra = await this.d.paket.satisBulOdemeden(id, tx);
       return satisGorunumu(sonra!);
+    });
+  }
+
+  // ---- dekont ve finans incelemesi (G4; karar 04/36) -----------------------------------------------------------------------------------
+
+  /**
+   * Dekont yükleme. İçerik imzayla doğrulanır (tür istemciden alınmaz), SHA-256 ile aynı dosyanın tekrarı ödeme içinde sessizce tek kayda iner,
+   * başka ödemede de varsa `tekrarUyarisi` döner (engel değil: aynı dekont iki öğrencinin ortak ödemesi olabilir; finans karar verir).
+   * Dosya önce yazılır; işlem hata verirse (yeniden deneme dahil) silinir. Yalnız havale ve açık durumdaki ödeme dekont alır; ödeme "kontrol"e geçer.
+   */
+  async dekontYukle(idHam: string, govde: unknown, b: IslemBaglami, kaynak: "personel" | "ogrenci"): Promise<{ odeme: OdemeGorunumu; tekrarUyarisi: boolean }> {
+    const id = kimlikCoz(idHam);
+    const { tur, icerik } = dekontIcerigiDogrula(govde);
+    const ozet = createHash("sha256").update(icerik).digest("hex");
+    const calis = async (tx: AktorTx) => {
+      // Öğrencide satır RLS ile yalnız kendi ödemesidir: başkasınınki 404 (varlığı sızmaz).
+      const once = await this.d.paket.satisBulOdemeden(id, tx);
+      if (!once || !once.odeme) throw new UygulamaHatasi("BULUNAMADI", {});
+      const o = once.odeme;
+      if (o.yontem !== "havale") throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: DEKONT_KURALLARI.yontemUygunDegil });
+      if (!ODEME_ACIK_DURUMLARI.includes(o.durum as never)) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: PAKET_KURALLARI.odemeDurumuUygunDegil });
+      const tekrarUyarisi = await this.d.paket.dekontBaskaOdemedeVarMi(ozet, id, tx);
+      if (!(await this.d.paket.dekontOzetle(id, ozet, tx))) {
+        const ad = await this.d.dekontDosya.yaz(icerik, tur);
+        try {
+          await this.d.paket.dekontEkle({ odemeId: id, ogrenciId: once.ogrenciId, dosyaAdi: ad, tur, bayt: icerik.length, ozet, yukleyenId: b.aktorId }, tx);
+          if (o.durum !== "kontrol") await this.d.paket.odemeDurumGuncelle(id, "kontrol", undefined, tx);
+          await this.denetle("dekont.yuklendi", "odeme", id, b, tx, { once: { durum: o.durum }, sonra: { durum: "kontrol", tur, kaynak } });
+        } catch (e) {
+          await this.d.dekontDosya.sil(ad);
+          throw e;
+        }
+      }
+      const sonra = await this.d.paket.satisBulOdemeden(id, tx);
+      return { odeme: odemeGorunumu(sonra!.odeme!), tekrarUyarisi };
+    };
+    return kaynak === "personel" ? this.yazim(b, "odeme.dekont.yukle", calis) : this.islem(b, calis);
+  }
+
+  /** İndirme: her görüntüleme denetime yazılır (dosya adı/değer yazılmaz). Öğrencide RLS yalnız kendi ödemesini gösterir. */
+  async dekontIndir(idHam: string, b: IslemBaglami): Promise<{ icerik: Buffer; tur: DekontTuru }> {
+    const id = kimlikCoz(idHam);
+    return this.islem(b, async (tx) => {
+      const s = await this.d.paket.satisBulOdemeden(id, tx);
+      const k = s?.odeme?.dekont;
+      if (!k) throw new UygulamaHatasi("BULUNAMADI", {});
+      const icerik = await this.d.dekontDosya.oku(k.dosyaAdi);
+      await this.denetle("dekont.goruntulendi", "odeme", id, b, tx, { sonra: { dekontId: k.id } });
+      return { icerik, tur: k.tur as DekontTuru };
+    });
+  }
+
+  /** Finans incelemesi: ödeme karara bağlanmadan ara sonuç (eksik bilgi, tutar uyuşmazlığı, yanlış hesap) + öğrenciye görünen not. */
+  async odemeIncele(idHam: string, govde: unknown, b: IslemBaglami): Promise<SatisGorunumu> {
+    const id = kimlikCoz(idHam);
+    const g = odemeIncelemeIstegiSemasi.parse(govde);
+    return this.yazim(b, ODEME_IZNI, async (tx) => {
+      const once = await this.d.paket.satisBulOdemeden(id, tx);
+      if (!once || !once.odeme) throw new UygulamaHatasi("BULUNAMADI", {});
+      if (!ODEME_ACIK_DURUMLARI.includes(once.odeme.durum as never)) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: PAKET_KURALLARI.odemeDurumuUygunDegil });
+      await this.d.paket.odemeDurumGuncelle(id, g.durum, g.gerekce, tx);
+      await this.denetle("odeme.incelendi", "odeme", id, b, tx, { once: { durum: once.odeme.durum }, sonra: { durum: g.durum }, gerekce: g.gerekce });
+      return satisGorunumu((await this.d.paket.satisBulOdemeden(id, tx))!);
+    });
+  }
+
+  /** Öğrencinin kendi ödemeleri (RLS: yalnız kendi satırları). Personel kimlikleri ve iç alanlar yok. */
+  async ogrenciOdemeleri(b: IslemBaglami): Promise<OgrenciOdemeGorunumu[]> {
+    const liste = await this.islem(b, (tx) => this.d.paket.satislar({}, tx));
+    return liste.filter((s) => s.odeme).map((s) => {
+      const o = s.odeme!;
+      return {
+        odemeId: o.id, satisId: s.id, dersSayisi: s.dersSayisi, netKurus: s.netKurus, yontem: o.yontem as OdemeYontemi, durum: o.durum as OdemeDurumu,
+        eslestirmeKodu: o.eslestirmeKodu, araNot: o.araNot, retNedeni: o.retNedeni, dekont: o.dekont ? dekontOzeti(o.dekont) : null, olusmaAt: o.olusmaAt.toISOString(),
+      };
     });
   }
 

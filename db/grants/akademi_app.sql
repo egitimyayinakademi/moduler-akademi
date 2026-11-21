@@ -64,3 +64,8 @@ REVOKE ALL ON paket.satis, paket.odeme, paket.finans_ayar FROM akademi_app;
 GRANT SELECT, INSERT ON paket.satis, paket.odeme TO akademi_app;
 GRANT SELECT ON paket.finans_ayar TO akademi_app;
 GRANT UPDATE (deger, surum, guncelleyen_id, guncelleme_at) ON paket.finans_ayar TO akademi_app;
+-- Dekont (0022, Faz 2 dilim 2): yalniz ekleme ve okuma; dosyanin kendisi tabloda degil. Odeme'de yalniz durum/ara_not/guncelleme_at guncellenir
+-- (durum kisiti odeme_a_app_durum_kilidi tetikleyicisinde: yalniz acik durumlar arasi; basarili/reddedildi/iade yalniz DEFINER islevlerle).
+REVOKE ALL ON paket.dekont FROM akademi_app;
+GRANT SELECT, INSERT ON paket.dekont TO akademi_app;
+GRANT UPDATE (durum, ara_not, guncelleme_at) ON paket.odeme TO akademi_app;

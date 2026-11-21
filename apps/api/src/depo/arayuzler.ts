@@ -727,6 +727,7 @@ export interface Depolar {
   isListesi: IsListesiDeposu;
   ogrenci: OgrenciDeposu;
   paket: PaketDeposu;
+  dekontDosya: DekontDosyaDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -808,8 +809,9 @@ export interface PaketTanimiDegisimi { ad: string; dersSayisi: number; gecerlili
 export interface OdemeKaydi {
   id: string; satisId: string; yontem: "havale" | "elden"; tutarKurus: number; durum: string; eslestirmeKodu: string;
   referans: string | null; notMetni: string | null; retNedeni: string | null; kararVerenId: string | null; kararAt: Date | null;
-  ogrenciPaketiId: string | null; olusmaAt: Date;
+  ogrenciPaketiId: string | null; araNot: string | null; dekont: DekontKaydi | null; olusmaAt: Date;
 }
+export interface DekontKaydi { id: string; odemeId: string; dosyaAdi: string; tur: "pdf" | "jpg" | "png"; bayt: number; olusmaAt: Date }
 export interface SatisKaydi {
   id: string; ogrenciId: string; paketTanimiId: string; dersSayisi: number; gecerlilikGun: number; dersTuru: "bireysel" | "grup"; bransId: string;
   listeKurus: number; indirimKurus: number; netKurus: number; durum: string; olusturanId: string; olusmaAt: Date; odeme: OdemeKaydi | null;
@@ -841,4 +843,18 @@ export interface PaketDeposu {
   odemeOnayla(odemeId: string, tx: AktorTx): Promise<string>;
   /** DEFINER işlev: ödeme reddi, satış iptal; hak yazılmaz. */
   odemeReddet(odemeId: string, neden: string, tx: AktorTx): Promise<void>;
+  /** Yalniz acik durumlar arasi (0022 tetikleyicisi); basarili/reddedildi DEFINER islevlerle. araNot undefined ise degismez. */
+  odemeDurumGuncelle(odemeId: string, durum: string, araNot: string | null | undefined, tx: AktorTx): Promise<void>;
+  dekontEkle(g: { odemeId: string; ogrenciId: string; dosyaAdi: string; tur: DekontKaydi["tur"]; bayt: number; ozet: string; yukleyenId: string }, tx: AktorTx): Promise<DekontKaydi>;
+  dekontOzetle(odemeId: string, ozet: string, tx: AktorTx): Promise<DekontKaydi | null>;
+  dekontSon(odemeId: string, tx: AktorTx): Promise<DekontKaydi | null>;
+  /** Ayni dosya ozeti BASKA odemelerde de var mi (tekrar kullanim uyarisi). RLS ile yalniz gorunen kayitlar. */
+  dekontBaskaOdemedeVarMi(ozet: string, haricOdemeId: string, tx: AktorTx): Promise<boolean>;
+}
+
+/** Dekont dosyalari (icerik DB disinda). Adlar depo tarafindan uretilir (rastgele); disaridan ad gelmez. */
+export interface DekontDosyaDeposu {
+  yaz(icerik: Uint8Array, tur: DekontKaydi["tur"]): Promise<string>;
+  oku(dosyaAdi: string): Promise<Buffer>;
+  sil(dosyaAdi: string): Promise<void>;
 }

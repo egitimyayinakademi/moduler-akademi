@@ -111,6 +111,13 @@ const UCLAR = [
   ['POST', '/satislar', 'paket.duzenle', [S, Y]],
   ['POST', '/odemeler/:id/onayla', 'finans.duzenle', [S, Y, F]],
   ['POST', '/odemeler/:id/reddet', 'finans.duzenle', [S, Y, F]],
+  ['POST', '/odemeler/:id/incele', 'finans.duzenle', [S, Y, F]],
+  // Faz 2 dilim 2 (0022, karar 04/36): dekont. Personel yukleme odeme.dekont.yukle (Super, Yonetici, Finans); indirme finans.goruntule; ogrenci kendi odemesi (sahiplik RLS ile).
+  ['POST', '/odemeler/:id/dekont', 'odeme.dekont.yukle', [S, Y, F]],
+  ['GET', '/odemeler/:id/dekont', 'finans.goruntule', [S, Y, D, F]],
+  ['GET', '/odemelerim', 'odeme.kendi.goruntule', ['ogrenci']],
+  ['POST', '/odemelerim/:id/dekont', 'odeme.kendi.dekont', ['ogrenci']],
+  ['GET', '/odemelerim/:id/dekont', 'odeme.kendi.goruntule', ['ogrenci']],
   ['GET', '/finans-ayarlari', 'finans.goruntule', [S, Y, D, F]],
   ['PUT', '/finans-ayarlari/:anahtar', 'ayar.duzenle', [S, Y], { yeniden: true }],
 ];

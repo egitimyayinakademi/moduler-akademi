@@ -19,7 +19,7 @@ const sql = havuzOlustur();
 
 const app = await buildApp({
   log: true,
-  depolar: pgDepolari(sql),
+  depolar: pgDepolari(sql, { dekontDizin: process.env.DEKONT_DIZIN }),
   oturum: { gonderici, sql },
   idempotencyDeposu: new PgIdempotencyDeposu(sql),
   uretim,
