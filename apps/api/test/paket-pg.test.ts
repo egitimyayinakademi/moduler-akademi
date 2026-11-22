@@ -443,7 +443,8 @@ describe.skipIf(!SAHIP_URL)("paket tanımı, satış, ödeme onayı (gerçek Pos
         SELECT p.proname, p.proconfig, r.rolsuper, r.rolbypassrls, has_function_privilege('public', p.oid, 'EXECUTE') AS acik
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner
         WHERE n.nspname = 'paket' AND p.prosecdef ORDER BY 1`;
-      expect(f.map((x) => x.proname)).toEqual(["odeme_onayla", "odeme_reddet"]);
+      // Dilim 4 (0024) bes iade/duzeltme DEFINER islevi ekledi: kume tests/pg/01_yetki allowlist'inde; burada hepsinin ozellikleri sinanir.
+      expect(f.map((x) => x.proname)).toEqual(["hak_duzeltme_karar_ver", "hak_duzeltme_talep_et", "iade_karar_ver", "iade_talep_et", "iade_tamamla", "odeme_onayla", "odeme_reddet"]);
       for (const x of f) {
         expect((x.proconfig ?? []).find((c) => c.startsWith("search_path=")), x.proname).toBe("search_path=pg_catalog, pg_temp");
         expect([x.rolsuper, x.rolbypassrls, x.acik], x.proname).toEqual([false, false, false]);

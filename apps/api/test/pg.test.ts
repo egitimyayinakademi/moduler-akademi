@@ -141,8 +141,8 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
         try {
           // sahip rol: acilis/duzeltme/fark/aktarim_giris uygulama rolunden kilitli (0015); burada yalniz sema CHECK sozlesmesi olculur
           await sahip`
-            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id, odeme_id)
-            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${iptalId}, ${tur === "verildi" ? randomUUID() : null})`;
+            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id, odeme_id, tutar_kurus)
+            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${iptalId}, ${tur === "verildi" || tur === "para_iade" ? randomUUID() : null}, ${tur === "para_iade" ? 1 : null})`; // para_iade (0024): tutar ve odeme zorunlu
         } catch (e) {
           if ((e as { code?: string }).code !== "23514") throw e;
           kabul = false;

@@ -740,6 +740,7 @@ export interface Depolar {
   ogrenci: OgrenciDeposu;
   paket: PaketDeposu;
   dekontDosya: DekontDosyaDeposu;
+  iade: IadeDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -871,4 +872,44 @@ export interface DekontDosyaDeposu {
   yaz(icerik: Uint8Array, tur: DekontKaydi["tur"]): Promise<string>;
   oku(dosyaAdi: string): Promise<Buffer>;
   sil(dosyaAdi: string): Promise<void>;
+}
+
+// ---- Faz 2 dilim 4: para iadesi ve hak düzeltme (ekip/faz2/03_iade_duzeltme.md) -------------------------------------------------------------------
+// Yazma yalnız DEFINER işlevlerle (0024); talep tabloları uygulama rolünden yalnız okunur. Para kuruş (`number`), hesap sunucuda (SQL paket.iade_hesapla).
+
+export interface IadePaketBilgisi {
+  ogrenciId: string; netKurus: number; dersSayisi: number; bitisAt: Date; telafi: boolean; odemeId: string | null; odemeDurumu: string | null;
+  kullanilmayanDers: number; iadeDers: number; iadeKurus: number; kalanIadeDers: number; kalanIadeKurus: number;
+}
+export interface IadeTalebiKaydi {
+  id: string; ogrenciPaketiId: string; ogrenciId: string; istenenDers: number; hesapKurus: number; formulSurumu: number; durum: string; kaynak: "ogrenci" | "personel";
+  gerekce: string | null; talepEdenId: string; onaylayanId: string | null; onayAt: Date | null; kararVerenId: string | null; kararAt: Date | null; retNedeni: string | null;
+  bankaReferansi: string | null; tamamlayanId: string | null; tamamlanmaAt: Date | null; olusmaAt: Date;
+}
+export interface HakDuzeltmeKaydi {
+  id: string; ogrenciPaketiId: string; ogrenciId: string; adet: number; gerekce: string; durum: string; talepEdenId: string; onaylayanId: string | null; onayAt: Date | null;
+  kararVerenId: string | null; kararAt: Date | null; retNedeni: string | null; olusmaAt: Date;
+}
+export interface OgrenciPaketKaydi {
+  id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: Date; bitisAt: Date; durum: string; telafi: boolean;
+  odemeDurumu: string | null; iadeEdilebilir: boolean; acikIadeTalebiId: string | null;
+}
+
+export interface IadeDeposu {
+  /** Paket + ödeme + SQL formül sonucu. İstenen ders iade edilebilir dersi aşarsa DB `iade_ders_asimi` (DOGRULAMA). Paket yoksa null. */
+  onizle(ogrenciPaketiId: string, istenenDers: number | null, tx: AktorTx): Promise<IadePaketBilgisi | null>;
+  /** Karar 21: istisna nedeniyle verilmiş hak iadeleri (`iade` satırı, neden `istisna`) ve veren personelin adı. */
+  istisnaHaklari(ogrenciPaketiId: string, tx: AktorTx): Promise<{ sayi: number; verenler: string[] }>;
+  ogrenciKendisiMi(aktorId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  talepEt(ogrenciPaketiId: string, istenenDers: number | null, gerekce: string | null, tx: AktorTx): Promise<string>;
+  kararVer(talepId: string, karar: "onayla" | "reddet" | "iptal", neden: string | null, tx: AktorTx): Promise<void>;
+  tamamla(talepId: string, bankaReferansi: string, tx: AktorTx): Promise<void>;
+  talepBul(id: string, tx: AktorTx): Promise<IadeTalebiKaydi | null>;
+  talepler(durum: string | undefined, tx: AktorTx): Promise<IadeTalebiKaydi[]>;
+  ogrenciTalepleri(tx: AktorTx): Promise<IadeTalebiKaydi[]>;
+  duzeltmeEt(ogrenciPaketiId: string, adet: number, gerekce: string, tx: AktorTx): Promise<string>;
+  duzeltmeKarar(id: string, karar: "onayla" | "reddet" | "iptal", neden: string | null, tx: AktorTx): Promise<void>;
+  duzeltmeBul(id: string, tx: AktorTx): Promise<HakDuzeltmeKaydi | null>;
+  duzeltmeler(durum: string | undefined, tx: AktorTx): Promise<HakDuzeltmeKaydi[]>;
+  ogrenciPaketleri(aktorId: string, tx: AktorTx): Promise<OgrenciPaketKaydi[]>;
 }

@@ -74,3 +74,6 @@ REVOKE ALL ON ders.yer_tutma, ders.yer_tutma_durumu FROM akademi_app;
 GRANT SELECT, INSERT ON ders.yer_tutma TO akademi_app;
 GRANT UPDATE (durum, kapanma_at) ON ders.yer_tutma TO akademi_app;
 GRANT SELECT ON ders.yer_tutma_durumu TO akademi_app;
+-- Iade ve hak duzeltme talepleri (0024, Faz 2 dilim 4): uygulama rolu yalniz OKUR; talep acma/karar/tamamlama DEFINER islevlerle (kararlar/04 madde 7, 41).
+REVOKE ALL ON paket.iade_talebi, paket.hak_duzeltme_talebi FROM akademi_app;
+GRANT SELECT ON paket.iade_talebi, paket.hak_duzeltme_talebi TO akademi_app;

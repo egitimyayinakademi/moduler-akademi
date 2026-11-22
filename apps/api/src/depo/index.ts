@@ -12,13 +12,14 @@ import { PgOgrenciDeposu } from "./pg-ogrenci";
 import { PgOgretmenDeposu } from "./pg-ogretmen";
 import { PgOgretmenDersDeposu } from "./pg-ogretmen-ders";
 import { PgOturumDeposu } from "./pg-oturum";
+import { PgIadeDeposu } from "./pg-iade";
 import { PgPaketDeposu } from "./pg-paket";
 import { YerelDekontDeposu } from "./dekont-dosya";
 import { PgPersonelDeposu } from "./pg-personel";
 import { PgRandevuDeposu } from "./pg-randevu";
 
 export * from "./arayuzler";
-export { PgAyarDeposu, PgDenetimDeposu, PgDersOturumuDeposu, PgHakDefteriDeposu, PgIceAktarimDeposu, PgIsListesiDeposu, PgKullaniciDeposu, PgKursDeposu, PgOgrenciDeposu, PgOgretmenDeposu, PgOgretmenDersDeposu, PgOturumDeposu, PgPaketDeposu, PgPersonelDeposu, PgRandevuDeposu };
+export { PgAyarDeposu, PgDenetimDeposu, PgDersOturumuDeposu, PgHakDefteriDeposu, PgIadeDeposu, PgIceAktarimDeposu, PgIsListesiDeposu, PgKullaniciDeposu, PgKursDeposu, PgOgrenciDeposu, PgOgretmenDeposu, PgOgretmenDersDeposu, PgOturumDeposu, PgPaketDeposu, PgPersonelDeposu, PgRandevuDeposu };
 export { PgIdempotencyDeposu } from "./pg-idempotency";
 export { epostaNormalizeEt } from "./pg-kullanici";
 
@@ -46,6 +47,7 @@ export function pgDepolari(sql: Sql, sec: DepoSecenekleri = {}): Depolar {
     isListesi: new PgIsListesiDeposu(),
     ogrenci: new PgOgrenciDeposu(),
     paket: new PgPaketDeposu(),
+    iade: new PgIadeDeposu(),
     dekontDosya: new YerelDekontDeposu(sec.dekontDizin),
   };
 }

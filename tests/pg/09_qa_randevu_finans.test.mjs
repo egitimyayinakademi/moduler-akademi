@@ -187,7 +187,7 @@ test('QA-C1 ders semasindaki SECURITY DEFINER islevleri: yalniz TRIGGER, sabit s
   for (const x of f) {
     // 0021 (kararlar/04 madde 41): paket semasindaki iki DEFINER islev (odeme_onayla/odeme_reddet) trigger degildir; ozellikleri tests/pg/01_yetki allowlist'i
     // ve apps/api/test/paket-pg.test.ts (sabit search_path, PUBLIC'e kapali, sahip superuser/BYPASSRLS degil) tarafindan ayrica sinanir.
-    if (['odeme_onayla', 'odeme_reddet', 'yer_tutma_sureleri_kapat', 'yer_tutma_odemesi'].includes(x.proname)) {
+    if (['odeme_onayla', 'odeme_reddet', 'yer_tutma_sureleri_kapat', 'yer_tutma_odemesi', 'iade_talep_et', 'iade_karar_ver', 'iade_tamamla', 'hak_duzeltme_talep_et', 'hak_duzeltme_karar_ver'].includes(x.proname)) {
       // 0023: ders semasindaki iki trigger olmayan DEFINER islev (supurucu, odeme kimligi); ozellikleri apps/api/test/yer-tutma-pg.test.ts sinar.
       assert.equal(['uuid', 'void', 'integer'].includes(x.ret), true, `${x.proname} donus tipi`);
     } else if (RLS_YARDIMCILARI.has(x.proname)) {

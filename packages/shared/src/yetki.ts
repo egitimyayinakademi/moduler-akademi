@@ -90,7 +90,7 @@ export function personelRolIzinleri(rol: PersonelRolu): readonly string[] {
 /** Öğretmen/öğrenci/veli sabit izinleri; kaynak sahipliği ayrıca servis katmanında denetlenir. */
 const TUR_IZIN: Record<Exclude<HesapTuru, "yonetici">, ReadonlySet<string>> = {
   ogretmen: new Set(["oturum.kendi.goruntule", "yoklama.kendi.gir", "oturum.kendi.yapamadi", "ogretmen.kendi.baglanti"]),
-  ogrenci: new Set(["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule", "odeme.kendi.dekont"]),
+  ogrenci: new Set(["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule", "odeme.kendi.dekont", "iade.kendi.talep"]),
   veli: new Set(["cocuk.goruntule", "cocuk.randevu.goruntule", "odeme.cocuk.goruntule", "odeme.cocuk.yap"]),
 };
 
