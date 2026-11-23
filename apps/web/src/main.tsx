@@ -16,6 +16,7 @@ import "./features/denetim/denetim.css";
 import "./features/personel/personel.css";
 import "./features/davet/davet.css";
 import "./features/kurs/kurs.css";
+import "./features/paket/paket.css";
 import "./features/ogretmen/ogretmen.css";
 import "./features/ogrenci/ogrenci.css";
 

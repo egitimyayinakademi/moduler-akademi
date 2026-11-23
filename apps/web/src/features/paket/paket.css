@@ -1,0 +1,21 @@
+/* ---- Ortak ---- */
+.p-sayfa { display: grid; gap: 16px; }
+.p-form { display: grid; gap: 12px; }
+.p-cift { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.p-eylem { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.p-eylem .dugme-metin { padding: 0 10px; }
+
+/* ---- Web: branşa göre gruplu liste + yan form ---- */
+.pw-ust { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pw-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.pw-govde-panelli { grid-template-columns: minmax(0, 1fr) 360px; }
+.pw-liste { display: grid; gap: 16px; min-width: 0; }
+.pw-grup { background: var(--surface); border-radius: var(--r); padding: 16px 24px; display: grid; gap: 4px; }
+.pw-grup h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 4px; }
+.pw-paket { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pw-paket:last-child { border-bottom: 0; }
+.pw-ad { display: grid; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.pw-fiyat { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 96px; text-align: right; }
+
+/* ---- Mobil ---- */
+.p-mobil { padding-bottom: 64px; }
