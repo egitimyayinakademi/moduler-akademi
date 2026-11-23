@@ -195,3 +195,13 @@ describe("manifest", () => {
     }
   });
 });
+
+describe("üretim ters vekili (Caddyfile.web)", () => {
+  it("API yolu listesi vekil.ts API_YOLLARI ile birebir aynı (yeni API yolu Caddy'ye eklenmezse canlıda 404 olur)", () => {
+    const caddy = readFileSync(join(__dirname, "../../../deploy/docker/Caddyfile.web"), "utf8");
+    const listeler = [...caddy.matchAll(/path_regexp \^\/\(([^)]+)\)\(\/\|\$\)/g)].map((m) => m[1]!.split("|").sort());
+    expect(listeler.length).toBe(2);
+    const beklenen = API_YOLLARI.map((y) => y.slice(1)).sort();
+    for (const l of listeler) expect(l).toEqual(beklenen);
+  });
+});
