@@ -58,7 +58,7 @@ export function GirisWeb() {
         ) : (
           <form key="kod" className="gw-form" noValidate onSubmit={(e) => void g.kodGonder(e)} aria-busy={g.mesgul}>
             <h1>Kodu girin</h1>
-            <p className="soluk">Telefonunuza gönderilen {KOD_UZUNLUGU} haneli kodu yazın.</p>
+            <p className="soluk">E-posta adresinize gönderilen {KOD_UZUNLUGU} haneli kodu yazın. Gelmediyse istenmeyen posta klasörüne bakın.</p>
             {g.hata && <Bildirim ton="hata">{g.hata}</Bildirim>}
             <Girdi
               id="gw-kod"

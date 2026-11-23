@@ -65,7 +65,7 @@ export function GirisMobil() {
               ‹ Geri dön, yeni kod iste
             </button>
             <h1>Kodu girin</h1>
-            <p className="soluk gm-aciklama">Telefonunuza gönderilen {KOD_UZUNLUGU} haneli kodu yazın.</p>
+            <p className="soluk gm-aciklama">E-posta adresinize gönderilen {KOD_UZUNLUGU} haneli kodu yazın. Gelmediyse istenmeyen posta klasörüne bakın.</p>
           </header>
           {g.hata && <Bildirim ton="hata">{g.hata}</Bildirim>}
           <Girdi

@@ -72,9 +72,23 @@ Sırlar depoya yazılmaz, sunucuda `/opt/akademi/.env.production` içinde tutulu
 
 ## Bilinen engeller
 
-- **API üretim kipinde açılmaz:** gerçek bir kod (SMS) sağlayıcısı adaptörü yok ve sağlayıcı seçilmedi (karar 04/14, 07; `ekip/kararlar/09_personel_davet_sms.md`). Bu engel kalkana kadar `akademi-api` kapsayıcısı başlamaz ve yayın yapılamaz. Veritabanı, migrasyon ve web kısmı bundan bağımsız hazırlanabilir.
+- **API'nin açılması için giriş kodu kanalı gerekir.** Pilot kanalı e-posta (karar 36): kod yazıldı (`apps/api/src/oturum/eposta-saglayici.ts`), ama gerçek bir SMTP hesabı ve `SMTP_URL` + `EPOSTA_GONDEREN` olmadan `akademi-api` üretim kipinde başlamaz (aşağıda "E-posta kodu"). SMS adaptörü yok (karar 04/14); e-posta da SMS de yoksa API açılmaz.
 - **`scripts/migrate.mjs` gerçek PostgreSQL'de sınandı mı?** Dosya başlığına göre bazı bölümleri gerçek PostgreSQL'de sınanmamıştı; 0015'e kadar migrasyon QA turunda `akademi_dev`, `akademi_test`, `akademi_test_qa` üzerinde koşuldu. PostgreSQL 18 kapsayıcısında ilk koşuda doğrulanır.
 - **`btree_gist`:** 0012 `CREATE EXTENSION btree_gist` çalıştırır. Güvenilir uzantıdır, `akademi_migrate` (veritabanı sahibi, süper değil) ile kurulur; resmî imajda `pg_available_extensions` ile denetlenir.
+
+## E-posta kodu (giriş kodu kanalı, karar 36)
+
+Kod, hesabın giriş e-postasına düz metin olarak gider (konu "Akademi giriş kodunuz", bağlantı yok). SMTP bağlantısı şifrelidir: `smtp://` STARTTLS'i zorunlu tutar, `smtps://` doğrudan TLS kullanır; şifresiz bağlantı ve TLS 1.2 altı kabul edilmez. Zaman aşımları 10-15 sn. SMTP hatası kodun gitmediği anlamına gelir; giriş yanıtı değişmez (kullanıcı yeniden dener), günlükte adres, kod ve sağlayıcı iletisi yoktur.
+
+Önkoşul: gönderim yapabilecek bir SMTP hesabı. Alan adının e-postası şu an `alastyr.com` üzerinde (MX, SPF ve DKIM orada), bu yüzden gönderen adresi `yapozelders.com` alan adından olacaksa o posta hizmetinin SMTP bilgisi kullanılır. Başka bir hizmetten gönderilecekse SPF kaydı güncellenmeden iletiler istenmeyen posta klasörüne düşebilir. Hesabı siz oluşturursunuz.
+
+Bilgileri **yalnız sunucuda, kendi terminalinizde** girin, sohbete yazmayın. Betik değerleri sessiz sorar ve yalnız iki satıra dokunur:
+
+`ssh -t -i <anahtar> root@193.35.154.84 "bash /opt/akademi/deploy/docker/eposta-ayarla.sh"`
+
+Sonra API yeni ayarla yeniden oluşturulur: `docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production up -d api`. Kod güncellemesi (yeni `nodemailer` bağlılığı) imajın yeniden derlenmesini gerektirir: aynı komuta `--build` eklenir.
+
+**Bilinen zayıflık:** giriş e-postası aynı zamanda ikinci faktör kanalıdır. E-posta hesabını ele geçiren ve parolayı da bilen biri kodu da alır. Pilotta kabul edildi (karar 36); SMS veya uygulama tabanlı ikinci faktör ölçek büyürken yeniden değerlendirilir.
 
 ## Kurulum adımları (onaydan sonra)
 

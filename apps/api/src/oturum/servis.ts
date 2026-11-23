@@ -91,6 +91,11 @@ export class OturumServisi {
     }, baglam);
   }
 
+  /** Hesabın bu göndericiden kod alabilecek hedefi var mı. Gönderici bilgi vermezse telefon kanalı sayılır (SMS, geliştirme). */
+  private hedefVar(k: { telefon: string | null; eposta: string | null }): boolean {
+    return this.gonderici.hedefVar ? this.gonderici.hedefVar(k) : telefonNormalize(k.telefon) !== null;
+  }
+
   /**
    * Sayaç önce artar (eşzamanlı deneme aşamaz). Pencere içinde limit aşıldıysa 429.
    * `hedef` denetim kaydında hangi hesabın hedef alındığını gösterir: hesap sayaçlarında e-posta özeti (hesap aranmaz,
@@ -122,8 +127,8 @@ export class OturumServisi {
       : !parolaDogru ? "parola"
       : k.durum !== "aktif" ? "hesap_durumu"
       : k.roller.length === 0 ? "rolsuz"
-      // Kod gidecek numara yok: parolasız hesapla aynı 401 (karar 04/14). Doğru parola bile hesabın telefonsuz olduğunu öğrenemez.
-      : !telefonNormalize(k.telefon) ? "telefon_yok"
+      // Kod gidecek hedef yok (telefon ya da kanala göre e-posta): parolasız hesapla aynı 401 (karar 04/14, 36). Doğru parola bile bunu öğrenemez.
+      : !this.hedefVar(k) ? (this.gonderici.hedefYokNedeni ?? "telefon_yok")
       : null;
     if (neden || !k) {
       await this.denetim("oturum.giris_basarisiz", b, { aktorId: k?.id, sonra: { neden, epostaOzet: k ? undefined : sha256(e) } });
@@ -147,7 +152,7 @@ export class OturumServisi {
     // Sağlayıcı hatası yanıtı değiştirmez: aynı 200, kullanıcı kod gelmeyince yeniden dener. Günlükte ve denetimde telefon, kod, sağlayıcı iletisi yok.
     let gitti = true;
     try {
-      await this.gonderici.gonder({ kullaniciId: k.id, telefon: k.telefon, kod, amac: "giris", bitisAt }, b.gunluk);
+      await this.gonderici.gonder({ kullaniciId: k.id, telefon: k.telefon, eposta: k.eposta, kod, amac: "giris", bitisAt }, b.gunluk);
     } catch {
       gitti = false;
       b.gunluk.error({ kullaniciId: k.id, amac: "giris" }, "dogrulama kodu gonderilemedi");

@@ -58,9 +58,11 @@ services:
       # API'ye yalnız "web" kapsayıcısı ulaşır; onun adresi ic ağının alt ağındadır.
       TRUST_PROXY: 10.77.77.0/24
       IDEMPOTENCY_SIFRE_ANAHTARI: ${IDEMPOTENCY_SIFRE_ANAHTARI:?IDEMPOTENCY_SIFRE_ANAHTARI gerekli}
+      # Giriş kodu kanalı: pilotta e-posta (karar 36). İkisi birlikte verilir; yalnız biri verilirse API açılmaz.
+      SMTP_URL: ${SMTP_URL:-}
+      EPOSTA_GONDEREN: ${EPOSTA_GONDEREN:-}
       SMS_USERNAME: ${SMS_USERNAME:-}
       SMS_PASSWORD: ${SMS_PASSWORD:-}
-      SMTP_URL: ${SMTP_URL:-}
     networks: [ic]
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/saglik || exit 1"]
