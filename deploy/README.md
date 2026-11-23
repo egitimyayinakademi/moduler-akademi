@@ -15,11 +15,11 @@ Sunucuda (`/opt/akademi`) yapılanlar, hepsi gerçekten çalıştırıldı ve do
 - Kod kopyalandı, `/opt/akademi/.env.production` sunucuda üretildi (`chmod 600`, parolalar sunucuda rastgele üretildi, hiçbir yere yazılmadı). Dosya bir daha ezilmez: veritabanı birimi bu parolalarla başlatıldı.
 - `akademi-api:uretim` (736 MB) ve `akademi-web:uretim` (93 MB) imajları derlendi. İlk derlemede `Dockerfile.dockerignore` test klasörlerini dışarıda bırakıp `tsc`'yi bozmuştu, düzeltildi.
 - `akademi-db` (PostgreSQL 18.6) çalışıyor, healthy. `akademi_migrate` ve `akademi_app` rolleri süper kullanıcı değil. Migrasyon 0001-0015 uygulandı, `akademi_app.sql` yetkileri verildi, 33 tablo.
-- API bir kez denendi: **başlamadı, beklendiği gibi**: "Üretimde geliştirme kod göndericisi kullanılamaz: gerçek SMS/WhatsApp sağlayıcısı tanımlanmadan sunucu açılmaz".
+- İlk denemede API **başlamadı, beklendiği gibi** (gerçek kod göndericisi yoktu). Karar 36 ile e-posta kanalı eklendi: `SMTP_URL` ve `EPOSTA_GONDEREN` girilince API açıldı ve sağlıklı.
 
-**Yapılmayanlar (bilerek):** `akademi-api` ve `akademi-web` kapsayıcıları başlatılmadı, ana Caddy'ye `akademi.caddy` eklenmedi. Yani `online.yapozelders.com` şu an dışarıya hiçbir şey sunmuyor. Bu, SMS sağlayıcısı kararına kadar böyle kalır. Yapı Özel Ders ve Yayın Akademi kapsayıcılarına ve dosyalarına dokunulmadı.
+**YAYINDA (2026-11-23):** `https://online.yapozelders.com` açık. `akademi-web` ve `akademi-api` çalışıyor, ana Caddy'ye `/opt/yap-ozel-ders/ops/sites/akademi.caddy` eklendi (sertifikayı Caddy aldı). Ilk Süper yönetici `ilk-yonetici.ts` ile açıldı ve e-posta kodlu giriş kullanıcı tarafından denendi, çalışıyor. SMTP: `bildirim@yapozelders.com` (Alastyr, `demeter.alastyr.com:465`; SPF ve DKIM uygun). Dış doğrulama: HTTPS geçerli, `http` 308 ile yönleniyor, JSON yolu 401, `/saglik` 404, tek HSTS, diğer siteler etkilenmedi. Yapı Özel Ders ve Yayın Akademi kapsayıcılarına ve dosyalarına dokunulmadı. Geri alma: `akademi.caddy` silinip `caddy reload`.
 
-Sunucu kaynakları kurulumdan sonra: disk %71 (11 GB boş), kullanılabilir bellek 2,8 GB.
+Sunucu kaynakları yayından sonra: disk %74 (9,9 GB boş; derleme önbelleği temizliği onaya bağlı), kullanılabilir bellek 2,4 GB. Alastyr hosting faturası ödenmemiş görünüyordu (28 Kasım): hosting askıya alınırsa posta kutusu ve giriş kodları durur.
 
 Kararlar: `ekip/kararlar/04_kullanici_onaylari.md` madde 32-35. Hedef adres `https://online.yapozelders.com`, sunucu Hosting Dünyam Cloud Server #2 (Yapı Özel Ders ve Yayın Akademi ile ortak, hepsi Docker + Caddy). Sunucuda yalnız production kurulur. Bu sistem için yedek alınmaz (karar 35).
 
@@ -89,6 +89,24 @@ Bilgileri **yalnız sunucuda, kendi terminalinizde** girin, sohbete yazmayın. B
 Sonra API yeni ayarla yeniden oluşturulur: `docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production up -d api`. Kod güncellemesi (yeni `nodemailer` bağlılığı) imajın yeniden derlenmesini gerektirir: aynı komuta `--build` eklenir.
 
 **Bilinen zayıflık:** giriş e-postası aynı zamanda ikinci faktör kanalıdır. E-posta hesabını ele geçiren ve parolayı da bilen biri kodu da alır. Pilotta kabul edildi (karar 36); SMS veya uygulama tabanlı ikinci faktör ölçek büyürken yeniden değerlendirilir.
+
+## İlk Süper yönetici (QA B-53)
+
+Üretimde ilk Süper yönetici hesabı, personel eklemek zaten bir Süper istediği için başka yoldan açılamaz. Bunun için tek kullanımlık, denetimli, etkileşimli bir açılış betiği var: `apps/api/scripts/ilk-yonetici.ts` (çekirdek: `apps/api/src/oturum/ilk-yonetici.ts`).
+
+Sunucuda, **kendi terminalinizde** (`-it` şart; boru ya da yönlendirme kabul edilmez):
+
+`ssh -t -i <anahtar> root@193.35.154.84 "docker exec -it akademi-api ./node_modules/.bin/tsx scripts/ilk-yonetici.ts"`
+
+Betik e-posta, ad soyad, cep telefonu ve parolayı sorar (parola görünmez, iki kez). Güvenceler:
+- Yalnız sistemde **hiç aktif Süper yönetici yokken** çalışır; ikinci çalıştırma reddedilir. Eşzamanlı iki çalıştırmada biri başarılı olur (veritabanı kilidi).
+- Hesap, rol ve denetim kaydı (`sistem.ilk_super_olusturuldu`) tek işlemde yazılır. Denetim kaydında e-posta, telefon ve parola yoktur, yalnız hesap kimliği.
+- Parola yalnız bellekte tutulur, `scrypt` özeti olarak saklanır; ekrana, günlüğe ve sohbete çıkmaz. Parola politikası web ile aynıdır (en az 10 karakter, e-postayı içeremez).
+- Uygulama rolüyle (`akademi_app`) çalışır, ek yetki istemez.
+- İlk giriş e-posta koduyla yapılır: hesabın e-postasına erişimin kanıtı budur (e-posta kanalı, karar 36).
+- Telefon, veritabanı kuralı (`kullanici_aktif_telefon`) gereği zorunludur ve tekildir.
+
+Betiği çalıştıran kişi sunucuya zaten root olarak erişebiliyor; bu betik o yetkiyi aşmaz, yalnız elle SQL yazma ihtiyacını ve parola özetini elle üretme riskini ortadan kaldırır.
 
 ## Kurulum adımları (onaydan sonra)
 

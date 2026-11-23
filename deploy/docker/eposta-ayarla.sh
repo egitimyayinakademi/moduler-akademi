@@ -1,22 +1,43 @@
 #!/bin/bash
-# E-posta kodu ayarlarını (SMTP_URL, EPOSTA_GONDEREN) sunucuda, terminalde SESSİZ girerek ortam dosyasına yazar.
-# Değerler ekrana, günlüğe ve sohbete çıkmaz. Başka hiçbir satıra dokunulmaz. Çalıştırma (kendi terminalinizden, -t şart):
+# E-posta kodu ayarlarını (SMTP_URL, EPOSTA_GONDEREN) sunucuda, terminalde girerek ortam dosyasına yazar.
+# Parola SESSİZ sorulur; ekrana, günlüğe ve sohbete çıkmaz. SMTP_URL'yi bu betik kurar ve kullanıcı/parolayı kendisi
+# yüzde kodlar (elle URL yazılmaz). Yalnız iki satıra dokunulur. Çalıştırma (kendi terminalinizden, -t şart):
 #   ssh -t -i <anahtar> root@SUNUCU "bash /opt/akademi/deploy/docker/eposta-ayarla.sh"
-# Ardından API yeniden başlatılır (deploy/README.md "E-posta kodu").
+# Ardından API yeniden oluşturulur (deploy/README.md "E-posta kodu").
 set -euo pipefail
 ENV="${ENV_DOSYASI:-/opt/akademi/.env.production}"
 [ -f "$ENV" ] || { echo "Ortam dosyası yok: $ENV"; exit 1; }
 
-echo "SMTP_URL örnekleri: smtp://kullanici:parola@sunucu:587 (STARTTLS) veya smtps://kullanici:parola@sunucu:465"
-echo "Kullanıcı adı ve parolada özel karakter varsa yüzde kodlayın (@ -> %40, \$ -> %24, # -> %23). Yazarken ekranda görünmez."
-read -r -s -p "SMTP_URL: " SMTP; echo
-read -r -p "EPOSTA_GONDEREN (örn. Akademi <no-reply@yapozelders.com>): " GONDEREN
+# Yalnız [A-Za-z0-9._~-] kalır, gerisi %XX: URL'de ve compose ortam dosyasında ($ # boşluk tırnak) güvenli.
+kodla() {
+  local s="$1" i c out=""
+  local LC_ALL=C
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    case "$c" in
+      [A-Za-z0-9._~-]) out+="$c" ;;
+      *) out+="$(printf '%%%02X' "'$c")" ;;
+    esac
+  done
+  printf '%s' "$out"
+}
 
-case "$SMTP" in smtp://*|smtps://*) ;; *) echo "HATA: SMTP_URL smtp:// veya smtps:// ile başlamalı."; exit 1;; esac
-# Compose ortam dosyasında bu karakterler değeri bozar ($ değişken açılımı yapar, # açıklama başlatır).
-case "$SMTP" in *'$'*|*' '*|*'#'*|*'"'*|*"'"*|*'`'*|*'\'*) echo "HATA: SMTP_URL'de \$ boşluk # tırnak ters-eğik çizgi yok; yüzde kodlayın."; exit 1;; esac
-[ -n "$GONDEREN" ] || { echo "HATA: EPOSTA_GONDEREN boş."; exit 1; }
-case "$GONDEREN" in *'$'*|*'#'*|*'"'*|*"'"*|*'`'*|*'\'*) echo "HATA: EPOSTA_GONDEREN'de özel karakter var."; exit 1;; esac
+echo "SMTP bilgileri. Köşeli parantez içi varsayılandır, boş bırakıp Enter'a basabilirsiniz."
+read -r -p "SMTP sunucusu [demeter.alastyr.com]: " SUNUCU; SUNUCU="${SUNUCU:-demeter.alastyr.com}"
+read -r -p "Port (465 = doğrudan TLS, 587 = STARTTLS) [465]: " PORT; PORT="${PORT:-465}"
+read -r -p "Kullanıcı adı [bildirim@yapozelders.com]: " KULLANICI; KULLANICI="${KULLANICI:-bildirim@yapozelders.com}"
+read -r -s -p "Parola (yazarken görünmez; tek satır yazın/yapıştırın): " PAROLA; echo
+read -r -p "Gönderen [Akademi <bildirim@yapozelders.com>]: " GONDEREN; GONDEREN="${GONDEREN:-Akademi <bildirim@yapozelders.com>}"
+
+# Doğrulama: yanlış girişte hiçbir şey yazılmaz.
+case "$SUNUCU" in ''|*[!A-Za-z0-9.-]*) echo "HATA: sunucu adı geçersiz."; exit 1;; esac
+case "$PORT" in 465) SEMA="smtps";; 587|2525) SEMA="smtp";; *) echo "HATA: port 465, 587 veya 2525 olmalı."; exit 1;; esac
+[ -n "$KULLANICI" ] && [ -n "$PAROLA" ] || { echo "HATA: kullanıcı adı ve parola boş olamaz."; exit 1; }
+case "$KULLANICI" in *@*.*) ;; *) echo "HATA: kullanıcı adı e-posta adresi olmalı."; exit 1;; esac
+case "$GONDEREN" in *'$'*|*'#'*|*'"'*|*"'"*|*'`'*|*'\'*) echo "HATA: gönderende özel karakter var."; exit 1;; esac
+[ "${#PAROLA}" -ge 6 ] || { echo "HATA: parola çok kısa görünüyor (yapıştırma başarısız olmuş olabilir). Hiçbir şey yazılmadı."; exit 1; }
+
+SMTP="${SEMA}://$(kodla "$KULLANICI"):$(kodla "$PAROLA")@${SUNUCU}:${PORT}"
 
 umask 077
 GECICI="$(mktemp "$ENV.XXXXXX")"
@@ -26,6 +47,7 @@ chmod 600 "$GECICI"
 mv "$GECICI" "$ENV"
 trap - EXIT
 
-echo "Yazıldı. Dosya izni: $(stat -c %a "$ENV"). Değişken adları:"
-sed 's/=.*//' "$ENV" | tr '\n' ' '; echo
+echo "Yazıldı. Dosya izni: $(stat -c %a "$ENV"). Kaydedilen (parola gizli):"
+echo "  SMTP_URL=${SEMA}://$(kodla "$KULLANICI"):****@${SUNUCU}:${PORT}   (parola uzunluğu: ${#PAROLA})"
+echo "  EPOSTA_GONDEREN=${GONDEREN}"
 echo "Sonraki adım: API'yi yeniden başlatın (docker compose ... up -d api)."
