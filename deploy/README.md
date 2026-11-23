@@ -9,6 +9,18 @@ Denenenler (2026-11-23):
 
 Sunucuda işlem yapmadan önce kullanıcı onayı alınır.
 
+## Sunucu durumu (2026-11-23, kurulum aşama 1)
+
+Sunucuda (`/opt/akademi`) yapılanlar, hepsi gerçekten çalıştırıldı ve doğrulandı:
+- Kod kopyalandı, `/opt/akademi/.env.production` sunucuda üretildi (`chmod 600`, parolalar sunucuda rastgele üretildi, hiçbir yere yazılmadı). Dosya bir daha ezilmez: veritabanı birimi bu parolalarla başlatıldı.
+- `akademi-api:uretim` (736 MB) ve `akademi-web:uretim` (93 MB) imajları derlendi. İlk derlemede `Dockerfile.dockerignore` test klasörlerini dışarıda bırakıp `tsc`'yi bozmuştu, düzeltildi.
+- `akademi-db` (PostgreSQL 18.6) çalışıyor, healthy. `akademi_migrate` ve `akademi_app` rolleri süper kullanıcı değil. Migrasyon 0001-0015 uygulandı, `akademi_app.sql` yetkileri verildi, 33 tablo.
+- API bir kez denendi: **başlamadı, beklendiği gibi**: "Üretimde geliştirme kod göndericisi kullanılamaz: gerçek SMS/WhatsApp sağlayıcısı tanımlanmadan sunucu açılmaz".
+
+**Yapılmayanlar (bilerek):** `akademi-api` ve `akademi-web` kapsayıcıları başlatılmadı, ana Caddy'ye `akademi.caddy` eklenmedi. Yani `online.yapozelders.com` şu an dışarıya hiçbir şey sunmuyor. Bu, SMS sağlayıcısı kararına kadar böyle kalır. Yapı Özel Ders ve Yayın Akademi kapsayıcılarına ve dosyalarına dokunulmadı.
+
+Sunucu kaynakları kurulumdan sonra: disk %71 (11 GB boş), kullanılabilir bellek 2,8 GB.
+
 Kararlar: `ekip/kararlar/04_kullanici_onaylari.md` madde 32-35. Hedef adres `https://online.yapozelders.com`, sunucu Hosting Dünyam Cloud Server #2 (Yapı Özel Ders ve Yayın Akademi ile ortak, hepsi Docker + Caddy). Sunucuda yalnız production kurulur. Bu sistem için yedek alınmaz (karar 35).
 
 ## Mimari

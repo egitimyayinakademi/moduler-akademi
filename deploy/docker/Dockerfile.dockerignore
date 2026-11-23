@@ -13,7 +13,7 @@ tests
 deploy
 !deploy/docker/Caddyfile.web
 **/*.md
-**/e2e
-**/test
+# Not: test ve e2e klasörleri bilerek DIŞARIDA BIRAKILMAZ. Web derlemesi "tsc --noEmit" çalıştırır
+# ve test dosyalarının tür tanımlarına (jest-dom, vitest kurulumu) ihtiyaç duyar.
 **/playwright-report
 **/test-results
