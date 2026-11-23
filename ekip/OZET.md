@@ -37,5 +37,5 @@ Son güncelleme: 2026-11-23 (yayın dalı ile Faz 1 birleştirildi: dal `yayin-f
 
 ## Devir notu (23 Kas 2026, birleşim)
 - **Yapıldı:** yayın dalındaki bekleyen ilk-yönetici işi commit edildi (cfa89dd); `yayin-faz1` açıldı, yayın dalı birleştirildi, `servis.ts` çakışması çözüldü, karar numaraları 42-46 yapıldı. Eski sunucu notu: 24 eski API testi `kullanici_aktif_telefon` kuralıyla kırıktı; Faz 1'deki 0016 tetikleyicisi bunu değiştirdi, birleşik dalda yeniden koşulup doğrulanmalı.
-- **Sırada:** birleşik dalda typecheck ve testler (oturum-pg, eposta-kod, ilk-yonetici-pg, tests/guvenlik, db:test); sonra sunucu için 0016-0020 provası ve yedek kararı; en son Faz 2 (0021-0024) ayrı kapıdan.
+- Prova yapıldı: `ekip/raporlar/17_migrasyon_0016_0020_prova.md` (0016-0020 sentetik 0015 verisinde sorunsuz, down+up denendi). **Sırada (eski):** birleşik dalda typecheck ve testler (oturum-pg, eposta-kod, ilk-yonetici-pg, tests/guvenlik, db:test); sonra sunucu için 0016-0020 provası ve yedek kararı; en son Faz 2 (0021-0024) ayrı kapıdan.
 - Faz 2 hazırlığı (`faz-2-paket-odeme`) ayrı dalda ilerliyor, bu dala dokunulmadı.
