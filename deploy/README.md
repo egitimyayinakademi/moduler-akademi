@@ -17,12 +17,12 @@ Kararlar: `ekip/kararlar/04_kullanici_onaylari.md` madde 32-35. Hedef adres `htt
 İnternet → ana Caddy (yap-caddy-1, 80/443, sertifika) → akademi-web (Caddy, :80) → akademi-api (:3001) → akademi-db (PostgreSQL 18)
 ```
 
-- **Ana Caddy** sunucudaki mevcut kapsayıcıdır; ona yalnız `ana-caddy-blogu.example` içindeki tek blok eklenir. Mevcut bloklara dokunulmaz.
+- **Ana Caddy** sunucudaki mevcut kapsayıcıdır (`yap-caddy-1`, Caddy 2.11.6). Ana Caddyfile `import /etc/caddy/sites/*.caddy` ile `/opt/yap-ozel-ders/ops/sites/` klasörünü okur; bizim için bu klasöre yeni bir `akademi.caddy` dosyası konur (`akademi.caddy.example`). Mevcut hiçbir dosya düzenlenmez. Sunucuda doğrulandı (2026-11-23).
 - **akademi-web** kabuğu (derlenmiş `apps/web`) sunar ve API yollarını `akademi-api`'ye iletir. Yönlendirme mantığı bu klasördedir (`docker/Caddyfile.web`), böylece ana Caddy'nin yapılandırması küçük kalır.
 - **akademi-api** ve **akademi-db** yalnız `ic` ağındadır (10.77.77.0/24), dışarıya port açmaz. Yalnız `akademi-web` ayrıca ana Caddy'nin ağına bağlanır.
 - Sunucuda başka projelerin kapsayıcılarına (`yap-*`) dokunulmaz, canlı `yap-db` kullanılmaz.
 
-Dosyalar (`deploy/docker/`): `Dockerfile` (hedefler `web`, `api`), `Dockerfile.dockerignore`, `compose.prod.yaml`, `Caddyfile.web`, `db-hazirla.sh`, `env.production.example`, `ana-caddy-blogu.example`.
+Dosyalar (`deploy/docker/`): `Dockerfile` (hedefler `web`, `api`), `Dockerfile.dockerignore`, `compose.prod.yaml`, `Caddyfile.web`, `db-hazirla.sh`, `env.production.example`, `akademi.caddy.example`.
 
 Eski Nginx örneği `nginx/akademi.conf.example` yerinde duruyor (QA B-34, ayrı bir Nginx sunucusu için); bu sunucuda kullanılmaz.
 
@@ -67,20 +67,20 @@ Sırlar depoya yazılmaz, sunucuda `/opt/akademi/.env.production` içinde tutulu
 ## Kurulum adımları (onaydan sonra)
 
 1. Kodu sunucuya `/opt/akademi` altına koyun (depo kopyası). `/opt/akademi/.env.production` dosyasını `env.production.example`'a göre doldurun, `chmod 600`.
-2. Ağ adını bulun: `docker inspect yap-caddy-1` çıktısında `Networks` bölümü. `ANA_CADDY_AGI` olarak yazın. Sunucudaki mevcut ağların alt ağları `10.77.77.0/24` ile çakışıyorsa (`docker network inspect`) hem `compose.prod.yaml` hem `TRUST_PROXY` birlikte değişir.
+2. `ANA_CADDY_AGI=yap-edge` (sunucuda doğrulandı: `yap-caddy-1` `yap-edge` ve `yap_default` ağlarına bağlı). Sunucudaki mevcut ağlar 172.17-172.22 aralığında, `10.77.77.0/24` ile çakışma yok (2026-11-23); değişirse hem `compose.prod.yaml` hem `TRUST_PROXY` birlikte değişir.
 3. Veritabanını başlatın (ilk açılışta roller ve veritabanı `db-hazirla.sh` ile oluşur):
    `docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production up -d --build db`
 4. Migrasyon: `docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production --profile arac run --rm migrate`
 5. Uygulama rolünün yetkileri: `docker exec akademi-db psql -U akademi_migrate -d akademi -f /grants/akademi_app.sql`
 6. API ve web: aynı komut `up -d --build` ile (SMS engeli kalkmadan API başlamaz, `docker logs akademi-api`).
-7. Ana Caddy: önce mevcut Caddyfile'ı yedekleyin, `ana-caddy-blogu.example` içeriğini sona ekleyin, kapsayıcı içinde `caddy validate` çalıştırın, hata yoksa `caddy reload`. Reload açık bağlantıları düşürmez.
+7. Ana Caddy: `akademi.caddy.example` dosyasını `/opt/yap-ozel-ders/ops/sites/akademi.caddy` olarak koyun, sonra `docker exec yap-caddy-1 caddy validate --config /etc/caddy/Caddyfile`; hata yoksa `docker exec yap-caddy-1 caddy reload --config /etc/caddy/Caddyfile`. Reload açık bağlantıları düşürmez. Hata varsa dosyayı silip yeniden yükleyin; mevcut siteler etkilenmez.
 8. Aşağıdaki denetimleri koşun.
 
 İlk derleme imaj ve önbellek için diskte birkaç GB yer tutar (boş alan ~13 GB). Derleme sonrası kullanılmayan önbellek `docker builder prune` ile temizlenir (silme olduğu için onayla).
 
 ## Geri dönüş
 
-- **Yayın hatası:** `docker compose ... stop web api`, ana Caddy'den eklenen bloğu kaldırıp yedek Caddyfile'ı geri koyun, `caddy reload`. Diğer siteler etkilenmez.
+- **Yayın hatası:** `docker compose ... stop web api`, `/opt/yap-ozel-ders/ops/sites/akademi.caddy` dosyasını silip `caddy reload`. Diğer siteler etkilenmez.
 - **Veritabanı:** `docker compose ... down` **veriyi silmez** (birim kalır). `down -v` veya `docker volume rm akademi_akademi_db` **tüm veriyi geri getirilemez siler**: bu sistem için yedek yok (karar 35). Canlıda `migrate.mjs down` çalıştırmayın.
 
 **HSTS geri alınamaz:** Tarayıcı başlığı bir kez görürse HTTP'ye bir yıl dönmez. `includeSubDomains` yalnız `online.yapozelders.com` ve onun alt alan adlarını kapsar, `yapozelders.com` üst alanını veya `test` alt alanını etkilemez.

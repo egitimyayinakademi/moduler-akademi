@@ -109,7 +109,7 @@ networks:
       config:
         - subnet: 10.77.77.0/24
   ana_caddy:
-    # Ana Caddy kapsayıcısının bağlı olduğu ağ. Adı sunucuda "docker inspect yap-caddy-1" ile bulunur.
+    # Ana Caddy kapsayıcısının kenar ağı: "yap-edge" (sunucuda doğrulandı, 2026-11-23; yap-caddy-1 yap-edge ve yap_default'a bağlı).
     external: true
     name: ${ANA_CADDY_AGI:?ANA_CADDY_AGI gerekli}
 
