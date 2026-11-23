@@ -33,6 +33,18 @@ describe("hata kodu + parametre -> Türkçe metin", () => {
       expect(hataMetni(kod), kod).not.toContain(kod);
     }
   });
+  it("ders planlama kuralları genel doğrulama metni yerine açıklayıcı metin verir (canlıda BAGLANTI_YOK genel mesaj gösteriyordu)", () => {
+    const genel = hataMetni("DOGRULAMA_HATASI");
+    for (const kural of ["BAGLANTI_YOK", "GECMIS_ZAMAN", "KONTENJAN_TUTARSIZ", "OGRETMEN_PASIF", "KURS_PASIF", "OTURUM_DURUMU_UYGUN_DEGIL", "GEREKCE_GEREKLI"]) {
+      const m = hataMetni("DOGRULAMA_HATASI", { kural });
+      expect(m, kural).not.toBe(genel);
+      expect(m, kural).not.toBe(hataMetni("BILINMEYEN"));
+      expect(m, kural).not.toContain(kural);
+    }
+    expect(hataMetni("DOGRULAMA_HATASI", { kural: "BAGLANTI_YOK" })).toContain("Derse özel bağlantı");
+    // Aynı ad, ağ hatası kodu olarak ayrı metin: kural yokken değişmez.
+    expect(hataMetni("BAGLANTI_YOK")).toContain("Sunucuya ulaşılamadı");
+  });
   it("giriş hatası hesabın var olup olmadığını belli etmez", () => {
     const m = hataMetni("GIRIS_BASARISIZ");
     expect(m).toMatch(/E-posta veya şifre/);

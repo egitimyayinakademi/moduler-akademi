@@ -62,6 +62,15 @@ const KURAL_SABLONLARI: Record<string, string> = {
   YOKLAMA_SURESI_GECTI: "Yoklama girme süresi geçti. Düzeltme için akademi yönetimine başvurun.",
   RANDEVU_LISTEDE_YOK: "Bu randevu dersin listesinde yok. Sayfayı yenileyip tekrar deneyin.",
   PLAN_DEGISMEDI: "Planda bir değişiklik yok. Değişiklik yapıp tekrar deneyin.",
+  // Ders planlama formu (OTURUM_KURALLARI, packages/shared/src/ders-oturumu.ts). `kural` kod metninden önce gelir.
+  // Not: `kural: BAGLANTI_YOK` (ders bağlantısı yok) ile `kod: BAGLANTI_YOK` (ağ yok) farklı şeylerdir; bu tablo yalnız `kural` içindir.
+  BAGLANTI_YOK: "Yayınlamak için ders bağlantısı gerekir. Öğretmenin sabit odası tanımlı değil: Bağlantı alanında “Derse özel bağlantı” seçip Zoom ya da Meet adresini girin, ya da dersi taslak olarak kaydedin.",
+  GECMIS_ZAMAN: "Ders zamanı geçmişte. Şimdiden sonraki bir tarih ve saat seçin.",
+  KONTENJAN_TUTARSIZ: "Kontenjan tutarsız. Bireysel derste en az ve en çok 1 olmalı; en çok, en azdan küçük olamaz.",
+  OGRETMEN_PASIF: "Bu öğretmen şu an pasif. Başka bir öğretmen seçin.",
+  KURS_PASIF: "Bu kurs pasif, yeni ders açılamaz. Başka bir kurs seçin ya da kursu yeniden açın.",
+  OTURUM_DURUMU_UYGUN_DEGIL: "Bu ders mevcut durumunda bu işleme uygun değil. Liste yenilendi, kontrol edip tekrar deneyin.",
+  GEREKCE_GEREKLI: "Dersin başlamasına 24 saatten az kaldığı için saat ya da öğretmen değişikliğinde gerekçe yazmanız gerekir.",
   // P6: öğrenci ve veli kaydı (ekip/faz1/03_ekranlar 11, 21). Başka kişinin verisi yok.
   VELI_GEREKLI: "18 yaş altı öğrenci için veli bilgisi zorunlu.",
   VELI_BAGLANAMAZ: "18 yaş ve üstü öğrenciye veli bağlanamaz.",
