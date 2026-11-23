@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faz 2 web çizimleri</title>
+<style>
+/* Faz 2 çizimleri (paket, ödeme, iade) — ortak değişkenler ve bileşenler.
+   Kaynak: tasarim/prototip-v3/style.css (Bento: büyük yumuşak bloklar, hap düğmeler, siyah vurgu, Space Grotesk). Mavi, indigo, turkuaz ve mavimsi gri YOK.
+   Durum her yerde RENK + SİMGE + METİN. Açık ve koyu tema; koyu palet sıcak kömür + amber. */
+:root{
+  color-scheme:light;
+  --bg:#ebe7df;--surface:#fff;--soft:#f4f1ea;--line:#e4dfd6;
+  --ink:#1a1a1a;--muted:#6b665f;
+  --fill:#1a1a1a;--on-fill:#fff;
+  --p1:#e4eccb;--p2:#fde7b3;--p3:#f9d3d8;--p4:#ffe3cc;
+  --ok:#1f7045;--okbg:#d6ecd9;--okfill:#1f7045;--warn:#7f5400;--warnbg:#fde7b3;--bad:#a8233a;--badbg:#f9d3d8;--badfill:#a8233a;
+  --nt:#4b4640;--ntbg:#e3e0d8;--scrim:rgba(26,26,26,.5);--hl:#fff7e1;
+  --r:26px;--rs:16px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#15120e;--surface:#211d18;--soft:#2c2721;--line:#38322a;
+  --ink:#f0ebe2;--muted:#b0a696;
+  --fill:#e8b84a;--on-fill:#15120e;
+  --p1:#2f3420;--p2:#3d3116;--p3:#40222a;--p4:#3e2a1c;
+  --ok:#7ddba6;--okbg:#1d3527;--okfill:#26784c;--warn:#f0bd5e;--warnbg:#3d2f12;--bad:#ff9dab;--badbg:#43202a;--badfill:#b23a4f;
+  --nt:#cfc7b9;--ntbg:#322d26;--scrim:rgba(0,0,0,.62);--hl:#2e2818;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;font-size:14px;line-height:1.45}
+h1{font-size:30px;margin:0;letter-spacing:-.02em}h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:0 0 6px}
+.muted{color:var(--muted)}.small{font-size:12px}.b{font-weight:700}.mono{font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* çizim sayfası kabuğu */
+.cizim{max-width:1240px;margin:0 auto;padding:16px 16px 80px}
+.ust{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.ust .gec{margin-left:auto}
+.not{background:var(--hl);border:1px dashed var(--line);border-radius:var(--rs);padding:10px 14px;margin:0 0 14px;font-size:12px;color:var(--muted)}
+.ekran{margin:0 0 56px}
+.ekran>h2.baslik{font-size:22px;margin:0 0 4px}
+.ekran>.alt{color:var(--muted);margin:0 0 14px}
+
+/* üst gezinme (yönetim): siyah hap */
+.nav{background:var(--fill);color:var(--on-fill);border-radius:999px;padding:8px 10px 8px 22px;display:flex;align-items:center;gap:4px;margin-bottom:16px;overflow:hidden}
+.nav .brand{font-weight:700;font-size:18px;margin-right:auto;padding-right:14px;white-space:nowrap}
+.nav a{padding:8px 14px;border-radius:999px;font-size:13px;white-space:nowrap;opacity:.7}
+.nav a.on{background:var(--surface);color:var(--ink);opacity:1;font-weight:700}
+.nav .kisi{margin-left:8px;background:rgba(127,127,127,.28);border-radius:999px;padding:6px 12px;font-size:12px}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tabs a{padding:7px 16px;border-radius:999px;background:var(--surface);font-size:13px}
+.tabs a.on{background:var(--fill);color:var(--on-fill);font-weight:700}
+.tabs .say{display:inline-block;min-width:20px;text-align:center;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--p2);color:#1a1a1a;font-size:11px;font-weight:700}
+
+/* bloklar */
+.tile{background:var(--surface);border-radius:var(--r);padding:20px}
+.tile.soft{background:var(--soft)}.tile.p1{background:var(--p1)}.tile.p2{background:var(--p2)}.tile.p3{background:var(--p3)}.tile.p4{background:var(--p4)}
+.tile.p1,.tile.p2,.tile.p3,.tile.p4{color:#1a1a1a}
+.tile.dark{background:#1a1a1a;color:#fff}
+:root[data-theme="dark"] .tile.dark{background:#2b2620;color:#f0ebe2}
+.g2,.g3,.g21,.g12{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g21{grid-template-columns:2fr 1fr}.g12{grid-template-columns:1fr 2fr}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.row.top{align-items:flex-start}.row.start{justify-content:flex-start}.wrap{flex-wrap:wrap}
+.stack>*+*{margin-top:12px}
+.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
+
+/* düğme, çip, form */
+.btn{border:0;background:var(--fill);color:var(--on-fill);padding:10px 20px;border-radius:999px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:44px}
+.btn.ghost{background:var(--soft);color:var(--ink)}.btn.ok{background:var(--okfill);color:#fff}.btn.bad{background:var(--badfill);color:#fff}
+.btn.sm{padding:5px 14px;font-size:12px;min-height:32px}.btn.blok{display:block;width:100%;text-align:center}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--ntbg);color:var(--nt);white-space:nowrap}
+.chip svg{width:13px;height:13px;flex:none}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}
+.alan{margin:0 0 12px}.alan label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+.in{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:11px 14px;min-height:44px}
+.in.on{outline:2px solid var(--fill)}
+textarea.in{min-height:76px;resize:none}
+.secim{display:flex;gap:8px;flex-wrap:wrap}.secim .s{padding:9px 18px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.secim .s.on{background:var(--fill);color:var(--on-fill);border-color:var(--fill)}
+
+/* liste satırları (tablo yok) */
+.liste>.oge{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--soft);margin-bottom:8px;border:2px solid transparent}
+.liste>.oge.sec{background:var(--surface);border-color:var(--fill)}
+.oge .ad{font-weight:700}.oge .alt{font-size:12px;color:var(--muted)}.oge .sag{margin-left:auto;text-align:right}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--p4);color:#1a1a1a;display:grid;place-items:center;font-weight:700;flex:none}
+.para{font-size:22px;font-weight:700;letter-spacing:-.01em}.para.k{font-size:15px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:13px}.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;font-weight:600}
+.dekont{background:var(--soft);border:1px dashed var(--line);border-radius:18px;min-height:190px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:16px}
+.dekont .belge{width:120px;height:150px;background:var(--surface);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.1);padding:14px 12px;text-align:left}
+.dekont .belge i{display:block;height:6px;border-radius:3px;background:var(--line);margin:0 0 8px}.dekont .belge i.k{width:60%}
+.uyari{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--warnbg);color:var(--warn);font-size:13px}
+.uyari.ok{background:var(--okbg);color:var(--ok)}.uyari.bad{background:var(--badbg);color:var(--bad)}.uyari svg{width:18px;height:18px;flex:none;margin-top:1px}
+.adim{display:flex;gap:10px;align-items:center;padding:6px 0}.adim .n{width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.adim.bitti .n{background:var(--okfill);color:#fff}.adim.simdi .n{background:var(--fill);color:var(--on-fill)}
+.cubuk{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}.cubuk>i{display:block;height:100%;background:var(--fill);border-radius:999px}
+
+/* telefon çerçevesi (mobil çizim) */
+.telefonlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:34px 22px;align-items:start}
+.tel{width:340px;margin:0 auto}.tel .etiket{font-size:12px;color:var(--muted);margin:0 0 8px;text-align:center}
+.tel .cerceve{position:relative;height:700px;border-radius:38px;background:var(--bg);border:8px solid #1a1a1a;overflow:hidden;display:flex;flex-direction:column}
+:root[data-theme="dark"] .tel .cerceve{border-color:#38322a}
+.tel .durum{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:11px;color:var(--muted)}
+.tel .baslik{padding:6px 16px 10px}.tel .baslik h1{font-size:22px}
+.tel .icerik{flex:1;overflow:hidden;padding:0 12px 12px}
+.tel .alt{background:var(--fill);color:var(--on-fill);margin:0 12px 12px;border-radius:999px;display:flex;justify-content:space-around;padding:8px 6px}
+.tel .alt span{padding:6px 12px;border-radius:999px;font-size:12px;opacity:.7;display:flex;flex-direction:column;align-items:center;gap:2px}.tel .alt span.on{background:var(--surface);color:var(--ink);opacity:1;font-weight:700}
+.tel .altsayfa{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 16px 16px;box-shadow:0 -14px 40px rgba(0,0,0,.28)}
+.tel .altsayfa .tut{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.tel .perde{position:absolute;inset:0;background:var(--scrim)}
+.tel .sabit{padding:10px 12px 14px;background:linear-gradient(transparent,var(--bg) 30%)}
+@media(max-width:900px){.g2,.g3,.g21,.g12{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sure" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-uyari" viewBox="0 0 16 16"><path d="M8 2.2L14.4 13.4H1.6L8 2.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.6v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-nokta" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-dosya" viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.4 5v9.2H4z M9.2 1.8V5h3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-kilit" viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="6.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.4 7V5.4a2.6 2.6 0 015.2 0V7" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+</svg>
+
+<div class="cizim">
+  <div class="ust">
+    <h1>Faz 2 · web çizimleri</h1>
+    <span class="chip"><svg><use href="#i-nokta"/></svg>Onay bekliyor</span>
+    <a class="btn sm ghost" href="mobil.html">Mobil çizimler →</a>
+    <button class="btn sm ghost gec" id="tema" type="button">Koyu tema</button>
+  </div>
+  <p class="not">Bu sayfa kod değil çizimdir (kodlamadan önce onay için). Aynı işler mobilde <b>ayrı</b> tasarlandı (<a href="mobil.html"><u>mobil.html</u></a>). Renk anlamı: yeşil olumlu, amber bekliyor, kırmızı sorun, gri bilgi; her durumda simge + metin. Mavi/turkuaz yok. Veriler örnektir.</p>
+
+  <!-- ============================ 1. FİNANS: BEKLEYENLER ============================ -->
+  <section class="ekran" id="bekleyenler">
+    <h2 class="baslik">1 · Finans › Bekleyenler</h2>
+    <p class="alt">Ödeme kuyruğu: en eski üstte. Soldan seç, sağda dekontu gör ve karar ver. Kuyruk dışında Finans'ın başka işi yok; klavyeyle çalışır (↑↓ seç, O onayla, E eksik bilgi, R reddet).</p>
+    <div class="nav"><span class="brand">Akademi</span><a>Genel Bakış</a><a>Takvim</a><a>Öğrenciler</a><a>Paketler</a><a class="on">Finans</a><a>Ayarlar</a><span class="kisi">Zeynep K. · Finans</span></div>
+    <div class="tabs"><a class="on">Bekleyenler<span class="say">4</span></a><a>Ödemeler</a><a>İade ve düzeltme<span class="say">2</span></a><a>Öğrenci hesabı</a></div>
+
+    <div class="g12">
+      <div class="liste">
+        <div class="oge sec"><span class="avatar">EY</span><div><div class="ad">Elif Yılmaz</div><div class="alt">Matematik 8'li · Havale · 3 sa önce</div></div>
+          <div class="sag"><div class="para k mono">8.000,00 ₺</div><span class="chip warn"><svg><use href="#i-sure"/></svg>Kontrol ediliyor</span></div></div>
+        <div class="oge"><span class="avatar">MD</span><div><div class="ad">Mert Demir</div><div class="alt">Fizik 4'lü · Havale · 1 gün önce</div></div>
+          <div class="sag"><div class="para k mono">3.600,00 ₺</div><span class="chip warn"><svg><use href="#i-uyari"/></svg>Eksik bilgi</span></div></div>
+        <div class="oge"><span class="avatar">AK</span><div><div class="ad">Ayşe Kaya</div><div class="alt">İngilizce 12'li · Elden · 2 gün önce</div></div>
+          <div class="sag"><div class="para k mono">9.600,00 ₺</div><span class="chip warn"><svg><use href="#i-sure"/></svg>Kontrol ediliyor</span></div></div>
+        <div class="oge"><span class="avatar">CT</span><div><div class="ad">Can Tekin</div><div class="alt">Kimya 8'li · Havale · dekont bekleniyor</div></div>
+          <div class="sag"><div class="para k mono">6.400,00 ₺</div><span class="chip"><svg><use href="#i-nokta"/></svg>Dekont yok</span></div></div>
+        <p class="small muted" style="margin:10px 4px 0">Toplam 4 bekleyen · 28.000 ₺ · en eskisi 2 gün</p>
+      </div>
+
+      <div class="tile stack">
+        <div class="row top">
+          <div><h2 style="margin:0">Elif Yılmaz · Matematik 8'li Paket</h2><div class="muted small">Satışı kaydeden: Ahmet B. (Yönetici) · 22 Kas 2026 09:14</div></div>
+          <span class="chip warn"><svg><use href="#i-sure"/></svg>Kontrol ediliyor</span>
+        </div>
+        <div class="g2" style="gap:14px">
+          <div class="dekont"><div><div class="belge"><i></i><i class="k"></i><i></i><i></i><i class="k"></i></div><div class="small" style="margin-top:10px">dekont.pdf · 184 KB<br><a href="#" style="text-decoration:underline">İndir / tam ekran</a></div></div></div>
+          <div>
+            <dl class="kv">
+              <dt>Liste fiyatı</dt><dd class="mono">8.000,00 ₺</dd>
+              <dt>İndirim</dt><dd>—</dd>
+              <dt>Ödenmesi gereken</dt><dd class="mono">8.000,00 ₺</dd>
+              <dt>Yöntem</dt><dd>Havale / EFT</dd>
+              <dt>Açıklama kodu</dt><dd class="mono">AKD-7K4Q2M9X</dd>
+              <dt>Ders · geçerlilik</dt><dd>8 ders · 90 gün</dd>
+            </dl>
+            <div class="uyari" style="margin-top:12px"><svg><use href="#i-uyari"/></svg><div>Dekonttaki tutar ve açıklama kodunu <b>kontrol edin</b>. Bu dekont başka bir ödemede de kullanıldı mı: <b>hayır</b>.</div></div>
+          </div>
+        </div>
+        <div class="uyari ok"><svg><use href="#i-ok"/></svg><div><b>Onayda neler olur:</b> ödeme başarılı sayılır, 8 ders hakkı tanımlanır, Elif'in <b>yer tuttuğu 2 ders otomatik onaylanır</b> (6 hak kalır).</div></div>
+        <div class="row wrap" style="gap:8px">
+          <button class="btn ok" type="button">Onayla</button>
+          <button class="btn ghost" type="button">Eksik bilgi iste…</button>
+          <button class="btn ghost" type="button">Tutar uyuşmuyor…</button>
+          <button class="btn bad" type="button" style="margin-left:auto">Reddet…</button>
+        </div>
+        <p class="small muted" style="margin:0">Ret ve “eksik bilgi” gerekçe ister; öğrenci notu görür. Reddedilirse yer tutmaları serbest kalır, hak yazılmaz.</p>
+      </div>
+    </div>
+
+    <h3 style="margin:22px 0 8px">Aynı ekranda iki özel durum</h3>
+    <div class="g2">
+      <div class="tile soft stack">
+        <div class="row"><b>Satışı siz kaydettiniz</b><span class="chip"><svg><use href="#i-kilit"/></svg>İkinci kişi gerekir</span></div>
+        <div class="muted small">Ahmet B. kendi açtığı satışı onaylayamaz (dört göz). Düğme pasif; başka bir Finans ya da Yönetici onaylar.</div>
+        <div class="row wrap" style="gap:8px"><button class="btn ok" type="button" disabled>Onayla</button><button class="btn ghost" type="button" disabled>Eksik bilgi iste…</button></div>
+        <div class="small muted">Tek personelli pilotta Süper yönetici bu kuralı <u>Ayarlar › Finans</u> içinden kapatabilir (yeniden doğrulama + gerekçe, denetimde görünür).</div>
+      </div>
+      <div class="tile soft stack">
+        <div class="row"><b>Elden alınan ödeme</b><span class="chip"><svg><use href="#i-nokta"/></svg>Dekont yok</span></div>
+        <div class="muted small">Ayşe Kaya · 9.600,00 ₺ · makbuz notu: “Makbuz 0412”. Dekont istenmez; makbuz notunu kontrol edip onaylayın.</div>
+        <div class="row wrap" style="gap:8px"><button class="btn ok" type="button">Onayla</button><button class="btn bad" type="button">Reddet…</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 2. İADE VE DÜZELTME ============================ -->
+  <section class="ekran" id="iade">
+    <h2 class="baslik">2 · Finans › İade ve düzeltme</h2>
+    <p class="alt">Her iade ve hak düzeltmesi <b>iki farklı kişi</b> ister: talep eden onaylayamaz. Para iadesinde banka işlemini sistem yapmaz; Finans parayı gönderir, referansı girer, sistem kaydı kapatır.</p>
+    <div class="tabs"><a>Bekleyenler<span class="say">4</span></a><a>Ödemeler</a><a class="on">İade ve düzeltme<span class="say">2</span></a><a>Öğrenci hesabı</a></div>
+    <div class="g12">
+      <div class="liste">
+        <div class="oge sec"><span class="avatar">EY</span><div><div class="ad">Elif Yılmaz · iade</div><div class="alt">Talep: Zeynep K. · bugün 10:02</div></div><div class="sag"><span class="chip warn"><svg><use href="#i-sure"/></svg>Onay bekliyor</span></div></div>
+        <div class="oge"><span class="avatar">MD</span><div><div class="ad">Mert Demir · iade</div><div class="alt">Talep: öğrenci · dün</div></div><div class="sag"><span class="chip warn"><svg><use href="#i-uyari"/></svg>Banka işlemi bekliyor</span></div></div>
+        <div class="oge"><span class="avatar">AK</span><div><div class="ad">Ayşe Kaya · hak düzeltme −2</div><div class="alt">Talep: Ahmet B. · dün</div></div><div class="sag"><span class="chip warn"><svg><use href="#i-sure"/></svg>Onay bekliyor</span></div></div>
+        <div class="oge"><span class="avatar">CT</span><div><div class="ad">Can Tekin · iade</div><div class="alt">3 gün önce</div></div><div class="sag"><span class="chip ok"><svg><use href="#i-ok"/></svg>Yapıldı</span></div></div>
+        <div class="oge"><span class="avatar">BS</span><div><div class="ad">Berk Sönmez · iade</div><div class="alt">5 gün önce</div></div><div class="sag"><span class="chip bad"><svg><use href="#i-x"/></svg>Reddedildi</span></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn sm" type="button">Yeni iade talebi</button><button class="btn sm ghost" type="button">Hak düzeltme talebi</button></div>
+      </div>
+
+      <div class="tile stack">
+        <div class="row top"><div><h2 style="margin:0">İade talebi · Elif Yılmaz</h2><div class="muted small">Matematik 8'li Paket · 22 Kas 2026 · 5 ders kullanıldı</div></div><span class="chip warn"><svg><use href="#i-sure"/></svg>Onay bekliyor</span></div>
+        <div class="g2">
+          <div class="tile soft">
+            <h3>İade önizlemesi</h3>
+            <dl class="kv">
+              <dt>Ödenen net tutar</dt><dd class="mono">8.000,00 ₺</dd>
+              <dt>Paket · kullanılmayan</dt><dd>8 ders · 3 ders</dd>
+              <dt>Ders başı</dt><dd class="mono">1.000,00 ₺</dd>
+              <dt>İade tutarı (3 ders)</dt><dd class="para k mono">3.000,00 ₺</dd>
+              <dt>Kalan iade edilebilir</dt><dd class="mono">0,00 ₺</dd>
+            </dl>
+            <p class="small muted" style="margin:10px 0 0">Liste fiyatı değil ödenen net tutar esas alınır. Telafi ve açılış hakları hesaba girmez. Formül sürüm 1.</p>
+          </div>
+          <div class="stack">
+            <div class="uyari"><svg><use href="#i-uyari"/></svg><div><b>2 hak istisna ile verilmişti</b> (süre dışı iptal) — veren: Ahmet B. Onaylayan bunu görür.</div></div>
+            <div>
+              <div class="adim bitti"><span class="n">1</span><span><b>Talep edildi</b> · Zeynep K. · gerekçe: “Öğrenci taşınıyor”</span></div>
+              <div class="adim simdi"><span class="n">2</span><span><b>İkinci kişi onayı</b> · Süper yönetici ya da Yönetici/Finans (talep eden olmayan)</span></div>
+              <div class="adim"><span class="n">3</span><span><b>Banka işlemi</b> · Finans parayı gönderir, referansı girer</span></div>
+              <div class="adim"><span class="n">4</span><span><b>Kayıt kapanır</b> · 3 ders hak düşer, ödeme “Kısmi iade”</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="uyari bad"><svg><use href="#i-kilit"/></svg><div>Bu talebi <b>siz açtığınız için onaylayamazsınız</b>. Aşağıdaki düğmeler başka bir kişi oturum açtığında etkin olur.</div></div>
+        <div class="row wrap" style="gap:8px"><button class="btn ok" type="button" disabled>Onayla…</button><button class="btn bad" type="button" disabled>Reddet…</button><button class="btn ghost" type="button" style="margin-left:auto">Talebi iptal et</button></div>
+        <hr class="sep">
+        <h3>Onay sonrası: “İade yapıldı” (örnek: Mert Demir, onaylandı)</h3>
+        <div class="g2">
+          <div class="alan"><label>Banka referansı</label><input class="in on" value="EFT-2026-114820" aria-label="Banka referansı"></div>
+          <div class="alan"><label>İade tutarı (kontrol)</label><input class="in" value="1.800,00 ₺" disabled></div>
+        </div>
+        <div class="row wrap"><span class="small muted">Referans denetim kaydına yazılmaz; yalnız ödeme kaydında durur.</span><button class="btn ok" type="button">İade yapıldı</button></div>
+      </div>
+    </div>
+
+    <h3 style="margin:22px 0 8px">Hak düzeltme (yalnız adet, para yok)</h3>
+    <div class="tile">
+      <div class="g3">
+        <div class="alan"><label>Paket</label><select class="in"><option>Ayşe Kaya · İngilizce 12'li (kalan 7)</option></select></div>
+        <div class="alan"><label>Düzeltme (ders)</label><div class="secim"><span class="s">+1</span><span class="s on">−2</span><span class="s">Başka…</span></div></div>
+        <div class="alan"><label>Gerekçe (zorunlu)</label><input class="in" value="Yanlış “yapamadım” bildirimi" aria-label="Gerekçe"></div>
+      </div>
+      <div class="row wrap"><span class="small muted">Yalnız Süper yönetici ve Yönetici. Talep eden onaylayamaz; bakiyeyi eksiye düşüren düzeltme onaylanmaz.</span><button class="btn" type="button">Talebi aç</button></div>
+    </div>
+  </section>
+
+  <!-- ============================ 3. SATIŞ SİHİRBAZI ============================ -->
+  <section class="ekran" id="satis">
+    <h2 class="baslik">3 · Satış sihirbazı (yönetim, web)</h2>
+    <p class="alt">Tek ekran: sol tarafta dört kısa bölüm, sağda canlı özet. Yazdıkça taslak saklanır. Satış hak vermez; hak ödeme onayından sonra gelir.</p>
+    <div class="nav"><span class="brand">Akademi</span><a>Genel Bakış</a><a>Takvim</a><a class="on">Öğrenciler</a><a>Paketler</a><a>Finans</a><a>Ayarlar</a><span class="kisi">Ahmet B. · Yönetici</span></div>
+    <div class="g21">
+      <div class="tile stack">
+        <div class="row"><h2 style="margin:0">Yeni satış</h2><span class="small muted">Taslak otomatik kaydedildi 14:02</span></div>
+        <div class="alan"><label>1 · Öğrenci</label><input class="in on" value="Elif Yılmaz" aria-label="Öğrenci"><div class="small muted" style="margin-top:4px">18 yaş altı: ödemeyi veli yapar, kaydı yönetim açar. Yaş sınıfı: 13–17.</div></div>
+        <div class="alan"><label>2 · Paket</label>
+          <div class="secim"><span class="s on">Matematik 8'li · 8.000 ₺</span><span class="s">Matematik 12'li · 11.400 ₺</span><span class="s">Tek ders · 1.100 ₺</span></div>
+          <div class="small muted" style="margin-top:6px">8 ders · 90 gün · grup · branş: Matematik. Geçerlilik ödeme onayından başlar.</div></div>
+        <div class="alan"><label>3 · İndirim (isteğe bağlı, en çok %20)</label>
+          <div class="row start wrap" style="gap:8px"><input class="in" style="max-width:160px" value="0,00 ₺" aria-label="İndirim"><span class="small muted">İndirim varsa gerekçe zorunlu ve yeniden doğrulama istenir.</span></div></div>
+        <div class="alan"><label>4 · Ödeme yöntemi</label>
+          <div class="secim"><span class="s on">Havale / EFT</span><span class="s">Elden (makbuz)</span></div>
+          <div class="small muted" style="margin-top:6px">Havalede öğrenciye banka bilgisi ve açıklama kodu gösterilir; dekontu öğrenci ya da siz yükleyebilirsiniz.</div></div>
+        <div class="alan"><label>Ödeyen kişi / not (isteğe bağlı)</label><input class="in" value="Anne: Selin Yılmaz" aria-label="Not"></div>
+      </div>
+      <div class="stack">
+        <div class="tile dark stack" style="position:sticky;top:12px">
+          <div class="small" style="opacity:.75">Özet</div>
+          <div class="row"><span>Matematik 8'li Paket</span><b class="mono">8.000,00 ₺</b></div>
+          <div class="row"><span>İndirim</span><span>—</span></div>
+          <hr class="sep" style="border-color:rgba(255,255,255,.2)">
+          <div class="row"><span>Ödenecek</span><span class="para mono">8.000,00 ₺</span></div>
+          <div class="small" style="opacity:.8">Ödeme onayı: Finans ya da başka bir Yönetici (satışı siz kaydettiğiniz için siz onaylayamazsınız).</div>
+          <button class="btn" type="button" style="background:#fff;color:#1a1a1a">Satışı kaydet</button>
+          <div class="small" style="opacity:.7">Kaydedince: ödeme “Bekleniyor”, açıklama kodu AKD-7K4Q2M9X oluşur.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 4. ÖĞRENCİ ============================ -->
+  <section class="ekran" id="ogrenci">
+    <h2 class="baslik">4 · Öğrenci › Paketlerim ve Ödemelerim (web)</h2>
+    <p class="alt">Sade: önce “ne yapmalıyım”, sonra paketler, sonra ödeme. Hak halkası yok; düz liste. Öğretmen paket ve ödeme görmez.</p>
+    <div class="nav"><span class="brand">Akademi</span><a>Ana Sayfam</a><a>Ders Bul</a><a>Randevularım</a><a class="on">Paketlerim ve Ödemelerim</a><a>Profilim</a><span class="kisi">Elif Y.</span></div>
+
+    <div class="tile p2 row" style="margin-bottom:14px">
+      <div><b>Ödemeniz bekleniyor</b><div class="small">Matematik 8'li paket için havale yapın ve dekontu yükleyin. 2 ders için yer tuttunuz; <b>yarın 09:14'e kadar</b> ödeme kontrolüne girmezse yerler serbest kalır.</div></div>
+      <button class="btn" type="button">Dekont yükle</button>
+    </div>
+
+    <div class="g21">
+      <div class="stack">
+        <div class="tile">
+          <h2>Paketlerim</h2>
+          <div class="liste">
+            <div class="oge"><div style="flex:1"><div class="ad">Matematik 8'li Paket</div><div class="alt">grup · 22 Şub 2027'ye kadar</div><div class="cubuk" style="margin-top:8px"><i style="width:75%"></i></div></div>
+              <div class="sag"><div class="para k">6 / 8 ders</div><span class="chip ok"><svg><use href="#i-ok"/></svg>Aktif</span></div></div>
+            <div class="oge"><div style="flex:1"><div class="ad">Telafi hakkı</div><div class="alt">Ders iptali nedeniyle · 60 gün geçerli</div></div>
+              <div class="sag"><div class="para k">1 ders</div><span class="chip ok"><svg><use href="#i-ok"/></svg>Aktif</span></div></div>
+            <div class="oge"><div style="flex:1"><div class="ad">Fizik 4'lü Paket</div><div class="alt">süresi doldu · 10 Eki 2026</div></div>
+              <div class="sag"><div class="para k">0 / 4 ders</div><span class="chip"><svg><use href="#i-nokta"/></svg>Süresi doldu</span></div></div>
+          </div>
+        </div>
+        <div class="tile">
+          <h2>Yer tuttuğum dersler</h2>
+          <div class="liste">
+            <div class="oge"><div style="flex:1"><div class="ad">Matematik · Per 12 Ara 17:00</div><div class="alt">Ödeme onaylanınca otomatik onaylanır</div></div><div class="sag"><span class="chip warn"><svg><use href="#i-sure"/></svg>Yer tutuldu · 21 sa</span></div></div>
+            <div class="oge"><div style="flex:1"><div class="ad">Matematik · Per 19 Ara 17:00</div><div class="alt">Ödeme onaylanınca otomatik onaylanır</div></div><div class="sag"><span class="chip warn"><svg><use href="#i-sure"/></svg>Yer tutuldu · 21 sa</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="tile">
+          <h2>Ödemelerim</h2>
+          <div class="row top"><div><div class="ad b">Matematik 8'li Paket</div><div class="small muted">22 Kas 2026</div></div><span class="chip warn"><svg><use href="#i-uyari"/></svg>Eksik bilgi</span></div>
+          <div class="uyari" style="margin:10px 0"><svg><use href="#i-uyari"/></svg><div><b>Not:</b> “Dekont okunmuyor, yeniden yükleyin.”</div></div>
+          <dl class="kv">
+            <dt>Tutar</dt><dd class="mono">8.000,00 ₺</dd>
+            <dt>Hesap</dt><dd>Akademi · TR00 0000 0000 0000 0000 0000 00</dd>
+            <dt>Açıklamaya yazın</dt><dd class="mono">AKD-7K4Q2M9X</dd>
+          </dl>
+          <div class="row wrap" style="margin-top:12px;gap:8px"><button class="btn" type="button">Dekont yükle</button><span class="small muted">PDF, JPG veya PNG · en çok 5 MB</span></div>
+        </div>
+        <div class="tile soft">
+          <div class="row"><b>İade istiyorum</b><button class="btn sm ghost" type="button">Talep aç</button></div>
+          <div class="small muted" style="margin-top:6px">Kullanılmayan dersler için, Paketlerim'den paket seçerek. Önce tutarı görürsünüz; yönetim iki kişiyle onaylar, süre ve tutar size bildirilir.</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin:22px 0 8px">İade talebi (öğrenci, alt sayfa / yan panel)</h3>
+    <div class="tile" style="max-width:560px">
+      <div class="row top"><div><h2 style="margin:0">Matematik 8'li Paket</h2><div class="small muted">6 ders kaldı · 22 Şub 2027'ye kadar</div></div></div>
+      <div class="alan" style="margin-top:12px"><label>Kaç ders için?</label><div class="secim"><span class="s">1</span><span class="s">3</span><span class="s on">6 (tamamı)</span></div></div>
+      <div class="tile soft"><dl class="kv"><dt>Ödediğiniz net tutar</dt><dd class="mono">8.000,00 ₺</dd><dt>Ders başı</dt><dd class="mono">1.000,00 ₺</dd><dt>İade tutarı</dt><dd class="para k mono">6.000,00 ₺</dd></dl></div>
+      <div class="alan" style="margin-top:12px"><label>Nedeni (isteğe bağlı)</label><textarea class="in" aria-label="Neden">Şehir değiştiriyorum.</textarea></div>
+      <div class="uyari" style="margin-bottom:12px"><svg><use href="#i-uyari"/></svg><div>Talep açıkken derslerinizi <b>kullanmaya devam edebilirsiniz</b>; iade tutarı onay anındaki kalan derse göre yeniden hesaplanır.</div></div>
+      <div class="row wrap" style="gap:8px"><button class="btn" type="button">Talebi gönder</button><button class="btn ghost" type="button">Vazgeç</button></div>
+    </div>
+  </section>
+
+  <!-- ============================ 5. PAKETLER VE ÜCRETLER ============================ -->
+  <section class="ekran" id="paketler">
+    <h2 class="baslik">5 · Paketler ve Ücretler (yönetim)</h2>
+    <p class="alt">Liste + yan panel. Fiyat değişimi geçmiş satışları etkilemez (satışta kopyalanır). Silme yok, pasifleştirme var.</p>
+    <div class="g21">
+      <div class="tile">
+        <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Paketler</h2><button class="btn sm" type="button">Yeni paket</button></div>
+        <div class="liste">
+          <div class="oge sec"><div><div class="ad">Matematik 8'li</div><div class="alt">Matematik · grup · 8 ders · 90 gün</div></div><div class="sag"><div class="para k mono">8.000,00 ₺</div><span class="chip ok"><svg><use href="#i-ok"/></svg>Aktif</span></div></div>
+          <div class="oge"><div><div class="ad">Matematik 12'li</div><div class="alt">Matematik · grup · 12 ders · 120 gün</div></div><div class="sag"><div class="para k mono">11.400,00 ₺</div><span class="chip ok"><svg><use href="#i-ok"/></svg>Aktif</span></div></div>
+          <div class="oge"><div><div class="ad">Fizik 4'lü</div><div class="alt">Fizik · bireysel · 4 ders · 60 gün</div></div><div class="sag"><div class="para k mono">3.600,00 ₺</div><span class="chip ok"><svg><use href="#i-ok"/></svg>Aktif</span></div></div>
+          <div class="oge"><div><div class="ad">Kimya 6'lı (eski)</div><div class="alt">Kimya · grup · 6 ders · 90 gün</div></div><div class="sag"><div class="para k mono">4.800,00 ₺</div><span class="chip"><svg><use href="#i-nokta"/></svg>Pasif</span></div></div>
+        </div>
+      </div>
+      <div class="tile stack">
+        <h2 style="margin:0">Matematik 8'li</h2>
+        <div class="alan"><label>Ad</label><input class="in" value="Matematik 8'li"></div>
+        <div class="g2"><div class="alan"><label>Ders sayısı</label><input class="in" value="8"></div><div class="alan"><label>Geçerlilik (gün)</label><input class="in" value="90"></div></div>
+        <div class="alan"><label>Fiyat</label><input class="in" value="8.000,00 ₺"></div>
+        <div class="small muted">Branş ve tür değişmez (hak eşleşmesi buna bağlı); farklıysa yeni paket açın.</div>
+        <div class="row wrap" style="gap:8px"><button class="btn" type="button">Kaydet</button><button class="btn ghost" type="button" style="margin-left:auto">Pasifleştir…</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+(function(){var k=document.getElementById('tema'),r=document.documentElement;
+  k.addEventListener('click',function(){var d=r.getAttribute('data-theme')==='dark';if(d){r.removeAttribute('data-theme');k.textContent='Koyu tema';}else{r.setAttribute('data-theme','dark');k.textContent='Açık tema';}});})();
+</script>
+</body>
+</html>

@@ -20,6 +20,8 @@ const IZIN = {
 const GUN_MS = 86_400_000;
 const LISTE_SINIRI = 200;
 const OTURUM_LISTE_SINIRI = 500;
+/** Öğrenci başına en çok açık yer tutma (karar 04/34); DB tetikleyicisi `yer_tutma_azami` ikinci kilittir. */
+const YER_TUTMA_EN_COK = 2;
 
 const dogrulama = (kural: string, ek: Record<string, unknown> = {}) => new UygulamaHatasi("DOGRULAMA_HATASI", { kural, ...ek });
 const an = (iso: string) => new Date(iso).getTime();
@@ -30,6 +32,7 @@ function ogrenciGorunumu(k: RandevuOzetKaydi): RandevuGorunumu {
     id: k.id, oturumId: k.oturumId, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur,
     durum: k.durum, katilim: k.katilim, iptalSonuAt: k.iptalSonuAt, iptalEdilebilir: k.iptalEdilebilir, telafi: k.telafi, olusmaAt: k.olusmaAt,
     planItirazEdilebilir: k.planItirazEdilebilir,
+    ...(k.yerTutma ? { yerTutma: { bitisAt: k.yerTutma.bitisAt, donuk: k.yerTutma.donuk } } : {}),
   };
 }
 const personelGorunumu = (k: RandevuOzetKaydi): PersonelRandevuGorunumu => ({ ...ogrenciGorunumu(k), ogrenciId: k.ogrenciId, ogrenciAd: k.ogrenciAd, yasSinifi: k.yasSinifi });
@@ -96,6 +99,8 @@ export class RandevuServisi {
   /** Öğrenci profili kilitli geldi (1. adım). 2. oturum kilidi, 3. kendi çakışması ve kontenjan, 4. hak, 5-6. randevu + `kullanildi`, 7. denetim. */
   private async olustur(og: RandevuOgrencisi, oturumId: string, kendi: boolean, b: IslemBaglami, tx: AktorTx): Promise<RandevuOzetKaydi> {
     const dep = this.d.randevu;
+    // Süresi dolmuş yer tutmalar kontenjan ve 2'lik sınırı tutmasın: öğrenci profili kilitliyken, oturum kilidinden önce (L-8) süpürülür. Aktörsüz DEFINER işlev, idempotent.
+    await dep.yerTutmaSureleriniKapat(tx);
     const o = await this.d.dersOturumu.kilitleVeOku(oturumId, tx);
     // Öğrenci taslak dersin varlığını öğrenmez; personel taslakta `RANDEVU_KAPALI` görür.
     if (!o || (kendi && o.durum === "taslak")) throw new UygulamaHatasi("BULUNAMADI", {});
@@ -108,8 +113,16 @@ export class RandevuServisi {
     if ((await dep.yerTutanSayisi(oturumId, tx)) >= o.max) throw new UygulamaHatasi("KONTENJAN_DOLU", {});
 
     const hak = await dep.hakSec({ ogrenciId: og.id, tur: o.tur, bransId: o.bransId, dersBaslangicAt: o.baslangicAt }, tx);
-    if (!hak) throw new UygulamaHatasi("HAK_YOK", {});
     const iptalSaat = await this.ayarSayi("iptal.ucretsiz_sure_saat", tx);
+    if (!hak) {
+      // Ödemeden önce yer tutma (karar 04/34): hak yok ama aynı branş + türde açık bir ödeme var. Randevu onay_bekliyor, hak HARCANMAZ; ödeme onayında DB işlevi onaylar.
+      const odemeId = await dep.yerTutmaOdemesi({ ogrenciId: og.id, tur: o.tur, bransId: o.bransId }, tx);
+      if (!odemeId) throw new UygulamaHatasi("HAK_YOK", {});
+      if ((await dep.acikYerTutmaSayisi(og.id, tx)) >= YER_TUTMA_EN_COK) throw new UygulamaHatasi("CAKISMA", { kural: RANDEVU_KURALLARI.yerTutmaLimiti });
+      const yid = await dep.yerTutmaEkle({ oturumId, ogrenciId: og.id, odemeId, dersBaslangicAt: o.baslangicAt, iptalSaat, olusturanId: b.aktorId }, tx);
+      await this.denetle("randevu.yer_tutuldu", yid, b, tx, { oturumId, ogrenciId: og.id, kaynak: kendi ? "ogrenci" : "personel", odemeId });
+      return (await dep.oku(yid, tx))!;
+    }
 
     const id = await dep.ekle({ oturumId, ogrenciId: og.id, dersBaslangicAt: o.baslangicAt, iptalSaat, olusturanId: b.aktorId }, tx);
     await this.d.hakDefteri.hakHarca({ ogrenciPaketiId: hak.ogrenciPaketiId, randevuId: id, olusturanId: b.aktorId }, tx);
@@ -159,6 +172,14 @@ export class RandevuServisi {
   private async sureIciIptal(r: RandevuKaydi, gerekce: string | null, b: IslemBaglami, tx: AktorTx): Promise<RandevuOzetKaydi> {
     const dep = this.d.randevu;
     if (r.durum === "iptal") return (await dep.oku(r.id, tx))!;
+    // Yer tutma (hak harcanmadı): iptal iade yazmaz, süre sınırı yok (para ve hak etkisi olmadığından).
+    if (r.durum === "onay_bekliyor" && (await dep.yerTutmaAcikMi(r.id, tx))) {
+      await dep.iptalOlayiEkle({ randevuId: r.id, oturumId: r.oturumId, olusturanId: b.aktorId, kaynak: "ogrenci", gerekce }, tx);
+      await dep.durumDegistir(r.id, "iptal", tx);
+      await dep.yerTutmaIptalEt(r.id, tx);
+      await this.denetle("randevu.yer_tutma_iptal_edildi", r.id, b, tx, { oturumId: r.oturumId, ogrenciId: r.ogrenciId, durum: "iptal", iade: false }, gerekce);
+      return (await dep.oku(r.id, tx))!;
+    }
     if (r.durum !== "onaylandi") throw dogrulama(RANDEVU_KURALLARI.durumUygunDegil, { durum: r.durum });
     const simdi = (await this.d.dersOturumu.simdi(tx)).getTime();
     if (simdi >= an(r.iptalSonuAt)) throw new UygulamaHatasi("IPTAL_SURESI_GECTI", { saat: await this.ayarSayi("iptal.ucretsiz_sure_saat", tx) });

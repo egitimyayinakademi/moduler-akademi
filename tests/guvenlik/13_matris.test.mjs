@@ -101,6 +101,43 @@ const UCLAR = [
   ['GET', '/veliler', 'veli.goruntule', [S, Y, D, F]],
   // Numara acma (spec 20.2): ayri istek, yalniz veli.baglanti (Finans acamaz); her acis denetlenir.
   ['GET', '/veliler/:id/iletisim', 'veli.baglanti', [S, Y, D]],
+  // Faz 2 dilim 1 (karar 04/34-41): paket tanimi, satis, odeme onayi/reti, finans ayari. Satis ve onay/ret Idempotency-Key ister. Indirimli satis ve ret yeniden dogrulamayi
+  // serviste ister (rota yapilandirmasi sabit); finans ayari rotada ister. Satis acma yalniz paket.duzenle (Super, Yonetici); onay ve ret finans.duzenle (Finans dahil).
+  ['GET', '/paketler', 'paket.goruntule', PERSONEL],
+  ['POST', '/paketler', 'paket.duzenle', [S, Y]],
+  ['PUT', '/paketler/:id', 'paket.duzenle', [S, Y]],
+  ['POST', '/paketler/:id/pasiflestir', 'paket.duzenle', [S, Y]],
+  ['GET', '/satislar', 'finans.goruntule', [S, Y, D, F]],
+  ['POST', '/satislar', 'paket.duzenle', [S, Y]],
+  ['POST', '/odemeler/:id/onayla', 'finans.duzenle', [S, Y, F]],
+  ['POST', '/odemeler/:id/reddet', 'finans.duzenle', [S, Y, F]],
+  ['POST', '/odemeler/:id/incele', 'finans.duzenle', [S, Y, F]],
+  // Faz 2 dilim 2 (0022, karar 04/36): dekont. Personel yukleme odeme.dekont.yukle (Super, Yonetici, Finans); indirme finans.goruntule; ogrenci kendi odemesi (sahiplik RLS ile).
+  ['POST', '/odemeler/:id/dekont', 'odeme.dekont.yukle', [S, Y, F]],
+  ['GET', '/odemeler/:id/dekont', 'finans.goruntule', [S, Y, D, F]],
+  ['GET', '/odemelerim', 'odeme.kendi.goruntule', ['ogrenci']],
+  ['POST', '/odemelerim/:id/dekont', 'odeme.kendi.dekont', ['ogrenci']],
+  ['GET', '/odemelerim/:id/dekont', 'odeme.kendi.goruntule', ['ogrenci']],
+  ['GET', '/finans-ayarlari', 'finans.goruntule', [S, Y, D, F]],
+  // Faz 2 dilim 4 (0024, PLAN 3): para iadesi ve hak duzeltme, iki kisi onayi. Personel yazmalari yeniden dogrulama + Idempotency-Key ister; ogrenci uclari kendi paketi icin (sahiplik serviste + DB islevinde).
+  ['GET', '/iadeler/onizleme', 'iade.talep', [S, Y, F]],
+  ['GET', '/iadeler', 'finans.goruntule', [S, Y, D, F]],
+  ['POST', '/iadeler', 'iade.talep', [S, Y, F], { yeniden: true }],
+  ['POST', '/iadeler/:id/onayla', 'iade.onayla', [S, Y, F], { yeniden: true }],
+  ['POST', '/iadeler/:id/reddet', 'iade.onayla', [S, Y, F], { yeniden: true }],
+  ['POST', '/iadeler/:id/iptal', 'iade.talep', [S, Y, F]],
+  ['POST', '/iadeler/:id/tamamla', 'finans.duzenle', [S, Y, F], { yeniden: true }],
+  ['GET', '/paketlerim', 'hak.kendi.goruntule', ['ogrenci']],
+  ['GET', '/paketlerim/:id/iade-onizleme', 'iade.kendi.talep', ['ogrenci']],
+  ['POST', '/paketlerim/:id/iade-talebi', 'iade.kendi.talep', ['ogrenci']],
+  ['GET', '/iade-taleplerim', 'iade.kendi.talep', ['ogrenci']],
+  ['POST', '/iade-taleplerim/:id/iptal', 'iade.kendi.talep', ['ogrenci']],
+  ['GET', '/hak-duzeltmeleri', 'hak.duzelt', [S, Y]],
+  ['POST', '/hak-duzeltmeleri', 'hak.duzelt', [S, Y], { yeniden: true }],
+  ['POST', '/hak-duzeltmeleri/:id/onayla', 'hak.duzelt.onayla', [S, Y], { yeniden: true }],
+  ['POST', '/hak-duzeltmeleri/:id/reddet', 'hak.duzelt.onayla', [S, Y], { yeniden: true }],
+  ['POST', '/hak-duzeltmeleri/:id/iptal', 'hak.duzelt', [S, Y]],
+  ['PUT', '/finans-ayarlari/:anahtar', 'ayar.duzenle', [S, Y], { yeniden: true }],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);

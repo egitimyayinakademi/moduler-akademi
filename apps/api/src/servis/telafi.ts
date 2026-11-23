@@ -29,13 +29,22 @@ export async function randevulariTelafiyeAl(
   },
   tx: AktorTx,
 ): Promise<number> {
+  let telafiSayisi = 0;
   for (const r of g.randevular) {
+    // Yer tutma (hak harcanmadı): telafi doğmaz; randevu iptal olur, yer tutma kapanır (iade ve telafi yok).
+    if (await d.randevu.yerTutmaAcikMi(r.id, tx)) {
+      await d.randevu.iptalOlayiEkle({ randevuId: r.id, oturumId: g.oturumId, olusturanId: g.aktorId, kaynak: g.olayKaynagi, gerekce: g.gerekce }, tx);
+      await d.randevu.durumDegistir(r.id, "iptal", tx);
+      await d.randevu.yerTutmaIptalEt(r.id, tx);
+      continue;
+    }
     const olay = await d.randevu.iptalOlayiEkle({ randevuId: r.id, oturumId: g.oturumId, olusturanId: g.aktorId, kaynak: g.olayKaynagi, gerekce: g.gerekce }, tx);
     await d.randevu.durumDegistir(r.id, "telafi_bekliyor", tx);
     const paket = await d.randevu.telafiPaketiEkle({ ogrenciId: r.ogrenciId, tur: g.tur, bransId: g.bransId, randevuId: r.id, gunSayisi: g.gunSayisi }, tx);
     await d.hakDefteri.satirEkle({
       ogrenciPaketiId: paket.id, tur: "telafi", adet: 1, neden: telafiNedeni(g.olayKaynagi), randevuId: r.id, iptalId: olay, gecerlilikBitis: paket.bitisAt, olusturanId: g.aktorId,
     }, tx);
+    telafiSayisi += 1;
   }
-  return g.randevular.length;
+  return telafiSayisi;
 }

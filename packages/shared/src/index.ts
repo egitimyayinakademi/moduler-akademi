@@ -18,3 +18,5 @@ export * from "./ogretmen";
 export * from "./randevu";
 export * from "./ogretmen-ders";
 export * from "./duzeltme";
+export * from "./paket";
+export * from "./iade-talep";

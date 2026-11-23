@@ -55,3 +55,25 @@ GRANT SELECT ON ders.katilim_gorunumu TO akademi_app;
 -- (kisi/paket genel GRANT'i yukarida UPDATE/DELETE verdigi icin once geri alinir; tablo duzeyi REVOKE kolon yetkisini de kaldirir.)
 REVOKE UPDATE, DELETE ON paket.ogrenci_paketi FROM akademi_app;
 GRANT UPDATE (hak_surum, durum) ON paket.ogrenci_paketi TO akademi_app;
+-- Paket satisi ve odeme (0021, Faz 2 dilim 1): paket tanimi silinmez; kod/para birimi/kimlik degistirilemez. satis ve odeme YALNIZ eklenir ve okunur:
+-- durum/hak degisimi paket.odeme_onayla ve paket.odeme_reddet DEFINER islevlerindedir (kararlar/04 madde 41). Finans ayari yalniz deger kolonlari guncellenir.
+REVOKE DELETE, TRUNCATE ON paket.paket_tanimi FROM akademi_app;
+REVOKE UPDATE ON paket.paket_tanimi FROM akademi_app;
+GRANT UPDATE (ad, tur, brans_id, ders_sayisi, gecerlilik_gun, fiyat_kurus, kapsam, aktif, pasif_neden, surum, guncelleme_at) ON paket.paket_tanimi TO akademi_app;
+REVOKE ALL ON paket.satis, paket.odeme, paket.finans_ayar FROM akademi_app;
+GRANT SELECT, INSERT ON paket.satis, paket.odeme TO akademi_app;
+GRANT SELECT ON paket.finans_ayar TO akademi_app;
+GRANT UPDATE (deger, surum, guncelleyen_id, guncelleme_at) ON paket.finans_ayar TO akademi_app;
+-- Dekont (0022, Faz 2 dilim 2): yalniz ekleme ve okuma; dosyanin kendisi tabloda degil. Odeme'de yalniz durum/ara_not/guncelleme_at guncellenir
+-- (durum kisiti odeme_a_app_durum_kilidi tetikleyicisinde: yalniz acik durumlar arasi; basarili/reddedildi/iade yalniz DEFINER islevlerle).
+REVOKE ALL ON paket.dekont FROM akademi_app;
+GRANT SELECT, INSERT ON paket.dekont TO akademi_app;
+GRANT UPDATE (durum, ara_not, guncelleme_at) ON paket.odeme TO akademi_app;
+-- Yer tutma (0023, Faz 2 dilim 3): ekle/oku; yalniz durum ve kapanma_at guncellenir (acik -> iptal tetikleyicide). Gorunum salt okunur (security_invoker).
+REVOKE ALL ON ders.yer_tutma, ders.yer_tutma_durumu FROM akademi_app;
+GRANT SELECT, INSERT ON ders.yer_tutma TO akademi_app;
+GRANT UPDATE (durum, kapanma_at) ON ders.yer_tutma TO akademi_app;
+GRANT SELECT ON ders.yer_tutma_durumu TO akademi_app;
+-- Iade ve hak duzeltme talepleri (0024, Faz 2 dilim 4): uygulama rolu yalniz OKUR; talep acma/karar/tamamlama DEFINER islevlerle (kararlar/04 madde 7, 41).
+REVOKE ALL ON paket.iade_talebi, paket.hak_duzeltme_talebi FROM akademi_app;
+GRANT SELECT ON paket.iade_talebi, paket.hak_duzeltme_talebi TO akademi_app;

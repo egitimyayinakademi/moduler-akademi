@@ -6,7 +6,7 @@
  *  - Bakiye = sum(adet). Yön, türden çıkarılmaz; satırın kendi işaretinden okunur.
  *  - Tür başına işaret kuralı (DB CHECK `hak_defteri_yon` ile aynı):
  *      pozitif zorunlu : verildi, iade, telafi, aktarim_giris, acilis
- *      negatif zorunlu : kullanildi (daima -1 ders), aktarim_cikis, sure_sonu
+ *      negatif zorunlu : kullanildi (daima -1 ders), aktarim_cikis, sure_sonu, para_iade (0024: para iadesine çevrilen ders; tutar ve ödeme zorunlu)
  *      serbest (+/-)   : fark, duzeltme
  *  - Depo katmanı (apps/api/src/depo) satırı bu işaretle yazar/okur: hakHarca -1 yazar,
  *    `satirlar()` DB değerini aynen döner; bu paketin fonksiyonları o satırları dönüştürmeden alır.
@@ -22,6 +22,7 @@ export const HAK_SATIR_TURLERI = [
   "duzeltme",
   "acilis",
   "sure_sonu",
+  "para_iade",
 ] as const;
 export type HakSatirTuru = (typeof HAK_SATIR_TURLERI)[number];
 
@@ -37,6 +38,7 @@ export const HAK_ISARET_KURALI: Readonly<Record<HakSatirTuru, HakIsaretKurali>> 
   kullanildi: "negatif",
   aktarim_cikis: "negatif",
   sure_sonu: "negatif",
+  para_iade: "negatif",
   fark: "serbest",
   duzeltme: "serbest",
 };

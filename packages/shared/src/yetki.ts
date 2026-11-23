@@ -66,6 +66,8 @@ export const EK_IZIN_ROLLERI: Readonly<Record<string, readonly PersonelRolu[]>> 
   "ogretmen.duzenle": ["super_yonetici", "yonetici", "planlama"],
   "yoklama.duzenle": ["super_yonetici", "yonetici", "planlama"],
   "randevu.istisna": ["super_yonetici", "yonetici"],
+  // Faz 2 dilim 2 (0022, karar 04/36): dekont yukleme. Indirme finans.goruntule ile.
+  "odeme.dekont.yukle": ["super_yonetici", "yonetici", "finans"],
 };
 
 function personelIzinleri(rol: PersonelRolu): ReadonlySet<string> {
@@ -88,7 +90,7 @@ export function personelRolIzinleri(rol: PersonelRolu): readonly string[] {
 /** Öğretmen/öğrenci/veli sabit izinleri; kaynak sahipliği ayrıca servis katmanında denetlenir. */
 const TUR_IZIN: Record<Exclude<HesapTuru, "yonetici">, ReadonlySet<string>> = {
   ogretmen: new Set(["oturum.kendi.goruntule", "yoklama.kendi.gir", "oturum.kendi.yapamadi", "ogretmen.kendi.baglanti"]),
-  ogrenci: new Set(["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule"]),
+  ogrenci: new Set(["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule", "odeme.kendi.dekont", "iade.kendi.talep"]),
   veli: new Set(["cocuk.goruntule", "cocuk.randevu.goruntule", "odeme.cocuk.goruntule", "odeme.cocuk.yap"]),
 };
 

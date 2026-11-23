@@ -43,6 +43,28 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   randevu_oturum_kapali: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "RANDEVU_KAPALI" } },
   oturum_max_alti: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "MAX_RANDEVUDAN_AZ" } },
   oturum_yoklama_eksik: { kod: "KATILIM_EKSIK" },
+  // 0021 DEFINER islevleri ve tetikleyicileri (paket.odeme_onayla/odeme_reddet): yetki gercegi DB'de de dogrulanir.
+  odeme_yetki: { kod: "YETKISIZ" },
+  odeme_bulunamadi: { kod: "BULUNAMADI" },
+  odeme_dort_goz: { kod: "IKINCI_ONAY_GEREKLI" },
+  odeme_durum_gecis: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "ODEME_DURUMU_UYGUN_DEGIL" } },
+  satis_durum_gecis: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "SATIS_DURUMU_UYGUN_DEGIL" } },
+  paket_tanimi_ad_uq: { kod: "CAKISMA", parametreler: { alan: "ad" } },
+  satis_indirim_gerekce: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["indirimGerekce"] } },
+  // 0024 DEFINER islevleri (iade/hak duzeltme): yetki, durum, iki kisi onayi, hesap, uygunluk.
+  iade_yetki: { kod: "YETKISIZ" },
+  iade_bulunamadi: { kod: "BULUNAMADI" },
+  iade_durum: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "IADE_DURUMU_UYGUN_DEGIL" } },
+  iade_ikinci_onay: { kod: "IKINCI_ONAY_GEREKLI" },
+  iade_talebi_ikinci_kisi: { kod: "IKINCI_ONAY_GEREKLI" },
+  hak_duzeltme_ikinci_kisi: { kod: "IKINCI_ONAY_GEREKLI" },
+  iade_hesap_degisti: { kod: "CAKISMA", parametreler: { kural: "IADE_HESABI_DEGISTI" } },
+  iade_uygun_degil: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "IADE_UYGUN_DEGIL" } },
+  iade_neden: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["gerekce"] } },
+  iade_ders_asimi: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["istenenDers"], kural: "IADE_DERS_ASIMI" } },
+  iade_talebi_acik_uq: { kod: "CAKISMA", parametreler: { kural: "IADE_ACIK_TALEP" } },
+  para_iade_toplam: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "IADE_DERS_ASIMI" } },
+  satis_net_pozitif: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["indirimKurus"] } },
 };
 
 /**

@@ -67,6 +67,21 @@ Kaynak: kullanıcı sohbeti; sunucu incelemesi salt okunur yapıldı, sunucuda d
 ## Yayın durumu (2026-11-23)
 `https://online.yapozelders.com` yayında; ilk Süper yönetici açıldı (QA B-53 kapandı: `apps/api/scripts/ilk-yonetici.ts`), e-posta kodlu giriş kullanıcı tarafından denendi ve çalışıyor. Ayrıntı: `deploy/README.md` "Sunucu durumu".
 
+## Faz 2 kararları (2026-11-21)
+
+Gerekçe, etki analizi ve seçenekler: `ekip/faz2/01_gereksinim_tasarim.md`. Kullanıcı "hepsi uygun" dedi (K-1..K-7 önerileri olduğu gibi). Önerinin G1-G12 gereksinimleri, etki analizi ve dilim sırası da bununla onaylıdır.
+
+| # | Konu | Onaylanan karar |
+|---|---|---|
+| 34 | Yer tutma (K-1) | 24 saat; dekont yüklenince finans incelemesi bitene kadar donar; öğrenci başına en çok 2 açık yer tutma. Süre dolunca randevu iptal, kontenjan serbest, hak iadesi yazılmaz. |
+| 35 | Ödeme yöntemi (K-2) | Havale/EFT ve elden alınan ödeme (kayıtlı, makbuz notu zorunlu). Kısmi ödeme yok. Banka bilgisi Ayarlar'da. |
+| 36 | Dekont yükleme (K-3) | Yönetim ve girişi olan öğrenci. PDF/JPG/PNG, en çok 5 MB, içerik imzası denetimi, web kökü dışı dizin, görüntüleme denetime yazılır. |
+| 37 | Ödemede dört göz (K-4) | Satışı kaydeden aynı ödemeyi onaylayamaz; ayardan kapatılabilir, kapatma denetime yazılır. |
+| 38 | İndirim (K-5) | Yalnız Süper yönetici ve Yönetici; gerekçe zorunlu; tavan ayarı, varsayılan %20; Finans indirim veremez. |
+| 39 | İçe aktarım kapsamı (K-6) | Öğrenci + paket + kalan hak (`acilis`, iade tabanına girmez). Geçmiş dersler aktarılmaz. Tek transaction, dosya özetiyle tekrar engeli, toplu iptal ters satırla. |
+| 40 | Süre sonu (K-7) | Süresi dolan hak kullanılamaz; günlük işle `sure_sonu` satırı yazılır; bildirim Faz 3. |
+| 41 | Hak defteri değişikliği | Dört dar SECURITY DEFINER işlev (hak verme, düzeltme, açılış aktarımı, para iadesi yazma) ve yeni tür `para_iade`; 0015'teki "paket şemasında DEFINER yok" kuralının bilinçli, dar istisnası. Doğrudan yazma kilidi aynen kalır. |
+
 ## Hâlâ açık
 Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları. Karar 46: 13-17 yaş öğrencinin kodu nereye gider. SMTP hesabı: kullanıcı oluşturur, bilgileri yalnız sunucuda girer. Sunucu: SSH anahtarı (mevcut `yap_vps` anahtarı çalışıyor), `/opt/yap-ozel-ders` kod tabanıyla ilişki, build cache temizliği (silme, onaya bağlı).
 

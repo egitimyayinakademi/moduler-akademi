@@ -3,7 +3,7 @@
 // 70'i gercekten ayni anda, kalani siraya girer (kilit cekisi yine de tam).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { appBaglan, semaHazir, paketKur, paralel, bakiye, uuid, randevuKur, iptalKur } from './yardimci.mjs';
+import { appBaglan, migrateBaglan, semaHazir, paketKur, paralel, bakiye, uuid, randevuKur, iptalKur } from './yardimci.mjs';
 
 /** n gercek randevu (ayni ogrenci, farkli saatler): hak defteri artik hayali randevu_id kabul etmez (0014 FK). */
 async function randevular(c, ogrenciId, n) {
@@ -12,9 +12,9 @@ async function randevular(c, ogrenciId, n) {
   return l;
 }
 
-let sql; let havuz;
-before(async () => { await semaHazir(); sql = appBaglan(); havuz = appBaglan({ max: 70 }); });
-after(async () => { await havuz.end(); await sql.end(); });
+let sql; let havuz; let sahipHavuz;
+before(async () => { await semaHazir(); sql = appBaglan(); havuz = appBaglan({ max: 70 }); sahipHavuz = migrateBaglan({ max: 15 }); });
+after(async () => { await sahipHavuz.end(); await havuz.end(); await sql.end(); });
 
 const kullan = (c, paketId, randevuId, adet = -1) =>
   c`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, randevu_id) VALUES (${paketId}, 'kullanildi', ${adet}, ${randevuId})`;
@@ -82,10 +82,11 @@ test('coklu paket: farkli paketlerde paralel kullanim birbirini bloklamaz, kilit
   for (const p of paketler) assert.equal(await bakiye(sql, p.paketId), 0);
 });
 
+// 'verildi' uygulama rolunden yazilamaz (0021): DEFINER islevin calistigi sahip rolle denenir (DB tekilligi yol bagimsizdir).
 test('idem_anahtari: ayni anahtarla 50 paralel hak ekleme -> 1 satir (webhook tekrar korumasi)', async () => {
   const { paketId } = await paketKur(sql, { bakiye: 0 });
   const anahtar = 'odeme:' + uuid();
-  const s = await paralel(50, () => havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, odeme_id, idem_anahtari)
+  const s = await paralel(50, () => sahipHavuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, odeme_id, idem_anahtari)
                                            VALUES (${paketId}, 'verildi', 10, ${uuid()}, ${anahtar})`);
   assert.equal(s.ok, 1, JSON.stringify(s.kodlar));
   assert.deepEqual(s.kodlar, { 23505: 49 });
@@ -107,7 +108,7 @@ test('AYNI ODEME icin idem anahtari OLMADAN 20 paralel `verildi` -> yalniz 1 olm
   async () => {
     const { paketId } = await paketKur(sql, { bakiye: 0 });
     const odeme = uuid();
-    const s = await paralel(20, () => havuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, odeme_id) VALUES (${paketId}, 'verildi', 10, ${odeme})`);
+    const s = await paralel(20, () => sahipHavuz`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, odeme_id) VALUES (${paketId}, 'verildi', 10, ${odeme})`);
     assert.equal(s.ok, 1, `${s.ok} satir eklendi; bakiye=${await bakiye(sql, paketId)}`);
   });
 

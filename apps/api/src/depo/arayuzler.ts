@@ -597,6 +597,8 @@ export interface RandevuOzetKaydi {
   durum: RandevuKaydi["durum"]; katilim: string | null; iptalSonuAt: string; iptalEdilebilir: boolean; olusmaAt: string;
   telafi: { durum: "bekliyor" | "kullanildi" | "suresi_doldu"; bitisAt: string } | null;
   planItirazEdilebilir: boolean;
+  /** Açık yer tutma (ödeme beklenirken): bitiş hesaplanır, ödeme kontrol altındaysa donuk. */
+  yerTutma: { bitisAt: string; donuk: boolean; odemeId: string } | null;
   /** Yalnız personel listesinde dolu. */
   ogrenciId: string; ogrenciAd: string; yasSinifi: RandevuOgrencisi["yasSinifi"];
 }
@@ -659,6 +661,16 @@ export interface RandevuDeposu {
   ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
+  /** Yer tutma (Faz 2 dilim 3): ders türü + branşla eşleşen, kapasitesi olan en eski açık ödeme; yoksa null. */
+  yerTutmaOdemesi(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string }, tx: AktorTx): Promise<string | null>;
+  acikYerTutmaSayisi(ogrenciId: string, tx: AktorTx): Promise<number>;
+  /** Randevu (onay_bekliyor, hak harcanmaz) + yer tutma kaydı, tek işlemde. */
+  yerTutmaEkle(g: { oturumId: string; ogrenciId: string; odemeId: string; dersBaslangicAt: string; iptalSaat: number; olusturanId: string }, tx: AktorTx): Promise<string>;
+  yerTutmaAcikMi(randevuId: string, tx: AktorTx): Promise<boolean>;
+  /** acik -> iptal (uygulama rolünün yapabildiği tek geçiş). */
+  yerTutmaIptalEt(randevuId: string, tx: AktorTx): Promise<void>;
+  /** Süpürücü (DEFINER işlev): süresi dolmuş ve ödemesi kontrol altında olmayanları kapatır; sayı döner. */
+  yerTutmaSureleriniKapat(tx: AktorTx): Promise<number>;
 }
 
 /** Öğretmen ders satırı (G-17): yalnız öğretmene gösterilecek alanlar; bağlantı, ödeme, iletişim yok. */
@@ -726,6 +738,9 @@ export interface Depolar {
   ogretmenDers: OgretmenDersDeposu;
   isListesi: IsListesiDeposu;
   ogrenci: OgrenciDeposu;
+  paket: PaketDeposu;
+  dekontDosya: DekontDosyaDeposu;
+  iade: IadeDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -792,4 +807,109 @@ export interface OgrenciDeposu {
   personelRoluVarMi(kullaniciId: string, tx: AktorTx): Promise<boolean>;
   /** Yaş sınıfına göre iş listesi kalemleri (hesap açılabilir, 18'e giriyor, giriş kodu gönderilemiyor). `limit` tür başınadır. */
   isKalemleri(limit: number, tx: AktorTx): Promise<{ tur: string; ogrenciId: string; ad: string; soyad: string; kalanGun: number | null }[]>;
+}
+
+// ---- Faz 2 dilim 1: paket tanımı, satış, ödeme (ekip/faz2/01_gereksinim_tasarim.md) --------------------------------------------------------------
+// Para tamsayı kuruş (`number`, güvenli tamsayı; sınır shared/paket.ts KURUS_EN_COK). Hak yazma ve ödeme kararı yalnız DEFINER işlevlerdedir (0021).
+
+export interface PaketTanimiKaydi {
+  id: string; kod: string; ad: string; tur: "bireysel" | "grup"; bransId: string; dersSayisi: number; gecerlilikGun: number;
+  fiyatKurus: number; aktif: boolean; surum: number;
+}
+export interface PaketTanimiGirdisi { ad: string; tur: "bireysel" | "grup"; bransId: string; dersSayisi: number; gecerlilikGun: number; fiyatKurus: number }
+export interface PaketTanimiDegisimi { ad: string; dersSayisi: number; gecerlilikGun: number; fiyatKurus: number }
+
+export interface OdemeKaydi {
+  id: string; satisId: string; yontem: "havale" | "elden"; tutarKurus: number; durum: string; eslestirmeKodu: string;
+  referans: string | null; notMetni: string | null; retNedeni: string | null; kararVerenId: string | null; kararAt: Date | null;
+  ogrenciPaketiId: string | null; araNot: string | null; dekont: DekontKaydi | null; olusmaAt: Date;
+}
+export interface DekontKaydi { id: string; odemeId: string; dosyaAdi: string; tur: "pdf" | "jpg" | "png"; bayt: number; olusmaAt: Date }
+export interface SatisKaydi {
+  id: string; ogrenciId: string; paketTanimiId: string; dersSayisi: number; gecerlilikGun: number; dersTuru: "bireysel" | "grup"; bransId: string;
+  listeKurus: number; indirimKurus: number; netKurus: number; durum: string; olusturanId: string; olusmaAt: Date; odeme: OdemeKaydi | null;
+  /** Bu ödemeye bağlı AÇIK yer tutma sayısı (Finans listesi: onayda kaç ders otomatik onaylanacak). */
+  yerTutmaSayisi: number;
+}
+export interface SatisGirdisi {
+  ogrenciId: string; paketTanimi: PaketTanimiKaydi; indirimKurus: number; indirimGerekce: string | null; olusturanId: string;
+  yontem: "havale" | "elden"; referans: string | null; notMetni: string | null;
+}
+export interface FinansAyarKaydi { anahtar: string; deger: number; surum: number; guncellemeAt: Date }
+export interface SatisSuzgeci { durum?: string; ogrenciId?: string; odemeDurumu?: string }
+
+export interface PaketDeposu {
+  tanimlar(aktif: boolean | undefined, tx: AktorTx): Promise<PaketTanimiKaydi[]>;
+  tanimBul(id: string, tx: AktorTx): Promise<PaketTanimiKaydi | null>;
+  /** Satış ile pasifleştirme sıralanır: satış açılırken paylaşımlı, değişimde özel kilit. */
+  tanimKilitle(id: string, ozel: boolean, tx: AktorTx): Promise<PaketTanimiKaydi | null>;
+  tanimEkle(g: PaketTanimiGirdisi, tx: AktorTx): Promise<PaketTanimiKaydi>;
+  tanimGuncelle(id: string, g: PaketTanimiDegisimi, tx: AktorTx): Promise<PaketTanimiKaydi>;
+  tanimPasiflestir(id: string, neden: string, tx: AktorTx): Promise<PaketTanimiKaydi>;
+  /** Satış açılabilir öğrenci: silinmemiş ve hesap durumu pasif/arşiv değil. */
+  ogrenciSatisUygunMu(ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  finansAyarlari(tx: AktorTx): Promise<FinansAyarKaydi[]>;
+  finansAyarKilitle(anahtar: string, tx: AktorTx): Promise<FinansAyarKaydi | null>;
+  finansAyarGuncelle(anahtar: string, deger: number, aktorId: string, tx: AktorTx): Promise<FinansAyarKaydi>;
+  satisEkle(g: SatisGirdisi, tx: AktorTx): Promise<SatisKaydi>;
+  satislar(s: SatisSuzgeci, tx: AktorTx): Promise<SatisKaydi[]>;
+  satisBulOdemeden(odemeId: string, tx: AktorTx): Promise<SatisKaydi | null>;
+  /** DEFINER işlev: ödeme onayı + paket + hak, tek işlem. Dönüş: yeni öğrenci paketi kimliği. */
+  odemeOnayla(odemeId: string, tx: AktorTx): Promise<string>;
+  /** DEFINER işlev: ödeme reddi, satış iptal; hak yazılmaz. */
+  odemeReddet(odemeId: string, neden: string, tx: AktorTx): Promise<void>;
+  /** Yalniz acik durumlar arasi (0022 tetikleyicisi); basarili/reddedildi DEFINER islevlerle. araNot undefined ise degismez. */
+  odemeDurumGuncelle(odemeId: string, durum: string, araNot: string | null | undefined, tx: AktorTx): Promise<void>;
+  dekontEkle(g: { odemeId: string; ogrenciId: string; dosyaAdi: string; tur: DekontKaydi["tur"]; bayt: number; ozet: string; yukleyenId: string }, tx: AktorTx): Promise<DekontKaydi>;
+  dekontOzetle(odemeId: string, ozet: string, tx: AktorTx): Promise<DekontKaydi | null>;
+  dekontSon(odemeId: string, tx: AktorTx): Promise<DekontKaydi | null>;
+  /** Ayni dosya ozeti BASKA odemelerde de var mi (tekrar kullanim uyarisi). RLS ile yalniz gorunen kayitlar. */
+  dekontBaskaOdemedeVarMi(ozet: string, haricOdemeId: string, tx: AktorTx): Promise<boolean>;
+}
+
+/** Dekont dosyalari (icerik DB disinda). Adlar depo tarafindan uretilir (rastgele); disaridan ad gelmez. */
+export interface DekontDosyaDeposu {
+  yaz(icerik: Uint8Array, tur: DekontKaydi["tur"]): Promise<string>;
+  oku(dosyaAdi: string): Promise<Buffer>;
+  sil(dosyaAdi: string): Promise<void>;
+}
+
+// ---- Faz 2 dilim 4: para iadesi ve hak düzeltme (ekip/faz2/03_iade_duzeltme.md) -------------------------------------------------------------------
+// Yazma yalnız DEFINER işlevlerle (0024); talep tabloları uygulama rolünden yalnız okunur. Para kuruş (`number`), hesap sunucuda (SQL paket.iade_hesapla).
+
+export interface IadePaketBilgisi {
+  ogrenciId: string; netKurus: number; dersSayisi: number; bitisAt: Date; telafi: boolean; odemeId: string | null; odemeDurumu: string | null;
+  kullanilmayanDers: number; iadeDers: number; iadeKurus: number; kalanIadeDers: number; kalanIadeKurus: number;
+}
+export interface IadeTalebiKaydi {
+  id: string; ogrenciPaketiId: string; ogrenciId: string; istenenDers: number; hesapKurus: number; formulSurumu: number; durum: string; kaynak: "ogrenci" | "personel";
+  gerekce: string | null; talepEdenId: string; onaylayanId: string | null; onayAt: Date | null; kararVerenId: string | null; kararAt: Date | null; retNedeni: string | null;
+  bankaReferansi: string | null; tamamlayanId: string | null; tamamlanmaAt: Date | null; olusmaAt: Date;
+}
+export interface HakDuzeltmeKaydi {
+  id: string; ogrenciPaketiId: string; ogrenciId: string; adet: number; gerekce: string; durum: string; talepEdenId: string; onaylayanId: string | null; onayAt: Date | null;
+  kararVerenId: string | null; kararAt: Date | null; retNedeni: string | null; olusmaAt: Date;
+}
+export interface OgrenciPaketKaydi {
+  id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: Date; bitisAt: Date; durum: string; telafi: boolean;
+  odemeDurumu: string | null; iadeEdilebilir: boolean; acikIadeTalebiId: string | null;
+}
+
+export interface IadeDeposu {
+  /** Paket + ödeme + SQL formül sonucu. İstenen ders iade edilebilir dersi aşarsa DB `iade_ders_asimi` (DOGRULAMA). Paket yoksa null. */
+  onizle(ogrenciPaketiId: string, istenenDers: number | null, tx: AktorTx): Promise<IadePaketBilgisi | null>;
+  /** Karar 21: istisna nedeniyle verilmiş hak iadeleri (`iade` satırı, neden `istisna`) ve veren personelin adı. */
+  istisnaHaklari(ogrenciPaketiId: string, tx: AktorTx): Promise<{ sayi: number; verenler: string[] }>;
+  ogrenciKendisiMi(aktorId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  talepEt(ogrenciPaketiId: string, istenenDers: number | null, gerekce: string | null, tx: AktorTx): Promise<string>;
+  kararVer(talepId: string, karar: "onayla" | "reddet" | "iptal", neden: string | null, tx: AktorTx): Promise<void>;
+  tamamla(talepId: string, bankaReferansi: string, tx: AktorTx): Promise<void>;
+  talepBul(id: string, tx: AktorTx): Promise<IadeTalebiKaydi | null>;
+  talepler(durum: string | undefined, tx: AktorTx): Promise<IadeTalebiKaydi[]>;
+  ogrenciTalepleri(tx: AktorTx): Promise<IadeTalebiKaydi[]>;
+  duzeltmeEt(ogrenciPaketiId: string, adet: number, gerekce: string, tx: AktorTx): Promise<string>;
+  duzeltmeKarar(id: string, karar: "onayla" | "reddet" | "iptal", neden: string | null, tx: AktorTx): Promise<void>;
+  duzeltmeBul(id: string, tx: AktorTx): Promise<HakDuzeltmeKaydi | null>;
+  duzeltmeler(durum: string | undefined, tx: AktorTx): Promise<HakDuzeltmeKaydi[]>;
+  ogrenciPaketleri(aktorId: string, tx: AktorTx): Promise<OgrenciPaketKaydi[]>;
 }

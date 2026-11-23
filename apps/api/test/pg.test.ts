@@ -16,7 +16,7 @@ if (!process.env.DATABASE_MIGRATE_URL) {
   try { process.loadEnvFile(resolve(import.meta.dirname, "../../../.env.local")); } catch { /* dosya yok */ }
 }
 const URL_ = process.env.DATABASE_TEST_URL;
-// 0015: acilis/duzeltme/fark/aktarim_giris yalniz sahip rolle yazilir; fikstur sahip baglantisini kullanir (uygulama rolu yazamaz, ayri test).
+// 0015/0021: verildi, acilis, duzeltme, fark, aktarim_giris yalniz sahip rolle (ya da DEFINER islevle) yazilir; fikstur sahip baglantisini kullanir (uygulama rolu yazamaz, ayri test).
 const SAHIP_URL = (() => {
   if (!URL_ || !process.env.DATABASE_MIGRATE_URL) return undefined;
   const u = new URL(process.env.DATABASE_MIGRATE_URL);
@@ -49,7 +49,7 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
       VALUES (${o!.id}, ${tanimId}, ${hak}, ${hak * 10000}, now() - interval '1 day', now() + make_interval(days => ${bitisGun}))
       RETURNING id`;
     if (hak > 0) {
-      await d.hakDefteri.satirEkle({ ogrenciPaketiId: p!.id, tur: "verildi", adet: hak, odemeId: randomUUID() });
+      await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: p!.id, tur: "verildi", adet: hak, odemeId: randomUUID() });
     }
     return { ogrenciId: o!.id, paketId: p!.id };
   }
@@ -141,8 +141,8 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
         try {
           // sahip rol: acilis/duzeltme/fark/aktarim_giris uygulama rolunden kilitli (0015); burada yalniz sema CHECK sozlesmesi olculur
           await sahip`
-            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id, odeme_id)
-            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${iptalId}, ${tur === "verildi" ? randomUUID() : null})`;
+            INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden, randevu_id, iptal_id, odeme_id, tutar_kurus)
+            VALUES (${paketId}, ${tur}, ${adet}, 'sozlesme testi', ${rv}, ${iptalId}, ${tur === "verildi" || tur === "para_iade" ? randomUUID() : null}, ${tur === "para_iade" ? 1 : null})`; // para_iade (0024): tutar ve odeme zorunlu
         } catch (e) {
           if ((e as { code?: string }).code !== "23514") throw e;
           kabul = false;
@@ -174,12 +174,12 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
 
   it("kaynaksız 'verildi' reddedilir, aynı ödemeye ikinci 'verildi' çakışır (B-1)", async () => {
     const { paketId } = await ogrenciVePaket(1);
-    await expect(d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1 })).rejects.toMatchObject({
+    await expect(dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1 })).rejects.toMatchObject({
       kod: "DOGRULAMA_HATASI",
     });
     const odemeId = randomUUID();
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1, odemeId });
-    await expect(d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1, odemeId })).rejects.toMatchObject({
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1, odemeId });
+    await expect(dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "verildi", adet: 1, odemeId })).rejects.toMatchObject({
       kod: "CAKISMA",
     });
     expect(await d.hakDefteri.bakiye(paketId)).toBe(2);
@@ -209,7 +209,7 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
     const [pb] = await sql<{ id: string }[]>`
       INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
       VALUES (${a.ogrenciId}, ${tanimId}, 2, 20000, now() - interval '1 day', now() + interval '30 days') RETURNING id`;
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: pb!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: pb!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
     const b = { paketId: pb!.id };
     const randevuId = await randevu(a.ogrenciId);
     await d.hakDefteri.hakHarca({ ogrenciPaketiId: a.paketId, randevuId });
@@ -254,7 +254,7 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
     const [p2] = await sql<{ id: string }[]>`
       INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at)
       VALUES (${yakin.ogrenciId}, ${tanimId}, 2, 20000, now() - interval '1 day', now() + interval '90 days') RETURNING id`;
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: p2!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: p2!.id, tur: "verildi", adet: 2, odemeId: randomUUID() });
     const s1 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: await randevu(yakin.ogrenciId) });
     expect(s1.ogrenciPaketiId).toBe(yakin.paketId);
     const s2 = await d.hakDefteri.ogrenciIcinHakHarca({ ogrenciId: yakin.ogrenciId, randevuId: await randevu(yakin.ogrenciId) });

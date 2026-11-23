@@ -141,6 +141,7 @@ test('politika ve yardimci islev envanteri: uc tabloda RLS acik, FORCE yok; yard
   assert.deepEqual(p.map((x) => `${x.tablename}.${x.policyname}:${x.cmd}`), [
     'iptal_olayi.iptal_olayi_ekle:INSERT', 'iptal_olayi.iptal_olayi_oku:SELECT',
     'randevu.randevu_ekle:INSERT', 'randevu.randevu_guncelle:UPDATE', 'randevu.randevu_oku:SELECT',
+    'yer_tutma.yer_tutma_ekle:INSERT', 'yer_tutma.yer_tutma_guncelle:UPDATE', 'yer_tutma.yer_tutma_oku:SELECT',
     'yoklama.yoklama_ekle:INSERT', 'yoklama.yoklama_oku:SELECT']);
   const f = await mig`SELECT p.proname, has_function_privilege('public', p.oid, 'EXECUTE') AS pub, has_function_privilege('akademi_app', p.oid, 'EXECUTE') AS app
                       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'ders' AND (p.proname LIKE 'rls\\_%' OR p.proname = 'yer_tutan_sayisi')`;
