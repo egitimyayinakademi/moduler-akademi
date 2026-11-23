@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+# Akademi üretim imajları (hedefler: web, api). Derleme bağlamı depo kökü:
+#   docker build -f deploy/docker/Dockerfile --target api .
+# Henüz hiçbir yerde derlenmedi (geliştirme makinesinde Docker yok); ilk derlemede doğrulanır.
+
+FROM node:24-alpine AS bagimlilik
+# pnpm sürümü package.json "packageManager" alanından gelir (corepack).
+RUN corepack enable
+WORKDIR /uygulama
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile
+
+# --- Web: derleme + Caddy ile sunum ---
+FROM bagimlilik AS web-derleme
+COPY packages/shared packages/shared
+COPY apps/web apps/web
+RUN pnpm --filter @akademi/web build
+
+FROM caddy:2-alpine AS web
+COPY deploy/docker/Caddyfile.web /etc/caddy/Caddyfile
+COPY --from=web-derleme /uygulama/apps/web/dist /srv
+EXPOSE 80
+
+# --- API: tsx ile çalışır (derleme adımı yok); migrasyon aracı aynı imajda ---
+FROM bagimlilik AS api
+COPY packages/shared packages/shared
+COPY apps/api apps/api
+COPY scripts/migrate.mjs scripts/migrate.mjs
+COPY db/migrations db/migrations
+ENV NODE_ENV=production
+USER node
+WORKDIR /uygulama/apps/api
+EXPOSE 3001
+CMD ["./node_modules/.bin/tsx", "src/server.ts"]

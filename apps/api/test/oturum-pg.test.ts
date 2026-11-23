@@ -120,6 +120,23 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
   });
 
   describe("başarılı akış", () => {
+    it("e-posta kanalı (karar 46): kod göndericiye giriş e-postasıyla verilir; kodla giriş tamamlanır", async () => {
+      // Not: veritabanı kuralı kullanici_aktif_telefon aktif hesapta telefonu zorunlu kılar; bu yüzden telefonsuz hesap kurulamaz.
+      class EpostaYakalayan extends YakalayanGonderici {
+        readonly hedefYokNedeni = "eposta_yok";
+        hedefVar(h: { telefon: string | null; eposta: string | null }) { return !!h.eposta; }
+      }
+      const k = await kullanici("finans");
+      const eposta = new EpostaYakalayan();
+      const a = await buildApp({ depolar: pgDepolari(sql), oturum: { gonderici: eposta, sql, ayarlar: TEST_AYARI }, uretim: false });
+      const g = await girisYap(a, k.eposta);
+      expect(g.statusCode).toBe(200);
+      expect(eposta.gonderilenler.at(-1)).toMatchObject({ kullaniciId: k.id, eposta: k.eposta, amac: "giris" });
+      const r = await kodGir(a, g.json().girisBileti as string, eposta.son);
+      expect(r.statusCode).toBe(200);
+      await a.close();
+    });
+
     it("parola -> kod -> çerez -> /oturum/ben; izinler rol_izin'den", async () => {
       const k = await kullanici("finans");
       const g = await girisYap(app, k.eposta.toUpperCase());

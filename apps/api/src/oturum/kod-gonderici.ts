@@ -4,15 +4,33 @@ import { telefonNormalize } from "@akademi/shared";
 export interface KodGonderimi {
   kullaniciId: string;
   telefon: string | null;
+  /** Giriş e-postası. Yalnız e-posta kanalı kullanır. */
+  eposta?: string | null;
+  /** "kendi": hesabın kendi hedefi. "veli": 13-17 öğrencinin kodu birincil velinin numarasına gider (karar 04/19). */
+  kanal?: "kendi" | "veli";
   kod: string;
   amac: "giris";
   bitisAt: Date;
 }
 
-/** Doğrulama kodunu kullanıcıya ulaştırır. Pilotta kanal SMS (karar 04/14). */
+/** Göndericinin hedefi değerlendirmesi için: çözülmüş telefon (kendi ya da veli), hesabın giriş e-postası ve kanal. */
+export interface KodHedefBilgisi {
+  telefon: string | null;
+  eposta: string | null;
+  kanal?: "kendi" | "veli";
+}
+
+/** Doğrulama kodunu kullanıcıya ulaştırır. Kanal: SMS (karar 04/14) veya pilotta e-posta (karar 46). */
 export interface KodGonderici {
   /** true ise bu uygulama üretimde kullanılamaz: sunucu açılmaz. */
   readonly yalnizGelistirme: boolean;
+  /**
+   * Hesabın bu kanaldan kod alabilecek bir hedefi var mı. Yoksa giriş parolasız hesapla aynı 401'i alır (numaralandırma yok).
+   * Verilmezse telefon kanalı sayılır (geliştirme göndericisi ve SMS).
+   */
+  hedefVar?(hedef: KodHedefBilgisi): boolean;
+  /** `hedefVar` false dönünce denetim kaydına yazılan neden. Verilmezse "telefon_yok". */
+  readonly hedefYokNedeni?: string;
   gonder(gonderim: KodGonderimi, gunluk: FastifyBaseLogger): Promise<void>;
 }
 
@@ -74,6 +92,58 @@ export class SmsKodGonderici implements KodGonderici {
       try { await Promise.race([this.saglayici.gonder(telefon, smsKodMetni(g.kod)), asim]); } finally { clearTimeout(zamanlayici); }
     } catch {
       gunluk.error({ kullaniciId: g.kullaniciId, amac: g.amac }, "sms saglayicisi hata dondu");
+      throw new KodGonderimHatasi();
+    }
+  }
+}
+
+/** E-posta taşıyıcısı sözleşmesi. Gerçek uygulama SMTP'dir (eposta-saglayici.ts); testte sahte çift verilir. */
+export interface EpostaSaglayici {
+  /** Başarısızlıkta hata fırlatır; ileti, adres ve kod bu hatadan dışarı taşınmaz. */
+  gonder(kime: string, konu: string, metin: string): Promise<void>;
+}
+
+export const EPOSTA_KOD_KONUSU = "Akademi giriş kodunuz";
+
+/** Düz metin, bağlantı yok (kimlik avı kalıbına benzemesin). Kod yalnız bu iletide geçer. */
+export function epostaKodMetni(kod: string, gecerliDakika: number): string {
+  return [
+    `Akademi giriş kodunuz: ${kod}`,
+    "",
+    `Bu kod ${gecerliDakika} dakika geçerlidir. Kimseyle paylaşmayın; Akademi çalışanları sizden kod istemez.`,
+    "Giriş yapmayı siz denemediyseniz bu iletiyi dikkate almayın.",
+  ].join("\n");
+}
+
+/** E-posta adresi için bilerek dar bir denetim: tek `@`, alan adında nokta, kontrol karakteri ve boşluk yok. Başlık enjeksiyonu engellenir. */
+export function gonderilebilirEpostaMi(eposta: string | null | undefined): eposta is string {
+  if (typeof eposta !== "string") return false;
+  if (eposta.length < 3 || eposta.length > 254) return false;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\s<>(),;:"\\]/.test(eposta)) return false;
+  const parcalar = eposta.split("@");
+  return parcalar.length === 2 && parcalar[0]!.length > 0 && parcalar[1]!.includes(".") && !parcalar[1]!.startsWith(".") && !parcalar[1]!.endsWith(".");
+}
+
+/** Kodu hesabın giriş e-postasına gönderir. Pilot kanalı (karar 46). */
+export class EpostaKodGonderici implements KodGonderici {
+  readonly yalnizGelistirme = false;
+  readonly hedefYokNedeni = "eposta_yok";
+  constructor(private readonly saglayici: EpostaSaglayici, private readonly simdi: () => Date = () => new Date()) {}
+
+  /** Yalnız hesabın kendi e-postası: veli kanalında (13-17, kendi numarası yok) kod e-postaya GİTMEZ, karar 04/46 bu kanalı tanımsız bırakır. */
+  hedefVar(hedef: KodHedefBilgisi): boolean {
+    return hedef.kanal !== "veli" && gonderilebilirEpostaMi(hedef.eposta);
+  }
+
+  async gonder(g: KodGonderimi, gunluk: FastifyBaseLogger): Promise<void> {
+    if (g.kanal === "veli" || !gonderilebilirEpostaMi(g.eposta)) throw new KodGonderimHatasi();
+    // Geçerlilik süresi iletide gerçek bitişten hesaplanır (ayar değişirse ileti yanlış söylemez).
+    const dakika = Math.max(1, Math.round((g.bitisAt.getTime() - this.simdi().getTime()) / 60_000));
+    try {
+      await this.saglayici.gonder(g.eposta, EPOSTA_KOD_KONUSU, epostaKodMetni(g.kod, dakika));
+    } catch {
+      gunluk.error({ kullaniciId: g.kullaniciId, amac: g.amac }, "eposta saglayicisi hata dondu");
       throw new KodGonderimHatasi();
     }
   }

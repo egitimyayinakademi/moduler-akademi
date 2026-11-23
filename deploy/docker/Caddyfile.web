@@ -1,0 +1,146 @@
+# Akademi "web" kapsayıcısı: kabuğu sunar, API yollarını "api" kapsayıcısına iletir.
+# Önünde sunucudaki ana Caddy durur (HTTPS'i o sonlandırır); burada yalnız düz HTTP, :80.
+# Kural apps/web/pwa/vekil.ts ile aynıdır (deploy/README.md "Yönlendirme"). Yeni API kökü eklenince ikisi birlikte güncellenir.
+# Eski Nginx örneğinin (deploy/nginx/akademi.conf.example) Caddy karşılığıdır.
+# Caddy 2.11.9 ile "caddy validate" geçti; yerelde derlenmiş dist + sahte API ile yönlendirme denendi (deploy/README.md). Docker içinde çalıştırılmadı.
+# Bilinçli farklar: gövde sınırı yalnız API'de (Fastify bodyLimit, aynı hata sözleşmesi); /saglik dışarıya açılmaz.
+{
+	# TLS ve alan adı ana Caddy'dedir.
+	auto_https off
+	servers {
+		# Ana Caddy aynı Docker ağı içinden gelir (özel adres). Gerçek istemci adresi onun X-Forwarded-For değerindedir.
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+(guvenlik) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
+# Statik yanıtlar sıkıştırılır; API yanıtı sıkıştırılmaz (kişisel veri).
+(statik) {
+	import guvenlik
+	encode zstd gzip
+}
+
+# Kabuk (index.html): her zaman yeniden doğrulanır, yanıt Accept'e göre değiştiği için Vary taşır.
+(kabuk) {
+	import statik
+	header Cache-Control "no-cache"
+	header Vary "Accept"
+	rewrite * /index.html
+	file_server
+}
+
+:80 {
+	root * /srv
+
+	# Erişim günlüğü: sorgu dizgisi yazılmaz (API'nin urlMaskele kuralıyla uyumlu). Çerez ve Authorization Caddy'de zaten maskelenir.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+			}
+		}
+	}
+
+	# Yalnız GET/HEAD ve Accept içinde "text/html" olan istek sayfa isteğidir. JSON, */*, Accept yok, POST/PUT: değil.
+	@sayfa {
+		method GET HEAD
+		header Accept *text/html*
+	}
+	# Ekran ve API'nin paylaştığı yollar: vekil.ts API_YOLLARI ile aynı liste. Yol sınırı kesin: /ayarlar-x API'ye gitmez.
+	@api_yolu {
+		path_regexp ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler)(/|$)
+	}
+	@api_sayfa {
+		path_regexp ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler)(/|$)
+		method GET HEAD
+		header Accept *text/html*
+	}
+	@kok path /
+
+	# API yolu + sayfa isteği: kabuk (yenilemede ham JSON görünmesin).
+	handle @api_sayfa {
+		import kabuk
+	}
+
+	# API yolu, geri kalan her şey: API'ye. İstemci adresi tek değer olarak yazılır, sahte başlıkla hız sınırı aşılamaz.
+	handle @api_yolu {
+		import guvenlik
+		header Cache-Control "no-store"
+		reverse_proxy api:3001 {
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Proto https
+			# API de üretimde HSTS gönderir; tek değer kalsın (guvenlik ile aynı).
+			header_down Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			header_down Vary "Accept"
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+		}
+	}
+
+	# Statik dosyalar. Eksik varlık 404 döner, kabuğa düşmez (yoksa service worker HTML'i JS diye önbelleğe alabilirdi).
+	# Önbellek başlığı yalnız dosya varsa eklenir: 404 immutable olarak saklanamaz.
+	handle /assets/* {
+		import statik
+		@var file
+		header @var Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle /simgeler/* {
+		import statik
+		@var file
+		header @var Cache-Control "public, max-age=86400"
+		file_server
+	}
+	handle /sw.js {
+		import statik
+		@var file
+		header @var Cache-Control "no-cache"
+		file_server
+	}
+	handle /manifest.webmanifest {
+		import statik
+		@var file
+		header @var Cache-Control "no-cache"
+		header @var Content-Type "application/manifest+json"
+		file_server
+	}
+	handle /index.html {
+		import statik
+		@var file
+		header @var Cache-Control "no-cache"
+		header @var Vary "Accept"
+		file_server
+	}
+
+	# Kök adres Accept'ten bağımsız kabuktur.
+	handle @kok {
+		import kabuk
+	}
+
+	# Diğer ekran yolları (/randevularim, /menu): sayfa isteği kabuğa düşer.
+	handle @sayfa {
+		import kabuk
+	}
+
+	# Gerisi: dosya varsa dosya, yoksa 404. API listesinde olmayan yollar, /saglik dahil, dışarıya açılmaz.
+	handle {
+		import statik
+		header Cache-Control "no-cache"
+		file_server
+	}
+}

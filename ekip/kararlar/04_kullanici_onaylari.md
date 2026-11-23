@@ -52,8 +52,23 @@ Gerekçe ve seçenekler: `ekip/faz1/01_gereksinim.md` bölüm 8 ve 10, `03_ekran
 
 | 33 | B-25 [KARAR] kuralının veritabanında korunması | 2026-11-21, kullanıcı AI önerisini onayladı: karar 08'deki bilinçli sınır yazılı kabul (uygulama yolu korumalı; veritabanı düzeyinde ek tetikleyici/0020 yapılmaz). Yeniden değerlendirme: pilot öncesi, VPS'te veritabanı erişimi kısıtlanınca. `11_ayarlar` B-25 testi `todo` kalır (bilinçli sınırı belgeler, kapıda kabul edilmiş istisna). |
 
+## Yayın ve sunucu kararları (2026-11-23)
+
+Kaynak: kullanıcı sohbeti; sunucu incelemesi salt okunur yapıldı, sunucuda değişiklik yok.
+
+| # | Konu | Onaylanan karar |
+|---|---|---|
+| 42 | Alan adı | `online.yapozelders.com` (alan adında Türkçe karakter olmaz). Squarespace DNS'ine A kaydı `online` → `193.35.154.84` eklendi (2026-11-23). API ayrı alt alan adı açmaz, aynı adres altında `/api`. |
+| 43 | Sunucu | Hosting Dünyam Cloud Server #2 (Datacasa İstanbul), Yapı Özel Ders / Yayın Akademi ile ortak. Büyütme gerekmez: RAM 4,3 GB boş, disk 13 GB boş, 100 GB diskin ~60 GB'ı bölümlenmemiş. Sunucuda Nginx değil Docker + Caddy var; bizim `deploy/` Caddy ve Docker compose'a göre yeniden yazılır. Ayrı PostgreSQL 18 kapsayıcısı açılır, canlı `yap-db` kullanılmaz. |
+| 44 | Ortamlar | Sunucuda bu sistem için yalnız production; test veya staging kapsayıcısı yok. Geliştirme ve testler yerelde (`akademi_dev`, `akademi_test`). |
+| 45 | Yedek | Kullanıcı kararı (2026-11-23): bu sistem için yedek alınmaz, sunucuda da dışarıda da. Karar 17'nin sunucu tarafı (WAL arşivi, ikinci sağlayıcıda şifreli kopya, aylık geri yükleme denemesi, RPO/RTO) bu sistem için uygulanmaz. Riski kullanıcı bilerek üstlendi: sunucu diski bozulursa veya veri yanlışlıkla silinirse öğrenci, veli ve ders verisi geri getirilemez. Yerel geliştirme yedeği (`scripts/yedek.mjs`) etkilenmez. İstenirse sonradan eklenir. PLAN.md'deki B-52 buna göre lider onayıyla güncellenir. |
+| 46 | Pilot giriş kodu kanalı | Kullanıcı kararı (2026-11-23): giriş kodu pilotta **e-posta** ile gider, SMS sağlayıcısı beklenmez. Kod, hesabın giriş e-postasına (SMTP ile, `SMTP_URL` + `EPOSTA_GONDEREN`) düz metin olarak gider; bağlantı yok. Karar 04/14'teki SMS kanalının yerine pilotta geçer; SMS adaptörü arayüzü yerinde kalır, sonra eklenebilir. **Bilinen zayıflık [DOĞRULA: güvenlik/KVKK]:** parola ve kod aynı e-posta adresine bağlı olduğundan e-posta hesabını ele geçiren, parolayı da biliyorsa ikinci faktörü de aşar. SMS'te bu iki kanal ayrıdır. Pilotta kabul edildi; ölçek büyürken SMS ya da uygulama tabanlı ikinci faktör yeniden değerlendirilir. Veritabanı kuralı `kullanici_aktif_telefon` aktif hesapta telefonu hâlâ zorunlu kılar (değişmedi). Karar 19'un 13-17 yaş için "kod birincil veliye gider" kuralı e-posta kanalında **tanımsızdır** (velinin e-postası ayrı bir giriş kanalı olarak tasarlanmadı); bu kural kodda henüz uygulanmamıştı, pilotta 13-17 yaş öğrenci girişi açılmaz ya da kendi e-postasına bağlanır: açık karar. |
+
+## Yayın durumu (2026-11-23)
+`https://online.yapozelders.com` yayında; ilk Süper yönetici açıldı (QA B-53 kapandı: `apps/api/scripts/ilk-yonetici.ts`), e-posta kodlu giriş kullanıcı tarafından denendi ve çalışıyor. Ayrıntı: `deploy/README.md` "Sunucu durumu".
+
 ## Hâlâ açık
-Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
+Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları. Karar 46: 13-17 yaş öğrencinin kodu nereye gider. SMTP hesabı: kullanıcı oluşturur, bilgileri yalnız sunucuda girer. Sunucu: SSH anahtarı (mevcut `yap_vps` anahtarı çalışıyor), `/opt/yap-ozel-ders` kod tabanıyla ilişki, build cache temizliği (silme, onaya bağlı).
 
 ## Yapılacak
 PLAN.md ve MOBIL_PLAN.md'nin bu üç karara göre güncellenmesi (lider işi; kullanıcı onayı yukarıda).

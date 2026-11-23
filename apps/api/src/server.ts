@@ -3,6 +3,7 @@ import { buildApp } from "./app";
 import { havuzOlustur } from "./db";
 import { pgDepolari, PgIdempotencyDeposu } from "./depo";
 import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
+import { epostaKodGondericiOlustur } from "./oturum/eposta-saglayici";
 import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
 
 // Karar .env.local okunmadan verilir: dosya NODE_ENV'i belirleyemez (ortamda zaten varsa ezmez, yoksa bakılmaz).
@@ -12,8 +13,9 @@ if (!uretim) {
   try { process.loadEnvFile(resolve(import.meta.dirname, "../../../.env.local")); } catch { /* dosya yok */ }
 }
 
-// Gerçek sağlayıcı yok: development/test dışında gönderici hata fırlatır ve sunucu AÇILMAZ.
-const gonderici = kodGondericiOlustur();
+// Pilot kanalı e-posta (karar 46): SMTP_URL + EPOSTA_GONDEREN verilmişse kod e-postayla gider (geliştirmede de).
+// İkisi de yoksa: gerçek sağlayıcı yok, development/test dışında gönderici hata fırlatır ve sunucu AÇILMAZ.
+const gonderici = epostaKodGondericiOlustur() ?? kodGondericiOlustur();
 // Oturumlar veritabanında: DATABASE_URL yoksa adres içermeyen hatayla durur (adres hiçbir zaman loglanmaz).
 const sql = havuzOlustur();
 

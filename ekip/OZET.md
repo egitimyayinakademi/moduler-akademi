@@ -1,42 +1,41 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-11-21 (Faz 1 "bitti" kapısı kapandı, bağımsız gözden geçirme tamam, dal `faz-1-ders-randevu` ile birleşik). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-11-23 (yayın dalı ile Faz 1 birleştirildi: dal `yayin-faz1`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
 |---|---|
 | Güncel plan (v5) | `PLAN.md` · mobil: `MOBIL_PLAN.md` |
-| Kullanıcı onayları (madde 1-33) | `ekip/kararlar/04_kullanici_onaylari.md` |
+| Kullanıcı onayları (madde 1-33 ve 42-46) | `ekip/kararlar/04_kullanici_onaylari.md` (42-46: alan adı, sunucu, ortam, yedek, e-posta kodu; 34-41 `faz-2-paket-odeme` dalında) |
+| **Yayın ve sunucu (Docker + Caddy)** | `deploy/README.md` (durum, kurulum, geri alma, denetim), `deploy/docker/` |
 | Faz 1 tasarım (gereksinim, veri modeli, ekranlar) | `ekip/faz1/01..03` · P6: `04_p6_ogrenci_veli_kaydi.md` |
 | Faz 1 lider kararları, çekirdek uç listesi | `ekip/kararlar/10_*`, `11_*` (ders oturumu 12, düzeltme/iş listesi 15) |
 | Faz 1 "bitti" kapısı ve KANITI | `ekip/tartisma/faz1_qa-security-engineer.md` (13 madde) · durum: `ekip/raporlar/09_p11_kapi_durumu.md` |
-| Kapı kanıt raporları | `ekip/raporlar/10_p11_performans.md`, `11_p11_uc_kosum.md` (kapı 3,4,5,6,8,11,12, dalgalı e2e, son tam koşum), `12_bagimsiz_gozden_gecirme_kapi.md` |
+| Kapı kanıt raporları | `ekip/raporlar/10_p11_performans.md`, `11_p11_uc_kosum.md`, `12_bagimsiz_gozden_gecirme_kapi.md` |
 | Yetki anahtarları, oturum, davet, ayar kararları | `ekip/kararlar/05..09` |
 | Güncel arayüz prototipi | `tasarim/prototip-v3/` |
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
-- **Faz 0 bitti. Faz 1 (ders ve randevu) BİTTİ:** kapı 13 maddenin tamamı kapalı ya da hazır (kabul edilmiş istisna: B-25 `todo`, kararlar/04 madde 33). Bağımsız gözden geçirme: Kritik/Yüksek/Orta 0, düşük bulguların hepsi kapandı.
-- Dal `faz-1-ders-randevu` = `15f8645` (yerel, push yok, `main` dalı bu depoda yok). Migrasyonlar 0020'ye kadar (0020: veli numara açma sayacı), üç veritabanında uygulanmış (`akademi_dev`, `akademi_test`, `akademi_test_qa`).
-- Son tam koşum (ardışık): typecheck temiz; shared 203, api 570 (5 atlandı), web 430, db:test 60, tests/pg 139/141 (2 todo: B-9, B-10), güvenlik 381/382 (1 todo: B-25), e2e 63 geçti, 5 atlandı. 0020 sonrası etkilenen paketler ayrıca koşuldu; tam e2e 0020'den sonra yeniden koşulmadı (değişiklik Veliler düğmesi).
-- Faz 1 kapsamı dışı bırakılan ürün işleri: Takvim "Ay" ve planlama, boş hücre tıklama + dolu sihirbaz, taslak "Yarım kalan dersiniz var", 1B uygunluk uyarısı, Etkilenenler "Arandı" işareti, öğrencinin kendi ekranında kalan hak toplamı (uç yok), "Derse gir" bağlantı ucu, veli arama tam telefon (spec 20.2), Kurslar ekranı sayfalama.
+- **YAYINDA (23 Kas 2026): `https://online.yapozelders.com`.** Ortak sunucuda üç kapsayıcı (`akademi-web`, `akademi-api`, `akademi-db` PostgreSQL 18). İlk Süper yönetici açıldı, e-posta kodlu giriş çalışıyor. Ayrıntı `deploy/README.md`. **Sunucudaki sürüm migrasyon 0015'e kadar**; bu daldaki kod 0020'ye kadar.
+- **Faz 0 bitti. Faz 1 (ders ve randevu) BİTTİ** (kapı 13 madde kapalı/hazır; kabul edilmiş istisna B-25 `todo`, kararlar/04 madde 33). Bağımsız gözden geçirme: Kritik/Yüksek/Orta 0.
+- **Dal birleşimi:** `yayin-faz1` = `faz-1-ders-randevu` (8b7b18f) + yayın dalı (`claude/affectionate-hawking-4a7897`, cfa89dd). Karar numaraları: yayın kararları 32-36 → **42-46** oldu (Faz 1 32-33 ve Faz 2 34-41 sabit). `faz-2-paket-odeme` (migrasyon 0021-0024) ayrı kaldı, bu dala alınmadı.
+- Birleşimde tek kod çakışması `oturum/servis.ts`: kod hedefi Faz 1'in `kodHedefi` çözümünden gelir, gönderici kanalı seçer. E-posta göndericisi **veli kanalına göndermez** (karar 46: 13-17 yaş kodu e-postada tanımsız; aynı 401, neden `eposta_yok`). Test: `apps/api/test/eposta-kod.test.ts`.
+- Kapsam dışı Faz 1 ürün işleri: Takvim "Ay" ve planlama, boş hücre tıklama + dolu sihirbaz, taslak "Yarım kalan dersiniz var", 1B uygunluk uyarısı, Etkilenenler "Arandı" işareti, öğrencinin kendi ekranında kalan hak toplamı, "Derse gir" ucu, veli arama tam telefon, Kurslar sayfalama.
 
 ## Açık (kullanıcıya ait)
-Pilot tarihi ve ölçek, SMS sağlayıcısı, hukuk ve muhasebe görüşü (18 yaş üstü veli numarası şu an açılmaz; gevşetme yok), marka adı ve logo, B-25'in pilot öncesi yeniden değerlendirilmesi, dalın `main`/uzak depoya gönderilmesi.
+- **Sunucuya 0016-0020 öncesi:** üretim veritabanı YEDEKSİZ (karar 45). Yedek konusunu yeniden sor, canlı veriye benzer yerel provada dene, `migrate.mjs down` canlıda kullanılmaz.
+- **13-17 yaş öğrencinin kodu nereye gider** (karar 46 açık sorusu; şimdilik e-posta kanalında girişi reddedilir). KVKK ve cayma/iade hukuki görüşü. Alastyr hosting faturası (28 Kas; askıya alınırsa giriş kodları durur). QA güvenlik incelemesi (yetki, istemci adresi, başlıklar).
+- Pilot tarihi ve ölçek, SMS sağlayıcısı (pilot için gerekmiyor), marka adı ve logo, B-25'in pilot öncesi yeniden değerlendirilmesi, dalın `main`/uzak depoya gönderilmesi. PLAN.md B-52 (yedek) ve SMS ibaresi lider onayıyla güncellenmeli (karar 45, 46).
 
 ## Dikkat
-- Parola, kod, belirteç ve bağlantı adreslerini sohbete, rapora, günlüğe yazma. PLAN.md ve [KARAR] maddeleri kullanıcıya aittir (PLAN.md'de yalnız durum satırı güncellendi).
-- Ödeme ve finans akışlarına dokunmadan önce etkisini yaz. Faz 2 (paket, manuel ödeme, para iadesi) para akışıdır: önce gereksinim + tasarım + kullanıcı onayı.
-- Makine 6 GB: test paketlerini aynı anda koşma. vitest `--maxWorkers=1`; `tests/pg` ve `tests/guvenlik` `--test-concurrency=1` (pg önce `node tests/pg/sifirla.mjs`).
-- **e2e öncesi `node scripts/test-db-sifirla.mjs akademi_test`**: api testleri akademi_test'te binlerce branş biriktirir, Kurslar ekranı yavaşlar, e2e dalgalanır (kurulum 1500 branş eşiğinde açık yönergeyle durur).
-- Bash heredoc'ta Türkçe, ters eğik çizgi ve tırnaklı metin bozulabilir (regex kaçışları kayboluyor): dosyayı Write/Edit ile yaz, regex'te `[/]`, `[+]` gibi karakter sınıfı kullan.
-- Salt okunur alt ajan yalnız çok okuma gerektiren işte kullanıldı; bulguları kodla doğrula. Para/güvenlik/yetki/migrasyon koduna ajan yazmaz.
-- Dalgalı: oturum-pg/personel-pg 5 sn zaman aşımı ve yonetim-pg idempotency (yükte; tek tek yeşil). e2e girişi her seferinde sayaç sıfırlar (hız sınırı). SPA gezinmede `page.goto` `ERR_ABORTED` olabilir: `ortak/dikey.ts` `git` yardımcısı.
+- Parola, kod, belirteç ve bağlantı adreslerini sohbete, rapora, günlüğe yazma. Sunucu sırları yalnız sunucuda `/opt/akademi/.env.production` (chmod 600); kullanıcı kendi terminalinde girer (`deploy/docker/eposta-ayarla.sh`, `ilk-yonetici.ts`).
+- Sunucuda SSH yalnız anahtarla. Sunucuda `yap-*` kapsayıcılarına ve `/opt/yap-ozel-ders` dosyalarına dokunma; ana Caddy'ye yalnız `ops/sites/akademi.caddy` eklendi. Konsol `| { *` karakterlerini bozar; Ctrl+Alt+Del sunucuyu yeniden başlatır, basma. Sunucu güncellemesi `git archive` + scp + betik; imaj yeniden derlenmeden kod yansımaz.
+- Ödeme ve finans akışlarına dokunmadan önce etkisini yaz. Faz 2 para akışıdır. Makine 6 GB: test paketlerini aynı anda koşma; vitest `--maxWorkers=1`; `tests/pg` ve `tests/guvenlik` `--test-concurrency=1` (pg önce `node tests/pg/sifirla.mjs`).
+- **e2e öncesi `node scripts/test-db-sifirla.mjs akademi_test`** (branş birikimi). Dalgalı: oturum-pg/personel-pg 5 sn zaman aşımı, yonetim-pg idempotency; SPA gezinmede `ERR_ABORTED` (`ortak/dikey.ts` `git`).
+- Bash heredoc'ta Türkçe ve ters eğik çizgi bozulabilir: dosyayı Write/Edit ile yaz. Salt okunur alt ajan yalnız çok okuma gerektiren işte; para/güvenlik/yetki/migrasyon koduna ajan yazmaz.
 
-## Devir notu (21 Kas 2026, Faz 1 sonu)
-- **Yapıldı (kanıt: commitler 63fcf1d, 98b309e, d53e578, 6b1ce69, 9752fab, 5bab13c, 0edef5a, 155f215, 86dbcbb, 095a3a9, 6d7ee9b, 3af67c4, 1a72eea, 6a085bd, cde362e, 5baaf8f, 15f8645):** veli listesi spec 20.2 (maskeli, numara ayrı denetimli uç); kapı 1-12 kanıtları; performans ölçümü ve iki RLS sorgu düzeltmesi (takvim 933→40 ms, Ders Bul 1872→97 ms); Y4/Y11/Y13 testleri; tohum/derleme taraması; sahiplik ekseni; hak eşitliği e2e; Takvim/Genel e2e; mobil ve web dalgalı e2e kök nedenleri; B-25 yazılı kabul; PLAN.md durum satırı; bağımsız gözden geçirme ve 3 düşük bulgu (0020 sayaç, 18+ veli, e-posta açma).
-- **Yarım kalan:** yok. Yapılmayanlar yukarıdaki "kapsam dışı ürün işleri" ve sunucu tarafı (WAL yedeği, RPO/RTO, Nginx/TLS, gerçek cihaz, SMS) pilot öncesi.
-- **Kullanıcıdan bekleyen soru:** yok. Dalın uzağa gönderilmesi ve `main`'e alınması kullanıcı isteğine bağlı.
-- **Sıradaki tek adım (P12, Faz 2 hazırlığı):** PLAN.md bölüm 15 "Paket ve manuel ödeme" için gereksinim + tasarım + seçenekler çıkar (paketler ve satış, dekont ve finans ekranları, ödemeden önce yer tutma, para iadesi ve hak düzeltme iki kişi onayı, öğrenci paneli, manuel kayıt + satış sihirbazı, içe aktarım); kullanıcı onayı al; sonra kodla. Hak defteri yazma yetkisi bugün yalnız test/sahip bağlantısında (0015 kilitleri): Faz 2 bunu kontrollü DEFINER yolla açacak (QA-B7 testleri güncellenecek). Etki analizini önce yaz.
-- Komutlar: `pnpm typecheck`; `node scripts/test-db-sifirla.mjs akademi_test`; `node tests/pg/sifirla.mjs`; `pnpm e2e`; ölçüm: `PERF=1 npx vitest run test/performans-pg.test.ts --maxWorkers=1` (`apps/api`).
-- **Başlangıç mesajı:** "ekip/OZET.md dosyasını oku ve Faz 2 (paket ve manuel ödeme) için gereksinim ve tasarım önerisini hazırla; kod yazma, önce onay al."
+## Devir notu (23 Kas 2026, birleşim)
+- **Yapıldı:** yayın dalındaki bekleyen ilk-yönetici işi commit edildi (cfa89dd); `yayin-faz1` açıldı, yayın dalı birleştirildi, `servis.ts` çakışması çözüldü, karar numaraları 42-46 yapıldı. Eski sunucu notu: 24 eski API testi `kullanici_aktif_telefon` kuralıyla kırıktı; Faz 1'deki 0016 tetikleyicisi bunu değiştirdi, birleşik dalda yeniden koşulup doğrulanmalı.
+- **Sırada:** birleşik dalda typecheck ve testler (oturum-pg, eposta-kod, ilk-yonetici-pg, tests/guvenlik, db:test); sonra sunucu için 0016-0020 provası ve yedek kararı; en son Faz 2 (0021-0024) ayrı kapıdan.
+- Faz 2 hazırlığı (`faz-2-paket-odeme`) ayrı dalda ilerliyor, bu dala dokunulmadı.

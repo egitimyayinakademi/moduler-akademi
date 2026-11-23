@@ -1,0 +1,13 @@
+# Sunucudaki ana Caddy'ye eklenecek site dosyası: /opt/yap-ozel-ders/ops/sites/akademi.caddy
+# Ana Caddyfile "import /etc/caddy/sites/*.caddy" ile bu klasörü okur (sunucuda doğrulandı, 2026-11-23); mevcut dosyalar DEĞİŞMEZ.
+# O klasörün .gitignore'u "*.caddy" içerir, yani bu dosya Yapı Özel Ders deposuna girmez. Kaldırmak için: dosyayı sil + caddy reload.
+# Sertifikayı Caddy kendisi alır ve yeniler. Önkoşul: DNS'te online.yapozelders.com → bu sunucu (eklendi) ve
+# "akademi-web" kapsayıcısı ana Caddy'nin "yap-edge" ağında çalışıyor (compose.prod.yaml).
+# Ana Caddy erişim kaydı tutmaz (MK-9); diğer ek sitelerdeki gibi parola kapısı (basic_auth) BU SİTEDE YOKTUR: bu, herkese açık production'dır.
+
+online.yapozelders.com {
+	encode zstd gzip
+	# Ana Caddy gelen X-Forwarded-For değerini görmezden gelir ve gerçek bağlantı adresini yazar (varsayılan davranış).
+	# "trusted_proxies" EKLEMEYİN: eklenirse sahte başlıkla istemci adresi değiştirilebilir.
+	reverse_proxy akademi-web:80
+}

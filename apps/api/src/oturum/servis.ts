@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
 import { birincilHesapTuru, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
 import { withTransaction, type Baglam, type Sql } from "../db/baglanti";
-import { epostaNormalizeEt, type Depolar, type KullaniciYetkisi, type SinirKapsami } from "../depo";
+import { epostaNormalizeEt, type Depolar, type KodHedefi, type KullaniciYetkisi, type SinirKapsami } from "../depo";
 import type { YetkiKimligi } from "../yetki";
 import { kodOzeti, kodUret, ozetlerEsit, rastgeleBelirtec, sha256 } from "./belirtec";
 import { belirtecCikar } from "./cerez";
@@ -93,6 +93,11 @@ export class OturumServisi {
     }, baglam);
   }
 
+  /** Çözülmüş kod hedefine bu gönderici kod yollayabilir mi. Gönderici bilgi vermezse telefon kanalı sayılır (SMS, geliştirme). */
+  private hedefVar(k: { eposta: string | null }, h: KodHedefi): boolean {
+    return this.gonderici.hedefVar ? this.gonderici.hedefVar({ telefon: h.telefon, eposta: k.eposta, kanal: h.kanal }) : telefonNormalize(h.telefon) !== null;
+  }
+
   /**
    * Sayaç önce artar (eşzamanlı deneme aşamaz). Pencere içinde limit aşıldıysa 429.
    * `hedef` denetim kaydında hangi hesabın hedef alındığını gösterir: hesap sayaçlarında e-posta özeti (hesap aranmaz,
@@ -129,6 +134,8 @@ export class OturumServisi {
       // Kod gidecek numara yok (kendi yok, veli bağı kapalı/pasif/silinmiş, 18 yaş, ikinci veli): aynı 401 (karar 04/14, 04/19).
       // Doğru parola bile hesabın hedefsiz olduğunu öğrenemez.
       : !kodHedefi ? "kod_hedefi_yok"
+      // Hedef var ama bu kanal ona kod gönderemiyor (pilotta e-posta, karar 04/46: veli kanalına göndermez, e-postası geçersiz): aynı 401.
+      : !this.hedefVar(k, kodHedefi) ? (this.gonderici.hedefYokNedeni ?? "telefon_yok")
       : null;
     if (neden || !k || !kodHedefi) {
       await this.denetim("oturum.giris_basarisiz", b, { aktorId: k?.id, sonra: { neden, epostaOzet: k ? undefined : sha256(e) } });
@@ -155,7 +162,7 @@ export class OturumServisi {
     // Sağlayıcı hatası yanıtı değiştirmez: aynı 200, kullanıcı kod gelmeyince yeniden dener. Günlükte ve denetimde telefon, kod, sağlayıcı iletisi yok.
     let gitti = true;
     try {
-      await this.gonderici.gonder({ kullaniciId: k.id, telefon: kodHedefi.telefon, kod, amac: "giris", bitisAt }, b.gunluk);
+      await this.gonderici.gonder({ kullaniciId: k.id, telefon: kodHedefi.telefon, eposta: k.eposta, kanal: kodHedefi.kanal, kod, amac: "giris", bitisAt }, b.gunluk);
     } catch {
       gitti = false;
       b.gunluk.error({ kullaniciId: k.id, amac: "giris" }, "dogrulama kodu gonderilemedi");
