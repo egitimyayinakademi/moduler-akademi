@@ -1,0 +1,117 @@
+# Akademi üretim yığını: web (Caddy, statik + API yönlendirme), api (Fastify), db (PostgreSQL 18).
+# Sunucuda ortak Docker + Caddy yığınının yanında çalışır (karar 33). Yalnız production; test/staging yok (karar 34).
+# Kullanım ve adımlar: deploy/README.md. Henüz hiçbir sunucuda çalıştırılmadı.
+#
+#   docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production up -d --build
+name: akademi
+
+x-gunluk: &gunluk
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: akademi-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PAROLASI:?POSTGRES_PAROLASI gerekli}
+      MIGRASYON_PAROLASI: ${MIGRASYON_PAROLASI:?MIGRASYON_PAROLASI gerekli}
+      UYGULAMA_PAROLASI: ${UYGULAMA_PAROLASI:?UYGULAMA_PAROLASI gerekli}
+      TZ: UTC
+    volumes:
+      # PostgreSQL 18 imajı veriyi /var/lib/postgresql/18/docker altına yazar; üst klasör bağlanır.
+      - akademi_db:/var/lib/postgresql
+      # İlk açılışta (boş veri klasörü) bir kez çalışır: roller ve veritabanı.
+      - ./db-hazirla.sh:/docker-entrypoint-initdb.d/10-roller.sh:ro
+      # Migrasyondan sonra elle uygulanır (README adım 5).
+      - ../../db/grants:/grants:ro
+    networks: [ic]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+    logging: *gunluk
+
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      target: api
+    image: akademi-api:uretim
+    container_name: akademi-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      TZ: UTC
+      HOST: 0.0.0.0
+      PORT: "3001"
+      DATABASE_URL: postgresql://akademi_app:${UYGULAMA_PAROLASI}@db:5432/akademi
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN gerekli (https://online.yapozelders.com)}
+      # API'ye yalnız "web" kapsayıcısı ulaşır; onun adresi ic ağının alt ağındadır.
+      TRUST_PROXY: 10.77.77.0/24
+      IDEMPOTENCY_SIFRE_ANAHTARI: ${IDEMPOTENCY_SIFRE_ANAHTARI:?IDEMPOTENCY_SIFRE_ANAHTARI gerekli}
+      SMS_USERNAME: ${SMS_USERNAME:-}
+      SMS_PASSWORD: ${SMS_PASSWORD:-}
+      SMTP_URL: ${SMTP_URL:-}
+    networks: [ic]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/saglik || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    logging: *gunluk
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      target: web
+    image: akademi-web:uretim
+    container_name: akademi-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      ic: {}
+      ana_caddy:
+        # Ana Caddy buraya bu adla ulaşır (başka projelerin "web" adıyla karışmasın).
+        aliases: [akademi-web]
+    mem_limit: 128m
+    logging: *gunluk
+
+  # Tek seferlik: docker compose --profile arac run --rm migrate
+  migrate:
+    profiles: [arac]
+    image: akademi-api:uretim
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://akademi_migrate:${MIGRASYON_PAROLASI}@db:5432/akademi
+    working_dir: /uygulama
+    command: ["node", "scripts/migrate.mjs", "up"]
+    networks: [ic]
+    logging: *gunluk
+
+networks:
+  ic:
+    # Sabit alt ağ: API'nin TRUST_PROXY değeri buna bağlıdır. Sunucudaki diğer ağlarla çakışırsa ikisi birlikte değişir.
+    ipam:
+      config:
+        - subnet: 10.77.77.0/24
+  ana_caddy:
+    # Ana Caddy kapsayıcısının bağlı olduğu ağ. Adı sunucuda "docker inspect yap-caddy-1" ile bulunur.
+    external: true
+    name: ${ANA_CADDY_AGI:?ANA_CADDY_AGI gerekli}
+
+volumes:
+  akademi_db:

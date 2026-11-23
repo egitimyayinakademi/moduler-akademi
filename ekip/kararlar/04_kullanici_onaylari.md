@@ -49,8 +49,19 @@ Gerekçe ve seçenekler: `ekip/faz1/01_gereksinim.md` bölüm 8 ve 10, `03_ekran
 | 30 | Kişisel veri okuma izi | Telefon ve ders bağlantısı görüntülemeleri denetime yazılır. |
 | 31 | Ekranlar | Takvimde renk durumu anlatır; telefonda hafta dikeyde ajanda; öğretmende Ana ve Bugün tek "Bugün"; her rolde "siz"; uygun olmayan saate uyarı + "Yine de planla", çakışma her zaman engel; webde ders oluşturma tek ekran, mobilde 3 adım; takvim Pzt-Cmt, Pazar'da ders varsa sütun açılır; tablet için ayrı düzen yok. |
 
+## Yayın ve sunucu kararları (2026-11-23)
+
+Kaynak: kullanıcı sohbeti; sunucu incelemesi salt okunur yapıldı, sunucuda değişiklik yok.
+
+| # | Konu | Onaylanan karar |
+|---|---|---|
+| 32 | Alan adı | `online.yapozelders.com` (alan adında Türkçe karakter olmaz). Squarespace DNS'ine A kaydı `online` → `193.35.154.84` eklendi (2026-11-23). API ayrı alt alan adı açmaz, aynı adres altında `/api`. |
+| 33 | Sunucu | Hosting Dünyam Cloud Server #2 (Datacasa İstanbul), Yapı Özel Ders / Yayın Akademi ile ortak. Büyütme gerekmez: RAM 4,3 GB boş, disk 13 GB boş, 100 GB diskin ~60 GB'ı bölümlenmemiş. Sunucuda Nginx değil Docker + Caddy var; bizim `deploy/` Caddy ve Docker compose'a göre yeniden yazılır. Ayrı PostgreSQL 18 kapsayıcısı açılır, canlı `yap-db` kullanılmaz. |
+| 34 | Ortamlar | Sunucuda bu sistem için yalnız production; test veya staging kapsayıcısı yok. Geliştirme ve testler yerelde (`akademi_dev`, `akademi_test`). |
+| 35 | Yedek | Kullanıcı kararı (2026-11-23): bu sistem için yedek alınmaz, sunucuda da dışarıda da. Karar 17'nin sunucu tarafı (WAL arşivi, ikinci sağlayıcıda şifreli kopya, aylık geri yükleme denemesi, RPO/RTO) bu sistem için uygulanmaz. Riski kullanıcı bilerek üstlendi: sunucu diski bozulursa veya veri yanlışlıkla silinirse öğrenci, veli ve ders verisi geri getirilemez. Yerel geliştirme yedeği (`scripts/yedek.mjs`) etkilenmez. İstenirse sonradan eklenir. PLAN.md'deki B-52 buna göre lider onayıyla güncellenir. |
+
 ## Hâlâ açık
-Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi.
+Pilot tarihi ve ölçek (öğrenci/öğretmen sayısı), cayma/iade hukuki görüşü, muhasebe konuları, SMS sağlayıcısının seçimi. Sunucu: SSH anahtarı (kullanıcı ekler), `/opt/yap-ozel-ders` kod tabanıyla ilişki, build cache temizliği (silme, onaya bağlı).
 
 ## Yapılacak
 PLAN.md ve MOBIL_PLAN.md'nin bu üç karara göre güncellenmesi (lider işi; kullanıcı onayı yukarıda).

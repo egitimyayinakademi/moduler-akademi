@@ -1,0 +1,19 @@
+# Derleme bağlamından çıkarılanlar. Sırlar ve yerel ortam dosyaları imaja asla girmez.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.claude
+arsiv
+ekip
+tasarim
+tests
+deploy
+!deploy/docker/Caddyfile.web
+**/*.md
+**/e2e
+**/test
+**/playwright-report
+**/test-results

@@ -1,6 +1,30 @@
-# Dağıtım: Nginx ters vekili
+# Dağıtım: Docker + Caddy (ortak sunucu)
 
-QA B-34 için örnek yapılandırma: `nginx/akademi.conf.example`. Henüz hiçbir sunucuya uygulanmadı ve gerçek Nginx ile sınanmadı. Gerçek sunucuda işlem yapmadan önce lider aracılığıyla kullanıcı onayı alınır.
+**Durum: hiçbir sunucuya uygulanmadı.** Geliştirme makinesinde Docker yok.
+
+Denenenler (2026-11-23):
+- `Caddyfile.web`: resmî Caddy 2.11.9 (Windows) ile `caddy validate` geçti. Yerelde derlenmiş `apps/web/dist` ve sahte bir API ile 30 yönlendirme denemesi koşuldu: aşağıdaki "Dağıtım denetimi" tablosundaki satırların `curl` ile denenebilen hepsi beklenen sonucu verdi (kabuk/API ayrımı, önbellek başlıkları, tek HSTS, 404 davranışı, sıkıştırma, istemci adresinin tek değer olarak iletilmesi, günlükte sorgu dizgisi yok). İki sınır: sahte API gerçek API değildir, ve ana Caddy bu denemede yoktu.
+- `compose.prod.yaml` YAML olarak, `db-hazirla.sh` kabuk sözdizimi olarak, web derlemesi (`pnpm --filter @akademi/web build`) gerçekten koşularak denendi.
+- **Denenmeyenler:** `Dockerfile` hiç derlenmedi, compose hiç çalıştırılmadı, PostgreSQL 18 kapsayıcısı, `db-hazirla.sh`'nin ilk açılışta çalışması, `migrate` ve ana Caddy'ye bağlantı sunucuda ilk kurulumda doğrulanır.
+
+Sunucuda işlem yapmadan önce kullanıcı onayı alınır.
+
+Kararlar: `ekip/kararlar/04_kullanici_onaylari.md` madde 32-35. Hedef adres `https://online.yapozelders.com`, sunucu Hosting Dünyam Cloud Server #2 (Yapı Özel Ders ve Yayın Akademi ile ortak, hepsi Docker + Caddy). Sunucuda yalnız production kurulur. Bu sistem için yedek alınmaz (karar 35).
+
+## Mimari
+
+```
+İnternet → ana Caddy (yap-caddy-1, 80/443, sertifika) → akademi-web (Caddy, :80) → akademi-api (:3001) → akademi-db (PostgreSQL 18)
+```
+
+- **Ana Caddy** sunucudaki mevcut kapsayıcıdır; ona yalnız `ana-caddy-blogu.example` içindeki tek blok eklenir. Mevcut bloklara dokunulmaz.
+- **akademi-web** kabuğu (derlenmiş `apps/web`) sunar ve API yollarını `akademi-api`'ye iletir. Yönlendirme mantığı bu klasördedir (`docker/Caddyfile.web`), böylece ana Caddy'nin yapılandırması küçük kalır.
+- **akademi-api** ve **akademi-db** yalnız `ic` ağındadır (10.77.77.0/24), dışarıya port açmaz. Yalnız `akademi-web` ayrıca ana Caddy'nin ağına bağlanır.
+- Sunucuda başka projelerin kapsayıcılarına (`yap-*`) dokunulmaz, canlı `yap-db` kullanılmaz.
+
+Dosyalar (`deploy/docker/`): `Dockerfile` (hedefler `web`, `api`), `Dockerfile.dockerignore`, `compose.prod.yaml`, `Caddyfile.web`, `db-hazirla.sh`, `env.production.example`, `ana-caddy-blogu.example`.
+
+Eski Nginx örneği `nginx/akademi.conf.example` yerinde duruyor (QA B-34, ayrı bir Nginx sunucusu için); bu sunucuda kullanılmaz.
 
 ## Yönlendirme
 
@@ -11,60 +35,61 @@ Ekran ve API aynı yolları paylaşır. Kural `apps/web/pwa/vekil.ts` ile aynıd
 | GET/HEAD ve `Accept` içinde `text/html` | Kabuk (`index.html`) | Kabuk (dosya varsa dosya) |
 | Geri kalan her şey | API | Dosya varsa dosya, yoksa 404 |
 
-Vite vekilinden iki fark var, ikisi de bilinçli:
-- Yol sınırı kesindir: `/ayarlar-x` API'ye gitmez.
-- `/saglik` dışarıya açılmaz. İzleme sunucu içinden `127.0.0.1:3001/saglik` adresine bakar.
+Vite vekilinden iki fark var, ikisi de bilinçli: yol sınırı kesindir (`/ayarlar-x` API'ye gitmez); `/saglik` dışarıya açılmaz (izleme kapsayıcı içinden bakar).
 
-Yeni bir API kökü eklenirse `vekil.ts` ve `akademi.conf.example` birlikte güncellenir. QA'nın `/api` öneki önerisi bu çift bakımı kaldırır (lider kararı).
+Yeni bir API kökü eklenirse `vekil.ts` ve `docker/Caddyfile.web` birlikte güncellenir.
 
-## Yer tutucular
+Nginx örneğinden bir fark daha: istek gövdesi sınırı yalnız API'dedir (Fastify `bodyLimit`, 1 MiB, aynı hata sözleşmesi). Aşırı büyük gövde API'ye kadar gelir. Ağ geçidinde de sınır istenirse sonra eklenir.
 
-| Yer tutucu | Anlamı |
-|---|---|
-| `ALAN_ADI` | Tarayıcının gördüğü alan adı (dosyada birkaç yerde) |
-| `/SERTIFIKA/YOLU` | `fullchain.pem` ve `privkey.pem` klasörü |
-| `/YAYIN/YOLU/dist` | `apps/web` üretim derlemesinin çıktısı |
-| `/ACME/YOLU` | Sertifika yenileme aracının doğrulama klasörü |
+## İstemci adresi (hız sınırı için kritik)
 
-Sunucuda IPv6 varsa `listen [::]` satırlarını açın. Sunucuda başka bir `default_server` varsa çakışır, biri kaldırılır.
-
-## Yedek (pilot öncesi şart)
-
-Yerelde `pnpm db:yedek al` ve `pnpm db:yedek dogrula <dosya>` var, ama sunucu için yeterli değil. Pilot öncesi kurulacak (karar 8 ve 17): günlük `pg_dump` + WAL arşivi (RPO 15 dk, RTO 2 saat), ikinci yurt içi sağlayıcıda şifreli kopya, aylık otomatik geri yükleme denemesi.
+`akademi-web`, ana Caddy'nin `X-Forwarded-For` değerine güvenir (yalnız özel adreslerden gelirse) ve API'ye **tek değer** olarak gerçek istemci adresini yazar. API yalnız `10.77.77.0/24` ağından gelen bu başlığa güvenir (`TRUST_PROXY`). Ana Caddy'ye `trusted_proxies` eklenmez, yoksa sahte başlıkla hız sınırı aşılır. Ana Caddy'nin kendi erişim günlüğü sorgu dizgisini içerebilir (ortak yapılandırma, bizim değil); API belirteci sorguda taşımaz.
 
 ## API ortamı
 
-Sırlar depoya ve bu klasöre yazılmaz, sunucudaki ortam dosyasında veya sır deposunda tutulur (`.env.example` ad listesidir).
+Sırlar depoya yazılmaz, sunucuda `/opt/akademi/.env.production` içinde tutulur (`docker/env.production.example` ad listesidir, `chmod 600`).
 
 | Değişken | Değer | Neden |
 |---|---|---|
-| `IDEMPOTENCY_SIFRE_ANAHTARI` | base64, 32 bayt | Yanıt gövdelerini şifreler. Boşsa API üretimde açılmaz. |
-| `TRUST_PROXY` | `loopback` | Nginx aynı sunucuda. Boş bırakılırsa API üretimde açılmaz. Nginx ayrı sunucuya taşınırsa onun IP'si yazılır. |
-| `HOST` | `127.0.0.1` | API'ye yalnız Nginx ulaşır. |
-| `PORT` | `3001` | `upstream` ile aynı olmalı. |
-| `WEB_ORIGIN` | `https://ALAN_ADI` | Sonda `/` olmadan. Çerezli yazmalarda `Origin` bununla karşılaştırılır, uymazsa 403 `KOKEN_REDDEDILDI`. |
-| `NODE_ENV` | `production` | Çerez `Secure` olur. |
+| `POSTGRES_PAROLASI`, `MIGRASYON_PAROLASI`, `UYGULAMA_PAROLASI` | uzun, harf ve rakam | Süper kullanıcı, `akademi_migrate` (sahip), `akademi_app` (yalnız DML) |
+| `IDEMPOTENCY_SIFRE_ANAHTARI` | base64, 32 bayt | Boşsa API üretimde açılmaz |
+| `WEB_ORIGIN` | `https://online.yapozelders.com` | Sonda `/` yok. Çerezli yazmalarda `Origin` bununla karşılaştırılır |
+| `ANA_CADDY_AGI` | Docker ağ adı | Ana Caddy'nin bağlı olduğu ağ |
+| `TRUST_PROXY` | `10.77.77.0/24` (compose'ta sabit) | Yukarıdaki bölüm |
+| `NODE_ENV` | `production` (compose'ta sabit) | Çerez `Secure` olur |
 
-API de üretimde HSTS gönderir. Çift başlık olmasın diye Nginx API'nin başlığını gizleyip aynı değeri kendisi yazar. Değer değişirse `guvenlik.ts` ile birlikte değişmeli.
+## Bilinen engeller
 
-**Bilinen engel:** Gerçek kod sağlayıcısı olmadan API üretim kipinde açılmaz (karar 07, açık iş 3). Bu engel kalkmadan aşağıdaki API satırları üretim kipinde koşulamaz.
+- **API üretim kipinde açılmaz:** gerçek bir kod (SMS) sağlayıcısı adaptörü yok ve sağlayıcı seçilmedi (karar 04/14, 07; `ekip/kararlar/09_personel_davet_sms.md`). Bu engel kalkana kadar `akademi-api` kapsayıcısı başlamaz ve yayın yapılamaz. Veritabanı, migrasyon ve web kısmı bundan bağımsız hazırlanabilir.
+- **`scripts/migrate.mjs` gerçek PostgreSQL'de sınandı mı?** Dosya başlığına göre bazı bölümleri gerçek PostgreSQL'de sınanmamıştı; 0015'e kadar migrasyon QA turunda `akademi_dev`, `akademi_test`, `akademi_test_qa` üzerinde koşuldu. PostgreSQL 18 kapsayıcısında ilk koşuda doğrulanır.
+- **`btree_gist`:** 0012 `CREATE EXTENSION btree_gist` çalıştırır. Güvenilir uzantıdır, `akademi_migrate` (veritabanı sahibi, süper değil) ile kurulur; resmî imajda `pg_available_extensions` ile denetlenir.
 
-## Uygulama ve geri dönüş
+## Kurulum adımları (onaydan sonra)
 
-1. Önceki yapılandırmayı yedekleyin.
-2. Yer tutucuları doldurup dosyayı yerleştirin, `nginx -t` çalıştırın. Hata varsa yeniden yüklemeyin.
-3. `nginx -s reload`. Bu işlem açık bağlantıları düşürmez.
-4. Aşağıdaki denetimleri koşun.
+1. Kodu sunucuya `/opt/akademi` altına koyun (depo kopyası). `/opt/akademi/.env.production` dosyasını `env.production.example`'a göre doldurun, `chmod 600`.
+2. Ağ adını bulun: `docker inspect yap-caddy-1` çıktısında `Networks` bölümü. `ANA_CADDY_AGI` olarak yazın. Sunucudaki mevcut ağların alt ağları `10.77.77.0/24` ile çakışıyorsa (`docker network inspect`) hem `compose.prod.yaml` hem `TRUST_PROXY` birlikte değişir.
+3. Veritabanını başlatın (ilk açılışta roller ve veritabanı `db-hazirla.sh` ile oluşur):
+   `docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production up -d --build db`
+4. Migrasyon: `docker compose -f deploy/docker/compose.prod.yaml --env-file /opt/akademi/.env.production --profile arac run --rm migrate`
+5. Uygulama rolünün yetkileri: `docker exec akademi-db psql -U akademi_migrate -d akademi -f /grants/akademi_app.sql`
+6. API ve web: aynı komut `up -d --build` ile (SMS engeli kalkmadan API başlamaz, `docker logs akademi-api`).
+7. Ana Caddy: önce mevcut Caddyfile'ı yedekleyin, `ana-caddy-blogu.example` içeriğini sona ekleyin, kapsayıcı içinde `caddy validate` çalıştırın, hata yoksa `caddy reload`. Reload açık bağlantıları düşürmez.
+8. Aşağıdaki denetimleri koşun.
 
-**Geri dönüş:** Yedeği geri koyun, `nginx -t`, `nginx -s reload`. Bu yapılandırma veritabanına dokunmaz.
+İlk derleme imaj ve önbellek için diskte birkaç GB yer tutar (boş alan ~13 GB). Derleme sonrası kullanılmayan önbellek `docker builder prune` ile temizlenir (silme olduğu için onayla).
 
-**HSTS geri alınamaz:** Tarayıcı başlığı bir kez görürse HTTP'ye bir yıl dönmez. `includeSubDomains` tüm alt alan adlarını kapsar. Alt alan adlarının hepsi HTTPS değilse yayından önce alan adını ayırın ya da değeri hem burada hem `guvenlik.ts`'de değiştirin.
+## Geri dönüş
 
-**Web sürümü:** `sw.js`, `index.html` ve `assets/` aynı anda değişmeli, yoksa service worker kurulumu eksik dosyada başarısız olur. Her sürümü ayrı klasöre açıp `root`'un gösterdiği bağlantıyı değiştirin. Geri dönüş, bağlantıyı önceki klasöre çevirmektir.
+- **Yayın hatası:** `docker compose ... stop web api`, ana Caddy'den eklenen bloğu kaldırıp yedek Caddyfile'ı geri koyun, `caddy reload`. Diğer siteler etkilenmez.
+- **Veritabanı:** `docker compose ... down` **veriyi silmez** (birim kalır). `down -v` veya `docker volume rm akademi_akademi_db` **tüm veriyi geri getirilemez siler**: bu sistem için yedek yok (karar 35). Canlıda `migrate.mjs down` çalıştırmayın.
+
+**HSTS geri alınamaz:** Tarayıcı başlığı bir kez görürse HTTP'ye bir yıl dönmez. `includeSubDomains` yalnız `online.yapozelders.com` ve onun alt alan adlarını kapsar, `yapozelders.com` üst alanını veya `test` alt alanını etkilemez.
+
+**Web sürümü:** `sw.js`, `index.html` ve `assets/` aynı imajdan gelir, yani birlikte değişir. Yeni sürümde imaj yeniden derlenir.
 
 ## Dağıtım denetimi
 
-`B=https://ALAN_ADI`. Beklenenler koddan çıkarıldı, henüz koşulmadı.
+`B=https://online.yapozelders.com`. Beklenenler koddan çıkarıldı, henüz koşulmadı.
 
 | Komut | Beklenen |
 |---|---|
@@ -74,17 +99,18 @@ API de üretimde HSTS gönderir. Çift başlık olmasın diye Nginx API'nin baş
 | `curl -si -X POST -H 'Accept: text/html' $B/oturum/cikis` | HTML değil, API'nin JSON hatası |
 | `curl -sI $B/sw.js` | 200, `Cache-Control: no-cache` |
 | `curl -sI $B/assets/VAR_OLAN_DOSYA` | `max-age=31536000, immutable` |
-| `curl -si $B/assets/yok.js` | 404, HTML kabuğu değil |
+| `curl -si $B/assets/yok.js` | 404, HTML kabuğu değil, `immutable` başlığı yok |
 | `curl -si $B/saglik` | 404 |
-| `curl -sI $B/ayarlar \| grep -ci strict-transport` | `1` (çift başlık yok) |
-| `head -c 1048577 /dev/zero \| curl -si -X POST -H 'Content-Type: text/csv' --data-binary @- $B/ice-aktarim/ogrenci/on-izleme` | 400, `GOVDE_COK_BUYUK` |
-| `curl -si -H 'X-Forwarded-For: 203.0.113.9' $B/oturum/ben`, ardından API günlüğü | `remoteAddress` istemcinin gerçek adresi, `203.0.113.9` değil |
-| `curl -si http://ALAN_ADI/ayarlar` | 301, `https://ALAN_ADI/ayarlar` |
+| `curl -sI $B/ayarlar` içinde `strict-transport-security` sayısı | `1` (çift başlık yok) |
+| `curl -si -H 'X-Forwarded-For: 203.0.113.9' $B/oturum/ben`, ardından `docker logs akademi-api` | API'nin gördüğü adres istemcinin gerçek adresi, `203.0.113.9` değil |
+| `curl -si http://online.yapozelders.com/ayarlar` | 308 veya 301, `https://...` (ana Caddy yapar) |
+| `docker exec akademi-api wget -qO- http://127.0.0.1:3001/saglik` | `{"durum":"ok"}` |
 
 Tarayıcıda: `/ayarlar` ve `/denetim` sayfasını yenileyin, ham JSON görünmemeli. Sonra giriş, çıkış ve service worker güncellemesini deneyin.
 
 ## Açık konular
 
 - **CSP eklenmedi.** `index.html` satır içi tema betiği taşıyor (`apps/web/index.html`) ve `Kabuk.tsx`'te satır içi stil var. Dar bir ilke uygulamayı bozar, özet tabanlı ilke gerçek derlemeyle denenmeli.
-- **Günlük saklama süresi:** Erişim günlüğü IP tutar, süre ve döndürme [DOĞRULA: KVKK]. Hata günlüğü istek satırını sorgu dizgisiyle yazabilir; belirteç zaten sorguda taşınmaz.
-- **Gözden geçirme:** QA güvenlik incelemesi bekliyor.
+- **Günlük saklama süresi:** Docker günlükleri 10 MB × 3 dosya ile sınırlı (`compose.prod.yaml`). Erişim günlüğü IP tutar, süre ve döndürme [DOĞRULA: KVKK].
+- **Ağ geçidi gövde sınırı** yalnız API'de (yukarıda).
+- **Gözden geçirme:** QA güvenlik incelemesi bekliyor (yetki, istemci adresi güvenilirliği, başlıklar).
