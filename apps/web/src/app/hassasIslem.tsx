@@ -16,13 +16,15 @@ interface Secenek<I> {
   yurut: (islem: I, gerekce: string) => Promise<string | null>;
   /** Hatanın ekrandaki metni; undefined ise genel katalog. `kapat`: akış kapanır, metin ekran sonucuna gider (kayıt başkasınca değişti). */
   hataCevir?: (e: unknown, islem: I) => { metin: string; kapat?: boolean } | undefined;
+  /** false dönerse gerekçe alanı çıkmaz ve aranmaz (ör. onay: sunucu gerekçe almaz). Verilmezse her işlem gerekçe ister. */
+  gerekceIster?: (islem: I) => boolean;
 }
 
 /**
  * Sonuç özeti + gerekçe -> gerekirse şifre onayı -> işlem. Şifre yalnız `yenidenDogrula` çağrısına geçer, saklanmaz.
  * Sonraki ekranlar (ders iptali, randevu istisnası) aynı akışı kullanır.
  */
-export function useHassasIslem<I>({ yurut, hataCevir }: Secenek<I>) {
+export function useHassasIslem<I>({ yurut, hataCevir, gerekceIster }: Secenek<I>) {
   const { api } = useOturumBaglami();
   const [islem, setIslem] = useState<I | null>(null);
   const [adim, setAdim] = useState<"onay" | "guvenlik" | null>(null);
@@ -73,9 +75,11 @@ export function useHassasIslem<I>({ yurut, hataCevir }: Secenek<I>) {
     }
   }
 
+  const gerekceGerekli = islem === null || !gerekceIster || gerekceIster(islem);
+
   async function gonder() {
     if (mesgul) return;
-    if (gerekce.trim().length < GEREKCE_EN_AZ) {
+    if (gerekceGerekli && gerekce.trim().length < GEREKCE_EN_AZ) {
       setGerekceHatasi(`Gerekçeyi en az ${GEREKCE_EN_AZ} karakterle yazın.`);
       return;
     }
@@ -90,7 +94,7 @@ export function useHassasIslem<I>({ yurut, hataCevir }: Secenek<I>) {
   }
 
   return {
-    islem, adim, gerekce, gerekceHatasi, mesgul, hata, sonuc, baslat, kapat, gonder, guvenlikOnayla,
+    islem, adim, gerekce, gerekceHatasi, gerekceGerekli, mesgul, hata, sonuc, baslat, kapat, gonder, guvenlikOnayla,
     setSonuc,
     setGerekce: (d: string) => {
       setGerekceHam(d);
@@ -120,7 +124,7 @@ export function HassasAkis<I>({ akis, kabuk, ozetle }: { akis: HassasIslem<I>; k
           {...(mobil ? { vazgecMetni: "Geri dön" } : {})}
           mesgul={akis.mesgul}
           hata={akis.hata}
-          gerekce={{ deger: akis.gerekce, degistir: akis.setGerekce, hata: akis.gerekceHatasi }}
+          {...(akis.gerekceGerekli ? { gerekce: { deger: akis.gerekce, degistir: akis.setGerekce, hata: akis.gerekceHatasi } } : {})}
         >
           {ozet.satirlar.map((s) => <p key={s}>{s}</p>)}
         </OnayOzeti>
