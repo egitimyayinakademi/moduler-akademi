@@ -77,3 +77,6 @@ GRANT SELECT ON ders.yer_tutma_durumu TO akademi_app;
 -- Iade ve hak duzeltme talepleri (0024, Faz 2 dilim 4): uygulama rolu yalniz OKUR; talep acma/karar/tamamlama DEFINER islevlerle (kararlar/04 madde 7, 41).
 REVOKE ALL ON paket.iade_talebi, paket.hak_duzeltme_talebi FROM akademi_app;
 GRANT SELECT ON paket.iade_talebi, paket.hak_duzeltme_talebi TO akademi_app;
+-- Ice aktarim (0025, Faz 2 dilim 6): nesne tablosu yalniz ekleme ve okuma (paket kimligini DEFINER islev yazar); hak/paket yazimi paket.ice_aktar_paket ve ice_aktarim_iptal ile.
+GRANT SELECT, INSERT ON sistem.ice_aktarim_nesne TO akademi_app;
+GRANT EXECUTE ON FUNCTION paket.ice_aktar_paket(uuid, uuid, uuid, integer, timestamptz), paket.ice_aktarim_iptal(uuid) TO akademi_app;

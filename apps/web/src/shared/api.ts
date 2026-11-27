@@ -50,6 +50,8 @@ function parametreleriAyikla(ham: unknown): HataParametreleri {
 export interface IstekSecenegi {
   yontem?: "GET" | "POST" | "PUT" | "PATCH";
   govde?: unknown;
+  /** Düz metin gövde (CSV içe aktarım): `text/csv` gider, JSON'a çevrilmez. `govde` ile birlikte verilmez. */
+  metin?: string | undefined;
   /** İptal edilince AbortError atılır, kullanıcıya hata gösterilmez. */
   signal?: AbortSignal | undefined;
   /** Ek başlık: Idempotency-Key gibi. */
@@ -59,7 +61,9 @@ export interface IstekSecenegi {
 export async function istek<T = void>(yol: string, secenek: IstekSecenegi = {}): Promise<T> {
   const basliklar: Record<string, string> = { Accept: "application/json", "X-Istemci": "web", ...secenek.basliklar };
   const govdeVar = secenek.govde !== undefined;
+  const metinVar = secenek.metin !== undefined;
   if (govdeVar) basliklar["Content-Type"] = "application/json";
+  else if (metinVar) basliklar["Content-Type"] = "text/csv";
 
   let yanit: Response;
   try {
@@ -67,7 +71,7 @@ export async function istek<T = void>(yol: string, secenek: IstekSecenegi = {}):
       method: secenek.yontem ?? "GET",
       credentials: "include",
       headers: basliklar,
-      ...(govdeVar ? { body: JSON.stringify(secenek.govde) } : {}),
+      ...(govdeVar ? { body: JSON.stringify(secenek.govde) } : metinVar ? { body: secenek.metin as string } : {}),
       ...(secenek.signal ? { signal: secenek.signal } : {}),
     });
   } catch (e) {

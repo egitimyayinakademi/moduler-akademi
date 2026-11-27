@@ -63,7 +63,7 @@ describe('migrasyon calistirici', () => {
   after(async () => { await db.close(); });
 
   test('dosya cifti ve numaralandirma dogru (0001..0015, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024']);
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -71,7 +71,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -411,7 +411,7 @@ describe('migrasyon calistirici', () => {
       await hataVerir(db, ekle('a'.repeat(64), 3, 2, 2), /ice_aktarim_sayilar/);
       await hataVerir(db, ekle('kisa', 3, 2, 1), /check/i);
       const { rows: sutun } = await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'sistem' AND table_name = 'ice_aktarim_kaydi'`);
-      assert.deepEqual(sutun.map((s) => s.column_name).sort(), ['asama', 'dosya_bayt', 'dosya_ozet', 'gecerli', 'hatali', 'id', 'olusma_at', 'olusturan_id', 'toplam', 'tur']);
+      assert.deepEqual(sutun.map((s) => s.column_name).sort(), ['asama', 'dosya_bayt', 'dosya_ozet', 'gecerli', 'hatali', 'id', 'kaynak_id', 'olusma_at', 'olusturan_id', 'toplam', 'tur']);
     });
   });
 
@@ -757,17 +757,18 @@ describe('migrasyon calistirici', () => {
   });
 
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0024', '0023', '0022', '0021', '0020', '0019', '0018', '0017', '0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0025', '0024', '0023', '0022', '0021', '0020', '0019', '0018', '0017', '0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0025']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0024']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0023']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0022']);

@@ -1,0 +1,18 @@
+/* Veri içe aktar. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.ia-sayfa, .ia-mobil { display: grid; gap: 16px; align-content: start; }
+.ia-bolum { display: grid; gap: 8px; max-width: 70ch; }
+.ia-dosya { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ia-mobil .ia-dosya { display: grid; }
+.ia-girdi { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ia-ad { overflow-wrap: anywhere; }
+.ia-onizleme { display: grid; gap: 8px; max-width: 70ch; }
+.ia-hatalar { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ia-hatalar li { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); }
+.ia-gecmis { display: grid; gap: 8px; max-width: 70ch; }
+.ia-gecmis h2 { margin: 0; }
+.ia-gecmis ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ia-gecmis li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); }
+.ia-gecmis li > span { display: grid; gap: 2px; }
+.ia-mobil { padding-bottom: 88px; }
+.ia-mobil .ia-hatalar li { grid-template-columns: minmax(0, 1fr); }
+.ia-mobil .ia-gecmis li { display: grid; }

@@ -1,6 +1,6 @@
 # Faz 2 dilim 6: mevcut verinin içe aktarımı (tasarım taslağı)
 
-Durum: **TASLAK, kullanıcı yanıtı bekleniyor** (kapsam kartı: API+ekran mı, yalnız API mı). Dayanak: `01_gereksinim_tasarim.md` G11, `kararlar/04` madde 39 (K-6), migrasyon 0009 (ön izleme), `servis/ogrenci-csv.ts`. İade/hak düzeltme dilimiyle ortak dosya yok; ortak nokta yalnız hak defteri (`acilis` ve `duzeltme` türleri) ve migrasyon numarası.
+Durum: **YAPILDI (27 Kas 2026; kapsam: API + web + mobil ekran, girişsiz aktarım — kullanıcı onayı).** Kod: `apps/api/src/servis/ice-aktarim.ts`, `ogrenci-csv.ts`, migrasyon 0025, `apps/web/src/features/iceaktar/`. Testler: `apps/api/test/ice-aktarim-pg.test.ts` (7), `ogrenci-csv.test.ts` (+4), web `iceaktar.test.tsx`. Sapmalar: veli ad için isteğe bağlı `veli_ad_soyad` sütunu (yoksa "Veli <soyad>"); aynı dosya özeti iptalden sonra da yeniden aktarılamaz (tekil indeks); ekran görsel doğrulaması yok; `ogrenci.duzenle` olup `finans.duzenle` olmayan (Destek) menüde görür ama aktarımda DB reddeder. Dayanak: `01_gereksinim_tasarim.md` G11, `kararlar/04` madde 39 (K-6), migrasyon 0009 (ön izleme), `servis/ogrenci-csv.ts`. İade/hak düzeltme dilimiyle ortak dosya yok; ortak nokta yalnız hak defteri (`acilis` ve `duzeltme` türleri) ve migrasyon numarası.
 
 ## 1. Kapsam (K-6, onaylı)
 Öğrenci + paket + kalan hak. Geçmiş dersler aktarılmaz. Tek transaction, dosya özetiyle tekrar aktarım engeli, toplu iptal ters satırla.

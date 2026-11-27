@@ -74,6 +74,15 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post(
     "/ice-aktarim/ogrenci/on-izleme",
     { bodyLimit: ICE_AKTARIM_BAYT_SINIRI, config: { izin: "ogrenci.duzenle" } },
-    async (istek) => iceAktarim.ogrenciOnIzleme(istek.body, islemBaglami(istek)),
+    async (istek) => iceAktarim.ogrenciOnIzleme(istek.body, islemBaglami(istek), (istek.query as { uygulama?: string }).uygulama === "1"),
   );
+  // Dilim 6: gerçek aktarım. Hassas işlem (yeniden doğrulama); yetki DB'de de zorlanır (ogrenci.duzenle + finans.duzenle).
+  const aktarimYaz = { bodyLimit: ICE_AKTARIM_BAYT_SINIRI, config: { izin: "ogrenci.duzenle", yenidenDogrulama: true } };
+  app.post("/ice-aktarim/ogrenci/uygula", aktarimYaz, async (istek, cevap) => cevap.status(201).send(await iceAktarim.ogrenciUygula(istek.body, islemBaglami(istek))));
+  app.post<{ Params: { id: string } }>(
+    "/ice-aktarim/:id/iptal",
+    { config: { izin: "ogrenci.duzenle", yenidenDogrulama: true } },
+    async (istek) => iceAktarim.iptalEt(istek.params.id, islemBaglami(istek)),
+  );
+  app.get("/ice-aktarim/gecmis", { config: { izin: "ogrenci.duzenle" } }, async () => ({ aktarimlar: await iceAktarim.gecmis() }));
 }
