@@ -1,0 +1,25 @@
+/* Finans > Bekleyenler. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.f-govde { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; }
+.f-kuyruk { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.f-kuyruk button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.f-kuyruk button[aria-pressed="true"] { border-color: var(--text, currentColor); background: var(--surface); }
+.f-ad { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.f-sag { display: grid; gap: 4px; justify-items: end; font-variant-numeric: tabular-nums; }
+.f-panel { background: var(--surface); border-radius: var(--r); padding: 20px 24px; display: grid; gap: 16px; min-width: 0; }
+.f-ayrinti { display: grid; gap: 12px; }
+.f-baslik { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.f-baslik h2 { margin: 0; }
+.f-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.f-kv dt { color: var(--muted); }
+.f-kv dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.f-kod { font-family: ui-monospace, monospace; letter-spacing: 0.04em; }
+.f-dekont { display: grid; gap: 8px; justify-items: start; }
+.f-uyari { margin: 0; padding: 8px 12px; border-radius: var(--r); border: 1px solid var(--line); }
+.f-bilgi { margin: 0; color: var(--muted); }
+.f-eylem { display: grid; gap: 8px; }
+.f-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.f-dugmeler-tam { display: grid; }
+.f-mobil { padding-bottom: 88px; }
+.f-kart { background: var(--surface); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 8px; }
+.f-gezin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 900px) { .f-govde { grid-template-columns: minmax(0, 1fr); } }

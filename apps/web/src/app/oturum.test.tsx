@@ -191,7 +191,7 @@ describe("izinli menü", () => {
   });
 
   it("izinsiz yol menüde yok, yer tutucu 'sayfa yok' der", () => {
-    sar(<Uygulama />, { kullanici: sahteKullanici("yonetici", { izinler: [] }), yol: "/finans" });
+    sar(<Uygulama />, { kullanici: sahteKullanici("yonetici", { izinler: [] }), yol: "/raporlar" });
     expect(screen.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeInTheDocument();
   });
 
