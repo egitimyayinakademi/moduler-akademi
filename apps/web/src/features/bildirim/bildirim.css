@@ -1,0 +1,16 @@
+/* Bildirim merkezi. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. Okunmamış: kalın başlık + koyu nokta + ekran okuyucu metni. */
+.bd-sayfa { max-width: 720px; }
+.bd-liste { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 4px; }
+.bd-satir { border-bottom: 1px solid var(--line); }
+.bd-dugme { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: var(--tap); padding: 12px 4px; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bd-dugme:hover:not(:disabled) { background: var(--soft); }
+.bd-nokta { flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: transparent; }
+.bd-okunmamis .bd-nokta { background: var(--ink); }
+.bd-icerik { display: grid; gap: 2px; min-width: 0; }
+.bd-baslik { font-weight: 500; }
+.bd-okunmamis .bd-baslik { font-weight: 700; }
+.bd-metin { color: var(--mi); overflow-wrap: anywhere; }
+.bd-zaman { font-size: 13px; }
+.bd-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.bd-daha { display: flex; justify-content: center; margin-top: 16px; }
+.bd-tam .bd-dugme { padding: 14px 0; }

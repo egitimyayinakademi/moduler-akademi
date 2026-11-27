@@ -61,10 +61,10 @@
 	}
 	# Ekran ve API'nin paylaştığı yollar: vekil.ts API_YOLLARI ile aynı liste. Yol sınırı kesin: /ayarlar-x API'ye gitmez.
 	@api_yolu {
-		path_regexp ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler|ogrenciler|veliler|ders-bul|ders-oturumlari|ders-serileri|is-listesi|ogretmen|randevular|randevularim|paketler|paketlerim|satislar|odemeler|odemelerim|iadeler|iade-taleplerim|hak-duzeltmeleri|finans-ayarlari)(/|$)
+		path_regexp ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler|ogrenciler|veliler|ders-bul|ders-oturumlari|ders-serileri|is-listesi|ogretmen|randevular|randevularim|paketler|paketlerim|satislar|odemeler|odemelerim|iadeler|iade-taleplerim|hak-duzeltmeleri|finans-ayarlari|bildirimlerim)(/|$)
 	}
 	@api_sayfa {
-		path_regexp ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler|ogrenciler|veliler|ders-bul|ders-oturumlari|ders-serileri|is-listesi|ogretmen|randevular|randevularim|paketler|paketlerim|satislar|odemeler|odemelerim|iadeler|iade-taleplerim|hak-duzeltmeleri|finans-ayarlari)(/|$)
+		path_regexp ^/(oturum|ayarlar|denetim|ice-aktarim|personel|branslar|kurslar|ogretmenler|ogrenciler|veliler|ders-bul|ders-oturumlari|ders-serileri|is-listesi|ogretmen|randevular|randevularim|paketler|paketlerim|satislar|odemeler|odemelerim|iadeler|iade-taleplerim|hak-duzeltmeleri|finans-ayarlari|bildirimlerim)(/|$)
 		method GET HEAD
 		header Accept *text/html*
 	}

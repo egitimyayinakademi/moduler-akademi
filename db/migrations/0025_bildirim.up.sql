@@ -2,7 +2,7 @@
 -- Faz 3 dilim 1 (ekip/faz3/01_bildirim_cekirdegi.md; kullanici onayi 2026-11-27: yalniz uygulama ici, herkes alir). Kapi: sahiplik (RLS), tekrar gonderilmez.
 -- KAPSAM: bildirim.bildirim (outbox + uygulama ici bildirim merkezi, kanal simdilik yalniz 'uygulama'); bildirim.gonder DEFINER islevi (worker/tetikleyici icin);
 --   ilk uretici: ders oturumunun plani degisince (ders.ders_oturumu.plan_degisti_at) randevulu ogrencilere ve ogretmene bildirim (tetikleyici).
--- GUVENLIK: RLS - kullanici yalniz KENDI bildirimini okur ve yalniz okundu_at'ini yazar; baska kullanici adina uretim yalniz uygulama kodu/DEFINER islev (INSERT politikasi aktor ister).
+-- GUVENLIK: RLS - kullanici yalniz KENDI bildirimini okur ve yalniz okundu_at'ini yazar; baska kullanici adina uretim yalniz DEFINER islev (uygulama rolunde INSERT yetkisi ve politikasi yok).
 --   Metin ve baslik sabit uzunluk sinirli; hedef_yol yalniz uygulama ici goreli yol (acik yonlendirme yok). Satir silinmez; okundu_at geri alinamaz.
 -- FINANS/HAK ETKISI: YOK. Hak defteri, odeme ve DEFINER para kumesi degismez. Bildirim metni kisisel veri tasimaz (kurs adi + saat).
 -- VERI ETKISI: Mevcut veri degismez. Yeni tablo bos; yalniz bu migrasyondan SONRAKI plan degisimleri bildirim uretir.
@@ -47,7 +47,7 @@ CREATE TRIGGER bildirim_bosaltilamaz BEFORE TRUNCATE ON bildirim.bildirim FOR EA
 -- RLS -------------------------------------------------------------------------------------------------------------------------------------------
 ALTER TABLE bildirim.bildirim ENABLE ROW LEVEL SECURITY;
 CREATE POLICY bildirim_oku ON bildirim.bildirim FOR SELECT USING (alici_id = ders.rls_aktor());
-CREATE POLICY bildirim_ekle ON bildirim.bildirim FOR INSERT WITH CHECK (ders.rls_aktor() IS NOT NULL);
+-- INSERT politikasi YOK: uygulama rolu dogrudan bildirim yazamaz; uretim yalniz DEFINER bildirim.gonder (tetikleyici; worker icin EXECUTE dilim 2'de verilir).
 CREATE POLICY bildirim_guncelle ON bildirim.bildirim FOR UPDATE USING (alici_id = ders.rls_aktor()) WITH CHECK (alici_id = ders.rls_aktor());
 
 -- Tek uretim kapisi: ayni (alici, olay, tekrar_anahtari) ikinci kez yazilmaz. Donus: yeni id, tekrar ise NULL. DEFINER: tetikleyici ve worker, aktor yokken de yazar.

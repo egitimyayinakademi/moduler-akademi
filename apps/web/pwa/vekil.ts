@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 
 /** API'nin kök yolları. Bunlar önbelleğe alınmaz ve geliştirmede vekille API'ye gider. */
-export const API_YOLLARI = ["/oturum", "/ayarlar", "/denetim", "/ice-aktarim", "/personel", "/branslar", "/kurslar", "/ogretmenler", "/ogrenciler", "/veliler", "/ders-bul", "/ders-oturumlari", "/ders-serileri", "/is-listesi", "/ogretmen", "/randevular", "/randevularim", "/paketler", "/paketlerim", "/satislar", "/odemeler", "/odemelerim", "/iadeler", "/iade-taleplerim", "/hak-duzeltmeleri", "/finans-ayarlari"] as const;
+export const API_YOLLARI = ["/oturum", "/ayarlar", "/denetim", "/ice-aktarim", "/personel", "/branslar", "/kurslar", "/ogretmenler", "/ogrenciler", "/veliler", "/ders-bul", "/ders-oturumlari", "/ders-serileri", "/is-listesi", "/ogretmen", "/randevular", "/randevularim", "/paketler", "/paketlerim", "/satislar", "/odemeler", "/odemelerim", "/iadeler", "/iade-taleplerim", "/hak-duzeltmeleri", "/finans-ayarlari", "/bildirimlerim"] as const;
 
 /**
  * Ekran yolu ile API yolu aynı olabilir (/ayarlar). Tarayıcının sayfa isteği (Accept: text/html) API'ye gitmez,

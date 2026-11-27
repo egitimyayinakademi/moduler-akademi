@@ -156,7 +156,7 @@ describe("vekil", () => {
 
   it("her API yolu aynı hedefe gider ve HTML isteğinde kabuğa döner", () => {
     const a = vekilAyarlari("http://h:1");
-    expect(Object.keys(a).sort()).toEqual(["/ayarlar", "/branslar", "/denetim", "/ders-bul", "/ders-oturumlari", "/ders-serileri", "/finans-ayarlari", "/hak-duzeltmeleri", "/iade-taleplerim", "/iadeler", "/ice-aktarim", "/is-listesi", "/kurslar", "/odemeler", "/odemelerim", "/ogrenciler", "/ogretmen", "/ogretmenler", "/oturum", "/paketler", "/paketlerim", "/personel", "/randevular", "/randevularim", "/satislar", "/veliler"]);
+    expect(Object.keys(a).sort()).toEqual(["/ayarlar", "/bildirimlerim", "/branslar", "/denetim", "/ders-bul", "/ders-oturumlari", "/ders-serileri", "/finans-ayarlari", "/hak-duzeltmeleri", "/iade-taleplerim", "/iadeler", "/ice-aktarim", "/is-listesi", "/kurslar", "/odemeler", "/odemelerim", "/ogrenciler", "/ogretmen", "/ogretmenler", "/oturum", "/paketler", "/paketlerim", "/personel", "/randevular", "/randevularim", "/satislar", "/veliler"]);
     for (const v of Object.values(a)) {
       expect(v.target).toBe("http://h:1");
       expect(v.bypass({ method: "GET", headers: { accept: "text/html" } } as never)).toBe("/index.html");

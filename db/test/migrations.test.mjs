@@ -816,7 +816,7 @@ describe('migrasyon calistirici', () => {
       const k1 = await kul('R1'); const k2 = await kul('R2');
       await db.query(`CREATE ROLE bildirim_test_app NOLOGIN`);
       await db.query(`GRANT USAGE ON SCHEMA bildirim, ders TO bildirim_test_app`);
-      await db.query(`GRANT SELECT, INSERT ON bildirim.bildirim TO bildirim_test_app`);
+      await db.query(`GRANT SELECT ON bildirim.bildirim TO bildirim_test_app`);
       await db.query(`GRANT UPDATE (okundu_at) ON bildirim.bildirim TO bildirim_test_app`);
       await db.query(`GRANT EXECUTE ON FUNCTION ders.rls_aktor() TO bildirim_test_app`);
       await b(k1, 'rls.olay', 'K1'); await b(k2, 'rls.olay', 'K2');
@@ -832,8 +832,8 @@ describe('migrasyon calistirici', () => {
       assert.equal(r.affectedRows, 0);
       const r2 = await aktor(k1, () => db.query(`UPDATE bildirim.bildirim SET okundu_at = now() WHERE alici_id = '${k1}'`));
       assert.equal(r2.affectedRows, 1);
-      // aktor yokken ekleme reddedilir; ekleme yetkisi baslik gibi kolonlari guncelleme yetkisi vermez
-      await assert.rejects(() => aktor(null, () => db.query(`INSERT INTO bildirim.bildirim (alici_id, olay, baslik, metin, tekrar_anahtari) VALUES ('${k1}', 'a.b', 'B', 'M', 't')`)), /row-level security/);
+      // uygulama rolu dogrudan bildirim ekleyemez (INSERT yetkisi yok) ve okundu_at disinda kolon guncelleyemez
+      await assert.rejects(() => aktor(k1, () => db.query(`INSERT INTO bildirim.bildirim (alici_id, olay, baslik, metin, tekrar_anahtari) VALUES ('${k1}', 'a.b', 'B', 'M', 't')`)), /permission denied/);
       await assert.rejects(() => aktor(k1, () => db.query(`UPDATE bildirim.bildirim SET baslik = 'x' WHERE alici_id = '${k1}'`)), /permission denied/);
     });
 
