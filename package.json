@@ -10,6 +10,8 @@
   "scripts": {
     "dev:web": "pnpm --filter @akademi/web dev",
     "dev:api": "pnpm --filter @akademi/api dev",
+    "worker": "pnpm --filter @akademi/api worker",
+    "kuyruk:kur": "node scripts/kuyruk-kur.mjs",
     "e2e": "pnpm --filter @akademi/web e2e",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
@@ -20,6 +22,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.15",
+    "pg-boss": "^12.40.0",
     "postgres": "^4.0.0"
   }
 }

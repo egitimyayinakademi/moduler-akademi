@@ -28,7 +28,7 @@ EXPOSE 80
 FROM bagimlilik AS api
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-COPY scripts/migrate.mjs scripts/migrate.mjs
+COPY scripts/migrate.mjs scripts/kuyruk-kur.mjs scripts/
 COPY db/migrations db/migrations
 ENV NODE_ENV=production
 USER node

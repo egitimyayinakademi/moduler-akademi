@@ -85,3 +85,5 @@ GRANT USAGE ON SCHEMA bildirim TO akademi_app;
 REVOKE ALL ON bildirim.bildirim FROM akademi_app;
 GRANT SELECT ON bildirim.bildirim TO akademi_app;
 GRANT UPDATE (okundu_at) ON bildirim.bildirim TO akademi_app;
+-- Zamanli isler (0027, Faz 3 dilim 2): worker yalniz bu iki argumansiz, idempotent DEFINER islevi cagirir (alici ve metin veritabani durumundan gelir).
+GRANT EXECUTE ON FUNCTION bildirim.ders_hatirlatmalari_uret(), bildirim.hak_bitis_uyarilari_uret() TO akademi_app;

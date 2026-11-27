@@ -72,6 +72,26 @@ services:
     mem_limit: 512m
     logging: *gunluk
 
+  # Zamanlı işler (Faz 3 dilim 2): ders hatırlatması, hak bitiş uyarısı, (açıksa) minimum katılımcı otomatik iptali. API ile aynı imaj, ayrı süreç.
+  # Önce kuyruk şeması kurulur: docker compose ... --profile arac run --rm kuyruk (README "Zamanlı işler"). Worker DDL yapmaz.
+  worker:
+    image: akademi-api:uretim
+    container_name: akademi-worker
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      TZ: UTC
+      DATABASE_URL: postgresql://akademi_app:${UYGULAMA_PAROLASI}@db:5432/akademi
+      # Varsayılan KAPALI ("1" açar): otomatik ders iptali bilinçli açılır.
+      OTOMATIK_MIN_IPTAL: ${OTOMATIK_MIN_IPTAL:-0}
+    command: ["./node_modules/.bin/tsx", "src/worker.ts"]
+    networks: [ic]
+    mem_limit: 256m
+    logging: *gunluk
+
   web:
     build:
       context: ../..
@@ -101,6 +121,20 @@ services:
       DATABASE_URL: postgresql://akademi_migrate:${MIGRASYON_PAROLASI}@db:5432/akademi
     working_dir: /uygulama
     command: ["node", "scripts/migrate.mjs", "up"]
+    networks: [ic]
+    logging: *gunluk
+
+  # Tek seferlik: kuyruk (pg-boss) şeması ve yetkiler; migrasyon rolüyle. Kuyruk eklenince/pg-boss yükseltilince yeniden çalıştırılır.
+  kuyruk:
+    profiles: [arac]
+    image: akademi-api:uretim
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://akademi_migrate:${MIGRASYON_PAROLASI}@db:5432/akademi
+    working_dir: /uygulama
+    command: ["node", "scripts/kuyruk-kur.mjs"]
     networks: [ic]
     logging: *gunluk
 

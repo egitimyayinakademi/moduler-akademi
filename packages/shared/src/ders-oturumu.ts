@@ -10,6 +10,10 @@ export const LINK_MODLARI = ["ogretmen_sabit", "derse_ozel"] as const;
 export type LinkModu = (typeof LINK_MODLARI)[number];
 /** Bu pakette yönetim iptali yazılır; öğretmen "yapamadım" ve Akademi iptali sonraki paketlerde (G-20). */
 export const OTURUM_IPTAL_KAYNAGI_YONETIM = "yonetim";
+/** Faz 3 dilim 2: asgari katılımcıya ulaşılamayan grup dersinin otomatik iptali (sistem aktörü, worker). */
+export const OTURUM_IPTAL_KAYNAGI_MIN_KATILIMCI = "min_katilimci";
+/** 0027: giriş bilgisi olmayan pasif hesap; otomatik işlerin aktörü (denetimde "Sistem"). */
+export const SISTEM_AKTOR_ID = "00000000-0000-4000-8000-0000000000f1";
 
 /** 24 saat kuralı (G-07): yayındaki dersin saati/öğretmeni bu süreden yakında gerekçeyle değişir. */
 export const SAAT_DEGISIKLIGI_SERBEST_SAAT = 24;
