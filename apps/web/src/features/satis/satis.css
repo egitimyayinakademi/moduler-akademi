@@ -1,0 +1,15 @@
+/* Satış sihirbazı. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.s-govde { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.s-form { display: grid; gap: 20px; min-width: 0; }
+.s-yan { display: grid; gap: 12px; position: sticky; top: 12px; }
+.s-ozet { background: var(--surface); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 8px; }
+.s-ozet h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0; }
+.s-satir { display: flex; justify-content: space-between; gap: 12px; }
+.s-toplam { border-top: 1px solid var(--line); padding-top: 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+.s-sonuc { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.s-sonuc button { display: grid; width: 100%; text-align: left; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.s-sonuc button[aria-pressed="true"] { border-color: var(--text, currentColor); font-weight: 600; }
+.s-secili { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.s-sonuc-kutu { background: var(--surface); border-radius: var(--r); padding: 20px 24px; display: grid; gap: 10px; max-width: 520px; }
+.s-kod { font-family: ui-monospace, monospace; letter-spacing: 0.04em; }
+@media (max-width: 900px) { .s-govde { grid-template-columns: minmax(0, 1fr); } .s-yan { position: static; } }
