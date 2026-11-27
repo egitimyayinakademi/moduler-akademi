@@ -19,6 +19,7 @@ import "./features/kurs/kurs.css";
 import "./features/paket/paket.css";
 import "./features/satis/satis.css";
 import "./features/finans/finans.css";
+import "./features/iade/iade.css";
 import "./features/ogretmen/ogretmen.css";
 import "./features/ogrenci/ogrenci.css";
 

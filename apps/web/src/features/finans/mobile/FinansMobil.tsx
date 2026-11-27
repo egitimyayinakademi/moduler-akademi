@@ -1,6 +1,7 @@
 import { HassasAkis } from "../../../app/hassasIslem";
 import { Bos, Dugme, Hata, SabitAltCubuk, Yukleniyor } from "../../../ui";
 import { islemOzeti, useFinans } from "../hooks";
+import { FinansSekmeleri } from "../../iade/sekmeler";
 import { Ayrinti, BOS_METNI, Eylemler, Hatalar } from "../ortak";
 
 /** MOBİL: tek ödeme kartı; önceki/sonraki ile sıra gezilir, kararlar kartın altında tam genişlik. Dekont indirilerek telefonun görüntüleyicisinde açılır. */
@@ -12,6 +13,7 @@ export function FinansMobil() {
       <header>
         <h1>Bekleyenler</h1>
         {k.ozet && <p className="soluk">{k.ozet}</p>}
+        <FinansSekmeleri etkin="bekleyenler" />
       </header>
       <Hatalar />
       {k.yukleniyor && <Yukleniyor />}
