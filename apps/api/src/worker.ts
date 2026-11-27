@@ -24,8 +24,10 @@ boss.on("error", (e) => gunluk.error({ ad: e.name }, "pg-boss hatasi"));
 
 const servis = new OtomatikIsServisi(sql, pgDepolari(sql), gunluk);
 await boss.start();
-const bagli = await isleriKur(boss, servis, gunluk, { otomatikMinIptal: process.env.OTOMATIK_MIN_IPTAL === "1" });
-gunluk.info({ kuyruklar: bagli, otomatikMinIptal: process.env.OTOMATIK_MIN_IPTAL === "1" }, "worker basladi");
+// Pilot kararı (kullanıcı, 2026-11-27): otomatik iptal baştan AÇIK. Yalnız açıkça "0" ise kapanır.
+const otomatikMinIptal = process.env.OTOMATIK_MIN_IPTAL !== "0";
+const bagli = await isleriKur(boss, servis, gunluk, { otomatikMinIptal });
+gunluk.info({ kuyruklar: bagli, otomatikMinIptal }, "worker basladi");
 
 let kapaniyor = false;
 async function kapat() {

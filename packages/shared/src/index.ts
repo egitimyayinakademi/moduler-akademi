@@ -22,3 +22,4 @@ export * from "./paket";
 export * from "./iade-talep";
 export * from "./bildirim";
 export * from "./rapor";
+export * from "./cocuk";

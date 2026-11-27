@@ -63,7 +63,7 @@ describe('migrasyon calistirici', () => {
   after(async () => { await db.close(); });
 
   test('dosya cifti ve numaralandirma dogru (0001..0015, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027']);
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -71,7 +71,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -841,7 +841,7 @@ describe('migrasyon calistirici', () => {
       const d = new PGlite({ extensions: { btree_gist } });
       const ad = adaptor(d);
       await yukari(ad, mig);
-      await asagi(ad, mig, { adim: 2 });
+      await asagi(ad, mig, { adim: 3 });
       assert.equal((await d.query(`SELECT 1 FROM pg_namespace WHERE nspname = 'bildirim'`)).rows.length, 0);
       assert.equal((await d.query(`SELECT 1 FROM pg_trigger WHERE tgname = 'ders_oturumu_z_bildirim'`)).rows.length, 0);
       await d.close();
@@ -971,18 +971,109 @@ describe('migrasyon calistirici', () => {
     });
   });
 
+  describe('0028 veli bildirim (Faz 3 dilim 4)', () => {
+    let db;
+    before(async () => { db = new PGlite({ extensions: { btree_gist } }); await yukari(adaptor(db), mig); });
+    after(async () => { await db.close(); });
+    const kul = async (ad, durum = 'aktif') => (await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad, durum) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, $1, 'V', $2) RETURNING id`, [ad, durum])).rows[0].id;
+    const veli = async (durum = 'aktif') => { const u = await kul('Veli', durum); const { rows: [v] } = await db.query(`INSERT INTO kisi.veli (kullanici_id) VALUES ($1) RETURNING id`, [u]); return { u, id: v.id }; };
+    const bagla = (v, ogr, ek = '') => db.query(`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id) VALUES ($1, $2)`, [v.id, ogr]).then(() => ek && db.query(ek, [v.id, ogr]));
+    const cocuk = async (dogum, ad, girisli = false) => {
+      const u = girisli ? await kul(ad) : null;
+      const { rows: [p] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi, kullanici_id) VALUES ($1, 'Soyad', $2, $3) RETURNING id`, [ad, dogum, u]);
+      return { id: p.id, u };
+    };
+    const sayi = async (alici, olay) => Number((await db.query(`SELECT count(*) AS n FROM bildirim.bildirim WHERE alici_id = $1 AND ($2::text IS NULL OR olay = $2)`, [alici, olay ?? null])).rows[0].n);
+    const tek = async (alici, olay) => (await db.query(`SELECT baslik, metin, hedef_yol, tekrar_anahtari FROM bildirim.bildirim WHERE alici_id = $1 AND olay = $2`, [alici, olay])).rows[0];
+    async function ders(ogrId, dakika) {
+      const rv = await randevuOlustur(db, ogrId, 'grup');
+      await db.query(`UPDATE ders.ders_oturumu SET baslangic_at = now() + make_interval(mins => $2), bitis_at = now() + make_interval(mins => $2 + 60), rezervasyon_kapanis_at = now() WHERE id = $1`, [rv.oturumId, dakika]);
+      await db.query(`UPDATE ders.randevu SET olusma_at = now() - interval '3 days' WHERE id = $1`, [rv.randevuId]);
+      return rv;
+    }
+    const hat = async () => Number((await db.query(`SELECT bildirim.ders_hatirlatmalari_uret() AS n`)).rows[0].n);
+
+    test('hesabi olmayan 13 yas alti ogrencinin velisi hatirlatma alir (cocugun adiyla, soyadsiz, veli ekranina baglantili); tekrar calisma yeni bildirim uretmez', async () => {
+      const v = await veli(); const c = await cocuk('2016-05-01', 'Deniz'); await bagla(v, c.id);
+      await ders(c.id, 23 * 60);
+      await hat();
+      const m = await tek(v.u, 'ders.hatirlatma');
+      assert.match(m.metin, /^Deniz: /);
+      assert.ok(!m.metin.includes('Soyad'));
+      assert.equal(m.hedef_yol, '/cocuk-program');
+      const once = await sayi(v.u);
+      await hat();
+      assert.equal(await sayi(v.u), once);
+    });
+
+    test('girisli 13-17 ogrencide ogrenci ve veli ayri bildirim alir; plan degisince ikisine de gider', async () => {
+      const v = await veli(); const c = await cocuk('2010-01-01', 'Mert', true); await bagla(v, c.id);
+      const rv = await ders(c.id, 23 * 60);
+      await hat();
+      assert.equal(await sayi(c.u, 'ders.hatirlatma'), 1);
+      assert.equal((await tek(c.u, 'ders.hatirlatma')).hedef_yol, '/randevularim');
+      assert.equal(await sayi(v.u, 'ders.hatirlatma'), 1);
+      await db.query(`UPDATE ders.ders_oturumu SET baslangic_at = now() + interval '22 hours', bitis_at = now() + interval '23 hours', plan_degisti_at = now() WHERE id = $1`, [rv.oturumId]);
+      assert.equal(await sayi(c.u, 'ders.plan_degisti'), 1);
+      assert.equal(await sayi(v.u, 'ders.plan_degisti'), 1);
+      assert.equal((await tek(v.u, 'ders.plan_degisti')).hedef_yol, '/cocuk-program');
+    });
+
+    test('alici disi: 18 yas ustu, biten baglanti, silinmis ve pasif veli bildirim almaz', async () => {
+      const yetiskin = await cocuk('2000-01-01', 'Yetiskin', true); const v1 = await veli(); await bagla(v1, yetiskin.id);
+      const biten = await cocuk('2015-01-01', 'Biten'); const v2 = await veli(); await bagla(v2, biten.id);
+      await db.query(`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE veli_id = $1`, [v2.id]);
+      const sil = await cocuk('2015-01-01', 'Silinen'); const v3 = await veli(); await bagla(v3, sil.id);
+      await db.query(`UPDATE kisi.veli SET silindi_at = now() WHERE id = $1`, [v3.id]);
+      const pasif = await cocuk('2015-01-01', 'Pasif'); const v4 = await veli('pasif'); await bagla(v4, pasif.id);
+      for (const o of [yetiskin, biten, sil, pasif]) await ders(o.id, 23 * 60);
+      await hat();
+      for (const v of [v1, v2, v3, v4]) assert.equal(await sayi(v.u), 0);
+      assert.equal(await sayi(yetiskin.u), 1);   // yetiskinin kendisine gider
+    });
+
+    test('ayni veli ayni dersteki iki cocuk icin iki ayri bildirim alir; veli kendi cocugundan baskasinin dersini almaz', async () => {
+      const v = await veli(); const a = await cocuk('2015-01-01', 'Ada'); const b = await cocuk('2013-01-01', 'Bora'); await bagla(v, a.id); await bagla(v, b.id);
+      const baskasi = await cocuk('2015-01-01', 'Baska'); const vb = await veli(); await bagla(vb, baskasi.id);
+      const rv = await randevuOlustur(db, a.id, 'grup');
+      await db.query(`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ($1, $2, 'onaylandi', now() + interval '1 day')`, [rv.oturumId, b.id]);
+      await db.query(`UPDATE ders.ders_oturumu SET baslangic_at = now() + interval '23 hours', bitis_at = now() + interval '24 hours', rezervasyon_kapanis_at = now() WHERE id = $1`, [rv.oturumId]);
+      await db.query(`UPDATE ders.randevu SET olusma_at = now() - interval '3 days' WHERE oturum_id = $1`, [rv.oturumId]);
+      await hat();
+      assert.equal(await sayi(v.u, 'ders.hatirlatma'), 2);
+      assert.equal(await sayi(vb.u), 0);
+    });
+
+    test('iptal: ogrenci olmayan cocugun velisine gider; ogrencinin kendi iptali bildirim uretmez; yardimci islev uygulama rolune kapali', async () => {
+      const v = await veli(); const c = await cocuk('2016-05-01', 'Elif'); await bagla(v, c.id);
+      const rv = await ders(c.id, 3 * 1440);
+      await db.query(`UPDATE ders.ders_oturumu SET durum = 'iptal', iptal_kaynak = 'akademi', iptal_gerekce = 'Plan' WHERE id = $1`, [rv.oturumId]);
+      await rv.iptal('akademi');
+      const m = await tek(v.u, 'ders.iptal');
+      assert.match(m.metin, /^Elif: /);
+      assert.equal(m.hedef_yol, '/cocuk-program');
+      const c2 = await cocuk('2016-05-01', 'Efe'); const v2 = await veli(); await bagla(v2, c2.id);
+      const rv2 = await ders(c2.id, 3 * 1440);
+      await rv2.iptal('ogrenci');
+      assert.equal(await sayi(v2.u), 0);
+      const { rows } = await db.query(`SELECT has_function_privilege('public', 'bildirim.ogrenci_alicilari(uuid)', 'EXECUTE') AS p`);
+      assert.equal(rows[0].p, false);
+    });
+  });
+
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0027', '0026', '0025', '0024', '0023', '0022', '0021', '0020', '0019', '0018', '0017', '0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0028', '0027', '0026', '0025', '0024', '0023', '0022', '0021', '0020', '0019', '0018', '0017', '0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0028']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0027']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0026']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0025']);

@@ -10,7 +10,7 @@ export const ISLER = {
 } as const;
 
 export interface IsSecenekleri {
-  /** `OTOMATIK_MIN_IPTAL=1`: varsayılan KAPALI. Kapalıyken min katılımcı kontrolü zamanlanmaz (iş listesindeki "min altı" elle karar olarak kalır). */
+  /** Varsayılan AÇIK (pilot kararı); `OTOMATIK_MIN_IPTAL=0` kapatır. Kapalıyken min katılımcı kontrolü zamanlanmaz (iş listesindeki "min altı" elle karar olarak kalır). */
   otomatikMinIptal: boolean;
 }
 

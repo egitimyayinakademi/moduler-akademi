@@ -33,9 +33,8 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ],
   veli: [
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
-    { baslik: "Program", ogeler: [o("program", "Ders Programı", "/program", "takvim", "cocuk.randevu.goruntule"), o("katilim", "Katılım ve Geçmiş", "/katilim", "liste", "cocuk.randevu.goruntule")] },
-    { baslik: "İnsanlar", ogeler: [o("ogrencilerim", "Öğrencilerim", "/ogrencilerim", "kisi", "cocuk.goruntule")] },
-    { baslik: "Para", ogeler: [o("haklar", "Paket ve Haklar", "/haklar", "cuzdan", "cocuk.goruntule"), o("odemeler", "Ödemeler", "/odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
+    { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule")] },
+    { baslik: "Para", ogeler: [o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profil ve İzinler", "/profil", "kisi")] },
   ],
   yonetici: [
@@ -51,7 +50,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
 export const MOBIL_SEKMELER: Record<HesapTuru, MenuOgesi[]> = {
   ogrenci: [o("ana", "Ana", "/ana", "ev"), o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevular", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("haklarim", "Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule")],
   ogretmen: [o("ana", "Ana", "/ana", "ev"), o("bugun", "Bugün", "/bugun", "liste", "oturum.kendi.goruntule"), o("program", "Program", "/program", "takvim", "oturum.kendi.goruntule"), o("gecmis", "Geçmiş", "/gecmis", "liste", "oturum.kendi.goruntule")],
-  veli: [o("genel", "Genel", "/genel", "ev"), o("ogrencilerim", "Öğrenciler", "/ogrencilerim", "kisi", "cocuk.goruntule"), o("program", "Program", "/program", "takvim", "cocuk.randevu.goruntule"), o("odemeler", "Ödemeler", "/odemeler", "cuzdan", "odeme.cocuk.goruntule")],
+  veli: [o("genel", "Genel", "/genel", "ev"), o("cocuk-program", "Program", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule"), o("bildirimler", "Bildirimler", "/bildirimler", "zil")],
   yonetici: [o("genel", "Genel", "/genel", "ev"), o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule")],
 };
 

@@ -1,4 +1,4 @@
-import type { DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -759,6 +759,7 @@ export interface Depolar {
   iade: IadeDeposu;
   bildirim: BildirimDeposu;
   rapor: RaporDeposu;
+  cocuk: CocukDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -958,4 +959,14 @@ export interface RaporDeposu {
   tahsilatGunleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuGun[]>;
   tahsilatYontemleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuYontem[]>;
   bekleyenOdemeler(tx: AktorTx): Promise<FinansRaporu["bekleyen"]>;
+}
+
+// ---- Faz 3 dilim 4: veli paneli (yalnız okuma) ----------------------------------------------------------------------------------------------------
+
+export interface CocukDeposu {
+  /** Aktörün (veli) aktif bağlı, 18 yaş altı çocukları. */
+  cocuklar(aktorId: string, tx: AktorTx): Promise<CocukOzeti[]>;
+  /** Çocuk bu velinin aktif bağlısı ve 18 yaş altı mı. Hayır/yok: false (varlık sızmaz). */
+  bagli(aktorId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  odemeler(ogrenciId: string, limit: number, tx: AktorTx): Promise<CocukOdemesi[]>;
 }
