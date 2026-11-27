@@ -11,6 +11,7 @@ import { kurslarEkrani } from "../../features/kurs";
 import { ogrencilerEkrani } from "../../features/ogrenci";
 import { paketlerEkrani } from "../../features/paket";
 import { satisEkrani } from "../../features/satis";
+import { paketlerimEkrani } from "../../features/paketlerim";
 import { finansEkrani } from "../../features/finans";
 import { iadeEkrani } from "../../features/iade";
 import { ogretmenlerEkrani } from "../../features/ogretmen";
@@ -21,4 +22,4 @@ import { randevularEkrani } from "../../features/randevular";
 import { velilerEkrani } from "../../features/veli";
 import { menuEkrani } from "./menu";
 
-export const TUM_EKRANLAR = [girisEkrani, davetEkrani, genelEkrani, takvimEkrani, derslerEkrani, dersBulEkrani, randevularimEkrani, randevularEkrani, personelEkrani, kurslarEkrani, paketlerEkrani, satisEkrani, finansEkrani, iadeEkrani, ogrencilerEkrani, ogretmenlerEkrani, bugunEkrani, programEkrani, gecmisEkrani, velilerEkrani, ayarlarEkrani, denetimEkrani, menuEkrani] as const;
+export const TUM_EKRANLAR = [girisEkrani, davetEkrani, genelEkrani, takvimEkrani, derslerEkrani, dersBulEkrani, randevularimEkrani, randevularEkrani, personelEkrani, kurslarEkrani, paketlerEkrani, satisEkrani, finansEkrani, iadeEkrani, paketlerimEkrani, ogrencilerEkrani, ogretmenlerEkrani, bugunEkrani, programEkrani, gecmisEkrani, velilerEkrani, ayarlarEkrani, denetimEkrani, menuEkrani] as const;
