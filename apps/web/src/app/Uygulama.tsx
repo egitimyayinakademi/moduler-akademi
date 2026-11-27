@@ -27,7 +27,7 @@ class EkranHataSiniri extends Component<{ children: ReactNode }, { hata: boolean
 function EkranGorunumu({ ekran }: { ekran: EkranTanimi }) {
   const kullanici = useOturum();
   const yerlesim = useYerlesim();
-  if (ekran.izin !== null && !izinVarMi(kullanici, ekran.izin)) {
+  if (ekran.izin !== null && !(typeof ekran.izin === "string" ? [ekran.izin] : ekran.izin).some((i) => izinVarMi(kullanici, i))) {
     return <p role="alert" className="bos-durum">Bu ekrana erişim izniniz yok.</p>;
   }
   const Gorunum = yerlesim === "mobile" ? ekran.mobile : ekran.web;

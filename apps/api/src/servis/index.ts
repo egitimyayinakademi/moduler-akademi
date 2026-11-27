@@ -1,5 +1,6 @@
 export * from "./ayar";
 export * from "./bildirim";
+export * from "./rapor";
 export * from "./baglam";
 export * from "./denetim";
 export * from "./ders-oturumu";

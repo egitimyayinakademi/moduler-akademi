@@ -21,3 +21,4 @@ export * from "./duzeltme";
 export * from "./paket";
 export * from "./iade-talep";
 export * from "./bildirim";
+export * from "./rapor";

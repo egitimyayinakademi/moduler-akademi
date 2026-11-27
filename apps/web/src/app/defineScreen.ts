@@ -12,8 +12,8 @@ export interface EkranTanimi {
   yol: string;
   /** Aynı ekranın iç içe yolları ("/ogretmenler/:id"). Görünüm parametreyi kendi okur; yerleşim değişse de durum yaşar. */
   altYollar?: readonly string[];
-  /** İzin anahtarı: rota korumasının kaynağı. null: izin aranmaz (Menü, Giriş). */
-  izin: string | null;
+  /** İzin anahtarı: rota korumasının kaynağı. Liste verilirse biri yeter (Raporlar). null: izin aranmaz (Menü, Giriş). */
+  izin: string | readonly string[] | null;
   /** true: kabuğun (menünün) dışında çizilir ve rotaya eklenmez: Giriş, Davet. */
   kabuksuz?: boolean;
   /**
