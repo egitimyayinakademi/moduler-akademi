@@ -190,9 +190,17 @@ describe("izinli menü", () => {
     expect(screen.queryByRole("link", { name: "Finans" })).not.toBeInTheDocument();
   });
 
-  it("izinsiz yol menüde yok, yer tutucu 'sayfa yok' der", () => {
-    sar(<Uygulama />, { kullanici: sahteKullanici("yonetici", { izinler: [] }), yol: "/raporlar" });
+  it("izinsiz yol menüde yok, yer tutucu 'sayfa yok' der; izinli ekranın izinsiz yolu erişim yok der", () => {
+    sar(<Uygulama />, { kullanici: sahteKullanici("yonetici", { izinler: [] }), yol: "/yok-boyle-bir-yol" });
     expect(screen.getByRole("heading", { name: "Sayfa bulunamadı" })).toBeInTheDocument();
+  });
+
+  it("Raporlar: iki rapor izninden biri olmadan ekran açılmaz, biri varsa açılır", () => {
+    const { unmount } = sar(<Uygulama />, { kullanici: sahteKullanici("yonetici", { izinler: [] }), yol: "/raporlar" });
+    expect(screen.getByRole("alert")).toHaveTextContent("erişim izniniz yok");
+    unmount();
+    sar(<Uygulama />, { kullanici: sahteKullanici("yonetici", { izinler: ["rapor.finans.goruntule"] }), yol: "/raporlar" });
+    expect(screen.queryByText(/erişim izniniz yok/)).not.toBeInTheDocument();
   });
 
   it("aynı hesap türünde izin kaldırılınca ekran kapanır", () => {

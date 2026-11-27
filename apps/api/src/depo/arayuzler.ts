@@ -1,4 +1,4 @@
-import type { EtkilenenOgrenci, HakSatirTuru, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -758,6 +758,7 @@ export interface Depolar {
   dekontDosya: DekontDosyaDeposu;
   iade: IadeDeposu;
   bildirim: BildirimDeposu;
+  rapor: RaporDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -944,4 +945,17 @@ export interface BildirimDeposu {
   /** Satır kendisinin ve okunmamışsa işaretler. Dönüş: satır bu aktöre ait mi (zaten okunmuş olsa da true). Başkasına ait/yok: false. */
   okunduYap(id: string, aliciId: string, tx: AktorTx): Promise<boolean>;
   tumunuOkunduYap(aliciId: string, tx: AktorTx): Promise<number>;
+}
+
+// ---- Faz 3 dilim 3: temel raporlar (yalnız okuma) -------------------------------------------------------------------------------------------------
+
+/** Tüm sorgular aktörün işleminde koşar: RLS satır görünürlüğünü belirler (izin eksikse boş sonuç). Gün sınırı Europe/Istanbul. */
+export interface RaporDeposu {
+  bugun(tx: AktorTx): Promise<string>;
+  dersGunleri(bas: string, bit: string, tx: AktorTx): Promise<DersRaporuGun[]>;
+  dersOgretmenleri(bas: string, bit: string, tx: AktorTx): Promise<DersRaporuOgretmen[]>;
+  minKatilimciIptali(bas: string, bit: string, tx: AktorTx): Promise<number>;
+  tahsilatGunleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuGun[]>;
+  tahsilatYontemleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuYontem[]>;
+  bekleyenOdemeler(tx: AktorTx): Promise<FinansRaporu["bekleyen"]>;
 }

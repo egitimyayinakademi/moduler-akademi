@@ -1,0 +1,17 @@
+/* Temel raporlar. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok, grafik yok (rakam ve satır). */
+.rp-sayfa { max-width: 880px; }
+.rp-aralik { display: grid; gap: 12px; margin: 16px 0; }
+.rp-tarihler { display: flex; gap: 12px; flex-wrap: wrap; }
+.rp-tam .rp-tarihler { display: grid; grid-template-columns: 1fr 1fr; }
+.rp-govde { display: grid; gap: 20px; }
+.rp-ozet { display: flex; gap: 32px; flex-wrap: wrap; margin: 0; }
+.rp-rakam { display: grid; gap: 2px; }
+.rp-rakam dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; }
+.rp-sayfa.mobil-sayfa .rp-ozet { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rp-alt { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.rp-tablo { width: 100%; border-collapse: collapse; }
+.rp-tablo th, .rp-tablo td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.rp-tablo thead th { font-weight: 500; color: var(--mi); }
+.rp-tablo .rp-sayi { text-align: right; font-variant-numeric: tabular-nums; }
+.rp-liste { list-style: none; margin: 0; padding: 0; }
+.rp-liste li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: var(--tap); align-items: center; }
