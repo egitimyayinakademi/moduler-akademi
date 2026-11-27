@@ -1,0 +1,14 @@
+/* Veli paneli. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.cc-sayfa { max-width: 720px; }
+.cc-ad { margin: 8px 0 16px; }
+.cc-govde { display: grid; gap: 20px; margin-top: 12px; }
+.cc-gun { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.cc-liste { list-style: none; margin: 0; padding: 0; }
+.cc-liste li { display: grid; grid-template-columns: 9.5rem 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: var(--tap); }
+.cc-ders { display: grid; gap: 2px; min-width: 0; }
+.cc-saat { font-variant-numeric: tabular-nums; }
+.cc-tam li { grid-template-columns: 1fr auto; }
+.cc-tam .cc-saat { grid-column: 1 / -1; }
+.cc-ozet { display: flex; gap: 32px; margin: 0; }
+.cc-ozet div { display: grid; gap: 2px; }
+.cc-ozet dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; }

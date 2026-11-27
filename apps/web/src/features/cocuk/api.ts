@@ -1,0 +1,45 @@
+import type { CocukDersi, CocukListesi, CocukOdemeleri, CocukOdemesi, CocukOzeti, CocukProgrami } from "@akademi/shared";
+import { apiGet } from "../../shared/api";
+import { ApiHata } from "../../shared/hata";
+
+export type { CocukDersi, CocukListesi, CocukOdemeleri, CocukOdemesi, CocukOzeti, CocukProgrami };
+
+const metin = (v: unknown): v is string => typeof v === "string";
+const sayi = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const nesne = (v: unknown): Record<string, unknown> => { if (!v || typeof v !== "object") throw new ApiHata("BILINMEYEN"); return v as Record<string, unknown>; };
+const dizi = (v: unknown): Record<string, unknown>[] => { if (!Array.isArray(v)) throw new ApiHata("BILINMEYEN"); return v.map(nesne); };
+const hata = (): never => { throw new ApiHata("BILINMEYEN"); };
+
+/** Biçim dışı yanıt hata sayılır (yanlış çocuğun ya da yanlış tutarın gösterilmesinden iyidir). Sözleşme: apps/api/src/rota/cocuk.ts. */
+export function cocuklarCoz(y: unknown): CocukListesi {
+  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata() })) };
+}
+
+export function programCoz(y: unknown): CocukProgrami {
+  const r = nesne(y);
+  return {
+    sunucuSaati: metin(r.sunucuSaati) ? r.sunucuSaati : hata(),
+    dersler: dizi(r.dersler).map((d) => ({
+      id: metin(d.id) ? d.id : hata(), kursAd: metin(d.kursAd) ? d.kursAd : hata(), ogretmenAd: metin(d.ogretmenAd) ? d.ogretmenAd : hata(),
+      baslangicAt: metin(d.baslangicAt) ? d.baslangicAt : hata(), bitisAt: metin(d.bitisAt) ? d.bitisAt : hata(), sureDk: sayi(d.sureDk) ? d.sureDk : hata(),
+      tur: d.tur === "grup" ? "grup" : d.tur === "bireysel" ? "bireysel" : hata(),
+      durum: metin(d.durum) ? (d.durum as CocukDersi["durum"]) : hata(), katilim: metin(d.katilim) ? d.katilim : null,
+    })),
+  };
+}
+
+export function odemelerCoz(y: unknown): CocukOdemeleri {
+  return {
+    odemeler: dizi(nesne(y).odemeler).map((o) => ({
+      id: metin(o.id) ? o.id : hata(), dersSayisi: sayi(o.dersSayisi) ? o.dersSayisi : hata(), dersTuru: o.dersTuru === "grup" ? "grup" : o.dersTuru === "bireysel" ? "bireysel" : hata(),
+      tutarKurus: sayi(o.tutarKurus) ? o.tutarKurus : hata(), yontem: o.yontem === "elden" ? "elden" : o.yontem === "havale" ? "havale" : hata(),
+      durum: metin(o.durum) ? o.durum : hata(), olusmaAt: metin(o.olusmaAt) ? o.olusmaAt : hata(),
+    })),
+  };
+}
+
+export const cocukApi = {
+  cocuklar: async (s?: AbortSignal) => cocuklarCoz(await apiGet("/cocuklarim", s)),
+  program: async (id: string, kapsam: "yaklasan" | "gecmis", s?: AbortSignal) => programCoz(await apiGet(`/cocuklarim/${encodeURIComponent(id)}/program?kapsam=${kapsam}`, s)),
+  odemeler: async (id: string, s?: AbortSignal) => odemelerCoz(await apiGet(`/cocuklarim/${encodeURIComponent(id)}/odemeler`, s)),
+};
