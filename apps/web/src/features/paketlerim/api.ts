@@ -1,0 +1,47 @@
+import type { IadeOnizlemeGorunumu, OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu } from "@akademi/shared";
+import { apiGet, apiPost } from "../../shared/api";
+import { ApiHata } from "../../shared/hata";
+
+export type { IadeOnizlemeGorunumu, OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu };
+
+const dizi = <T,>(y: unknown, alan: string): T[] => {
+  const v = (y as Record<string, unknown> | undefined)?.[alan];
+  if (!Array.isArray(v)) throw new ApiHata("BILINMEYEN");
+  return v as T[];
+};
+
+/** Sözleşme: apps/api/src/rota/paket.ts (/odemelerim) ve iade.ts (/paketlerim, /iade-taleplerim). Tutar ve iade hesabı sunucudandır. */
+export const paketlerimApi = {
+  paketler: async (s: AbortSignal) => dizi<OgrenciPaketGorunumu>(await apiGet("/paketlerim", s), "paketler"),
+  odemeler: async (s: AbortSignal) => dizi<OgrenciOdemeGorunumu>(await apiGet("/odemelerim", s), "odemeler"),
+  iadeler: async (s: AbortSignal) => dizi<OgrenciIadeTalebiGorunumu>(await apiGet("/iade-taleplerim", s), "iadeler"),
+  onizle: async (paketId: string, ders: number | null, s: AbortSignal): Promise<IadeOnizlemeGorunumu> => {
+    const y = await apiGet<{ onizleme?: IadeOnizlemeGorunumu }>(`/paketlerim/${encodeURIComponent(paketId)}/iade-onizleme${ders ? `?istenenDers=${ders}` : ""}`, s);
+    if (!y?.onizleme) throw new ApiHata("BILINMEYEN");
+    return y.onizleme;
+  },
+  iadeTalebi: async (paketId: string, g: { istenenDers?: number; gerekce?: string }, basliklar: Record<string, string>): Promise<OgrenciIadeTalebiGorunumu> => {
+    const y = await apiPost<{ iade?: OgrenciIadeTalebiGorunumu }>(`/paketlerim/${encodeURIComponent(paketId)}/iade-talebi`, g, basliklar);
+    if (!y?.iade) throw new ApiHata("BILINMEYEN");
+    return y.iade;
+  },
+  iadeIptal: async (id: string, basliklar: Record<string, string>) => { await apiPost(`/iade-taleplerim/${encodeURIComponent(id)}/iptal`, {}, basliklar); },
+  /** Dekont ham dosya gövdesidir (JSON değil); tür içerik imzasıyla sunucuda doğrulanır. Idempotent değil: aynı dosya sunucuda tek kayda iner. */
+  dekontYukle: async (odemeId: string, dosya: File): Promise<void> => {
+    let y: Response;
+    try {
+      y = await fetch(`/odemelerim/${encodeURIComponent(odemeId)}/dekont`, {
+        method: "POST", credentials: "include", body: dosya,
+        headers: { Accept: "application/json", "X-Istemci": "web", "Content-Type": dosya.type },
+      });
+    } catch {
+      throw new ApiHata("BAGLANTI_YOK");
+    }
+    if (y.ok) return;
+    let g: { kod?: unknown; parametreler?: unknown } = {};
+    try { g = (await y.json()) as typeof g; } catch { /* gövdesiz hata */ }
+    if (typeof g.kod !== "string") throw new ApiHata([502, 503, 504].includes(y.status) ? "BAGLANTI_YOK" : "BILINMEYEN");
+    const p = g.parametreler && typeof g.parametreler === "object" ? (g.parametreler as Record<string, string>) : {};
+    throw new ApiHata(g.kod, p);
+  },
+};
