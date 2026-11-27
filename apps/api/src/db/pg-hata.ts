@@ -52,6 +52,15 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   paket_tanimi_ad_uq: { kod: "CAKISMA", parametreler: { alan: "ad" } },
   satis_indirim_gerekce: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["indirimGerekce"] } },
   // 0024 DEFINER islevleri (iade/hak duzeltme): yetki, durum, iki kisi onayi, hesap, uygunluk.
+  // 0025 içe aktarım (paket.ice_aktar_paket / ice_aktarim_iptal ve tekil indeksler).
+  ice_aktarim_yetki: { kod: "YETKISIZ" },
+  ice_aktarim_bulunamadi: { kod: "BULUNAMADI" },
+  ice_aktarim_paket_tanimi: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "PAKET_KODU_BILINMIYOR" } },
+  ice_aktarim_hak_gecersiz: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "KALAN_HAK_GECERSIZ" } },
+  ice_aktarim_kullanilmis: { kod: "CAKISMA", parametreler: { kural: "AKTARIM_KULLANILMIS" } },
+  ice_aktarim_iptal_edildi: { kod: "CAKISMA", parametreler: { kural: "AKTARIM_ZATEN_IPTAL" } },
+  ice_aktarim_uygulandi_uq: { kod: "CAKISMA", parametreler: { kural: "DOSYA_ZATEN_AKTARILDI" } },
+  ice_aktarim_iptal_uq: { kod: "CAKISMA", parametreler: { kural: "AKTARIM_ZATEN_IPTAL" } },
   iade_yetki: { kod: "YETKISIZ" },
   iade_bulunamadi: { kod: "BULUNAMADI" },
   iade_durum: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "IADE_DURUMU_UYGUN_DEGIL" } },

@@ -1,4 +1,4 @@
--- 0025_bildirim (up)
+-- 0026_bildirim (up)
 -- Faz 3 dilim 1 (ekip/faz3/01_bildirim_cekirdegi.md; kullanici onayi 2026-11-27: yalniz uygulama ici, herkes alir). Kapi: sahiplik (RLS), tekrar gonderilmez.
 -- KAPSAM: bildirim.bildirim (outbox + uygulama ici bildirim merkezi, kanal simdilik yalniz 'uygulama'); bildirim.gonder DEFINER islevi (worker/tetikleyici icin);
 --   ilk uretici: ders oturumunun plani degisince (ders.ders_oturumu.plan_degisti_at) randevulu ogrencilere ve ogretmene bildirim (tetikleyici).

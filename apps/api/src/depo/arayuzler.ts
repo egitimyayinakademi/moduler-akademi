@@ -140,8 +140,8 @@ export interface AyarDeposu {
 }
 
 export interface IceAktarimGirdisi {
-  tur: "ogrenci";
-  asama: "on_izleme";
+  tur: "ogrenci" | "ogrenci_paket";
+  asama: "on_izleme" | "uygulandi";
   dosyaOzet: string;
   dosyaBayt: number;
   toplam: number;
@@ -150,8 +150,24 @@ export interface IceAktarimGirdisi {
   olusturanId: string;
 }
 
+export interface IceAktarimGecmisKaydi {
+  id: string;
+  asama: "uygulandi" | "iptal";
+  toplam: number;
+  olusmaAt: Date;
+  iptalEdildi: boolean;
+}
+
 export interface IceAktarimDeposu {
   ekle(g: IceAktarimGirdisi, baglam?: Baglam): Promise<{ id: string }>;
+  /** Aktif ve branşı olan paket tanımları (kod küçük harf anahtar). Satılamayan tanım aktarılamaz. */
+  paketTanimlari(baglam?: Baglam): Promise<Array<{ id: string; kod: string; dersSayisi: number }>>;
+  nesneEkle(kayitId: string, ogrenciId: string, baglam?: Baglam): Promise<void>;
+  /** DEFINER: paket + 'acilis' hak (0025). */
+  paketAc(g: { kayitId: string; ogrenciId: string; tanimId: string; kalan: number; bitis: string }, baglam?: Baglam): Promise<string>;
+  /** DEFINER: toplu iptal; iptal kaydının kimliği ve etkilenen öğrenci sayısı. */
+  iptalEt(kayitId: string, baglam?: Baglam): Promise<{ id: string; ogrenciSayisi: number }>;
+  gecmis(baglam?: Baglam): Promise<IceAktarimGecmisKaydi[]>;
 }
 
 export interface KullaniciKaydi {
@@ -774,7 +790,7 @@ export interface OgrenciDeposu {
   yinelenenVarMi(ad: string, soyad: string, dogumTarihi: string, tx: AktorTx): Promise<boolean>;
   /** Davet bekleyen hesap + öğrenci rolü; hesap kimliği döner. */
   hesapAc(g: { ad: string; soyad: string; eposta: string; telefon: string | null; verenId: string }, tx: AktorTx): Promise<string>;
-  profilEkle(g: { kullaniciId: string | null; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; kvkkOnayTarihi: string }, tx: AktorTx): Promise<string>;
+  profilEkle(g: { kullaniciId: string | null; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; kvkkOnayTarihi: string | null }, tx: AktorTx): Promise<string>;
   /** Telefonu tam eşleşen (normalize) silinmemiş veli. Veli olmayan hesap: null. */
   veliBulTelefon(telefon: string, tx: AktorTx): Promise<VeliBulgusu | null>;
   veliKilitle(veliId: string, tx: AktorTx): Promise<VeliBulgusu | null>;

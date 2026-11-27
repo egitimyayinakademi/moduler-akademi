@@ -206,3 +206,33 @@ describe("1 MiB en kötü girdiler doğrusal ve sınırlı (B-18)", () => {
     expect(dogrula(`A,B,1990-01-15,,a@${".".repeat(5000)}@`).satirlar[0]!.hatalar).toEqual(["HUCRE_GECERSIZ"]);
   });
 });
+
+describe("öğrenci CSV: paket ve kalan hak sütunları (dilim 6)", () => {
+  const paketler = new Map([["pk-10", { id: "t1", dersSayisi: 10 }]]);
+  const BUGUN = "2026-11-27";
+  const dogrula = (csv: string, uygula = false) => ogrenciCsvDogrula(csv, BUGUN, { paketler, uygula });
+  const B = "ad,soyad,dogum_tarihi,paket_kodu,kalan_hak,bitis_tarihi";
+
+  it("üç sütun ya hep ya hiç: yarım başlık dosya hatası, yarım satır PAKET_ALANLARI_EKSIK", () => {
+    expect(() => dogrula("ad,soyad,dogum_tarihi,paket_kodu\nA,B,2000-01-01,PK-10")).toThrowError(UygulamaHatasi);
+    const s = dogrula(`${B}\nA,B,2000-01-01,PK-10,3,2027-01-01\nC,D,2000-01-01,PK-10,,\nE,F,2000-01-01,,,`);
+    expect(s.satirlar.map((x) => x.hatalar)).toEqual([[], ["PAKET_ALANLARI_EKSIK"], []]);
+  });
+
+  it("kod büyük/küçük harfe duyarsız; bilinmeyen kod, sıfır/fazla/kesirli hak, geçmiş/biçimsiz bitiş hatalı", () => {
+    const s = dogrula(`${B}\nA,B,2000-01-01,pk-10,10,2027-01-01\nA,B2,2000-01-01,YOK,1,2027-01-01\nA,B3,2000-01-01,PK-10,0,2027-01-01\nA,B4,2000-01-01,PK-10,11,2027-01-01\nA,B5,2000-01-01,PK-10,1.5,2027-01-01\nA,B6,2000-01-01,PK-10,2,2026-11-27\nA,B7,2000-01-01,PK-10,2,yarin`);
+    expect(s.satirlar.map((x) => x.hatalar)).toEqual([
+      [], ["PAKET_KODU_BILINMIYOR"], ["KALAN_HAK_GECERSIZ"], ["KALAN_HAK_GECERSIZ"], ["KALAN_HAK_GECERSIZ"], ["BITIS_TARIHI_GECERSIZ"], ["BITIS_TARIHI_GECERSIZ"],
+    ]);
+  });
+
+  it("formül başlangıcı yeni sütunlarda da reddedilir", () => {
+    expect(dogrula(`${B}\nA,B,2000-01-01,=PK-10,2,2027-01-01`).satirlar[0]!.hatalar).toContain("FORMUL_ENJEKSIYONU");
+  });
+
+  it("uygulama aşamasında 18 yaş altı için veli TELEFONU şart; yalnız e-posta yetmez", () => {
+    const csv = "ad,soyad,dogum_tarihi,veli_eposta\nA,B,2015-01-01,v@ornek.test";
+    expect(dogrula(csv).satirlar[0]!.hatalar).toEqual([]);
+    expect(dogrula(csv, true).satirlar[0]!.hatalar).toEqual(["VELI_TELEFON_ZORUNLU"]);
+  });
+});

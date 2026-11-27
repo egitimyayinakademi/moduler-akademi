@@ -12,6 +12,8 @@ export const EYLEMLER: Record<string, { metin: string; ton: EtiketTonu }> = {
   "personel.davet_yenilendi": { metin: "Davet yenilendi", ton: "notr" },
   "personel.davet_kabul": { metin: "Davet kabul edildi", ton: "ok" },
   "ice_aktarim.on_izleme": { metin: "İçe aktarma ön izlemesi", ton: "notr" },
+  "ice_aktarim.uygulandi": { metin: "Veri içe aktarıldı", ton: "uyari" },
+  "ice_aktarim.iptal": { metin: "İçe aktarma geri alındı", ton: "uyari" },
   "oturum.giris_basarili": { metin: "Giriş yapıldı", ton: "ok" },
   "oturum.giris_basarisiz": { metin: "Giriş denemesi başarısız", ton: "sorun" },
   "oturum.kod_gonderildi": { metin: "Doğrulama kodu gönderildi", ton: "notr" },

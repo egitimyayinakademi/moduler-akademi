@@ -20,6 +20,7 @@ import "./features/paket/paket.css";
 import "./features/satis/satis.css";
 import "./features/paketlerim/paketlerim.css";
 import "./features/finans/finans.css";
+import "./features/iceaktar/iceaktar.css";
 import "./features/iade/iade.css";
 import "./features/bildirim/bildirim.css";
 import "./features/ogretmen/ogretmen.css";
