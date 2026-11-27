@@ -131,6 +131,12 @@ Betiği çalıştıran kişi sunucuya zaten root olarak erişebiliyor; bu betik 
 
 İlk derleme imaj ve önbellek için diskte birkaç GB yer tutar (boş alan ~13 GB). Derleme sonrası kullanılmayan önbellek `docker builder prune` ile temizlenir (silme olduğu için onayla).
 
+## Zamanlı işler (worker, Faz 3 dilim 2)
+
+`worker` kapsayıcısı (aynı imaj, `src/worker.ts`) pg-boss ile üç iş çalıştırır: ders hatırlatması (dakikada), hak bitiş uyarısı (10 dakikada), minimum katılımcı kontrolü (5 dakikada, **yalnız `OTOMATIK_MIN_IPTAL=1` ise**). Bildirimler yalnız uygulama içi.
+Kurulum sırası (migrasyon 0027 uygulandıktan ve `akademi_app.sql` yeniden çalıştırıldıktan sonra): `... --profile arac run --rm kuyruk` (pgboss şeması, kuyruklar, uygulama rolüne DML; migrasyon rolüyle), sonra `... up -d worker`. Worker DDL yapmaz, yeni kuyruk eklenirse `kuyruk` adımı tekrarlanır. Günlük: `docker logs akademi-worker`.
+Otomatik iptal açılınca grup dersi, yayında olup `min_katilimci.kontrol_saat` (varsayılan 24) kala asgarinin altındaysa **sistem** adına iptal edilir; ödenmiş randevulara telafi hakkı yazılır, yer tutma (ödenmemiş) randevularda hak doğmaz, öğrenci/öğretmen/personele bildirim gider. Kapatmak için `OTOMATIK_MIN_IPTAL=0` ve `up -d worker`. Geri alma yok: iptal edilen ders elle yeniden planlanır.
+
 ## Geri dönüş
 
 - **Yayın hatası:** `docker compose ... stop web api`, `/opt/yap-ozel-ders/ops/sites/akademi.caddy` dosyasını silip `caddy reload`. Diğer siteler etkilenmez.

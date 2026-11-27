@@ -1,0 +1,41 @@
+import type { PgBoss } from "pg-boss";
+import type { IsGunlugu, OtomatikIsServisi } from "../servis/otomatik-is";
+import { gunlukHatasi } from "../db/pg-hata";
+
+/** Kuyruk adları ve cron çizelgesi (UTC dakika sınırı; iş mantığı "şimdi"ye göre pencere hesaplar, cron aralığına bağlı değildir). */
+export const ISLER = {
+  hatirlatma: { kuyruk: "ders-hatirlatma", cron: "* * * * *" },
+  hakBitis: { kuyruk: "hak-bitis-uyari", cron: "*/10 * * * *" },
+  minKatilimci: { kuyruk: "min-katilimci-kontrol", cron: "*/5 * * * *" },
+} as const;
+
+export interface IsSecenekleri {
+  /** `OTOMATIK_MIN_IPTAL=1`: varsayılan KAPALI. Kapalıyken min katılımcı kontrolü zamanlanmaz (iş listesindeki "min altı" elle karar olarak kalır). */
+  otomatikMinIptal: boolean;
+}
+
+/** Kuyrukları kurar (yoksa), çizelgeleri yazar, çalışanları bağlar. Kapalı özelliğin eski çizelgesi kaldırılır. Dönüş: bağlanan kuyruk adları. */
+export async function isleriKur(boss: PgBoss, servis: OtomatikIsServisi, gunluk: IsGunlugu, sec: IsSecenekleri): Promise<string[]> {
+  const tanim: { is: (typeof ISLER)[keyof typeof ISLER]; calis: () => Promise<unknown>; etkin: boolean }[] = [
+    { is: ISLER.hatirlatma, calis: () => servis.hatirlatmalariUret(), etkin: true },
+    { is: ISLER.hakBitis, calis: () => servis.hakBitisUyarilariniUret(), etkin: true },
+    { is: ISLER.minKatilimci, calis: () => servis.minKatilimciKontrol(), etkin: sec.otomatikMinIptal },
+  ];
+  const bagli: string[] = [];
+  for (const { is, calis, etkin } of tanim) {
+    await boss.createQueue(is.kuyruk, { retryLimit: 1, expireInSeconds: 300 });
+    if (!etkin) { await boss.unschedule(is.kuyruk); continue; }
+    await boss.schedule(is.kuyruk, is.cron);
+    await boss.work(is.kuyruk, async () => {
+      try {
+        const sonuc = await calis();
+        if (sonuc && (typeof sonuc === "number" ? sonuc > 0 : (sonuc as { iptal?: number }).iptal)) gunluk.info({ is: is.kuyruk, sonuc }, "zamanli is tamamlandi");
+      } catch (e) {
+        gunluk.error({ ...gunlukHatasi(e), is: is.kuyruk }, "zamanli is basarisiz");
+        throw e; // pg-boss yeniden dener (retryLimit); işler idempotent
+      }
+    });
+    bagli.push(is.kuyruk);
+  }
+  return bagli;
+}
