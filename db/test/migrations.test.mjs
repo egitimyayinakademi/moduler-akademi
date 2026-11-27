@@ -63,7 +63,7 @@ describe('migrasyon calistirici', () => {
   after(async () => { await db.close(); });
 
   test('dosya cifti ve numaralandirma dogru (0001..0015, hepsi up+down)', () => {
-    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024']);
+    assert.deepEqual(mig.map((m) => m.surum), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025']);
     for (const m of mig) {
       assert.match(m.upSql, /VERI ETKISI/, `${m.surum} up basinda veri etkisi notu yok`);
       assert.match(m.downSql, /VERI ETKISI/, `${m.surum} down basinda veri etkisi notu yok`);
@@ -71,7 +71,7 @@ describe('migrasyon calistirici', () => {
   });
 
   test('tum up dosyalari sirayla uygulanir; ikinci calistirma bir sey yapmaz', async () => {
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025']);
     assert.deepEqual(await yukari(a, mig), []);
     assert.deepEqual(await sema(db), ['ders', 'kimlik', 'kisi', 'paket', 'sistem']);
   });
@@ -756,18 +756,111 @@ describe('migrasyon calistirici', () => {
     after(async () => { await db14.close(); });
   });
 
+  describe('0025 bildirim (Faz 3 dilim 1)', () => {
+    let db; let b;
+    const kul = async (ad) => (await db.query(`INSERT INTO kimlik.kullanici (telefon, ad, soyad) VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, $1, 'B') RETURNING id`, [ad])).rows[0].id;
+    const say = async (alici) => Number((await db.query(`SELECT count(*) AS n FROM bildirim.bildirim WHERE alici_id = $1`, [alici])).rows[0].n);
+    before(async () => {
+      db = new PGlite({ extensions: { btree_gist } });
+      await yukari(adaptor(db), mig);
+      b = (a, m, h, t = null, tk = 'x1') => db.query(`SELECT bildirim.gonder($1, $2, $3, $4, $5, $6) AS id`, [a, m, h, 'Metin', t, tk]);
+    });
+    after(async () => { await db.close(); });
+
+    test('gonder: ayni (alici, olay, tekrar) ikinci kez yazilmaz; hedef yol yalniz goreli uygulama yolu', async () => {
+      const k = await kul('G');
+      assert.ok((await b(k, 'deneme.olay', 'Baslik', '/randevularim')).rows[0].id);
+      assert.equal((await b(k, 'deneme.olay', 'Baslik', '/randevularim')).rows[0].id, null);
+      assert.ok((await b(k, 'deneme.olay', 'Baslik', null, 'x2')).rows[0].id);
+      assert.equal(await say(k), 2);
+      await assert.rejects(() => b(k, 'deneme.olay', 'B', '//kotu.example', 'x3'), /bildirim_hedef_yol_check/);
+      await assert.rejects(() => b(k, 'deneme.olay', 'B', 'https://kotu.example', 'x4'), /bildirim_hedef_yol_check/);
+      await assert.rejects(() => b(k, 'Kotu Olay', 'B', null, 'x5'), /bildirim_olay_check/);
+    });
+
+    test('degistirilemez: yalniz okundu_at ilk kez yazilir, geri alinmaz; silinemez', async () => {
+      const k = await kul('D');
+      await b(k, 'deneme.olay', 'Baslik');
+      await hataVerir(db, `UPDATE bildirim.bildirim SET baslik = 'Yeni' WHERE alici_id = '${k}'`, /ilk kez yazilabilir/);
+      await db.query(`UPDATE bildirim.bildirim SET okundu_at = now() WHERE alici_id = '${k}'`);
+      await hataVerir(db, `UPDATE bildirim.bildirim SET okundu_at = NULL WHERE alici_id = '${k}'`, /ilk kez yazilabilir/);
+      await hataVerir(db, `DELETE FROM bildirim.bildirim WHERE alici_id = '${k}'`, /bildirim silinemez/);
+      await hataVerir(db, `TRUNCATE bildirim.bildirim`, /bildirim silinemez/);
+    });
+
+    test('ders plani degisince: randevulu girisli ogrenciye ve ogretmene; girissiz ogrenciye, taslak derse ve ayni degisime tekrar yok', async () => {
+      const uOgr = await kul('Ogr');
+      const { rows: [o1] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi, kullanici_id) VALUES ('Giris','Li','2000-01-01', $1) RETURNING id`, [uOgr]);
+      const { rows: [o2] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Giris','Siz','2014-01-01') RETURNING id`);
+      const rv = await randevuOlustur(db, o1.id, 'grup');
+      await db.query(`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES ('${rv.oturumId}', '${o2.id}', 'onaylandi', now() + interval '1 day')`);
+      const { rows: [ogr] } = await db.query(`SELECT p.kullanici_id FROM ders.ders_oturumu d JOIN kisi.ogretmen_profili p ON p.id = d.ogretmen_id WHERE d.id = '${rv.oturumId}'`);
+      assert.equal(await say(uOgr) + await say(ogr.kullanici_id), 0);
+      await db.query(`UPDATE ders.ders_oturumu SET plan_degisti_at = '2031-02-01 10:00+00' WHERE id = '${rv.oturumId}'`);
+      assert.equal(await say(uOgr), 1);
+      assert.equal(await say(ogr.kullanici_id), 1);
+      const { rows: [m] } = await db.query(`SELECT olay, hedef_yol, kanal FROM bildirim.bildirim WHERE alici_id = '${uOgr}'`);
+      assert.deepEqual([m.olay, m.hedef_yol, m.kanal], ['ders.plan_degisti', '/randevularim', 'uygulama']);
+      // ayni degere tekrar yazmak (tetikleyici calismaz) ve ayni anahtarla yeniden tetikleme yeni bildirim uretmez
+      await db.query(`UPDATE ders.ders_oturumu SET plan_degisti_at = '2031-02-01 10:00+00' WHERE id = '${rv.oturumId}'`);
+      assert.equal(await say(uOgr), 1);
+      // yeni degisim yeni bildirimdir
+      await db.query(`UPDATE ders.ders_oturumu SET plan_degisti_at = '2031-02-02 10:00+00' WHERE id = '${rv.oturumId}'`);
+      assert.equal(await say(uOgr), 2);
+      // plan disi guncelleme bildirim uretmez
+      await db.query(`UPDATE ders.ders_oturumu SET min_kontenjan = 1 WHERE id = '${rv.oturumId}'`);
+      assert.equal(await say(uOgr), 2);
+    });
+
+    test('RLS: kullanici yalniz kendi bildirimini okur ve yalniz kendi satirinin okundu_at alanini yazar; aktorsuz hicbir sey gorunmez', async () => {
+      const k1 = await kul('R1'); const k2 = await kul('R2');
+      await db.query(`CREATE ROLE bildirim_test_app NOLOGIN`);
+      await db.query(`GRANT USAGE ON SCHEMA bildirim, ders TO bildirim_test_app`);
+      await db.query(`GRANT SELECT, INSERT ON bildirim.bildirim TO bildirim_test_app`);
+      await db.query(`GRANT UPDATE (okundu_at) ON bildirim.bildirim TO bildirim_test_app`);
+      await db.query(`GRANT EXECUTE ON FUNCTION ders.rls_aktor() TO bildirim_test_app`);
+      await b(k1, 'rls.olay', 'K1'); await b(k2, 'rls.olay', 'K2');
+      const aktor = async (id, fn) => {
+        await db.query(`SET ROLE bildirim_test_app`);
+        await db.query(`SELECT set_config('app.aktor_id', $1, false)`, [id ?? '']);
+        try { return await fn(); } finally { await db.query(`RESET ROLE`); await db.query(`SELECT set_config('app.aktor_id', '', false)`); }
+      };
+      assert.deepEqual(await aktor(k1, async () => (await db.query(`SELECT baslik FROM bildirim.bildirim`)).rows.map((r) => r.baslik)), ['K1']);
+      assert.deepEqual(await aktor(null, async () => (await db.query(`SELECT 1 FROM bildirim.bildirim`)).rows), []);
+      // baska kullanicinin satirini guncelleme: 0 satir etkilenir
+      const r = await aktor(k1, () => db.query(`UPDATE bildirim.bildirim SET okundu_at = now() WHERE alici_id = '${k2}'`));
+      assert.equal(r.affectedRows, 0);
+      const r2 = await aktor(k1, () => db.query(`UPDATE bildirim.bildirim SET okundu_at = now() WHERE alici_id = '${k1}'`));
+      assert.equal(r2.affectedRows, 1);
+      // aktor yokken ekleme reddedilir; ekleme yetkisi baslik gibi kolonlari guncelleme yetkisi vermez
+      await assert.rejects(() => aktor(null, () => db.query(`INSERT INTO bildirim.bildirim (alici_id, olay, baslik, metin, tekrar_anahtari) VALUES ('${k1}', 'a.b', 'B', 'M', 't')`)), /row-level security/);
+      await assert.rejects(() => aktor(k1, () => db.query(`UPDATE bildirim.bildirim SET baslik = 'x' WHERE alici_id = '${k1}'`)), /permission denied/);
+    });
+
+    test('down: tetikleyici, islevler ve sema kalkar; plan degisimi hata vermez', async () => {
+      const d = new PGlite({ extensions: { btree_gist } });
+      const ad = adaptor(d);
+      await yukari(ad, mig);
+      await asagi(ad, mig, { adim: 1 });
+      assert.equal((await d.query(`SELECT 1 FROM pg_namespace WHERE nspname = 'bildirim'`)).rows.length, 0);
+      assert.equal((await d.query(`SELECT 1 FROM pg_trigger WHERE tgname = 'ders_oturumu_z_bildirim'`)).rows.length, 0);
+      await d.close();
+    });
+  });
+
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
-    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0024', '0023', '0022', '0021', '0020', '0019', '0018', '0017', '0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
+    assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), ['0025', '0024', '0023', '0022', '0021', '0020', '0019', '0018', '0017', '0016', '0015', '0014', '0013', '0012', '0011', '0010', '0009', '0008', '0007', '0006', '0005', '0004', '0003', '0002', '0001']);
     assert.deepEqual(await sema(db), []);
     const kalan = await db.query(`SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema','public')`);
     assert.deepEqual(kalan.rows, []);
     const d = await durum(a, mig);
     assert.deepEqual(d.uygulanan, []);
     // yeniden up (down'larin temiz oldugunun kaniti)
-    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024']);
+    assert.deepEqual(await yukari(a, mig), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0017', '0018', '0019', '0020', '0021', '0022', '0023', '0024', '0025']);
   });
 
   test('--steps ve --to ile kismi geri alma; degistirilmis up dosyasi yakalanir', async () => {
+    assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0025']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0024']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0023']);
     assert.deepEqual(await asagi(a, mig, { adim: 1 }), ['0022']);
