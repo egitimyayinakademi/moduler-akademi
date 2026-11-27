@@ -80,7 +80,7 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
     return k!.id;
   }
 
-  async profilEkle(g: { kullaniciId: string | null; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; kvkkOnayTarihi: string }, tx: AktorTx): Promise<string> {
+  async profilEkle(g: { kullaniciId: string | null; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; kvkkOnayTarihi: string | null }, tx: AktorTx): Promise<string> {
     const [p] = await tx<{ id: string }[]>`
       INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi, hesap_durumu, kvkk_onay_at)
       VALUES (${g.kullaniciId}, ${g.ad}, ${g.soyad}, ${g.dogumTarihi}::date, ${g.hesapDurumu}, ${g.kvkkOnayTarihi}::date) RETURNING id`;

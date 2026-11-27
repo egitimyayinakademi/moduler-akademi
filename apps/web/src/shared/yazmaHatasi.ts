@@ -8,6 +8,15 @@ const KURALLAR: Record<string, string> = {
   PERSONEL_HEDEFI: "Bu kişinin personel rolü de var. Bu değişikliği yalnız Süper yönetici yapabilir.",
   KENDI_HESABI: "Kendi kaydınızı buradan değiştiremezsiniz. Bunu başka bir yetkili yapabilir.",
   KENDI_ROLU: "Kendi rolünüzü değiştiremezsiniz. Bunu başka bir Süper yönetici yapabilir.",
+  // İçe aktarım (Faz 2 dilim 6)
+  AKTARIM_HATALI_SATIR: "Dosyada {hatali} hatalı satır var. Düzeltip dosyayı yeniden seçin; hiçbir kayıt yazılmadı.",
+  DOSYA_ZATEN_AKTARILDI: "Bu dosya daha önce aktarılmış. Aynı dosya ikinci kez aktarılamaz.",
+  AKTARIM_KULLANILMIS: "Bu aktarımdaki öğrenci ya da paket aktarımdan sonra kullanılmış. Geri alınamaz; hak düzeltmesi gerekirse Finans'tan yapın.",
+  AKTARIM_ZATEN_IPTAL: "Bu aktarım zaten geri alınmış.",
+  BASLIK_EKSIK: "Dosyanın başlık satırında zorunlu sütun eksik (ad, soyad, dogum_tarihi; paket için üçü birden: paket_kodu, kalan_hak, bitis_tarihi).",
+  KODLAMA_GECERSIZ: "Dosya UTF-8 olarak kaydedilmeli. Tablo programında “CSV UTF-8” seçip yeniden kaydedin.",
+  SATIR_SINIRI: "Dosyada en çok 5000 satır olabilir. Dosyayı bölün.",
+  BOS_DOSYA: "Dosya boş görünüyor.",
   DAVET_DURUMU_UYGUN_DEGIL: "Bu hesap davet beklemiyor, yeni davet oluşturulamaz.",
 };
 

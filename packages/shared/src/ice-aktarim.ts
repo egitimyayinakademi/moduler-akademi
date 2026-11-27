@@ -23,6 +23,12 @@ export const ICE_AKTARIM_SATIR_HATALARI = [
   "FORMUL_ENJEKSIYONU",
   "SUTUN_SAYISI",
   "HUCRE_GECERSIZ",
+  // Dilim 6: isteğe bağlı paket sütunları (paket_kodu, kalan_hak, bitis_tarihi) ve uygulama aşaması.
+  "PAKET_ALANLARI_EKSIK",
+  "PAKET_KODU_BILINMIYOR",
+  "KALAN_HAK_GECERSIZ",
+  "BITIS_TARIHI_GECERSIZ",
+  "VELI_TELEFON_ZORUNLU",
 ] as const;
 export type IceAktarimSatirHatasi = (typeof ICE_AKTARIM_SATIR_HATALARI)[number];
 
@@ -54,3 +60,26 @@ export const onIzlemeYanitiSemasi = z.object({
   satirlar: z.array(onIzlemeSatiriSemasi),
 });
 export type OnIzlemeYaniti = z.infer<typeof onIzlemeYanitiSemasi>;
+
+/** Uygulama aşaması (POST /ice-aktarim/ogrenci/uygula): öğrenci + isteğe bağlı paket ve kalan hak. Satır verisi yanıtta yok. */
+export const iceAktarimUygulaYanitiSemasi = z.object({
+  kayitId: z.string(),
+  olusturulan: z.number(),
+  mevcutAtlanan: z.number(),
+  paketAcilan: z.number(),
+  hakToplam: z.number(),
+});
+export type IceAktarimUygulaYaniti = z.infer<typeof iceAktarimUygulaYanitiSemasi>;
+
+export const iceAktarimIptalYanitiSemasi = z.object({ kayitId: z.string(), iptalEdilen: z.number() });
+export type IceAktarimIptalYaniti = z.infer<typeof iceAktarimIptalYanitiSemasi>;
+
+/** GET /ice-aktarim/gecmis satırı: yalnız sayılar ve zaman; dosya içeriği yok. */
+export const iceAktarimGecmisSatiriSemasi = z.object({
+  id: z.string(),
+  asama: z.enum(["uygulandi", "iptal"]),
+  toplam: z.number(),
+  olusmaAt: z.string(),
+  iptalEdildi: z.boolean(),
+});
+export type IceAktarimGecmisSatiri = z.infer<typeof iceAktarimGecmisSatiriSemasi>;
