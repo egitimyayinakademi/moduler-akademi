@@ -2,6 +2,7 @@ import { HassasAkis } from "../../../app/hassasIslem";
 import { Bos, Hata, Yukleniyor } from "../../../ui";
 import { islemOzeti, useFinans } from "../hooks";
 import { paraYaz } from "../model";
+import { FinansSekmeleri } from "../../iade/sekmeler";
 import { Ayrinti, BOS_METNI, DurumEtiketi, Eylemler, Hatalar, SatirAlt } from "../ortak";
 
 /** WEB: solda en eski üstte kuyruk, sağda seçili ödemenin ayrıntısı ve kararı. ↑↓ ile gezilir; onay yalnız düğmeyle (kazara onay olmasın). */
@@ -16,6 +17,7 @@ export function FinansWeb() {
           <p className="soluk">Ödeme kuyruğu, en eski üstte. Soldan seçin, sağda dekontu kontrol edip karar verin.</p>
         </div>
       </header>
+      <FinansSekmeleri etkin="bekleyenler" />
       <Hatalar />
       {k.yukleniyor && <Yukleniyor />}
       {k.hata && <Hata tekrar={k.yenile}>{k.hata}</Hata>}

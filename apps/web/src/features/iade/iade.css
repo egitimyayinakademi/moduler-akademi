@@ -1,0 +1,33 @@
+/* Finans > İade ve düzeltme. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.i-sekmeler { display: flex; gap: 16px; margin: 0 0 16px; border-bottom: 1px solid var(--line); }
+.i-sekmeler a { padding: 8px 0; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.i-sekmeler a[aria-current="page"] { color: inherit; border-bottom-color: currentColor; font-weight: 600; }
+.i-govde { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+.i-sol { display: grid; gap: 12px; }
+.i-ara { font-size: 1rem; margin: 8px 0 0; color: var(--muted); }
+.i-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.i-liste button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.i-liste button[aria-pressed="true"] { border-color: var(--text, currentColor); background: var(--surface); }
+.i-ad { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.i-panel { background: var(--surface); border-radius: var(--r); padding: 20px 24px; display: grid; gap: 16px; min-width: 0; }
+.i-ayrinti, .i-form, .i-eylem, .i-tamamla { display: grid; gap: 12px; }
+.i-form h2, .i-baslik h2 { margin: 0; }
+.i-baslik { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.i-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.i-kv dt { color: var(--muted); }
+.i-kv dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.i-onizleme { padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r); }
+.i-kod { font-family: ui-monospace, monospace; }
+.i-uyari { margin: 0; padding: 8px 12px; border-radius: var(--r); border: 1px solid var(--line); }
+.i-bilgi { margin: 0; color: var(--muted); }
+.i-adimlar { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.i-adimlar li[data-durum="bitti"] { color: var(--muted); }
+.i-adimlar li[data-durum="bitti"]::after { content: " ✓"; }
+.i-adimlar li[data-durum="simdi"] { font-weight: 600; }
+.i-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.i-dugmeler-tam { display: grid; }
+.i-mobil { display: grid; gap: 12px; }
+.i-mobil .i-sekmeler { margin: 8px 0 0; }
+.i-geri { justify-self: start; }
+.i-kart { background: var(--surface); border-radius: var(--r); padding: 16px 20px; }
+@media (max-width: 900px) { .i-govde { grid-template-columns: minmax(0, 1fr); } }
