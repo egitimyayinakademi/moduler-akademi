@@ -757,6 +757,7 @@ export interface Depolar {
   paket: PaketDeposu;
   dekontDosya: DekontDosyaDeposu;
   iade: IadeDeposu;
+  bildirim: BildirimDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -928,4 +929,19 @@ export interface IadeDeposu {
   duzeltmeBul(id: string, tx: AktorTx): Promise<HakDuzeltmeKaydi | null>;
   duzeltmeler(durum: string | undefined, tx: AktorTx): Promise<HakDuzeltmeKaydi[]>;
   ogrenciPaketleri(aktorId: string, tx: AktorTx): Promise<OgrenciPaketKaydi[]>;
+}
+
+// ---- Faz 3 dilim 1: uygulama içi bildirim merkezi -----------------------------------------------------------------------------------------------
+
+export interface BildirimKaydi {
+  id: string; olay: string; baslik: string; metin: string; hedefYol: string | null; olusmaAt: Date; okunduAt: Date | null;
+}
+
+/** Hepsi aktörün KENDİ satırı (RLS ikinci kilit; sorgu da alici_id ile süzer). */
+export interface BildirimDeposu {
+  listele(g: { aliciId: string; yalnizOkunmamis: boolean; limit: number; oncesi: string | null }, tx: AktorTx): Promise<BildirimKaydi[]>;
+  okunmamisSayisi(aliciId: string, tx: AktorTx): Promise<number>;
+  /** Satır kendisinin ve okunmamışsa işaretler. Dönüş: satır bu aktöre ait mi (zaten okunmuş olsa da true). Başkasına ait/yok: false. */
+  okunduYap(id: string, aliciId: string, tx: AktorTx): Promise<boolean>;
+  tumunuOkunduYap(aliciId: string, tx: AktorTx): Promise<number>;
 }
