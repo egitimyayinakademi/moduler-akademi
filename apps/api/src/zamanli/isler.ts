@@ -7,6 +7,8 @@ export const ISLER = {
   hatirlatma: { kuyruk: "ders-hatirlatma", cron: "* * * * *" },
   hakBitis: { kuyruk: "hak-bitis-uyari", cron: "*/10 * * * *" },
   minKatilimci: { kuyruk: "min-katilimci-kontrol", cron: "*/5 * * * *" },
+  /** Günlük; Türkiye saatiyle 03:05 (UTC 00:05). Kaçan tur bir sonraki gün telafi edilir (iş "şimdi"ye göre süresi geçmiş tüm paketleri işler). */
+  sureSonu: { kuyruk: "sure-sonu", cron: "5 0 * * *" },
 } as const;
 
 export interface IsSecenekleri {
@@ -20,6 +22,7 @@ export async function isleriKur(boss: PgBoss, servis: OtomatikIsServisi, gunluk:
     { is: ISLER.hatirlatma, calis: () => servis.hatirlatmalariUret(), etkin: true },
     { is: ISLER.hakBitis, calis: () => servis.hakBitisUyarilariniUret(), etkin: true },
     { is: ISLER.minKatilimci, calis: () => servis.minKatilimciKontrol(), etkin: sec.otomatikMinIptal },
+    { is: ISLER.sureSonu, calis: () => servis.sureSonuIsle(), etkin: true },
   ];
   const bagli: string[] = [];
   for (const { is, calis, etkin } of tanim) {

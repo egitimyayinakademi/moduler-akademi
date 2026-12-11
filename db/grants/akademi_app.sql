@@ -87,3 +87,5 @@ GRANT SELECT ON bildirim.bildirim TO akademi_app;
 GRANT UPDATE (okundu_at) ON bildirim.bildirim TO akademi_app;
 -- Zamanli isler (0027, Faz 3 dilim 2): worker yalniz bu iki argumansiz, idempotent DEFINER islevi cagirir (alici ve metin veritabani durumundan gelir).
 GRANT EXECUTE ON FUNCTION bildirim.ders_hatirlatmalari_uret(), bildirim.hak_bitis_uyarilari_uret() TO akademi_app;
+-- Sure sonu (0029): worker gunluk argumansiz, idempotent DEFINER isi cagirir; 'sure_sonu' turu uygulama rolunden dogrudan yazilamaz (tur kilidi).
+GRANT EXECUTE ON FUNCTION paket.sure_sonu_isle() TO akademi_app;

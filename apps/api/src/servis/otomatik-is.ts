@@ -37,6 +37,12 @@ export class OtomatikIsServisi {
     return r?.n ?? 0;
   }
 
+  /** Süre sonu (karar 40): süresi dolan paketin kalan hakkı `sure_sonu` satırıyla düşülür; iş tamamen DB işlevinde (0029). Dönüş: işlenen paket sayısı. */
+  async sureSonuIsle(): Promise<number> {
+    const [r] = await this.sql<{ n: number }[]>`SELECT paket.sure_sonu_isle() AS n`;
+    return r?.n ?? 0;
+  }
+
   /**
    * Asgari katılımcı kontrolü. Aday: yayındaki GRUP dersi, başlamamış, `min_katilimci.kontrol_saat` penceresine girmiş, o saatte zaten yayında olan
    * (yayınlanma <= başlangıç - kontrol saati: öğrencilere kontrol anına kadar yer tutma şansı verilmiş), yer tutan sayısı asgarinin altında.

@@ -35,7 +35,7 @@ const once = calistir('down', '--to', '0000', '--yes');
 const sql0 = postgres(url, { max: 1, onnotice: () => {} });
 if (once.status !== 0) {
   console.log('down durdu (zincirli hak satiri beklenir); sert sifirlama: DROP SCHEMA ... CASCADE');
-  try { await sql0.unsafe('DROP SCHEMA IF EXISTS ders, paket, sistem, kisi, kimlik CASCADE; DROP EXTENSION IF EXISTS btree_gist; DROP TABLE IF EXISTS public.sema_gecmisi;'); } finally { await sql0.end(); }
+  try { await sql0.unsafe('DROP SCHEMA IF EXISTS bildirim, ders, paket, sistem, kisi, kimlik CASCADE; DROP EXTENSION IF EXISTS btree_gist; DROP TABLE IF EXISTS public.sema_gecmisi;'); } finally { await sql0.end(); }
 } else { await sql0.end(); }
 calistirZorunlu('up');
 const sql = postgres(url, { max: 1, onnotice: () => {} });

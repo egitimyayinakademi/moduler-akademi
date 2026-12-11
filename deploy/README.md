@@ -135,6 +135,8 @@ Betiği çalıştıran kişi sunucuya zaten root olarak erişebiliyor; bu betik 
 
 `worker` kapsayıcısı (aynı imaj, `src/worker.ts`) pg-boss ile üç iş çalıştırır: ders hatırlatması (dakikada), hak bitiş uyarısı (10 dakikada), minimum katılımcı kontrolü (5 dakikada, **varsayılan AÇIK**: pilot kararı; `OTOMATIK_MIN_IPTAL=0` kapatır). Bildirimler yalnız uygulama içi.
 Kurulum sırası (migrasyon 0027 uygulandıktan ve `akademi_app.sql` yeniden çalıştırıldıktan sonra): `... --profile arac run --rm kuyruk` (pgboss şeması, kuyruklar, uygulama rolüne DML; migrasyon rolüyle), sonra `... up -d worker`. Worker DDL yapmaz, yeni kuyruk eklenirse `kuyruk` adımı tekrarlanır. Günlük: `docker logs akademi-worker`.
+
+Süre sonu (0029): `sure-sonu` kuyruğu her gün 00:05 UTC (03:05 TR) çalışır; 0029 + grants sonrası `kuyruk` adımı yeniden çalıştırılmalı, sonra worker yeniden başlatılır. İlk turda geçmişte süresi dolmuş tüm aktif paketlerin kalan hakkı düşülür (tur başına 500 paket).
 Otomatik iptal açıkken grup dersi, yayında olup `min_katilimci.kontrol_saat` (varsayılan 24) kala asgarinin altındaysa **sistem** adına iptal edilir; ödenmiş randevulara telafi hakkı yazılır, yer tutma (ödenmemiş) randevularda hak doğmaz, öğrenci/öğretmen/personele bildirim gider. Kapatmak için `OTOMATIK_MIN_IPTAL=0` ve `up -d worker`. Geri alma yok: iptal edilen ders elle yeniden planlanır.
 
 ## Geri dönüş
