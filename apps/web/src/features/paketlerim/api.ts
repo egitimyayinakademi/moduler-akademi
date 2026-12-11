@@ -1,4 +1,4 @@
-import type { IadeOnizlemeGorunumu, OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu } from "@akademi/shared";
+import type { KartOdemeBaslatYaniti, IadeOnizlemeGorunumu, OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 
@@ -24,6 +24,12 @@ export const paketlerimApi = {
     const y = await apiPost<{ iade?: OgrenciIadeTalebiGorunumu }>(`/paketlerim/${encodeURIComponent(paketId)}/iade-talebi`, g, basliklar);
     if (!y?.iade) throw new ApiHata("BILINMEYEN");
     return y.iade;
+  },
+  /** iyzico ödeme sayfası adresi (https). Tarayıcı oraya yönlenir; dönüşte sunucu /odemelerim?kart=... adresine geri gönderir. */
+  kartBaslat: async (odemeId: string): Promise<string> => {
+    const y = await apiPost<Partial<KartOdemeBaslatYaniti>>(`/odemelerim/${encodeURIComponent(odemeId)}/kart`, {});
+    if (typeof y?.odemeSayfasiUrl !== "string" || !y.odemeSayfasiUrl.startsWith("https://")) throw new ApiHata("BILINMEYEN");
+    return y.odemeSayfasiUrl;
   },
   iadeIptal: async (id: string, basliklar: Record<string, string>) => { await apiPost(`/iade-taleplerim/${encodeURIComponent(id)}/iptal`, {}, basliklar); },
   /** Dekont ham dosya gövdesidir (JSON değil); tür içerik imzasıyla sunucuda doğrulanır. Idempotent değil: aynı dosya sunucuda tek kayda iner. */

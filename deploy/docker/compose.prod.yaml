@@ -63,6 +63,16 @@ services:
       EPOSTA_GONDEREN: ${EPOSTA_GONDEREN:-}
       SMS_USERNAME: ${SMS_USERNAME:-}
       SMS_PASSWORD: ${SMS_PASSWORD:-}
+      # Dekontlar (Faz 2): web kökü dışında kalıcı birim. Yedek kararı (45) bu birimi de kapsar.
+      DEKONT_DIZIN: /veri/dekont
+      # Kartla ödeme (iyzico, 0030): iki anahtar da boşsa kartla ödeme KAPALI. Canlı anahtarı kullanıcı girer; canlı adres https://api.iyzipay.com.
+      IYZICO_API_KEY: ${IYZICO_API_KEY:-}
+      IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-https://sandbox-api.iyzipay.com}
+      # iyzico geri dönüşünün herkese açık kökeni.
+      GENEL_ADRES: ${WEB_ORIGIN}
+    volumes:
+      - akademi_dekont:/veri/dekont
     networks: [ic]
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/saglik || exit 1"]
@@ -85,8 +95,12 @@ services:
       NODE_ENV: production
       TZ: UTC
       DATABASE_URL: postgresql://akademi_app:${UYGULAMA_PAROLASI}@db:5432/akademi
-      # Varsayılan KAPALI ("1" açar): otomatik ders iptali bilinçli açılır.
+      # Varsayılan AÇIK (pilot kararı 2026-11-27); "0" kapatır.
       OTOMATIK_MIN_IPTAL: ${OTOMATIK_MIN_IPTAL:-1}
+      # Kart mutabakatı (geri dönüşü gelmeyen ödemeler) için aynı iyzico anahtarları.
+      IYZICO_API_KEY: ${IYZICO_API_KEY:-}
+      IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-https://sandbox-api.iyzipay.com}
     command: ["./node_modules/.bin/tsx", "src/worker.ts"]
     networks: [ic]
     mem_limit: 256m
@@ -150,4 +164,5 @@ networks:
     name: ${ANA_CADDY_AGI:?ANA_CADDY_AGI gerekli}
 
 volumes:
+  akademi_dekont:
   akademi_db:

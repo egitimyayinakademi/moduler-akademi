@@ -1,0 +1,42 @@
+import type { FastifyInstance } from "fastify";
+import type { Sql } from "../db/baglanti";
+import type { Depolar } from "../depo";
+import type { KartOdemeSaglayici } from "../odeme/iyzico";
+import { islemBaglami, KartOdemeServisi } from "../servis";
+
+export interface KartRotaSecenekleri {
+  saglayici?: KartOdemeSaglayici;
+  /** iyzico'nun tarayıcıyı geri göndereceği herkese açık köken (örn. https://online.yapozelders.com). Yoksa istek kökeninden kurulur. */
+  genelAdres?: string;
+}
+
+/** Geri dönüş yolu: /odemelerim altında (ters vekil listesinde zaten var; ayrı vekil kuralı gerekmez). */
+export const KART_DONUS_YOLU = "/odemelerim/kart/donus";
+
+/**
+ * Kartla ödeme uçları (0030). Başlatma: yalnız kendi ödemesi (izin + DB'de öğrenci kendisi). Geri dönüş: kimliksiz, CSRF dışı (iyzico'nun siteler arası form POST'u),
+ * yalnız `token` okunur; sonuç her zaman iyzico'dan yeniden çekilir. Yanıt web'e 303 yönlendirmesidir: göreli adres, açık yönlendirme yok.
+ */
+export function kartOdemeRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Depolar, sec: KartRotaSecenekleri = {}): void {
+  const servis = new KartOdemeServisi(sql, depolar, sec.saglayici, { error: (o, m) => app.log.error(o, m) });
+  app.decorate("kartOdemeAcik", servis.acik);
+
+  app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 8 * 1024 }, (_i, govde, bitti) => {
+    try { bitti(null, Object.fromEntries(new URLSearchParams(String(govde)))); } catch (e) { bitti(e as Error, undefined); }
+  });
+
+  app.post<{ Params: { id: string } }>("/odemelerim/:id/kart", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => {
+    const kok = sec.genelAdres?.replace(/\/$/, "") ?? `${istek.protocol}://${istek.host}`;
+    return servis.baslat(istek.params.id, islemBaglami(istek), kok + KART_DONUS_YOLU);
+  });
+
+  app.post(KART_DONUS_YOLU, { bodyLimit: 8 * 1024, config: { acik: true, csrfMuaf: true } }, async (istek, cevap) => {
+    const govde = (istek.body ?? {}) as Record<string, unknown>;
+    const sonuc = await servis.donus(govde.token, istek.ip, String(istek.id));
+    return cevap.code(303).header("location", `/odemelerim?kart=${sonuc}`).send();
+  });
+}
+
+declare module "fastify" {
+  interface FastifyInstance { kartOdemeAcik?: boolean }
+}

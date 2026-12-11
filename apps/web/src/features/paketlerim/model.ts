@@ -70,3 +70,15 @@ export const iadeEdilebilirPaketler = (p: readonly OgrenciPaketGorunumu[]) => p.
 /** Telafi ve açılış hakları ders paketi değildir; sade gösterim için ayrı satır. */
 export const paketBasligi = (p: OgrenciPaketGorunumu): string =>
   p.telafi ? "Telafi hakkı" : `${p.dersSayisi} derslik ${p.dersTuru === "grup" ? "grup" : p.dersTuru === "bireysel" ? "bireysel" : ""} paket`.replace("  ", " ");
+
+/** Kartla ödeme dönüşü (sorgu `kart`) ve sunucu kuralları için kullanıcı metni. */
+export const KART_DONUS_METNI: Record<string, { tamam: boolean; mesaj: string }> = {
+  basarili: { tamam: true, mesaj: "Ödemeniz alındı. Ders hakkınız tanımlandı." },
+  basarisiz: { tamam: false, mesaj: "Kartla ödeme tamamlanmadı. Kartınızdan para çekildiyse akademiyle iletişime geçin; tekrar deneyebilirsiniz." },
+  inceleniyor: { tamam: true, mesaj: "Ödemeniz alındı, kontrol ediliyor. Sonuç birkaç dakika içinde burada görünür." },
+};
+export const KART_SUNUCU_METNI: Record<string, string> = {
+  KART_ODEME_KAPALI: "Kartla ödeme şu an açık değil. Havale ile ödeyebilirsiniz.",
+  KART_ODEME_UYGUN_DEGIL: "Bu ödeme artık kartla ödenemez. Sayfayı yenileyin.",
+  KART_ODEME_EPOSTA_YOK: "Kartla ödeme için hesabınızda e-posta adresi olmalı. Akademiyle iletişime geçin.",
+};

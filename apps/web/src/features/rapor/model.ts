@@ -26,7 +26,7 @@ export const aralikGecerli = (bas: string, bit: string): boolean =>
 const gunBicimi = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
 export const gunYazi = (g: string): string => gunBicimi.format(new Date(`${g}T00:00:00Z`));
 
-export const yontemMetni = (y: string): string => (y === "elden" ? "Elden" : y === "havale" ? "Havale / EFT" : y);
+export const yontemMetni = (y: string): string => (y === "elden" ? "Elden" : y === "havale" ? "Havale / EFT" : y === "kart" ? "Kart (iyzico)" : y);
 
 /** Sunulacak raporlar: izne göre. Biri yoksa ekranda hiç görünmez (API zaten 403 verir). */
 export function gorunenRaporlar(izinler: readonly string[]): RaporTuru[] {

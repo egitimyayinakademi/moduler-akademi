@@ -137,6 +137,8 @@ Betiği çalıştıran kişi sunucuya zaten root olarak erişebiliyor; bu betik 
 Kurulum sırası (migrasyon 0027 uygulandıktan ve `akademi_app.sql` yeniden çalıştırıldıktan sonra): `... --profile arac run --rm kuyruk` (pgboss şeması, kuyruklar, uygulama rolüne DML; migrasyon rolüyle), sonra `... up -d worker`. Worker DDL yapmaz, yeni kuyruk eklenirse `kuyruk` adımı tekrarlanır. Günlük: `docker logs akademi-worker`.
 
 Süre sonu (0029): `sure-sonu` kuyruğu her gün 00:05 UTC (03:05 TR) çalışır; 0029 + grants sonrası `kuyruk` adımı yeniden çalıştırılmalı, sonra worker yeniden başlatılır. İlk turda geçmişte süresi dolmuş tüm aktif paketlerin kalan hakkı düşülür (tur başına 500 paket).
+
+Kartla ödeme (0030, `ekip/faz3/06_kart_odeme.md`): `.env.production` içine `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` (canlı `https://api.iyzipay.com`) kullanıcı tarafından girilir; boşsa kartla ödeme kapalıdır. 0030 + grants + `kuyruk` adımı (yeni `kart-mutabakat` kuyruğu), sonra api ve worker yeniden oluşturulur. Dekont dizini artık `akademi_dekont` biriminde (`DEKONT_DIZIN=/veri/dekont`); imaj yeniden derlenmeli.
 Otomatik iptal açıkken grup dersi, yayında olup `min_katilimci.kontrol_saat` (varsayılan 24) kala asgarinin altındaysa **sistem** adına iptal edilir; ödenmiş randevulara telafi hakkı yazılır, yer tutma (ödenmemiş) randevularda hak doğmaz, öğrenci/öğretmen/personele bildirim gider. Kapatmak için `OTOMATIK_MIN_IPTAL=0` ve `up -d worker`. Geri alma yok: iptal edilen ders elle yeniden planlanır.
 
 ## Geri dönüş

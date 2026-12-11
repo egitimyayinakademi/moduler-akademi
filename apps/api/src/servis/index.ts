@@ -12,6 +12,7 @@ export * from "./ogrenci";
 export * from "./ogrenci-csv";
 export * from "./ogretmen";
 export * from "./iade";
+export * from "./kart-odeme";
 export * from "./paket";
 export * from "./personel";
 export * from "./randevu";

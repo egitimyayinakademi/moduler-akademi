@@ -839,7 +839,7 @@ export interface PaketTanimiGirdisi { ad: string; tur: "bireysel" | "grup"; bran
 export interface PaketTanimiDegisimi { ad: string; dersSayisi: number; gecerlilikGun: number; fiyatKurus: number }
 
 export interface OdemeKaydi {
-  id: string; satisId: string; yontem: "havale" | "elden"; tutarKurus: number; durum: string; eslestirmeKodu: string;
+  id: string; satisId: string; yontem: "havale" | "elden" | "kart"; tutarKurus: number; durum: string; eslestirmeKodu: string;
   referans: string | null; notMetni: string | null; retNedeni: string | null; kararVerenId: string | null; kararAt: Date | null;
   ogrenciPaketiId: string | null; araNot: string | null; dekont: DekontKaydi | null; olusmaAt: Date;
 }

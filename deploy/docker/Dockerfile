@@ -31,6 +31,8 @@ COPY apps/api apps/api
 COPY scripts/migrate.mjs scripts/kuyruk-kur.mjs scripts/
 COPY db/migrations db/migrations
 ENV NODE_ENV=production
+# Dekont dizini (DEKONT_DIZIN): adlandırılmış birim ilk bağlanışta bu sahipliği devralır; web kökünün dışında.
+RUN mkdir -p /veri/dekont && chown node:node /veri/dekont && chmod 700 /veri/dekont
 USER node
 WORKDIR /uygulama/apps/api
 EXPOSE 3001

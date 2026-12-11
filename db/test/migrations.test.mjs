@@ -33,7 +33,7 @@ async function hataVerir(db, sql, parcaMetin) {
 }
 
 /** Beklenen migrasyon listesi (0001..SON_MIGRASYON, boşluksuz). Yeni migrasyon eklenince yalnız SON_MIGRASYON artar. */
-const SON_MIGRASYON = 29;
+const SON_MIGRASYON = 30;
 const SURUMLER = Array.from({ length: SON_MIGRASYON }, (_, i) => String(i + 1).padStart(4, '0'));
 
 let _rvSira = 0;

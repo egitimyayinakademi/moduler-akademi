@@ -29,7 +29,7 @@ export class PgCocukDeposu implements CocukDeposu {
   }
 
   async odemeler(ogrenciId: string, limit: number, tx: AktorTx): Promise<CocukOdemesi[]> {
-    const rows = await tx<{ id: string; ders_sayisi: number; ders_turu: "bireysel" | "grup"; tutar_kurus: string; yontem: "havale" | "elden"; durum: string; olusma_at: Date }[]>`
+    const rows = await tx<{ id: string; ders_sayisi: number; ders_turu: "bireysel" | "grup"; tutar_kurus: string; yontem: "havale" | "elden" | "kart"; durum: string; olusma_at: Date }[]>`
       SELECT o.id, s.ders_sayisi_anlik AS ders_sayisi, s.ders_turu, o.tutar_kurus, o.yontem, o.durum, o.olusma_at
         FROM paket.odeme o JOIN paket.satis s ON s.id = o.satis_id
        WHERE o.ogrenci_id = ${ogrenciId}

@@ -89,3 +89,8 @@ GRANT UPDATE (okundu_at) ON bildirim.bildirim TO akademi_app;
 GRANT EXECUTE ON FUNCTION bildirim.ders_hatirlatmalari_uret(), bildirim.hak_bitis_uyarilari_uret() TO akademi_app;
 -- Sure sonu (0029): worker gunluk argumansiz, idempotent DEFINER isi cagirir; 'sure_sonu' turu uygulama rolunden dogrudan yazilamaz (tur kilidi).
 GRANT EXECUTE ON FUNCTION paket.sure_sonu_isle() TO akademi_app;
+-- Kartla odeme (0030): deneme tablosu yalniz okunur (RLS); yazim yalniz DEFINER islevlerle. odeme_onay_uygula ve kart_finansa_bildir kimseye acik degil.
+REVOKE ALL ON paket.kart_odeme_denemesi FROM akademi_app;
+GRANT SELECT ON paket.kart_odeme_denemesi TO akademi_app;
+GRANT EXECUTE ON FUNCTION paket.kart_odeme_baslat(uuid), paket.kart_odeme_token_yaz(uuid, text), paket.kart_odeme_bul(text), paket.kart_mutabakat_adaylari(),
+  paket.kart_odeme_sonuclandir(text, boolean, bigint, text, text) TO akademi_app;

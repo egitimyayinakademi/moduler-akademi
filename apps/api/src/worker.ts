@@ -5,6 +5,8 @@ import { pgDepolari } from "./depo";
 import { gelistirmeOrtamiMi } from "./oturum/kod-gonderici";
 import { OtomatikIsServisi } from "./servis/otomatik-is";
 import { isleriKur } from "./zamanli/isler";
+import { iyzicoOlustur } from "./odeme/iyzico";
+import { KartOdemeServisi } from "./servis/kart-odeme";
 
 /**
  * Worker süreci (CLAUDE.md: ayrı Node API + worker + pg-boss). API ile aynı kod tabanı, ayrı süreç: `pnpm worker`.
@@ -26,7 +28,8 @@ const servis = new OtomatikIsServisi(sql, pgDepolari(sql), gunluk);
 await boss.start();
 // Pilot kararı (kullanıcı, 2026-11-27): otomatik iptal baştan AÇIK. Yalnız açıkça "0" ise kapanır.
 const otomatikMinIptal = process.env.OTOMATIK_MIN_IPTAL !== "0";
-const bagli = await isleriKur(boss, servis, gunluk, { otomatikMinIptal });
+const kart = new KartOdemeServisi(sql, pgDepolari(sql), iyzicoOlustur(), gunluk);
+const bagli = await isleriKur(boss, servis, gunluk, { otomatikMinIptal, kart });
 gunluk.info({ kuyruklar: bagli, otomatikMinIptal }, "worker basladi");
 
 let kapaniyor = false;

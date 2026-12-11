@@ -1,9 +1,9 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiHata } from "../../shared/hata";
 import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
 import { paketlerimApi, type OgrenciPaketGorunumu } from "./api";
-import { DEKONT_SUNUCU_METNI, dekontDenetle, iadeEdilebilirPaketler, yapilacak } from "./model";
+import { DEKONT_SUNUCU_METNI, KART_DONUS_METNI, KART_SUNUCU_METNI, dekontDenetle, iadeEdilebilirPaketler, yapilacak } from "./model";
 
 export interface Sonuc { tamam: boolean; mesaj: string }
 
@@ -25,6 +25,29 @@ function usePaketlerimCekirdek() {
       setSonuc({ tamam: true, mesaj: "Dekontunuz alındı. Ödemeniz kontrol edilecek." });
     } catch (e) {
       const kural = e instanceof ApiHata && typeof e.parametreler.kural === "string" ? DEKONT_SUNUCU_METNI[e.parametreler.kural] : undefined;
+      gecersizKil("odemelerim");
+      setSonuc({ tamam: false, mesaj: kural ?? yazmaHataMetni(e) });
+    }
+  }
+
+  // Kartla ödeme (iyzico): dönüş sonucu adres çubuğundan bir kez okunur ve adresten silinir (yenilemede tekrar görünmesin).
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    const k = u.searchParams.get("kart");
+    if (!k) return;
+    const m = KART_DONUS_METNI[k];
+    if (m) setSonuc(m);
+    u.searchParams.delete("kart");
+    window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+  }, []);
+  const kartYaz = useYazma((odemeId: string) => paketlerimApi.kartBaslat(odemeId));
+  async function kartlaOde(odemeId: string) {
+    setSonuc(null);
+    try {
+      const url = await kartYaz.calistir(odemeId);
+      window.location.assign(url);
+    } catch (e) {
+      const kural = e instanceof ApiHata && typeof e.parametreler.kural === "string" ? KART_SUNUCU_METNI[e.parametreler.kural] : undefined;
       gecersizKil("odemelerim");
       setSonuc({ tamam: false, mesaj: kural ?? yazmaHataMetni(e) });
     }
@@ -67,7 +90,7 @@ function usePaketlerimCekirdek() {
   return {
     cevrimici, paketler, odemeler, iadeler, yap, iadeEdilebilir: iadeEdilebilirPaketler(paketler.veri ?? []),
     sonuc, sonucuKapat: () => setSonuc(null),
-    dekontYukle, yukleniyor: dekontYaz.mesgul,
+    dekontYukle, yukleniyor: dekontYaz.mesgul, kartlaOde, kartMesgul: kartYaz.mesgul,
     iade: { paket, paketId: iadePaketId, ders, gerekce, onizleme, gonderiliyor: iadeYaz.mesgul, iptalMesgul: iptalYaz.mesgul },
     iadeAc, iadeKapat, dersSec: setDers, gerekceYaz: setGerekce, iadeGonder, iadeIptalEt,
   };

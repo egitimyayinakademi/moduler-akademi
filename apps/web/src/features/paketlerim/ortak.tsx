@@ -28,6 +28,17 @@ export function DekontDugmesi({ odeme, tam }: { odeme: OgrenciOdemeGorunumu; tam
   );
 }
 
+/** iyzico ödeme sayfasına götürür. Kart bilgisi bu uygulamaya hiç girilmez. */
+export function KartDugmesi({ odeme, tam }: { odeme: OgrenciOdemeGorunumu; tam?: boolean }) {
+  const k = usePaketlerim();
+  if (!odeme.kartlaOdenebilir) return null;
+  return (
+    <Dugme tur="ikincil" tam={tam ?? false} disabled={!k.cevrimici} mesgul={k.kartMesgul} mesgulMetni="Ödeme sayfası açılıyor…" onClick={() => void k.kartlaOde(odeme.odemeId)}>
+      Kartla öde
+    </Dugme>
+  );
+}
+
 /** Üstteki tek "ne yapmalıyım" satırı. */
 export function YapilacakSatiri({ tam }: { tam?: boolean }) {
   const k = usePaketlerim();
@@ -37,10 +48,10 @@ export function YapilacakSatiri({ tam }: { tam?: boolean }) {
     <div className="pk-yapilacak" role="status">
       <div>
         {y.tur === "dekont"
-          ? <><strong>Ödemeniz bekleniyor</strong><p>{paraYaz(y.odeme.netKurus)} tutarındaki havaleyi yapın, açıklamaya <span className="pk-kod">{y.odeme.eslestirmeKodu}</span> yazın ve dekontu yükleyin.</p></>
+          ? <><strong>Ödemeniz bekleniyor</strong><p>{y.odeme.kartlaOdenebilir ? <>{paraYaz(y.odeme.netKurus)} tutarını kartla ödeyebilir ya da havale yapıp </> : <>{paraYaz(y.odeme.netKurus)} tutarındaki havaleyi yapın, </>}açıklamaya <span className="pk-kod">{y.odeme.eslestirmeKodu}</span> yazın ve dekontu yükleyin.</p></>
           : <><strong>Ödemeniz kontrol ediliyor</strong><p>Dekontunuz alındı. Onaylanınca ders hakkınız açılır.</p></>}
       </div>
-      {y.tur === "dekont" && <DekontDugmesi odeme={y.odeme} tam={tam ?? false} />}
+      {y.tur === "dekont" && <div className="pk-eylemler"><KartDugmesi odeme={y.odeme} tam={tam ?? false} /><DekontDugmesi odeme={y.odeme} tam={tam ?? false} /></div>}
     </div>
   );
 }
@@ -88,7 +99,7 @@ export function OdemeSatiri({ o, tam }: { o: OgrenciOdemeGorunumu; tam?: boolean
       {dekontYuklenebilir(o) && (
         <div className="pk-ayrinti">
           <dl className="pk-kv"><dt>Açıklamaya yazın</dt><dd className="pk-kod">{o.eslestirmeKodu}</dd></dl>
-          <div className="pk-dekont"><DekontDugmesi odeme={o} tam={tam ?? false} /><span className="soluk">{o.dekont ? "Dekont yüklendi. " : ""}{DEKONT_UZANTI_METNI}</span></div>
+          <div className="pk-dekont"><KartDugmesi odeme={o} tam={tam ?? false} /><DekontDugmesi odeme={o} tam={tam ?? false} /><span className="soluk">{o.dekont ? "Dekont yüklendi. " : ""}{DEKONT_UZANTI_METNI}</span></div>
         </div>
       )}
     </li>
