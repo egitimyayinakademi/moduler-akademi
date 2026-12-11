@@ -24,6 +24,7 @@ function sahteSunucu(odemeler: unknown[] = [ODEME()]) {
       return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
     }
     yazmalar.push({ yol, govde: typeof s.body === "string" ? JSON.parse(s.body) : s.body, init: s });
+    if (yol.endsWith("/kart")) return yanit(200, { odemeSayfasiUrl: "https://sandbox-cpp.iyzipay.com/?token=abc" });
     return yanit(201, yol.endsWith("/dekont") ? { odeme: {} } : { iade: { id: "i1" } });
   }));
   return { yazmalar };
@@ -33,6 +34,16 @@ const ogrenci = sahteKullanici("ogrenci", { izinler: ["hak.kendi.goruntule", "od
 const ac = (G: () => React.JSX.Element) => sar(<PaketlerimSaglayici><G /></PaketlerimSaglayici>, { kullanici: ogrenci, yol: "/haklarim" });
 
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
+
+describe("kart dönüşü", () => {
+  it("?kart=basarili sonucu bir kez gösterilir ve adresten silinir", async () => {
+    sahteSunucu([ODEME({ durum: "basarili" })]);
+    window.history.replaceState(null, "", "/odemelerim?kart=basarili");
+    ac(PaketlerimWeb);
+    expect(await screen.findByText("Ödemeniz alındı. Ders hakkınız tanımlandı.")).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+});
 
 describe("model", () => {
   it("yapılacak: dekont bekleyen önce, kontroldeki sonra, yoksa null", () => {
@@ -50,6 +61,24 @@ describe("model", () => {
 });
 
 describe.each([["web", PaketlerimWeb], ["mobil", PaketlerimMobil]] as const)("Paketlerim %s", (ad, G) => {
+  it("kartla öde: yalnız kartlaOdenebilir ödemede görünür, başlatma isteği sonrası iyzico sayfasına yönlenir", async () => {
+    const s = sahteSunucu([ODEME({ kartlaOdenebilir: true })]);
+    const git = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign: git, href: window.location.href });
+    ac(G);
+    await screen.findByText("Ödemeniz bekleniyor");
+    await userEvent.click(screen.getAllByRole("button", { name: "Kartla öde" })[0]!);
+    await waitFor(() => expect(git).toHaveBeenCalledWith("https://sandbox-cpp.iyzipay.com/?token=abc"));
+    expect(s.yazmalar[0]!.yol).toBe("/odemelerim/o1/kart");
+  });
+
+  it("kartla öde düğmesi kartlaOdenebilir false iken yok", async () => {
+    sahteSunucu([ODEME({ kartlaOdenebilir: false })]);
+    ac(G);
+    await screen.findByText("Ödemeniz bekleniyor");
+    expect(screen.queryByRole("button", { name: "Kartla öde" })).toBeNull();
+  });
+
   it("ne yapmalıyım satırı, paket ve eşleştirme kodu görünür", async () => {
     sahteSunucu();
     ac(G);

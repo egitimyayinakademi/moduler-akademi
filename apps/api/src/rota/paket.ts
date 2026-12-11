@@ -58,7 +58,7 @@ export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
   };
   app.get<{ Params: { id: string } }>("/odemeler/:id/dekont", finansOku, async (istek, cevap) => indir(istek.params.id, istek, cevap));
   app.get<{ Params: { id: string } }>("/odemelerim/:id/dekont", { config: { izin: "odeme.kendi.goruntule" } }, async (istek, cevap) => indir(istek.params.id, istek, cevap));
-  app.get("/odemelerim", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => ({ odemeler: await paket.ogrenciOdemeleri(islemBaglami(istek)) }));
+  app.get("/odemelerim", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => ({ odemeler: await paket.ogrenciOdemeleri(islemBaglami(istek), app.kartOdemeAcik === true) }));
 
   app.get("/finans-ayarlari", finansOku, async (istek) => ({ ayarlar: await paket.finansAyarlari(islemBaglami(istek)) }));
   app.put<{ Params: { anahtar: string } }>(

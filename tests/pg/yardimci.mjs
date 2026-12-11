@@ -67,7 +67,7 @@ export async function semayiSifirla() {
   // bu beklenen bir durumdur: yalniz akademi_test_qa icin DROP SCHEMA ... CASCADE ile sert sifirlanir (DROP, yalniz-ekleme tetikleyicisini atlar).
   try { migrateCalistir('down', '--to', '0000', '--yes'); } catch {
     const m = migrateBaglan();
-    try { await m.unsafe('DROP SCHEMA IF EXISTS ders, paket, sistem, kisi, kimlik CASCADE; DROP EXTENSION IF EXISTS btree_gist; DROP TABLE IF EXISTS public.sema_gecmisi;'); } finally { await m.end(); }
+    try { await m.unsafe('DROP SCHEMA IF EXISTS bildirim, ders, paket, sistem, kisi, kimlik CASCADE; DROP EXTENSION IF EXISTS btree_gist; DROP TABLE IF EXISTS public.sema_gecmisi;'); } finally { await m.end(); }
   }
   migrateCalistir('up');
   const sql = migrateBaglan();

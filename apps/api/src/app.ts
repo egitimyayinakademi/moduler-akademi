@@ -61,6 +61,8 @@ export interface UygulamaSecenekleri {
   mobilKokenleri?: readonly string[];
   /** Güvenilen ters vekil adresi (örn. "loopback" veya IP/CIDR listesi); verilmezse X-Forwarded-For yok sayılır. Hız sınırı gerçek IP'yi buradan görür. */
   guvenilirVekil?: string;
+  /** iyzico kartla ödeme (0030). Verilmezse kartla ödeme kapalı. */
+  kartOdeme?: import("./rota/kart-odeme").KartRotaSecenekleri;
   /** Yalnız test: tüm rotalar kaydedilirken çağrılır. Üretim sunucusu vermez. */
   rotaGozlemci?: (rota: RotaBilgisi) => void;
 }
@@ -109,7 +111,7 @@ export async function buildApp(secenekler: UygulamaSecenekleri = {}): Promise<Fa
   app.get("/saglik", { config: { acik: true } }, async () => ({ durum: "ok" }));
   if (servis) oturumRotalariKaydet(app, servis, { guvenliCerez: uretim, webKokenleri, mobilKokenleri });
   const sql = secenekler.sql ?? oturum?.sql;
-  if (sql && secenekler.depolar) yonetimRotalariKaydet(app, sql, secenekler.depolar);
+  if (sql && secenekler.depolar) yonetimRotalariKaydet(app, sql, secenekler.depolar, secenekler.kartOdeme);
 
   return app;
 }

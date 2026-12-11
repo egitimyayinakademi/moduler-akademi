@@ -12,6 +12,7 @@ import { ogrenciRotalariKaydet } from "./ogrenci";
 import { ogretmenDersRotalariKaydet } from "./ogretmen-ders";
 import { iadeRotalariKaydet } from "./iade";
 import { paketRotalariKaydet } from "./paket";
+import { kartOdemeRotalariKaydet, type KartRotaSecenekleri } from "./kart-odeme";
 import { randevuRotalariKaydet } from "./randevu";
 import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, PersonelServisi } from "../servis";
 
@@ -19,7 +20,7 @@ import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, PersonelS
  * Yönetim uçları. Düzen: rota (izin + HTTP) -> servis (iş kuralı, işlem sınırı) -> depo (SQL). Rotada iş mantığı yok.
  * Sözleşme: ekip/kararlar/08_ayar_denetim_csv.md, 09_personel_davet_sms.md.
  */
-export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Depolar): void {
+export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Depolar, kart: KartRotaSecenekleri = {}): void {
   const ayar = new AyarServisi(sql, depolar);
   const denetim = new DenetimServisi(depolar);
   const iceAktarim = new IceAktarimServisi(sql, depolar);
@@ -70,6 +71,7 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   ogretmenDersRotalariKaydet(app, sql, depolar);
   isListesiRotalariKaydet(app, sql, depolar);
   paketRotalariKaydet(app, sql, depolar);
+  kartOdemeRotalariKaydet(app, sql, depolar, kart);
   iadeRotalariKaydet(app, sql, depolar);
   bildirimRotalariKaydet(app, sql, depolar);
   raporRotalariKaydet(app, sql, depolar);

@@ -32,7 +32,7 @@ export interface CocukOdemesi {
   dersSayisi: number;
   dersTuru: "bireysel" | "grup";
   tutarKurus: number;
-  yontem: "havale" | "elden";
+  yontem: "havale" | "elden" | "kart";
   /** Ödeme durumu (veli için ham durum; metni ekran üretir). Ret gerekçesi, dekont ve banka bilgisi yok. */
   durum: string;
   olusmaAt: string;

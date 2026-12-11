@@ -21,7 +21,7 @@ export const INCELEME_METNI: Record<IncelemeDurumu, { dugme: string; baslik: str
   yanlis_hesap: { dugme: "Yanlış hesap…", baslik: "Yanlış hesaba bildirim" },
 };
 
-export const yontemMetni = (y: string): string => (y === "elden" ? "Elden (makbuz)" : "Havale / EFT");
+export const yontemMetni = (y: string): string => (y === "elden" ? "Elden (makbuz)" : y === "kart" ? "Kart (iyzico)" : "Havale / EFT");
 
 /** Dört göz: satışı kaydeden aynı ödemeyi onaylayamaz. Düğme kapatılır; asıl denetim API ve veritabanındadır. */
 export const kendiSatisi = (s: SatisGorunumu, kullaniciId: string): boolean => s.olusturanId === kullaniciId;
@@ -31,6 +31,7 @@ export const dekontEksik = (s: SatisGorunumu): boolean => s.odeme?.yontem === "h
 
 export function onayEngeli(s: SatisGorunumu, kullaniciId: string): string | null {
   if (kendiSatisi(s, kullaniciId)) return "Bu satışı siz kaydettiniz. Onayı başka bir Finans ya da yönetici verir.";
+  if (s.odeme?.yontem === "kart") return "Kartla ödeme iyzico sonucuyla kendiliğinden onaylanır; elle onaylanmaz.";
   if (dekontEksik(s)) return "Havale için dekont yüklenmeden onaylanamaz.";
   return null;
 }

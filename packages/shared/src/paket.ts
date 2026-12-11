@@ -9,8 +9,11 @@ import { DERS_TURLERI, kimlikSemasi } from "./ders";
 
 /** 1.000.000 TL. Güvenli tamsayı sınırının çok altında; yanlış sıfır girişini de keser. */
 export const KURUS_EN_COK = 100_000_000;
-export const ODEME_YONTEMLERI = ["havale", "elden"] as const;
+/** Kayıtlı ödemenin yöntemi. `kart` yalnız iyzico sonucuyla yazılır (0030); satışta seçilemez. */
+export const ODEME_YONTEMLERI = ["havale", "elden", "kart"] as const;
 export type OdemeYontemi = (typeof ODEME_YONTEMLERI)[number];
+/** Satış sihirbazında seçilebilen yöntemler. Kartla ödeme, bekleyen havale ödemesinden öğrencinin kendi ekranında başlar. */
+export const SATIS_ODEME_YONTEMLERI = ["havale", "elden"] as const;
 
 export const ODEME_DURUMLARI = [
   "bekleniyor", "kontrol", "eksik_bilgi", "tutar_uyusmazligi", "yanlis_hesap",
@@ -63,7 +66,7 @@ export const paketSuzgecSemasi = z.strictObject({
 export const satisEkleIstegiSemasi = z.strictObject({
   ogrenciId: kimlikSemasi,
   paketTanimiId: kimlikSemasi,
-  yontem: z.enum(ODEME_YONTEMLERI),
+  yontem: z.enum(SATIS_ODEME_YONTEMLERI),
   indirimKurus: z.number().int().min(0).max(KURUS_EN_COK).default(0),
   indirimGerekce: gerekceSemasi.optional(),
   /** Elden ödemede makbuz notu zorunlu; havalede banka referansı isteğe bağlı. */
@@ -135,4 +138,12 @@ export const DEKONT_KURALLARI = {
 export interface OgrenciOdemeGorunumu {
   odemeId: string; satisId: string; dersSayisi: number; netKurus: number; yontem: OdemeYontemi; durum: OdemeDurumu;
   eslestirmeKodu: string; araNot: string | null; retNedeni: string | null; dekont: DekontOzeti | null; olusmaAt: string;
+  /** Bu ödeme şimdi kartla ödenebilir mi (iyzico açık, durum bekleniyor, yöntem havale/kart). */
+  kartlaOdenebilir: boolean;
 }
+
+/** Kartla ödeme başlatma yanıtı: tarayıcı bu iyzico ödeme sayfasına yönlenir. */
+export interface KartOdemeBaslatYaniti { odemeSayfasiUrl: string }
+/** Geri dönüşten sonra web'e taşınan sonuç (sorgu parametresi `kart`). */
+export const KART_SONUCLARI = ["basarili", "basarisiz", "inceleniyor"] as const;
+export type KartSonucu = (typeof KART_SONUCLARI)[number];

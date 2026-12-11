@@ -7,7 +7,7 @@ import postgres from 'postgres';
 
 const url = process.env.DATABASE_URL;
 if (!url) { console.error('DATABASE_URL (migrasyon rolu) tanimli degil'); process.exit(1); }
-const KUYRUKLAR = ['ders-hatirlatma', 'hak-bitis-uyari', 'min-katilimci-kontrol'];
+const KUYRUKLAR = ['ders-hatirlatma', 'hak-bitis-uyari', 'min-katilimci-kontrol', 'sure-sonu', 'kart-mutabakat'];
 
 const boss = new PgBoss({ connectionString: url, schema: 'pgboss', max: 2 });
 boss.on('error', (e) => console.error('pg-boss hatasi:', e.message));

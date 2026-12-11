@@ -16,7 +16,7 @@ const sema: Sema<SatisGorunumu> = {
     const tamam = !!o && typeof o === "object" && typeof o.id === "string" && typeof o.ogrenciId === "string" && typeof o.olusturanId === "string"
       && sayi(o.dersSayisi) && sayi(o.gecerlilikGun) && sayi(o.listeKurus) && sayi(o.indirimKurus) && sayi(o.netKurus) && sayi(o.yerTutmaSayisi)
       && typeof o.olusmaAt === "string" && !!od && typeof od === "object" && typeof od.id === "string" && typeof od.durum === "string"
-      && (od.yontem === "havale" || od.yontem === "elden") && sayi(od.tutarKurus) && typeof od.eslestirmeKodu === "string";
+      && (od.yontem === "havale" || od.yontem === "elden" || od.yontem === "kart") && sayi(od.tutarKurus) && typeof od.eslestirmeKodu === "string";
     return tamam ? { success: true, data: v as SatisGorunumu } : { success: false };
   },
 };

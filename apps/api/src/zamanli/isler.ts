@@ -7,11 +7,17 @@ export const ISLER = {
   hatirlatma: { kuyruk: "ders-hatirlatma", cron: "* * * * *" },
   hakBitis: { kuyruk: "hak-bitis-uyari", cron: "*/10 * * * *" },
   minKatilimci: { kuyruk: "min-katilimci-kontrol", cron: "*/5 * * * *" },
+  /** Günlük; Türkiye saatiyle 03:05 (UTC 00:05). Kaçan tur bir sonraki gün telafi edilir (iş "şimdi"ye göre süresi geçmiş tüm paketleri işler). */
+  sureSonu: { kuyruk: "sure-sonu", cron: "5 0 * * *" },
+  /** Geri dönüşü hiç gelmemiş kart denemelerini iyzico'ya sorar (0030). Yalnız iyzico anahtarları varken. */
+  kartMutabakat: { kuyruk: "kart-mutabakat", cron: "*/5 * * * *" },
 } as const;
 
 export interface IsSecenekleri {
   /** Varsayılan AÇIK (pilot kararı); `OTOMATIK_MIN_IPTAL=0` kapatır. Kapalıyken min katılımcı kontrolü zamanlanmaz (iş listesindeki "min altı" elle karar olarak kalır). */
   otomatikMinIptal: boolean;
+  /** Kartla ödeme mutabakatı; verilmez ya da kapalıysa zamanlanmaz. */
+  kart?: { acik: boolean; mutabakat: () => Promise<number> };
 }
 
 /** Kuyrukları kurar (yoksa), çizelgeleri yazar, çalışanları bağlar. Kapalı özelliğin eski çizelgesi kaldırılır. Dönüş: bağlanan kuyruk adları. */
@@ -20,6 +26,8 @@ export async function isleriKur(boss: PgBoss, servis: OtomatikIsServisi, gunluk:
     { is: ISLER.hatirlatma, calis: () => servis.hatirlatmalariUret(), etkin: true },
     { is: ISLER.hakBitis, calis: () => servis.hakBitisUyarilariniUret(), etkin: true },
     { is: ISLER.minKatilimci, calis: () => servis.minKatilimciKontrol(), etkin: sec.otomatikMinIptal },
+    { is: ISLER.sureSonu, calis: () => servis.sureSonuIsle(), etkin: true },
+    { is: ISLER.kartMutabakat, calis: () => sec.kart?.mutabakat() ?? Promise.resolve(0), etkin: sec.kart?.acik === true },
   ];
   const bagli: string[] = [];
   for (const { is, calis, etkin } of tanim) {

@@ -48,6 +48,7 @@ describe("finans modeli", () => {
   it("dört göz: kendi satışı onaylanamaz; havalede dekont yoksa onay kapalı; elden dekont istemez", () => {
     expect(onayEngeli(satis("a", { olusturanId: "k1" }), "k1")).toMatch(/siz kaydettiniz/);
     expect(onayEngeli(satis("a", {}), "k1")).toBeNull();
+    expect(onayEngeli(satis("k", {}, { yontem: "kart" }), "k1")).toMatch(/iyzico/);
     const dekontsuz = satis("b", {}, { dekont: null, durum: "bekleniyor" });
     expect(dekontEksik(dekontsuz)).toBe(true);
     expect(onayEngeli(dekontsuz, "k1")).toMatch(/dekont/);

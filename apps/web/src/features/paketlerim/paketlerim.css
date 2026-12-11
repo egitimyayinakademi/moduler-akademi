@@ -13,6 +13,7 @@
 .pk-odeme > .pk-satir { border-bottom: 0; }
 .pk-ayrinti { display: grid; gap: 8px; padding: 0 0 12px; }
 .pk-dekont { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pk-eylemler { display: flex; gap: 10px; flex-wrap: wrap; }
 .pk-not { margin: 0 0 8px; }
 .pk-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 .pk-kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
@@ -24,4 +25,4 @@
 .pk-secim button { padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .pk-secim button[aria-pressed="true"] { border-color: var(--text, currentColor); font-weight: 600; }
 .pk-eylemler { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 900px) { .pk-iki { grid-template-columns: minmax(0, 1fr); } .pk-yapilacak { flex-direction: column; align-items: stretch; } }
+@media (max-width: 900px) { .pk-iki { grid-template-columns: minmax(0, 1fr); } .pk-yapilacak { flex-direction: column; align-items: stretch; } .pk-eylemler { flex-direction: column; } }

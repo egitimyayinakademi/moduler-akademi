@@ -253,13 +253,15 @@ export class PaketServisi {
   }
 
   /** Öğrencinin kendi ödemeleri (RLS: yalnız kendi satırları). Personel kimlikleri ve iç alanlar yok. */
-  async ogrenciOdemeleri(b: IslemBaglami): Promise<OgrenciOdemeGorunumu[]> {
+  async ogrenciOdemeleri(b: IslemBaglami, kartAcik = false): Promise<OgrenciOdemeGorunumu[]> {
     const liste = await this.islem(b, (tx) => this.d.paket.satislar({}, tx));
     return liste.filter((s) => s.odeme).map((s) => {
       const o = s.odeme!;
       return {
         odemeId: o.id, satisId: s.id, dersSayisi: s.dersSayisi, netKurus: s.netKurus, yontem: o.yontem as OdemeYontemi, durum: o.durum as OdemeDurumu,
         eslestirmeKodu: o.eslestirmeKodu, araNot: o.araNot, retNedeni: o.retNedeni, dekont: o.dekont ? dekontOzeti(o.dekont) : null, olusmaAt: o.olusmaAt.toISOString(),
+        // Son karar DB'de (paket.kart_odeme_baslat); burası yalnız düğmeyi gösterip göstermemek için.
+        kartlaOdenebilir: kartAcik && o.durum === "bekleniyor" && (o.yontem === "havale" || o.yontem === "kart"),
       };
     });
   }

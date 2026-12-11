@@ -46,6 +46,9 @@ export function csrfKaydet(app: FastifyInstance, webKokenleri: readonly string[]
   const izinli = new Set(webKokenleri);
   app.addHook("onRequest", async (istek) => {
     if (GUVENLI_YONTEMLER.has(istek.method)) return;
+    // Yalnız açık (kimliksiz) ve açıkça işaretli uç: iyzico geri dönüşü siteler arası form POST'udur; çerez kullanmaz, kimlik doğurmaz.
+    const cfg = istek.routeOptions.config as { acik?: boolean; csrfMuaf?: boolean } | undefined;
+    if (cfg?.acik === true && cfg.csrfMuaf === true) return;
     if (bearerOku(istek)) return;
     if (cerezOku(istek.headers.cookie, OTURUM_CEREZI) === undefined) return;
     if (!String(istek.headers[ISTEMCI_BASLIGI] ?? "").trim()) throw new UygulamaHatasi("ISTEMCI_BASLIGI_GEREKLI", {});

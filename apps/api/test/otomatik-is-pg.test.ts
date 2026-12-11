@@ -223,27 +223,53 @@ describe.skipIf(!SAHIP_URL)("zamanlanmış işler: min katılımcı iptali, hat�
     await expect(sql`SELECT bildirim.gonder(${SISTEM_AKTOR_ID}::uuid, 'x.y', 'B', 'M', NULL, 'k')`).rejects.toThrow(/permission denied/);
   });
 
+  it("süre sonu (karar 40): uygulama rolüyle çağrılır, eşzamanlı iki tur paket başına tek satır yazar; 'sure_sonu' doğrudan yazılamaz", async () => {
+    const a = await ogrenci();
+    const [t] = await sahip<{ id: string }[]>`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${"S" + randomUUID().slice(0, 10)}, 'Test', 'grup', 5, 30, 1000) RETURNING id`;
+    const paket = async () => {
+      const [p] = await sahip<{ id: string }[]>`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at) VALUES (${a.id}, ${t!.id}, 5, 1000, now() - interval '40 days', now() - interval '1 hour') RETURNING id`;
+      await sahip`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES (${p!.id}, 'verildi', 4, ${"v:" + randomUUID()})`;
+      return p!.id;
+    };
+    const p1 = await paket();
+    const p2 = await paket();
+    const [s1, s2] = await Promise.all([servis.sureSonuIsle(), servis.sureSonuIsle()]);
+    expect(s1 + s2).toBeGreaterThanOrEqual(2);   // başka testlerin süresi geçmiş paketleri de sayılabilir
+    for (const p of [p1, p2]) {
+      const satir = await sahip<{ adet: number }[]>`SELECT adet FROM paket.hak_defteri WHERE ogrenci_paketi_id = ${p} AND tur = 'sure_sonu'`;
+      expect(satir.map((x) => x.adet)).toEqual([-4]);
+      expect((await sahip<{ durum: string }[]>`SELECT durum FROM paket.ogrenci_paketi WHERE id = ${p}`)[0]!.durum).toBe("suresi_doldu");
+    }
+    expect(await servis.sureSonuIsle()).toBe(0);
+    expect(await bildirimSayisi(a.kid, "hak.suresi_doldu")).toBe(2);
+    await expect(sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, idem_anahtari) VALUES (${p1}, 'sure_sonu', -1, ${"x:" + randomUUID()})`).rejects.toThrow(/uygulama rolunden yazilamaz \(tur=sure_sonu\)/);
+  });
+
   it("worker: pg-boss uygulama rolüyle (DDL yok) çizelgeyi yazar, işi çalıştırır; kapalı özellik zamanlanmaz", async () => {
     const boss = new PgBoss({ connectionString: URL_!, schema: "pgboss", migrate: false, createSchema: false, max: 3 });
     boss.on("error", () => { /* test sonunda kapanış gürültüsü */ });
-    const cagri = { hatirlatma: 0, hak: 0, min: 0 };
+    const cagri = { hatirlatma: 0, hak: 0, min: 0, sure: 0 };
     const sahte = {
       hatirlatmalariUret: async () => { cagri.hatirlatma += 1; return 0; },
       hakBitisUyarilariniUret: async () => { cagri.hak += 1; return 0; },
       minKatilimciKontrol: async () => { cagri.min += 1; return { aday: 0, iptal: 0, atlanan: 0 }; },
+      sureSonuIsle: async () => { cagri.sure += 1; return 0; },
     } as unknown as OtomatikIsServisi;
     await boss.start();
     try {
       const gunluk = { error: () => {}, info: () => {} };
-      expect(await isleriKur(boss, sahte, gunluk, { otomatikMinIptal: false })).toEqual([ISLER.hatirlatma.kuyruk, ISLER.hakBitis.kuyruk]);
+      expect(await isleriKur(boss, sahte, gunluk, { otomatikMinIptal: false })).toEqual([ISLER.hatirlatma.kuyruk, ISLER.hakBitis.kuyruk, ISLER.sureSonu.kuyruk]);
       await boss.send(ISLER.hatirlatma.kuyruk, {});
       await boss.send(ISLER.hakBitis.kuyruk, {});
-      for (let i = 0; i < 40 && (cagri.hatirlatma === 0 || cagri.hak === 0); i += 1) await bekle(250);
+      await boss.send(ISLER.sureSonu.kuyruk, {});
+      for (let i = 0; i < 40 && (cagri.hatirlatma === 0 || cagri.hak === 0 || cagri.sure === 0); i += 1) await bekle(250);
+      expect(cagri.sure).toBeGreaterThanOrEqual(1);
       expect(cagri.hatirlatma).toBeGreaterThanOrEqual(1);
       expect(cagri.hak).toBeGreaterThanOrEqual(1);
       expect(cagri.min).toBe(0);
       const zamanlar = (await sahip<{ name: string }[]>`SELECT name FROM pgboss.schedule ORDER BY name`).map((r) => r.name);
       expect(zamanlar).toContain(ISLER.hatirlatma.kuyruk);
+      expect(zamanlar).toContain(ISLER.sureSonu.kuyruk);
       expect(zamanlar).not.toContain(ISLER.minKatilimci.kuyruk);
     } finally {
       await boss.stop({ graceful: false, timeout: 3000 });

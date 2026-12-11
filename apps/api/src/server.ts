@@ -5,6 +5,7 @@ import { pgDepolari, PgIdempotencyDeposu } from "./depo";
 import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
 import { epostaKodGondericiOlustur } from "./oturum/eposta-saglayici";
 import { yerTutmaSupurucusuBaslat } from "./servis/yer-tutma-supurucu";
+import { iyzicoOlustur } from "./odeme/iyzico";
 import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
 
 // Karar .env.local okunmadan verilir: dosya NODE_ENV'i belirleyemez (ortamda zaten varsa ezmez, yoksa bakılmaz).
@@ -31,6 +32,8 @@ const app = await buildApp({
   webKokenleri: kokenListesi(process.env.WEB_ORIGIN?.trim() || (uretim ? "" : "http://localhost:5173,http://localhost:5175")),
   mobilKokenleri: kokenListesi(process.env.MOBIL_ORIGIN ?? ""),
   guvenilirVekil: guvenilirVekilCoz(process.env.TRUST_PROXY, uretim),
+  // iyzico anahtarları yoksa kartla ödeme kapalı (ekranda düğme çıkmaz). GENEL_ADRES: iyzico geri dönüşünün herkese açık kökeni.
+  kartOdeme: { saglayici: iyzicoOlustur(), genelAdres: process.env.GENEL_ADRES?.trim() || undefined },
 });
 // Ödemeden önce yer tutma süre sonu (karar 04/34): pg-boss kurulana kadar API sürecinde dakikada bir; iş DB işlevinde.
 const supurucu = yerTutmaSupurucusuBaslat(sql, app.log);

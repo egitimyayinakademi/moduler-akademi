@@ -32,7 +32,7 @@ export function odemelerCoz(y: unknown): CocukOdemeleri {
   return {
     odemeler: dizi(nesne(y).odemeler).map((o) => ({
       id: metin(o.id) ? o.id : hata(), dersSayisi: sayi(o.dersSayisi) ? o.dersSayisi : hata(), dersTuru: o.dersTuru === "grup" ? "grup" : o.dersTuru === "bireysel" ? "bireysel" : hata(),
-      tutarKurus: sayi(o.tutarKurus) ? o.tutarKurus : hata(), yontem: o.yontem === "elden" ? "elden" : o.yontem === "havale" ? "havale" : hata(),
+      tutarKurus: sayi(o.tutarKurus) ? o.tutarKurus : hata(), yontem: o.yontem === "elden" ? "elden" : o.yontem === "havale" ? "havale" : o.yontem === "kart" ? "kart" : hata(),
       durum: metin(o.durum) ? o.durum : hata(), olusmaAt: metin(o.olusmaAt) ? o.olusmaAt : hata(),
     })),
   };

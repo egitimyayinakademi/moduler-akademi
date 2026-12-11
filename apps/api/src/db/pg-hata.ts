@@ -74,6 +74,10 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   iade_talebi_acik_uq: { kod: "CAKISMA", parametreler: { kural: "IADE_ACIK_TALEP" } },
   para_iade_toplam: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "IADE_DERS_ASIMI" } },
   satis_net_pozitif: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["indirimKurus"] } },
+  // 0030 kartla ödeme (iyzico): elle onay/ret kart sürerken kapalı; başlatma yalnız bekleyen havale/kart ödemesinde; saatlik deneme sınırı.
+  odeme_kart_suruyor: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "KART_ODEME_SURUYOR" } },
+  kart_odeme_uygun_degil: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "KART_ODEME_UYGUN_DEGIL" } },
+  kart_odeme_sinir: { kod: "COK_ISTEK" },
 };
 
 /**

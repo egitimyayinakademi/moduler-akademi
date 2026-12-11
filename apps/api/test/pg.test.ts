@@ -116,7 +116,8 @@ describe.skipIf(!URL_ || !SAHIP_URL)("PostgreSQL depoları (gerçek veritabanı:
     await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "fark", adet: -1, neden: "fark geçişi" });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "telafi", adet: 1, neden: "ders iptali", randevuId: rv1, iptalId: await iptalOlayi(rv1) });
     await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "aktarim_cikis", adet: -1 });
-    await d.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "sure_sonu", adet: -1 });
+    // sure_sonu: 0029'dan beri yalnız sahip rol / günlük iş yazar
+    await dSahip.hakDefteri.satirEkle({ ogrenciPaketiId: paketId, tur: "sure_sonu", adet: -1 });
     const satirlar = await d.hakDefteri.satirlar(paketId);
     expect(satirlar.map((s) => s.adet).filter((a) => a < 0).length).toBeGreaterThanOrEqual(6); // işaretli adetler DB'den geldiği gibi
     expect(bakiyeHesapla(satirlar)).toBe(await d.hakDefteri.bakiye(paketId));
