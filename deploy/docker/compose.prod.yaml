@@ -68,7 +68,8 @@ services:
       # Kartla ödeme (iyzico, 0030): iki anahtar da boşsa kartla ödeme KAPALI. Canlı anahtarı kullanıcı girer; canlı adres https://api.iyzipay.com.
       IYZICO_API_KEY: ${IYZICO_API_KEY:-}
       IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
-      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-https://sandbox-api.iyzipay.com}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-}
+      IYZICO_SANDBOX: ${IYZICO_SANDBOX:-}
       # iyzico geri dönüşünün herkese açık kökeni.
       GENEL_ADRES: ${WEB_ORIGIN}
     volumes:
@@ -100,7 +101,8 @@ services:
       # Kart mutabakatı (geri dönüşü gelmeyen ödemeler) için aynı iyzico anahtarları.
       IYZICO_API_KEY: ${IYZICO_API_KEY:-}
       IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
-      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-https://sandbox-api.iyzipay.com}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-}
+      IYZICO_SANDBOX: ${IYZICO_SANDBOX:-}
     command: ["./node_modules/.bin/tsx", "src/worker.ts"]
     networks: [ic]
     mem_limit: 256m

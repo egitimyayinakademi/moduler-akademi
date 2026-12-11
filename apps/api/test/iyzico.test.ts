@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { fiyatYaz, imzaHesapla, iyzicoOlustur, IyzicoSaglayici, kurusaCevir, yetkiBasligi } from "../src/odeme/iyzico";
+import { fiyatYaz, imzaHesapla, IyzicoBelirsiz, iyzicoOlustur, IyzicoSaglayici, kurusaCevir, yetkiBasligi } from "../src/odeme/iyzico";
 
 const GIZLI = "sandbox-gizli";
 const imza = (p: unknown[]) => createHmac("sha256", GIZLI).update(p.map(String).join(":")).digest("hex");
@@ -37,6 +37,13 @@ describe("iyzico yardımcıları", () => {
     expect(iyzicoOlustur({})).toBeUndefined();
     expect(() => iyzicoOlustur({ IYZICO_API_KEY: "a", IYZICO_SECRET_KEY: "b", IYZICO_BASE_URL: "http://x" })).toThrow();
   });
+  it("üretimde adres zorunlu; sandbox adresi yalnız IYZICO_SANDBOX=1 ile", () => {
+    const k = { IYZICO_API_KEY: "a", IYZICO_SECRET_KEY: "b", NODE_ENV: "production" };
+    expect(() => iyzicoOlustur(k)).toThrow(/açıkça/);
+    expect(() => iyzicoOlustur({ ...k, IYZICO_BASE_URL: "https://sandbox-api.iyzipay.com" })).toThrow(/IYZICO_SANDBOX/);
+    expect(iyzicoOlustur({ ...k, IYZICO_BASE_URL: "https://sandbox-api.iyzipay.com", IYZICO_SANDBOX: "1" })).toBeDefined();
+    expect(iyzicoOlustur({ ...k, IYZICO_BASE_URL: "https://api.iyzipay.com" })).toBeDefined();
+  });
 });
 
 describe("iyzico istemcisi (sahte ağ)", () => {
@@ -71,5 +78,11 @@ describe("iyzico istemcisi (sahte ağ)", () => {
   it("sonuç: FAILURE ve inceleme (fraudStatus 0) başarılı sayılmaz", async () => {
     expect(await istemci(sonuc({ paymentStatus: "FAILURE" })).sonucGetir("tok12345678", "d-1")).toMatchObject({ basarili: false });
     expect(await istemci(sonuc({ fraudStatus: 0 })).sonucGetir("tok12345678", "d-1")).toMatchObject({ basarili: false, guvenilmez: true, odemeNo: "123456" });
+  });
+  it("sonuç: iyzico hata yanıtı açıkça FAILURE değilse SONUÇSUZ (deneme açık kalmalı)", async () => {
+    await expect(istemci({ status: "failure", errorCode: "10000", errorMessage: "Sistem hatası" }).sonucGetir("tok12345678", "d-1")).rejects.toBeInstanceOf(IyzicoBelirsiz);
+    await expect(istemci({ status: "failure", paymentStatus: "FAILURE", token: "baska-token" }).sonucGetir("tok12345678", "d-1")).rejects.toBeInstanceOf(IyzicoBelirsiz);
+    expect(await istemci({ status: "failure", paymentStatus: "FAILURE", token: "tok12345678", errorMessage: "Kart reddedildi" }).sonucGetir("tok12345678", "d-1"))
+      .toMatchObject({ basarili: false, odemeNo: null });
   });
 });

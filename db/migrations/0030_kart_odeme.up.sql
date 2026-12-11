@@ -232,6 +232,25 @@ BEGIN
     ORDER BY k.olusma_at LIMIT 50;
 END $$;
 
+-- Belirsiz kalan denemeler: 24 saattir sonucu alinamayan (iyzico gecici hata, geri donus yok) token'li denemeler finansa BIR KEZ bildirilir.
+-- Deneme 'basladi' kalir (mutabakat 7 gun bakmayi surdurur); hata alani bildirim isareti olarak yazilir. Yalniz sistem. Donus: bildirilen sayisi.
+CREATE FUNCTION paket.kart_belirsizleri_bildir() RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE k record; n integer := 0;
+BEGIN
+  IF ders.rls_aktor() IS DISTINCT FROM '00000000-0000-4000-8000-0000000000f1'::uuid THEN
+    RAISE EXCEPTION 'yalniz sistem' USING ERRCODE = 'check_violation', CONSTRAINT = 'odeme_yetki';
+  END IF;
+  FOR k IN SELECT id FROM paket.kart_odeme_denemesi
+            WHERE durum = 'basladi' AND token IS NOT NULL AND hata IS NULL AND olusma_at < clock_timestamp() - interval '24 hours'
+            ORDER BY olusma_at LIMIT 50 FOR UPDATE SKIP LOCKED
+  LOOP
+    UPDATE paket.kart_odeme_denemesi SET hata = 'Sonuc 24 saattir alinamadi; finansa bildirildi' WHERE id = k.id;
+    PERFORM paket.kart_finansa_bildir(k.id, 'Kartla ödemenin sonucu 24 saattir iyzico''dan alınamadı; para çekilmiş olabilir. iyzico panelinden kontrol edin.');
+    n := n + 1;
+  END LOOP;
+  RETURN n;
+END $$;
+
 -- 6) Sonuclandirma: API iyzico'dan (sunucudan sunucuya, imza dogrulanmis) sonucu aldiktan sonra cagirir. Donus: denemenin son durumu. -----------------------
 CREATE FUNCTION paket.kart_odeme_sonuclandir(p_token text, p_basarili boolean, p_odenen_kurus bigint, p_iyzico_odeme_no text, p_hata text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -296,7 +315,7 @@ BEGIN
   END LOOP;
 END $$;
 
-REVOKE ALL ON FUNCTION paket.kart_odeme_baslat(uuid), paket.kart_odeme_token_yaz(uuid, text), paket.kart_odeme_bul(text), paket.kart_mutabakat_adaylari(),
+REVOKE ALL ON FUNCTION paket.kart_odeme_baslat(uuid), paket.kart_odeme_token_yaz(uuid, text), paket.kart_odeme_bul(text), paket.kart_mutabakat_adaylari(), paket.kart_belirsizleri_bildir(),
   paket.kart_odeme_sonuclandir(text, boolean, bigint, text, text), paket.kart_finansa_bildir(uuid, text), paket.kart_denemesi_suruyor(uuid) FROM PUBLIC;
 
 -- 7) Odeme durumu bildirimi (ogrenci + 18 alti aktif veli). Metin ic not/ret nedeni TASIMAZ. ------------------------------------------------------------

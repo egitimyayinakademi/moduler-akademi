@@ -445,7 +445,9 @@ describe.skipIf(!SAHIP_URL)("paket tanımı, satış, ödeme onayı (gerçek Pos
         WHERE n.nspname = 'paket' AND p.prosecdef ORDER BY 1`;
       // Dilim 4 (0024) bes iade/duzeltme, dilim 6 (0025) iki ice aktarim DEFINER islevi ekledi: kume tests/pg/01_yetki allowlist'inde; burada hepsinin ozellikleri sinanir.
       // Sıra veritabanı harmanına (collation) bağlı olduğundan küme sıralanarak karşılaştırılır.
-      expect(f.map((x) => x.proname).sort()).toEqual(["hak_duzeltme_karar_ver", "hak_duzeltme_talep_et", "ice_aktar_paket", "ice_aktarim_iptal", "iade_karar_ver", "iade_talep_et", "iade_tamamla", "odeme_onayla", "odeme_reddet"].sort());
+      expect(f.map((x) => x.proname).sort()).toEqual(["hak_duzeltme_karar_ver", "hak_duzeltme_talep_et", "ice_aktar_paket", "ice_aktarim_iptal", "iade_karar_ver", "iade_talep_et", "iade_tamamla", "odeme_onayla", "odeme_reddet",
+        // 0029 süre sonu, 0030 kart ödeme
+        "sure_sonu_isle", "kart_finansa_bildir", "kart_belirsizleri_bildir", "kart_mutabakat_adaylari", "kart_odeme_baslat", "kart_odeme_bul", "kart_odeme_sonuclandir", "kart_odeme_token_yaz", "odeme_onay_uygula"].sort());
       for (const x of f) {
         expect((x.proconfig ?? []).find((c) => c.startsWith("search_path=")), x.proname).toBe("search_path=pg_catalog, pg_temp");
         expect([x.rolsuper, x.rolbypassrls, x.acik], x.proname).toEqual([false, false, false]);

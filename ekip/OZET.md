@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-11-24 (Faz 2 birleştirildi: dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-12-11 (süre sonu + kartla ödeme, dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -17,6 +17,7 @@ Son güncelleme: 2026-11-24 (Faz 2 birleştirildi: dal `yayin-faz2`). Çalışma
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
+- **11 Ara 2026: süre sonu günlük işi ve iyzico kartla ödeme yapıldı (CANLIYA UYGULANMADI).** Süre sonu: migrasyon 0029, `paket.sure_sonu_isle` (worker `sure-sonu`, her gün 00:05), bitiş tarihi geçen paketin kalan hakkı `sure_sonu` satırıyla sıfırlanır, açık iade talebi olan atlanır, öğrenci+veliye bildirim (`ekip/faz3/05_sure_sonu.md`). Kart: migrasyon 0030, iyzico Checkout Form, öğrenci Ödemelerim'den öder, sonuç sunucudan sunucuya çekilip imza ve tutar doğrulanır, DB işlevi tek işlemde onaylar ve hak yazar; worker `kart-mutabakat` (5 dk); ödeme durumu bildirimi öğrenci+veliye (`ekip/faz3/06_kart_odeme.md`). Anahtar yoksa kart kapalı. Bağımsız inceleme `ekip/raporlar/18_kart_odeme_sure_sonu_inceleme.md` (Yüksek 1 + Orta 2 düzeltildi; açık: sandbox'ta imza fiyat biçimi, veli yaşı saat dilimi). Bulut ortamında PostgreSQL 18.6 (embedded-postgres) ile tüm paketler koşuldu. Canlıya alırken: 0029-0030 + grants + `kuyruk:kur`, compose'a `IYZICO_*`, `GENEL_ADRES`, `DEKONT_DIZIN` birimi.
 - **Faz 3 dilim 2 (27 Kas 2026): zamanlı işler yapıldı** (`ekip/faz3/02_zamanli_isler.md`; migrasyon 0027, pg-boss worker `apps/api/src/worker.ts`, ders hatırlatması 24 sa/1 sa, hak bitiş uyarısı, min katılımcı otomatik iptali (kullanıcı kararıyla pilotta **varsayılan AÇIK**, `OTOMATIK_MIN_IPTAL=0` kapatır), iptal bildirimleri, sistem aktörü). Canlıya alınırken: 0027 + grants + `kuyruk` adımı + worker (deploy/README "Zamanlı işler"). Bağımsız gözden geçirme bekliyor. Not: `duzeltme-is-listesi-pg` "paralel iki yönetim düzeltmesi" ve `paket-pg`/`yer-tutma-pg` DEFINER-sahip testleri yerel PG16'da kırmızı (base'te de, ortam).
 - **Faz 3 dilim 4 (27 Kas 2026): veli paneli ve veli bildirimleri** (`ekip/faz3/04_veli_paneli.md`; migrasyon 0028, `/cocuklarim`, web+mobil Ders programı / Katılım ve geçmiş / Ödemeler). Kullanıcı kararı: veli program, devam ve ödeme durumunu görür, notları görmez; SMS/WhatsApp pilotta yok; min. iptal AÇIK. Sırada: genel tarama, sonra `sure_sonu` defter işi.
 - **Faz 3 dilim 3 (27 Kas 2026): temel raporlar** (`ekip/faz3/03_temel_raporlar.md`; `/rapor/ders`, `/rapor/finans`, web+mobil Raporlar ekranı, migrasyon yok). Brüt tahsilat; iade ayrı raporlanmaz.

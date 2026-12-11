@@ -6,6 +6,7 @@ DROP FUNCTION bildirim.odeme_durumu();
 DROP FUNCTION paket.kart_odeme_sonuclandir(text, boolean, bigint, text, text);
 DROP FUNCTION paket.kart_finansa_bildir(uuid, text);
 DROP FUNCTION paket.kart_odeme_bul(text);
+DROP FUNCTION paket.kart_belirsizleri_bildir();
 DROP FUNCTION paket.kart_mutabakat_adaylari();
 DROP FUNCTION paket.kart_odeme_token_yaz(uuid, text);
 DROP FUNCTION paket.kart_odeme_baslat(uuid);

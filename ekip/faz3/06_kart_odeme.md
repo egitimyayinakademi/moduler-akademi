@@ -19,13 +19,17 @@ Tarih: 2026-12-11. Onay: kullanıcı (2026-11-27): ödeme sağlayıcı iyzico; h
 - Ödeme durumu bildirimi (`odeme.durum`): onay, ret, ek bilgi, iade tamamlandı; öğrenciye ve 18 yaş altıysa aktif velilerine. Metin iç not ve ret nedeni taşımaz.
 
 ## Kurulum (canlı)
-`IYZICO_API_KEY`, `IYZICO_SECRET_KEY` (kullanıcı girer), `IYZICO_BASE_URL` (canlı: `https://api.iyzipay.com`), `GENEL_ADRES` (compose'da `WEB_ORIGIN`). 0030 + grants + `kuyruk` adımı, api ve worker yeniden başlatılır. Anahtar yoksa kartla ödeme kapalıdır, mevcut akış değişmez.
+`IYZICO_API_KEY`, `IYZICO_SECRET_KEY` (kullanıcı girer), `IYZICO_BASE_URL` (canlı: `https://api.iyzipay.com`; üretimde ZORUNLU, boşsa api/worker açılmaz; sandbox adresi üretimde yalnız `IYZICO_SANDBOX=1` ile), `GENEL_ADRES` (compose'da `WEB_ORIGIN`). 0030 + grants + `kuyruk` adımı, api ve worker yeniden başlatılır. Anahtar yoksa kartla ödeme kapalıdır, mevcut akış değişmez.
 
 ## Açık / [DOĞRULA]
 - iyzico `identityNumber` zorunlu; TCKN saklanmadığı için sabit değer gönderilir. iyzico hesabı açılınca bu ve adres alanlarının kabulü iyzico ile doğrulanmalı.
 - Veli adına (hesabı olmayan 13 yaş altı) kartla ödeme yok; havale sürer.
 - Kartla ödemenin iadesi iyzico panelinden yapılır; sistemdeki iade akışı (banka referansı) aynen kullanılır, iyzico iade API'si bağlanmadı.
+- **Yanıt imzasında fiyat biçimi:** detail imzası `paidPrice`/`price` alanlarını iyzico'nun döndürdüğü sayıdan `String()` ile kurar (150 -> "150"). iyzico "150.0" ile imzalıyorsa tam TL'lik her ödeme "güvenilmez" sayılır (hak yazılmaz, finansa bildirim; para kaybolmaz). Canlıdan önce sandbox'ta tam TL'lik ve küsuratlı birer ödemeyle doğrula; uyuşmazsa `fiyatYaz(kurusaCevir(...))` kullan.
+- Belirsiz sonuç: iyzico hata yanıtı açıkça `paymentStatus=FAILURE` değilse deneme açık kalır ("inceleniyor"), mutabakat 5 dakikada bir 7 gün sorar; 24 saatte sonuçlanmazsa finansa bir kez bildirilir (`paket.kart_belirsizleri_bildir`).
 - Sandbox'a bu ortamdan ağ erişimi yoktu: istemci sahte ağla ve iyzipay-node örnekleriyle aynı imza alanlarıyla sınandı; ilk gerçek sandbox denemesi anahtarlar girilince yapılmalı.
 
 ## Test
-`apps/api/test/kart-odeme-pg.test.ts` (7; gerçek PG, sahte iyzico), `apps/api/test/iyzico.test.ts` (8; imza, fiyat biçimi, doğrulama), web `paketlerim` ve `finans` testleri, `pnpm db:test` (up/down).
+`apps/api/test/kart-odeme-pg.test.ts` (9; gerçek PG, sahte iyzico), `apps/api/test/iyzico.test.ts` (10; imza, fiyat biçimi, doğrulama), web `paketlerim` ve `finans` testleri, `pnpm db:test` (up/down).
+
+Bağımsız gözden geçirme: `ekip/raporlar/18_kart_odeme_sure_sonu_inceleme.md`.

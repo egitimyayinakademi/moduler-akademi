@@ -234,4 +234,36 @@ describe.skipIf(!SAHIP_URL)("kartla ödeme (iyzico, 0030; gerçek PostgreSQL)", 
     expect(await servis.mutabakat()).toBeGreaterThanOrEqual(1);
     expect((await odeme(odemeId)).durum).toBe("basarili");
   });
+  it("belirsiz: iyzico 24 saat yanıt veremezse deneme açık kalır, finansa BİR KEZ bildirilir", async () => {
+    const { o, odemeId } = await satis();
+    await cagir("POST", `/odemelerim/${odemeId}/kart`, o.kid, {});
+    const token = (await sonToken())!;
+    iyz.sonuclar.set(token, "ag_hatasi");
+    await sahip`ALTER TABLE paket.kart_odeme_denemesi DISABLE TRIGGER kart_deneme_degistirilemez`;
+    try { await sahip`UPDATE paket.kart_odeme_denemesi SET olusma_at = now() - interval '25 hours' WHERE token = ${token}`; }
+    finally { await sahip`ALTER TABLE paket.kart_odeme_denemesi ENABLE TRIGGER kart_deneme_degistirilemez`; }
+    const servis = new KartOdemeServisi(sql, d, iyz);
+    const bildirimSay = async () => (await sahip<{ n: number }[]>`SELECT count(*)::int AS n FROM bildirim.bildirim WHERE alici_id = ${r.finans!} AND olay = 'odeme.kart_sorun'`)[0]!.n;
+    const once = await bildirimSay();
+    await servis.mutabakat();
+    const [k] = await sahip<{ durum: string; hata: string | null }[]>`SELECT durum, hata FROM paket.kart_odeme_denemesi WHERE token = ${token}`;
+    expect(k).toMatchObject({ durum: "basladi" });
+    expect(k!.hata).toMatch(/24 saat/);
+    expect(await bildirimSay()).toBe(once + 1);
+    await servis.mutabakat();
+    expect(await bildirimSay()).toBe(once + 1);
+    await expect(sql`SELECT paket.kart_belirsizleri_bildir()`).rejects.toThrow(/yalniz sistem/);
+    // sonuç sonradan gelirse yine onaylanır
+    iyz.sonuclar.delete(token);
+    expect((await donus(token)).headers.location).toBe("/odemelerim?kart=basarili");
+  });
+
+  it("form gövdesi yalnız geri dönüş ucunda kabul edilir (giriş CSRF'i yok): /oturum/kod form isteği reddedilir", async () => {
+    const c = await app.inject({ method: "POST", url: "/oturum/kod", headers: { "content-type": "application/x-www-form-urlencoded" }, payload: "girisBileti=x&kod=123456" });
+    // Fastify 415 (desteklenmeyen içerik türü) hata işleyicide alan listesiz DOGRULAMA_HATASI olur; gövde ayrıştırılsaydı şema hatası alanları taşırdı.
+    expect(c.statusCode, c.body).toBe(400);
+    expect(c.json()).toEqual({ kod: "DOGRULAMA_HATASI", parametreler: {} });
+    const j = await app.inject({ method: "POST", url: "/oturum/kod", headers: { "content-type": "application/json" }, payload: "{}" });
+    expect(j.json().parametreler.alanlar, j.body).toBeDefined();
+  });
 });

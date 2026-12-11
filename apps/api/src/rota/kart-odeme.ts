@@ -21,19 +21,21 @@ export function kartOdemeRotalariKaydet(app: FastifyInstance, sql: Sql, depolar:
   const servis = new KartOdemeServisi(sql, depolar, sec.saglayici, { error: (o, m) => app.log.error(o, m) });
   app.decorate("kartOdemeAcik", servis.acik);
 
-  app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 8 * 1024 }, (_i, govde, bitti) => {
-    try { bitti(null, Object.fromEntries(new URLSearchParams(String(govde)))); } catch (e) { bitti(e as Error, undefined); }
-  });
-
   app.post<{ Params: { id: string } }>("/odemelerim/:id/kart", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => {
     const kok = sec.genelAdres?.replace(/\/$/, "") ?? `${istek.protocol}://${istek.host}`;
     return servis.baslat(istek.params.id, islemBaglami(istek), kok + KART_DONUS_YOLU);
   });
 
-  app.post(KART_DONUS_YOLU, { bodyLimit: 8 * 1024, config: { acik: true, csrfMuaf: true } }, async (istek, cevap) => {
-    const govde = (istek.body ?? {}) as Record<string, unknown>;
-    const sonuc = await servis.donus(govde.token, istek.ip, String(istek.id));
-    return cevap.code(303).header("location", `/odemelerim?kart=${sonuc}`).send();
+  // Form gövdesi ayrıştırıcısı YALNIZ geri dönüş rotasının kapsülünde: kök örneğe eklenirse diğer uçlar (örn. /oturum/kod) siteler arası HTML formunu kabul eder (giriş CSRF'i).
+  app.register(async (k) => {
+    k.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 8 * 1024 }, (_i, govde, bitti) => {
+      try { bitti(null, Object.fromEntries(new URLSearchParams(String(govde)))); } catch (e) { bitti(e as Error, undefined); }
+    });
+    k.post(KART_DONUS_YOLU, { bodyLimit: 8 * 1024, config: { acik: true, csrfMuaf: true } }, async (istek, cevap) => {
+      const govde = (istek.body ?? {}) as Record<string, unknown>;
+      const sonuc = await servis.donus(govde.token, istek.ip, String(istek.id));
+      return cevap.code(303).header("location", `/odemelerim?kart=${sonuc}`).send();
+    });
   });
 }
 

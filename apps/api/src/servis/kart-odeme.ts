@@ -101,6 +101,11 @@ export class KartOdemeServisi {
     for (const a of adaylar) {
       try { await this.sonuclandir(a.token, b); } catch (e) { this.gunluk?.error({ ad: (e as Error).name }, "kart mutabakati basarisiz"); }
     }
+    // 24 saattir sonuçlanamayanlar finansa bir kez bildirilir (para sessizce kaybolmasın).
+    try {
+      const [n] = await this.islem(b, (tx) => tx<{ n: number }[]>`SELECT paket.kart_belirsizleri_bildir() AS n`);
+      if (n && n.n > 0) this.gunluk?.error({ sayi: n.n }, "kart odemesi 24 saattir belirsiz; finansa bildirildi");
+    } catch (e) { this.gunluk?.error({ ad: (e as Error).name }, "kart belirsiz bildirimi basarisiz"); }
     return adaylar.length;
   }
 }

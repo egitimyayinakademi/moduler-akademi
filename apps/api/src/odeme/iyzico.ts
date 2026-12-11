@@ -118,7 +118,12 @@ export class IyzicoSaglayici implements KartOdemeSaglayici {
   async sonucGetir(token: string, beklenenDenemeId: string): Promise<KartSonucuHam> {
     const r = await this.cagir("/payment/iyzipos/checkoutform/auth/ecom/detail", { locale: "tr", conversationId: beklenenDenemeId, token });
     if (r.status !== "success") {
-      return { basarili: false, odenenKurus: null, odemeNo: null, hata: temiz(`${String(r.errorCode ?? "")} ${String(r.errorMessage ?? "")}`, 300) || "iyzico hata" };
+      // Yalnız iyzico'nun bu token için açıkça FAILURE dediği yanıt kesin başarısızdır (para çekilmemiş).
+      // Diğer hata yanıtları (sistem hatası, hız sınırı, yanlış anahtar) SONUÇSUZDUR: para çekilmiş olabilir; deneme açık kalır, mutabakat yeniden sorar.
+      if (r.paymentStatus === "FAILURE" && r.token === token) {
+        return { basarili: false, odenenKurus: null, odemeNo: null, hata: temiz(`${String(r.errorCode ?? "")} ${String(r.errorMessage ?? "")}`, 300) || "ödeme tamamlanmadı" };
+      }
+      throw new IyzicoBelirsiz(`iyzico sonucu belirsiz (${temiz(String(r.errorCode ?? "bilinmiyor"), 40)})`);
     }
     const odemeNo = typeof r.paymentId === "string" && /^[0-9A-Za-z-]{1,64}$/.test(r.paymentId) ? r.paymentId : null;
     const odenenKurus = kurusaCevir(r.paidPrice);
@@ -137,11 +142,20 @@ export class IyzicoSaglayici implements KartOdemeSaglayici {
 }
 
 /** Ortamdan kurar. Anahtarlardan biri yoksa kartla ödeme KAPALI (undefined): ekranda düğme görünmez, uç DOGRULAMA_HATASI döner. */
+/** iyzico sonucu kesin değil (geçici hata): çağıran denemeyi açık bırakır. */
+export class IyzicoBelirsiz extends Error { override name = "IyzicoBelirsiz"; }
+
 export function iyzicoOlustur(ortam: NodeJS.ProcessEnv = process.env): KartOdemeSaglayici | undefined {
   const apiKey = ortam.IYZICO_API_KEY?.trim();
   const secretKey = ortam.IYZICO_SECRET_KEY?.trim();
-  const baseUrl = ortam.IYZICO_BASE_URL?.trim() || "https://sandbox-api.iyzipay.com";
+  const verilen = ortam.IYZICO_BASE_URL?.trim();
   if (!apiKey || !secretKey) return undefined;
+  // Üretimde adres açıkça verilmeli; sandbox ancak IYZICO_SANDBOX=1 ile (test kartıyla gerçek hak yazılmasın).
+  if (ortam.NODE_ENV === "production") {
+    if (!verilen) throw new Error("IYZICO_BASE_URL üretimde açıkça verilmeli");
+    if (/sandbox/i.test(verilen) && ortam.IYZICO_SANDBOX !== "1") throw new Error("Üretimde sandbox iyzico adresi için IYZICO_SANDBOX=1 gerekir");
+  }
+  const baseUrl = verilen || "https://sandbox-api.iyzipay.com";
   if (!/^https:\/\//.test(baseUrl)) throw new Error("IYZICO_BASE_URL https olmalı");
   return new IyzicoSaglayici({ apiKey, secretKey, baseUrl });
 }
