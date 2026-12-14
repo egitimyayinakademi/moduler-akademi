@@ -53,6 +53,16 @@ for (const { ad, px, Gorunum } of YERLESIMLER) {
       expect(screen.getByTestId("durum")).toHaveTextContent("var");
     });
 
+    it("giriş kodu sunucuda geçici kapalıysa: şifreden sonra oturum doğrudan açılır, kod adımı çıkmaz", async () => {
+      const u = userEvent.setup();
+      const kod = vi.fn(async () => sahteKullanici());
+      ciz(sahteOturumApi({ giris: async () => ({ kullanici: sahteKullanici() }), kod }));
+      await kimlikDoldur(u);
+      expect(await screen.findByTestId("durum")).toHaveTextContent("var");
+      expect(screen.queryByRole("heading", { name: "Kodu girin" })).not.toBeInTheDocument();
+      expect(kod).not.toHaveBeenCalled();
+    });
+
     it("kod alanı sayısal klavye ve tek kullanımlık kod önerisi kullanır; rakam dışını ve fazlasını atar", async () => {
       const u = userEvent.setup();
       ciz();

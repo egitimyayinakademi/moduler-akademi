@@ -56,8 +56,12 @@ export function useGiris() {
 
     setMesgul(true);
     try {
-      const { girisBileti } = await api.giris(eposta.trim(), parola);
-      bilet.current = girisBileti;
+      const y = await api.giris(eposta.trim(), parola);
+      if ("kullanici" in y) {
+        setParola("");
+        return oturumAc(y.kullanici);
+      }
+      bilet.current = y.girisBileti;
       setParola("");
       setParolaGorunur(false);
       setKodHam("");

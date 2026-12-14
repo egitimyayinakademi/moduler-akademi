@@ -63,6 +63,8 @@ services:
       EPOSTA_GONDEREN: ${EPOSTA_GONDEREN:-}
       SMS_USERNAME: ${SMS_USERNAME:-}
       SMS_PASSWORD: ${SMS_PASSWORD:-}
+      # GEÇİCİ ACİL DURUM (2026-12-14): "1" ise giriş kodu istenmez, yalnız şifre. E-posta düzelince satır .env.production'dan silinir.
+      GIRIS_KODU_KAPALI: ${GIRIS_KODU_KAPALI:-}
       # Dekontlar (Faz 2): web kökü dışında kalıcı birim. Yedek kararı (45) bu birimi de kapsar.
       DEKONT_DIZIN: /veri/dekont
       # Kartla ödeme (iyzico, 0030): iki anahtar da boşsa kartla ödeme KAPALI. Canlı anahtarı kullanıcı girer; canlı adres https://api.iyzipay.com.

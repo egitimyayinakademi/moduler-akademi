@@ -23,6 +23,11 @@ export interface OturumAyarlari {
   /** Hesap başına kayan pencerede yanlış kod sınırı: aşılınca hesap kod ve parola adımında kilitlenir (B-05). */
   kodHataSiniri: SinirAyari;
   sinirlar: Record<Exclude<SinirKapsami, "on_izleme_kullanici" | "veli_ara" | "veli_numara">, SinirAyari>;
+  /**
+   * GEÇİCİ ACİL DURUM (kullanıcı kararı 2026-12-14, e-posta sunucusu kapalı): true ise giriş kodu gönderilmez,
+   * doğru parola tek başına oturum açar (ikinci faktör yok). Ortamda GIRIS_KODU_KAPALI=1. Varsayılan kapalı (false).
+   */
+  kodAdimiKapali?: boolean;
 }
 
 const ON_BES_DAKIKA = 15 * 60;
@@ -114,7 +119,7 @@ export class OturumServisi {
   }
 
   /** POST /oturum/giris. Tüm başarısızlıklar aynı 401; neden yalnız denetim kaydında. */
-  async giris(eposta: string, parola: string, b: IstekBaglami): Promise<{ girisBileti: string }> {
+  async giris(eposta: string, parola: string, b: IstekBaglami): Promise<{ girisBileti: string; kod?: string }> {
     const e = epostaNormalizeEt(eposta);
     const hedef = { epostaOzet: sha256(e) };
     await this.sinirDenetle("giris_ip", b.ip, b);
@@ -159,6 +164,11 @@ export class OturumServisi {
       kullaniciId: k.id, amac: "giris", biletOzet: sha256(girisBileti), kodOzet: kodOzeti(girisBileti, kod),
       sureSn: this.ayar.kodSuresiSn,
     });
+    // Geçici acil durum: kod gönderilmez, rota aynı kodu hemen doğrular (kod istemciye hiç çıkmaz). Denetimde iz kalır.
+    if (this.ayar.kodAdimiKapali) {
+      await this.denetim("oturum.kod_atlandi", b, { aktorId: k.id, sonra: { neden: "giris_kodu_kapali" } });
+      return { girisBileti, kod };
+    }
     // Sağlayıcı hatası yanıtı değiştirmez: aynı 200, kullanıcı kod gelmeyince yeniden dener. Günlükte ve denetimde telefon, kod, sağlayıcı iletisi yok.
     let gitti = true;
     try {
