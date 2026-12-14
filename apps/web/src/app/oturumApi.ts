@@ -16,7 +16,8 @@ export interface Kullanici {
 /** Oturum uçları; testlerde sahtesi sağlayıcıya verilir. */
 export interface OturumApi {
   ben(): Promise<Kullanici>;
-  giris(eposta: string, parola: string): Promise<{ girisBileti: string }>;
+  /** Giriş kodu sunucuda geçici kapalıysa oturum doğrudan açılır ve `kullanici` döner. */
+  giris(eposta: string, parola: string): Promise<{ girisBileti: string } | { kullanici: Kullanici }>;
   kod(girisBileti: string, kod: string): Promise<Kullanici>;
   cikis(): Promise<void>;
   yenidenDogrula(parola: string): Promise<void>;
@@ -44,6 +45,7 @@ export const gercekOturumApi: OturumApi = {
   ben: async () => kullaniciAyikla(await apiGet<unknown>("/oturum/ben")),
   giris: async (eposta, parola) => {
     const y = await apiPost<{ durum?: unknown; girisBileti?: unknown }>("/oturum/giris", { eposta, parola });
+    if (y?.durum === "tamam") return { kullanici: kullaniciAyikla(y) };
     if (y?.durum !== "kod_gerekli" || typeof y.girisBileti !== "string") throw new ApiHata("BILINMEYEN");
     return { girisBileti: y.girisBileti };
   },

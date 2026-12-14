@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { davetKabulIstegiSemasi, girisIstegiSemasi, kodIstegiSemasi, UygulamaHatasi, yenidenDogrulaIstegiSemasi } from "@akademi/shared";
 import { ISTEMCI_BASLIGI, oturumCereziSil, oturumCereziYaz } from "./cerez";
 import type { IstekBaglami, OturumKimligi, OturumServisi } from "./servis";
@@ -21,14 +21,8 @@ export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi
   const web = new Set(sec.webKokenleri);
   const mobilKoken = new Set(sec.mobilKokenleri);
 
-  app.post("/oturum/giris", { config: { acik: true } }, async (istek) => {
-    const { eposta, parola } = girisIstegiSemasi.parse(istek.body);
-    const { girisBileti } = await servis.giris(eposta, parola, baglam(istek));
-    return { durum: "kod_gerekli", girisBileti };
-  });
-
-  app.post("/oturum/kod", { config: { acik: true } }, async (istek, cevap) => {
-    const { girisBileti, kod } = kodIstegiSemasi.parse(istek.body);
+  /** Kod doğrulama ve oturum açma; /oturum/kod ve (giriş kodu geçici kapalıyken) /oturum/giris ortak yolu. */
+  async function oturumAc(istek: FastifyRequest, cevap: FastifyReply, girisBileti: string, kod: string) {
     const mobil = istek.headers[ISTEMCI_BASLIGI] === "mobil";
     // JS'in okuyabildiği belirteç tarayıcı kökenine verilmez. Yerel istemci Origin göndermez; Capacitor kökeni ayrı listede.
     // Reddedilen istek kod denemesi harcamaz. Her iki listede olan köken web sayılır.
@@ -38,6 +32,19 @@ export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi
     if (mobil) return { kullanici: s.kullanici, belirtec: s.belirtec };
     cevap.header("Set-Cookie", oturumCereziYaz(s.belirtec, s.maxAgeSn, guvenliCerez));
     return { kullanici: s.kullanici };
+  }
+
+  app.post("/oturum/giris", { config: { acik: true } }, async (istek, cevap) => {
+    const { eposta, parola } = girisIstegiSemasi.parse(istek.body);
+    const { girisBileti, kod } = await servis.giris(eposta, parola, baglam(istek));
+    // Giriş kodu geçici kapalıysa (GIRIS_KODU_KAPALI=1) oturum burada açılır; kod istemciye çıkmaz.
+    if (kod !== undefined) return { durum: "tamam", ...(await oturumAc(istek, cevap, girisBileti, kod)) };
+    return { durum: "kod_gerekli", girisBileti };
+  });
+
+  app.post("/oturum/kod", { config: { acik: true } }, async (istek, cevap) => {
+    const { girisBileti, kod } = kodIstegiSemasi.parse(istek.body);
+    return oturumAc(istek, cevap, girisBileti, kod);
   });
 
   // Oturum açmaz: kullanıcı parolasıyla normal girişi yapar, SMS kodu da orada doğrulanır. Kimlik yok, çerez yok: başlık burada zorunlu.

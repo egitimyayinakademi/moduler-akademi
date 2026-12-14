@@ -141,6 +141,10 @@ Süre sonu (0029): `sure-sonu` kuyruğu her gün 00:05 UTC (03:05 TR) çalışı
 Kartla ödeme (0030, `ekip/faz3/06_kart_odeme.md`): `.env.production` içine `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` (canlı `https://api.iyzipay.com`) kullanıcı tarafından girilir; boşsa kartla ödeme kapalıdır. 0030 + grants + `kuyruk` adımı (yeni `kart-mutabakat` kuyruğu), sonra api ve worker yeniden oluşturulur. Dekont dizini artık `akademi_dekont` biriminde (`DEKONT_DIZIN=/veri/dekont`); imaj yeniden derlenmeli.
 Otomatik iptal açıkken grup dersi, yayında olup `min_katilimci.kontrol_saat` (varsayılan 24) kala asgarinin altındaysa **sistem** adına iptal edilir; ödenmiş randevulara telafi hakkı yazılır, yer tutma (ödenmemiş) randevularda hak doğmaz, öğrenci/öğretmen/personele bildirim gider. Kapatmak için `OTOMATIK_MIN_IPTAL=0` ve `up -d worker`. Geri alma yok: iptal edilen ders elle yeniden planlanır.
 
+## Giriş kodu geçici kapatma (acil durum, 2026-12-14)
+
+E-posta sunucusu çalışmadığı için giriş kodu gönderilemezse `.env.production` içine `GIRIS_KODU_KAPALI=1` yazılıp `up -d api` yapılır: doğru şifre tek başına oturum açar, kod gönderilmez, denetimde `oturum.kod_atlandi` kalır, API açılışta uyarı yazar. İkinci faktör yoktur; e-posta düzelince satır silinip `up -d api` ile geri açılır.
+
 ## Geri dönüş
 
 - **Yayın hatası:** `docker compose ... stop web api`, `/opt/yap-ozel-ders/ops/sites/akademi.caddy` dosyasını silip `caddy reload`. Diğer siteler etkilenmez.

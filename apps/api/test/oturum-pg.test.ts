@@ -226,6 +226,37 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
     });
   });
 
+  describe("giriş kodu geçici kapalı (GIRIS_KODU_KAPALI)", () => {
+    it("doğru parola kod göndermeden oturum açar; kod yanıta çıkmaz; denetimde iz kalır", async () => {
+      const { app: a, gonderici: g } = await uygulama({ ...TEST_AYARI, kodAdimiKapali: true });
+      const k = await kullanici("finans");
+      const r = await girisYap(a, k.eposta);
+      expect(r.statusCode).toBe(200);
+      const govde = r.json();
+      expect(govde.durum).toBe("tamam");
+      expect(govde.kullanici.id).toBe(k.id);
+      expect(govde.girisBileti).toBeUndefined();
+      expect(JSON.stringify(govde)).not.toMatch(/"kod"/);
+      expect(g.gonderilenler).toHaveLength(0);
+      const cookie = cerezBasligi(r.headers["set-cookie"]);
+      const ben = await a.inject({ method: "GET", url: "/oturum/ben", headers: { cookie, "x-istemci": "web" } });
+      expect(ben.statusCode).toBe(200);
+      const [d] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM sistem.denetim_kaydi WHERE aktor_id = ${k.id} AND eylem = 'oturum.kod_atlandi'`;
+      expect(d!.n).toBe(1);
+      await a.close();
+    });
+    it("yanlış parola yine 401; varsayılan (bayraksız) akış kod ister", async () => {
+      const { app: a } = await uygulama({ ...TEST_AYARI, kodAdimiKapali: true });
+      const k = await kullanici("finans");
+      expect((await girisYap(a, k.eposta, "Yanlis-parola-9")).statusCode).toBe(401);
+      await a.close();
+      const k2 = await kullanici("finans");
+      const r = await girisYap(app, k2.eposta);
+      expect(r.json().durum).toBe("kod_gerekli");
+      expect(r.headers["set-cookie"]).toBeUndefined();
+    });
+  });
+
   describe("kullanıcı numaralandırma yok", () => {
     it("bilinmeyen e-posta, yanlış parola, pasif, parolasız, rolsüz ve telefonsuz hesap aynı 401 gövdesi; kod gönderilmez", async () => {
       const dogru = await kullanici();

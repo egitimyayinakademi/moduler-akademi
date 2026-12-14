@@ -24,7 +24,8 @@ const sql = havuzOlustur();
 const app = await buildApp({
   log: true,
   depolar: pgDepolari(sql, { dekontDizin: process.env.DEKONT_DIZIN }),
-  oturum: { gonderici, sql },
+  // GEÇİCİ ACİL DURUM (2026-12-14): GIRIS_KODU_KAPALI=1 ise giriş kodu istenmez, yalnız parola. E-posta düzelince kaldırılır.
+  oturum: { gonderici, sql, ayarlar: { kodAdimiKapali: process.env.GIRIS_KODU_KAPALI === "1" } },
   idempotencyDeposu: new PgIdempotencyDeposu(sql),
   uretim,
   hsts: uretim,
@@ -36,6 +37,7 @@ const app = await buildApp({
   kartOdeme: { saglayici: iyzicoOlustur(), genelAdres: process.env.GENEL_ADRES?.trim() || undefined },
 });
 // Ödemeden önce yer tutma süre sonu (karar 04/34): pg-boss kurulana kadar API sürecinde dakikada bir; iş DB işlevinde.
+if (process.env.GIRIS_KODU_KAPALI === "1") app.log.warn("GIRIS_KODU_KAPALI=1: giriş kodu adımı KAPALI, yalnız parola ile oturum açılıyor (geçici)");
 const supurucu = yerTutmaSupurucusuBaslat(sql, app.log);
 app.addHook("onClose", async () => { supurucu.durdur(); await sql.end({ timeout: 5 }); });
 for (const sinyal of ["SIGINT", "SIGTERM"] as const) {
