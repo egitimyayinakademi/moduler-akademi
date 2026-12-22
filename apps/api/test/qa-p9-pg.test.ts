@@ -630,7 +630,7 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       const y = await istek("POST", `/ogretmen/dersler/${k.o.id}/yapamadim`, og, { gerekce: "geç kaldım" });
       expect(y.statusCode).toBe(400);
       const g = (await istek("GET", `/ogretmen/dersler/${k.o.id}`, og)).json();
-      expect(g.ders.durum).toBe("yayinda"); expect(g.ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false });
+      expect(g.ders.durum).toBe("yayinda"); expect(g.ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false, derseGir: false });
       expect((await kalemler(["yoklama_eksik"])).some((x) => x.oturumId === k.o.id)).toBe(true);
       const dz = await istek("POST", `/ders-oturumlari/${k.o.id}/yoklama-duzelt`, r.planlama!, { gerekce: GEREKCE, yoklama: hepsi(k.rv) });
       expect(dz.statusCode, dz.body).toBe(200); expect(dz.json().ders.durum).toBe("tamamlandi");

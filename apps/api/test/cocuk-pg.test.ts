@@ -139,7 +139,7 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     const dersler = y.json().dersler as Record<string, unknown>[];
     expect(dersler).toHaveLength(1);
     expect(dersler[0]).toMatchObject({ ogretmenAd: "Veli Öğretmeni", durum: "onaylandi", katilim: null, tur: "grup", sureDk: 60 });
-    expect(Object.keys(dersler[0]!).sort()).toEqual(["baslangicAt", "bitisAt", "durum", "id", "katilim", "kursAd", "ogretmenAd", "sureDk", "tur"]);
+    expect(Object.keys(dersler[0]!).sort()).toEqual(["baglantiAcilisAt", "baslangicAt", "bitisAt", "durum", "id", "katilim", "kursAd", "ogretmenAd", "sureDk", "tur"]);
     expect(y.json().sunucuSaati).toBeTruthy();
     expect((await istek("GET", `/cocuklarim/${kendi}/program?kapsam=gecmis`, v.u)).json().dersler).toEqual([]);
     for (const id of [yabanci, yetiskin, biten, randomUUID(), "kotu-kimlik"]) expect((await istek("GET", `/cocuklarim/${id}/program`, v.u)).statusCode, id).toBe(404);

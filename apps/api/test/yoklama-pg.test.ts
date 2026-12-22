@@ -46,7 +46,7 @@ class Gonderici implements KodGonderici {
 }
 
 type Kayit = { randevuId: string; ogrenciAd: string; yasSinifi: string; durum: string; yoklama: { durum: string; surum: number } | null };
-type Ders = { id: string; durum: string; kayitSayisi: number; yoklamaEksik: number; yoklamaBitisAt: string; iptalKaynak: string | null; eylemler: { yoklamaGirilebilir: boolean; yapamadim: boolean } };
+type Ders = { id: string; durum: string; kayitSayisi: number; yoklamaEksik: number; yoklamaBitisAt: string; iptalKaynak: string | null; eylemler: { yoklamaGirilebilir: boolean; yapamadim: boolean; derseGir: boolean } };
 
 describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yapamadım (gerçek PostgreSQL, uygulama rolü)", () => {
   let sql: Sql;
@@ -307,11 +307,11 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
       const o = await ders(h);
       await zamanla(o.id, 5);
       const g = await istek("GET", `/ogretmen/dersler/${o.id}`, h.ogretmen.kid);
-      expect(g.json().ders.eylemler).toEqual({ yoklamaGirilebilir: true, yapamadim: false }); // Y1: başlamış derste yapamadım yok
+      expect(g.json().ders.eylemler).toEqual({ yoklamaGirilebilir: true, yapamadim: false, derseGir: true }); // Y1: başlamış derste yapamadım yok
       const c = await tamamla(h.ogretmen.kid, o.id, []);
       expect(c.statusCode, c.body).toBe(200);
       expect(c.json().ders.durum).toBe("tamamlandi");
-      expect((await istek("GET", `/ogretmen/dersler/${o.id}`, h.ogretmen.kid)).json().ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false });
+      expect((await istek("GET", `/ogretmen/dersler/${o.id}`, h.ogretmen.kid)).json().ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false, derseGir: false });
     });
 
     it("çift tamamlama: aynı anahtar ilk yanıtı tekrarlar, farklı anahtar değişiklik yazmaz; yoklama ve randevu tek kez", async () => {
@@ -364,7 +364,7 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
       const c1 = await tamamla(once.x.ogretmen.kid, once.o.id, []);
       expect(c1.statusCode).toBe(400);
       expect(c1.json()).toMatchObject({ kod: "DOGRULAMA_HATASI", parametreler: { kural: "DERS_BASLAMADI" } });
-      expect((await istek("GET", `/ogretmen/dersler/${once.o.id}`, once.x.ogretmen.kid)).json().ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: true });
+      expect((await istek("GET", `/ogretmen/dersler/${once.o.id}`, once.x.ogretmen.kid)).json().ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: true, derseGir: true });
       // 24 saat ayar varsayılanı: bitişten 23 saat 50 dk sonra hâlâ açık, 24 saat 10 dk sonra kapalı.
       const acik = await kur(60 + 23 * 60 + 50);
       expect((await tamamla(acik.x.ogretmen.kid, acik.o.id, [])).statusCode).toBe(200);
@@ -373,7 +373,7 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
       expect(c2.statusCode).toBe(400);
       expect(c2.json()).toMatchObject({ kod: "DOGRULAMA_HATASI", parametreler: { kural: "YOKLAMA_SURESI_GECTI", saat: 24 } });
       expect((await oturumSatiri(kapali.o.id)).durum).toBe("yayinda");
-      expect((await istek("GET", `/ogretmen/dersler/${kapali.o.id}`, kapali.x.ogretmen.kid)).json().ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false });
+      expect((await istek("GET", `/ogretmen/dersler/${kapali.o.id}`, kapali.x.ogretmen.kid)).json().ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false, derseGir: false });
     });
 
     it("yönetim tamamlaması: yoklama.duzenle (Planlama) tamamlar, kaynak personel; öğretmen ve Destek bu uca giremez; öğretmen kendi uçta başkasının dersini tamamlayamaz", async () => {
