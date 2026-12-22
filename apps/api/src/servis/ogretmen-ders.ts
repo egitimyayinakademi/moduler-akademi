@@ -81,7 +81,7 @@ export class OgretmenDersServisi {
     const yayinda = s.durum === "yayinda";
     return {
       id: s.id, kursAd: s.kursAd, baslangicAt: s.baslangicAt, bitisAt: s.bitisAt, sureDk: s.sureDk, tur: s.tur, durum: s.durum, kayitSayisi: s.kayitSayisi,
-      yoklamaEksik: yayinda ? s.yoklamaEksik : 0, yoklamaBitisAt: new Date(bitis).toISOString(),
+      yoklamaEksik: yayinda && simdi >= an(s.baslangicAt) ? s.yoklamaEksik : 0, yoklamaBitisAt: new Date(bitis).toISOString(),
       eylemler: { yoklamaGirilebilir: yayinda && simdi >= an(s.baslangicAt) && simdi <= bitis, yapamadim: yayinda && simdi < an(s.baslangicAt), derseGir: yayinda && simdi < an(s.bitisAt) }, iptalKaynak: s.iptalKaynak,
     };
   }

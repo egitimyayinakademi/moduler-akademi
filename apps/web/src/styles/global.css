@@ -40,6 +40,8 @@ table { border-collapse: collapse; width: 100%; }
 .dugme-metin { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .dugme:disabled, .dugme-ikincil:disabled, .dugme-metin:disabled { opacity: 0.55; cursor: progress; }
 .dugme-tam { width: 100%; }
+a.dugme, a.dugme-ikincil { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+a.dugme-ikincil { color: var(--ink); }
 
 .segment, .tema-secici { display: inline-flex; gap: 4px; background: var(--soft); border-radius: 999px; padding: 4px; }
 .segment button, .tema-secici button { background: transparent; padding: 0 16px; }

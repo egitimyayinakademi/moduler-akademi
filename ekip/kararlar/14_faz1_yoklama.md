@@ -6,7 +6,7 @@ Sahip: backend-developer. Tarih: 2026-11-19. Dayanak: `faz1/01` G-17..G-20, `faz
 Yazma uçları `Idempotency-Key` ister; gövde `strict`. Sahiplik serviste: olmayan, başkasının ve taslak ders aynı 404 (bayt bayt). Yanıtta bağlantı, telefon, e-posta, doğum tarihi, veli, paket, ödeme, öğrenci kimliği, kısıt adı yok.
 | Uç | İzin | Gövde / sorgu | Yanıt |
 |---|---|---|---|
-| `GET /ogretmen/dersler` | `oturum.kendi.goruntule` | `gun` ya da `hafta` (İstanbul yerel günü); yoksa bugün | `{dersler[{id,kursAd,baslangicAt,bitisAt,sureDk,tur,durum,kayitSayisi,yoklamaEksik,yoklamaBitisAt,eylemler{yoklamaGirilebilir,yapamadim},iptalKaynak}],baslangicAt,bitisAt,sunucuSaati}` (taslak yok) |
+| `GET /ogretmen/dersler` | `oturum.kendi.goruntule` | `gun` ya da `hafta` (İstanbul yerel günü); yoksa bugün | `{dersler[{id,kursAd,baslangicAt,bitisAt,sureDk,tur,durum,kayitSayisi,yoklamaEksik,yoklamaBitisAt,eylemler{yoklamaGirilebilir,yapamadim,derseGir},iptalKaynak}],baslangicAt,bitisAt,sunucuSaati}` (taslak yok) |
 | `GET /ogretmen/dersler/:id` | aynı | | `{ders, kayitlar[{randevuId,ogrenciAd,yasSinifi,durum,yoklama{durum,surum}\|null}], sunucuSaati}` |
 | `POST /ogretmen/dersler/:id/tamamla` | `yoklama.kendi.gir` | `{yoklama:[{randevuId,durum: katildi\|gec_katildi\|katilmadi}]}` | `{ders, kayitlar}` |
 | `POST /ders-oturumlari/:id/tamamla` | `yoklama.duzenle` (Süper, Yönetici, Planlama) | aynı | aynı; her ders (taslak hariç), pencere aynı |

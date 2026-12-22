@@ -217,7 +217,7 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
         expect(k.durum).toBe("onaylandi");
         expect(k.yoklama).toBeNull();
       }
-      expect(c.json().ders).toMatchObject({ durum: "yayinda", kayitSayisi: 2, yoklamaEksik: 2 });
+      expect(c.json().ders).toMatchObject({ durum: "yayinda", kayitSayisi: 2, yoklamaEksik: 0 }); // ders başlamadı: yoklama henüz eksik sayılmaz
       expect(c.body).not.toMatch(/zoom|https|telefon|eposta|dogum|ogrenciId|veli|paket|odeme|baglanti/i);
     });
 
@@ -250,6 +250,7 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
   describe("G-18 + G-19: yoklama ve tamamlama (tek istek)", () => {
     it("üç durum girilir: randevular Tamamlandı/Katılmadı, ders tamamlandı, yoklama sürüm 1 (düzeltme değil), HAK DEFTERİ YAZILMAZ, bakiye aynı, denetim", async () => {
       const { h, o, rv } = await kurulu(3, 10);
+      expect((await istek("GET", `/ogretmen/dersler/${o.id}`, h.ogretmen.kid)).json().ders).toMatchObject({ yoklamaEksik: 3 });
       const dftOnce = await defterSayisi(o.id);
       const bakOnce = await Promise.all(rv.map((x) => bakiye(x.paket)));
       expect(dftOnce).toBe(3);

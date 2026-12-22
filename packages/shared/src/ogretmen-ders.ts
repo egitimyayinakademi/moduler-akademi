@@ -74,7 +74,7 @@ export interface OgretmenDersGorunumu {
   durum: (typeof OTURUM_DURUMLARI)[number];
   /** Yer tutan randevu sayısı. */
   kayitSayisi: number;
-  /** Yoklaması girilmemiş aktif randevu sayısı (tamamlanmış/iptal derste 0). */
+  /** Yoklaması girilmemiş aktif randevu sayısı (başlamamış, tamamlanmış ve iptal derste 0). */
   yoklamaEksik: number;
   /** Yoklama penceresi: [`yoklamaBaslangicAt` (= ders başlangıcı), `yoklamaBitisAt` (= bitiş + girme süresi)]. */
   yoklamaBitisAt: string;

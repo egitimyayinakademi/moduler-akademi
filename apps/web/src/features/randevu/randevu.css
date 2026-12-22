@@ -63,9 +63,11 @@
 @media (max-width: 1024px) { .og-govde { grid-template-columns: minmax(0, 1fr); } }
 .og-siradaki { background: var(--ink); color: var(--bg); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 6px; margin-bottom: 12px; }
 .og-siradaki .soluk { color: inherit; opacity: 0.75; }
+/* Koyu blokta düğme ters renkte: kart ile aynı renkte kalıp yazı gibi görünmesin. */
+.og-siradaki .dugme { background: var(--bg); color: var(--ink); text-decoration: none; }
 .og-gun ul, .og-yoklama, .og-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .og-gun h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 4px; }
-.og-satir { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: var(--tap); padding: 8px 12px; background: var(--surface); border-radius: var(--rs); color: inherit; text-decoration: none; }
+a.og-satir { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: var(--tap); padding: 8px 12px; background: var(--surface); border-radius: var(--rs); color: inherit; text-decoration: none; }
 .og-satir .saat { font-weight: 700; font-variant-numeric: tabular-nums; }
 .og-satir .ders { display: grid; min-width: 0; }
 .og-eylem { font-weight: 600; font-size: 13px; }
