@@ -1,4 +1,4 @@
-import type { CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { BankaBilgisi, CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -188,7 +188,9 @@ export interface KullaniciDeposu {
   profil(id: string): Promise<HesapProfili | null>;
 }
 
-export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon" | "veli_ara" | "veli_numara";
+export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon" | "veli_ara" | "veli_numara" | "parola_ip" | "parola_hesap";
+/** Doğrulama kodunun amacı: giriş ya da şifre yenileme (0031). Kodlar amaçlar arasında geçmez. */
+export type KodAmaci = "giris" | "parola";
 
 /** Doğrulama kodunun gideceği numara. `veli`: 13-17 öğrencinin kendi numarası yok, kod birincil velinin numarasına gider (karar 19). */
 export interface KodHedefi {
@@ -221,7 +223,7 @@ export interface CozulmusOturum extends KullaniciYetkisi {
 
 export interface YeniKodGirdisi {
   kullaniciId: string;
-  amac: "giris";
+  amac: KodAmaci;
   biletOzet: string;
   kodOzet: string;
   sureSn: number;
@@ -250,7 +252,7 @@ export interface OturumDeposu {
   /** Önceki açık kodları geçersizler, yenisini yazar; bitiş zamanını döner. */
   kodOlustur(girdi: YeniKodGirdisi): Promise<Date>;
   /** Geçerli kodda deneme sayacını atomik artırır; geçersiz, süresi geçmiş veya tükenmişse null. */
-  kodDenemesi(biletOzet: string, amac: "giris", denemeSiniri: number): Promise<KodDenemesi | null>;
+  kodDenemesi(biletOzet: string, amac: KodAmaci, denemeSiniri: number): Promise<KodDenemesi | null>;
   /** Tek kullanım: ilk çağıran true alır. */
   kodTuket(kodId: string, baglam?: Baglam): Promise<boolean>;
   oturumOlustur(girdi: OturumGirdisi, baglam?: Baglam): Promise<{ id: string }>;
@@ -261,6 +263,21 @@ export interface OturumDeposu {
   kullaniciOzeti(kullaniciId: string, baglam?: Baglam): Promise<KullaniciOzeti | null>;
   parolaOzeti(kullaniciId: string): Promise<string | null>;
   /**
+   * Yeni parolayı yazar (sürüm artar): yalnız etkin, silinmemiş hesap. `eskiOzet` verilirse yalnız kayıtlı özet hâlâ buysa (yarışta ikincisi yazamaz).
+   * Yazıldıysa hesabın bekleyen kodları, yenileme bağlantıları ve `haricOturumId` dışındaki tüm oturumları kapanır.
+   */
+  parolaYaz(g: { kullaniciId: string; parolaOzeti: string; eskiOzet?: string; haricOturumId?: string }, tx: Baglam): Promise<boolean>;
+  /**
+   * Kodla şifre yenileme bu hesapta açık mı: etkin, parolası var ve iletişimi değiştiyse kişi o günden sonra kendi şifresiyle girmiş (0031).
+   * Böylece e-postayı/telefonu değiştirebilen personel kodu kendine yönlendirip hesabı devralamaz.
+   */
+  parolaKoduAcikMi(kullaniciId: string, baglam?: Baglam): Promise<boolean>;
+  /** Hesabın açık yenileme bağlantılarını kapatır, yenisini yazar. */
+  parolaBaglantisiYaz(g: DavetGirdisi, tx: Baglam): Promise<void>;
+  parolaBaglantisiOku(belirtecOzet: string): Promise<(DavetDurumu & { personelMi: boolean }) | null>;
+  /** Tek kullanım: geçerli bağlantıda ilk çağıran true alır. */
+  parolaBaglantisiTuket(belirtecOzet: string, tx: Baglam): Promise<boolean>;
+  /**
    * Kodun gideceği numara (K-2). Önce hesabın kendi geçerli numarası. Yoksa YALNIZ 13-17 öğrenci için aktif birincil velinin
    * (silinmemiş, davet bekleyen/aktif, geçerli numaralı) numarası; ikinci veli asla. Hiçbiri yoksa null (çağıran aynı 401 verir).
    */
@@ -269,7 +286,7 @@ export interface OturumDeposu {
    * Hesabın kayan pencerede yanlış kod sayısı (açık kodun denemeleri tam, kullanılmış kodun doğru denemesi hariç).
    * `kilitKalanSn`: sayı limite ulaştıysa kilidin çözülmesine kalan süre, değilse null.
    */
-  kodHataDurumu(kullaniciId: string, amac: "giris", limit: number, pencereSn: number): Promise<{ hata: number; kilitKalanSn: number | null }>;
+  kodHataDurumu(kullaniciId: string, amac: KodAmaci, limit: number, pencereSn: number): Promise<{ hata: number; kilitKalanSn: number | null }>;
   sinirArtir(kapsam: SinirKapsami, anahtarOzet: string, pencereSn: number): Promise<{ sayac: number; kalanSn: number }>;
   sinirSifirla(kapsam: SinirKapsami, anahtarOzet: string, baglam?: Baglam): Promise<void>;
   sinirAzalt(kapsam: SinirKapsami, anahtarOzet: string, baglam?: Baglam): Promise<void>;
@@ -615,6 +632,8 @@ export interface RandevuOzetKaydi {
   durum: RandevuKaydi["durum"]; katilim: string | null; iptalSonuAt: string; iptalEdilebilir: boolean; olusmaAt: string;
   telafi: { durum: "bekliyor" | "kullanildi" | "suresi_doldu"; bitisAt: string } | null;
   planItirazEdilebilir: boolean;
+  /** Bağlantının açılacağı an (dersten 30 dk önce); bağlantı verilemez randevuda null. */
+  baglantiAcilisAt: string | null;
   /** Açık yer tutma (ödeme beklenirken): bitiş hesaplanır, ödeme kontrol altındaysa donuk. */
   yerTutma: { bitisAt: string; donuk: boolean; odemeId: string } | null;
   /** Yalnız personel listesinde dolu. */
@@ -674,7 +693,11 @@ export interface RandevuDeposu {
   /** G-07: yer tutan randevuların `iptal_sonu_at` değerini ders saati kadar kaydırır (öğrencinin gördüğü süre korunur). Telafiye alınanlar zaten yer tutmaz. */
   iptalSonlariniKaydir(oturumId: string, eskiBas: string, yeniBas: string, tx: AktorTx): Promise<void>;
   /** Plan itirazı koşulları için dersin (kilitsiz) okunan alanları. */
-  planBilgisi(randevuId: string, tx: AktorTx): Promise<{ oturumDurumu: string; baslangicAt: string; planDegistiAt: string | null; randevuOlusmaAt: string } | null>;
+  planBilgisi(randevuId: string, tx: AktorTx): Promise<{ oturumDurumu: string; baslangicAt: string; planDegistiAt: string | null; randevuOlusmaAt: string; baglantiAlindi: boolean } | null>;
+  /** Randevunun ders bağlantısı ve kapısı (G-16). `ogrenciId` randevunun sahibi değilse null (varlık sızmaz). */
+  baglantiBilgisi(randevuId: string, ogrenciId: string, tx: AktorTx): Promise<{ durum: string; oturumDurumu: string; baslangicAt: string; bitisAt: string; baglanti: string | null } | null>;
+  /** Bağlantı alındı izi (L-32): DEFINER `ders.baglanti_alindi`. false: kapı bu arada kapandı. */
+  baglantiAlindi(randevuId: string, tx: AktorTx): Promise<boolean>;
   oku(id: string, tx: AktorTx): Promise<RandevuOzetKaydi | null>;
   ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
@@ -856,6 +879,7 @@ export interface SatisGirdisi {
   ogrenciId: string; paketTanimi: PaketTanimiKaydi; indirimKurus: number; indirimGerekce: string | null; olusturanId: string;
   yontem: "havale" | "elden"; referans: string | null; notMetni: string | null;
 }
+export interface BankaBilgisiKaydi { banka: BankaBilgisi | null; surum: number; guncellemeAt: Date }
 export interface FinansAyarKaydi { anahtar: string; deger: number; surum: number; guncellemeAt: Date }
 export interface SatisSuzgeci { durum?: string; ogrenciId?: string; odemeDurumu?: string }
 
@@ -872,6 +896,9 @@ export interface PaketDeposu {
   finansAyarlari(tx: AktorTx): Promise<FinansAyarKaydi[]>;
   finansAyarKilitle(anahtar: string, tx: AktorTx): Promise<FinansAyarKaydi | null>;
   finansAyarGuncelle(anahtar: string, deger: number, aktorId: string, tx: AktorTx): Promise<FinansAyarKaydi>;
+  bankaBilgisi(tx: AktorTx): Promise<BankaBilgisiKaydi>;
+  bankaBilgisiKilitle(tx: AktorTx): Promise<BankaBilgisiKaydi>;
+  bankaBilgisiYaz(banka: BankaBilgisi | null, aktorId: string, tx: AktorTx): Promise<BankaBilgisiKaydi>;
   satisEkle(g: SatisGirdisi, tx: AktorTx): Promise<SatisKaydi>;
   satislar(s: SatisSuzgeci, tx: AktorTx): Promise<SatisKaydi[]>;
   satisBulOdemeden(odemeId: string, tx: AktorTx): Promise<SatisKaydi | null>;

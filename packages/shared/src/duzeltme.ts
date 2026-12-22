@@ -26,6 +26,8 @@ export interface YoklamaDuzeltSonucu {
 export const DUZELTME_KURALLARI = {
   /** 400: ders planı değişmemiş ya da öğrenci değişiklikten sonra randevu aldı (itiraz yok). */
   planDegismedi: "PLAN_DEGISMEDI",
+  /** 400: öğrenci ya da velisi ders bağlantısını aldı; otomatik telafi yok, karar yönetimin (L-32). */
+  baglantiAlindi: "BAGLANTI_ALINDI",
 } as const;
 
 /** G-22. Her tür kendi izin kapısına sahiptir (servis): yetkisiz kalem hiç dönmez. */

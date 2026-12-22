@@ -21,6 +21,18 @@ export const yenidenDogrulaIstegiSemasi = z.object({
   parola: z.string().min(1).max(1024),
 });
 
+/** Şifre değiştirme ve yenileme (ekip/kararlar/16_acilis_eksikleri.md). Politika: `parolaPolitikaIhlali`. */
+export const parolaKoduIstegiSemasi = z.strictObject({ eposta: girisIstegiSemasi.shape.eposta });
+export const parolaYenileIstegiSemasi = z.strictObject({ bilet: z.string().min(1).max(128), kod: z.string().min(1).max(16), parola: z.string().min(1).max(1024) });
+export const parolaBaglantiIstegiSemasi = z.strictObject({ belirtec: z.string().min(1).max(128), parola: z.string().min(1).max(1024) });
+export const parolaDegistirIstegiSemasi = z.strictObject({ mevcutParola: z.string().min(1).max(1024), yeniParola: z.string().min(1).max(1024) });
+/** Şifre değiştirme: yeni şifre eskisiyle aynı (400). */
+export const PAROLA_AYNI = "PAROLA_AYNI";
+/** Yönetimin ürettiği bağlantı: hedef hesap uygun değil (400): giriş hesabı yok, etkin değil ya da personel hesabı. */
+export const PAROLA_BAGLANTISI_KURALLARI = { hesapUygunDegil: "HESAP_UYGUN_DEGIL", personelHesabi: "PERSONEL_HESABI" } as const;
+/** GET /oturum/parola-yenileme: kodla yenileme açık mı (e-posta kapalıyken kapalı). Hesaba bağlı bilgi taşımaz. */
+export interface ParolaYenilemeDurumu { kodAcik: boolean }
+
 export const oturumKullanicisiSemasi = z.object({
   id: z.string(),
   adSoyad: z.string(),

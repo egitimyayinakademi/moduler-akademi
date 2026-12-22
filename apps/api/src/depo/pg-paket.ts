@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
+import type { BankaBilgisi } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type {
-  DekontKaydi, FinansAyarKaydi, OdemeKaydi, PaketDeposu, PaketTanimiDegisimi, PaketTanimiGirdisi, PaketTanimiKaydi, SatisGirdisi, SatisKaydi, SatisSuzgeci,
+  BankaBilgisiKaydi, DekontKaydi, FinansAyarKaydi, OdemeKaydi, PaketDeposu, PaketTanimiDegisimi, PaketTanimiGirdisi, PaketTanimiKaydi, SatisGirdisi, SatisKaydi, SatisSuzgeci,
 } from "./arayuzler";
 
 interface TanimSatiri {
@@ -11,6 +12,11 @@ interface TanimSatiri {
 const tanim = (r: TanimSatiri): PaketTanimiKaydi => ({
   id: r.id, kod: r.kod, ad: r.ad, tur: r.tur, bransId: r.brans_id, dersSayisi: r.ders_sayisi, gecerlilikGun: r.gecerlilik_gun,
   fiyatKurus: Number(r.fiyat_kurus), aktif: r.aktif, surum: r.surum,
+});
+
+interface BankaSatiri { hesap_sahibi: string | null; banka_adi: string | null; iban: string | null; surum: number; guncelleme_at: Date }
+const banka = (r: BankaSatiri): BankaBilgisiKaydi => ({
+  banka: r.iban && r.hesap_sahibi && r.banka_adi ? { hesapSahibi: r.hesap_sahibi, bankaAdi: r.banka_adi, iban: r.iban } : null, surum: r.surum, guncellemeAt: r.guncelleme_at,
 });
 
 interface SatisSatiri {
@@ -120,6 +126,24 @@ export class PgPaketDeposu implements PaketDeposu {
       UPDATE paket.finans_ayar SET deger = ${deger}, surum = surum + 1, guncelleyen_id = ${aktorId}, guncelleme_at = now()
       WHERE anahtar = ${anahtar} RETURNING anahtar, deger, surum, guncelleme_at`;
     return ayar(r!);
+  }
+
+  async bankaBilgisi(tx: AktorTx): Promise<BankaBilgisiKaydi> {
+    const [r] = await tx<BankaSatiri[]>`SELECT hesap_sahibi, banka_adi, iban, surum, guncelleme_at FROM paket.banka_bilgisi WHERE id = 1`;
+    return banka(r!);
+  }
+
+  async bankaBilgisiKilitle(tx: AktorTx): Promise<BankaBilgisiKaydi> {
+    const [r] = await tx<BankaSatiri[]>`SELECT hesap_sahibi, banka_adi, iban, surum, guncelleme_at FROM paket.banka_bilgisi WHERE id = 1 FOR NO KEY UPDATE`;
+    return banka(r!);
+  }
+
+  async bankaBilgisiYaz(b: BankaBilgisi | null, aktorId: string, tx: AktorTx): Promise<BankaBilgisiKaydi> {
+    const [r] = await tx<BankaSatiri[]>`
+      UPDATE paket.banka_bilgisi SET hesap_sahibi = ${b?.hesapSahibi ?? null}, banka_adi = ${b?.bankaAdi ?? null}, iban = ${b?.iban ?? null},
+             surum = surum + 1, guncelleyen_id = ${aktorId}, guncelleme_at = now()
+       WHERE id = 1 RETURNING hesap_sahibi, banka_adi, iban, surum, guncelleme_at`;
+    return banka(r!);
   }
 
   async satisEkle(g: SatisGirdisi, tx: AktorTx): Promise<SatisKaydi> {

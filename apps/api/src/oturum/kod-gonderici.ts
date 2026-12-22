@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import { telefonNormalize } from "@akademi/shared";
+import type { KodAmaci } from "../depo";
 
 export interface KodGonderimi {
   kullaniciId: string;
@@ -9,7 +10,7 @@ export interface KodGonderimi {
   /** "kendi": hesabın kendi hedefi. "veli": 13-17 öğrencinin kodu birincil velinin numarasına gider (karar 04/19). */
   kanal?: "kendi" | "veli";
   kod: string;
-  amac: "giris";
+  amac: KodAmaci;
   bitisAt: Date;
 }
 
@@ -64,8 +65,10 @@ export interface SmsSaglayici {
   gonder(telefon: string, metin: string): Promise<void>;
 }
 
-export function smsKodMetni(kod: string): string {
-  return `Akademi giriş kodunuz: ${kod}. Kimseyle paylaşmayın.`;
+const KOD_ADI: Readonly<Record<KodAmaci, string>> = { giris: "giriş", parola: "şifre yenileme" };
+
+export function smsKodMetni(kod: string, amac: KodAmaci = "giris"): string {
+  return `Akademi ${KOD_ADI[amac]} kodunuz: ${kod}. Kimseyle paylaşmayın.`;
 }
 
 /** Bilerek ayrıntısız: sağlayıcı iletisi, telefon ve kod bu hatada taşınmaz, günlüğe düşemez. */
@@ -89,7 +92,7 @@ export class SmsKodGonderici implements KodGonderici {
     try {
       let zamanlayici: ReturnType<typeof setTimeout> | undefined;
       const asim = new Promise<never>((_, red) => { zamanlayici = setTimeout(() => red(new Error("zaman asimi")), this.zamanAsimiMs); });
-      try { await Promise.race([this.saglayici.gonder(telefon, smsKodMetni(g.kod)), asim]); } finally { clearTimeout(zamanlayici); }
+      try { await Promise.race([this.saglayici.gonder(telefon, smsKodMetni(g.kod, g.amac)), asim]); } finally { clearTimeout(zamanlayici); }
     } catch {
       gunluk.error({ kullaniciId: g.kullaniciId, amac: g.amac }, "sms saglayicisi hata dondu");
       throw new KodGonderimHatasi();
@@ -104,14 +107,15 @@ export interface EpostaSaglayici {
 }
 
 export const EPOSTA_KOD_KONUSU = "Akademi giriş kodunuz";
+export const EPOSTA_PAROLA_KONUSU = "Akademi şifre yenileme kodunuz";
 
 /** Düz metin, bağlantı yok (kimlik avı kalıbına benzemesin). Kod yalnız bu iletide geçer. */
-export function epostaKodMetni(kod: string, gecerliDakika: number): string {
+export function epostaKodMetni(kod: string, gecerliDakika: number, amac: KodAmaci = "giris"): string {
   return [
-    `Akademi giriş kodunuz: ${kod}`,
+    `Akademi ${KOD_ADI[amac]} kodunuz: ${kod}`,
     "",
     `Bu kod ${gecerliDakika} dakika geçerlidir. Kimseyle paylaşmayın; Akademi çalışanları sizden kod istemez.`,
-    "Giriş yapmayı siz denemediyseniz bu iletiyi dikkate almayın.",
+    amac === "giris" ? "Giriş yapmayı siz denemediyseniz bu iletiyi dikkate almayın." : "Şifre yenilemeyi siz istemediyseniz bu iletiyi dikkate almayın; şifreniz değişmez.",
   ].join("\n");
 }
 
@@ -141,7 +145,7 @@ export class EpostaKodGonderici implements KodGonderici {
     // Geçerlilik süresi iletide gerçek bitişten hesaplanır (ayar değişirse ileti yanlış söylemez).
     const dakika = Math.max(1, Math.round((g.bitisAt.getTime() - this.simdi().getTime()) / 60_000));
     try {
-      await this.saglayici.gonder(g.eposta, EPOSTA_KOD_KONUSU, epostaKodMetni(g.kod, dakika));
+      await this.saglayici.gonder(g.eposta, g.amac === "parola" ? EPOSTA_PAROLA_KONUSU : EPOSTA_KOD_KONUSU, epostaKodMetni(g.kod, dakika, g.amac));
     } catch {
       gunluk.error({ kullaniciId: g.kullaniciId, amac: g.amac }, "eposta saglayicisi hata dondu");
       throw new KodGonderimHatasi();

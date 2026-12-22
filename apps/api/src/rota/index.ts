@@ -14,7 +14,7 @@ import { iadeRotalariKaydet } from "./iade";
 import { paketRotalariKaydet } from "./paket";
 import { kartOdemeRotalariKaydet, type KartRotaSecenekleri } from "./kart-odeme";
 import { randevuRotalariKaydet } from "./randevu";
-import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, PersonelServisi } from "../servis";
+import { AyarServisi, DenetimServisi, IceAktarimServisi, islemBaglami, ParolaBaglantisiServisi, PersonelServisi, type ParolaBaglantisiHedefi } from "../servis";
 
 /**
  * Yönetim uçları. Düzen: rota (izin + HTTP) -> servis (iş kuralı, işlem sınırı) -> depo (SQL). Rotada iş mantığı yok.
@@ -63,6 +63,15 @@ export function yonetimRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   app.post<{ Params: { id: string } }>("/personel/:id/davet", personelYazma, async (istek) =>
     personel.davetYenile(istek.params.id, istek.body, islemBaglami(istek)),
   );
+
+  // Şifre yenileme bağlantısı (kararlar/16). Belirteç yanıtta bir kez döner: bilerek idempotent değil.
+  const parolaBaglantisi = new ParolaBaglantisiServisi(sql, depolar);
+  const parolaBaglantisiYaz = { config: { izin: "hesap.parola_baglantisi", yenidenDogrulama: true } };
+  const hedefler: [string, ParolaBaglantisiHedefi][] = [["/ogrenciler", "ogrenci"], ["/ogretmenler", "ogretmen"], ["/veliler", "veli"]];
+  for (const [kok, tur] of hedefler) {
+    app.post<{ Params: { id: string } }>(`${kok}/:id/parola-baglantisi`, parolaBaglantisiYaz, async (istek, cevap) =>
+      cevap.status(201).send(await parolaBaglantisi.uret(tur, istek.params.id, istek.body, islemBaglami(istek))));
+  }
 
   dersRotalariKaydet(app, sql, depolar);
   ogrenciRotalariKaydet(app, sql, depolar);

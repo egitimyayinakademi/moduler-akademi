@@ -60,6 +60,8 @@ export interface OgretmenDersEylemleri {
   yoklamaGirilebilir: boolean;
   /** Tamamlanmamış ve yoklama penceresi kapanmadı: "dersi yapamadım". */
   yapamadim: boolean;
+  /** Yayında ve bitmemiş ders: öğretmen kendi ders bağlantısını açabilir (30 dk sınırı öğretmende yok, odayı önceden hazırlar). */
+  derseGir?: boolean;
 }
 
 export interface OgretmenDersGorunumu {

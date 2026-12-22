@@ -33,7 +33,7 @@ const gorunum = (k: OturumKaydi): OturumGorunumu => ({
 });
 
 /** Derse özel bağlantı sabit odadan önce gelir (G-16, [KARAR]). */
-const cozulenBaglanti = (k: OturumAyrintiKaydi): string | null => (k.linkModu === "derse_ozel" ? k.ozelLink : k.sabitLink);
+export const cozulenBaglanti = (k: Pick<OturumAyrintiKaydi, "linkModu" | "ozelLink" | "sabitLink">): string | null => (k.linkModu === "derse_ozel" ? k.ozelLink : k.sabitLink);
 
 interface OrtakGirdi {
   kursId: string; ogretmenId: string; sureDk?: number | undefined; tur?: "bireysel" | "grup" | undefined; min?: number | undefined; max?: number | undefined;

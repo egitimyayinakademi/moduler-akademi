@@ -91,6 +91,8 @@ export const randevuGorunumuSemasi = z.object({
   olusmaAt: z.string(),
   /** Plan itirazı (G-07): ders planı randevudan sonra değişti, ders başlamadı, randevu onaylı. `iptal_sonu` geçmiş olsa da "Bu değişiklik bana uymuyor" ile telafi alınır. */
   planItirazEdilebilir: z.boolean(),
+  /** Ders bağlantısının açılacağı an (dersten 30 dk önce); onaylı ve bitmemiş randevuda dolu, değilse null. Bağlantının kendisi burada YOK. */
+  baglantiAcilisAt: z.string().nullable().optional(),
   /** Ödemeden önce yer tutma (karar 04/34): randevu `onay_bekliyor`, hak harcanmadı. `bitisAt` hesaplanır; ödeme kontrol altındaysa `donuk` (sayaç durur). Yoksa alan gelmez. */
   yerTutma: z.object({ bitisAt: z.string(), donuk: z.boolean() }).optional(),
 });

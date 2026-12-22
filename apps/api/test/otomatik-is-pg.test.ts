@@ -32,7 +32,7 @@ if (!SAHIP_URL) console.warn("[otomatik-is-pg.test] DATABASE_TEST_URL/DATABASE_M
 
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const AYAR: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK, parola_ip: COK, parola_hesap: COK },
 };
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
 const yeniEposta = () => `o.${randomUUID().slice(0, 12)}@ornek.test`;

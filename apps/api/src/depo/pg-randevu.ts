@@ -1,3 +1,4 @@
+import { baglantiAcilisAni } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { DersBulKaydi, PlanRandevusu, RandevuDeposu, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi, SecilenHak } from "./arayuzler";
 
@@ -11,7 +12,7 @@ const ogrenci = (r: OgrenciSatiri): RandevuOgrencisi => ({ id: r.id, kullaniciId
 interface OzetSatiri {
   id: string; oturum_id: string; kurs_ad: string; ogretmen_ad: string; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: "bireysel" | "grup";
   durum: RandevuKaydi["durum"]; katilim: string | null; iptal_sonu_at: Date; iptal_edilebilir: boolean; olusma_at: Date;
-  telafi_durum: "bekliyor" | "kullanildi" | "suresi_doldu" | null; telafi_bitis: Date | null; plan_itiraz: boolean;
+  telafi_durum: "bekliyor" | "kullanildi" | "suresi_doldu" | null; telafi_bitis: Date | null; plan_itiraz: boolean; baglanti_verilir: boolean;
   ogrenci_id: string; ogrenci_ad: string; yas_sinifi: RandevuOgrencisi["yasSinifi"];
   yt_bitis: Date | null; yt_donuk: boolean | null; yt_odeme: string | null;
 }
@@ -19,6 +20,7 @@ const ozet = (r: OzetSatiri): RandevuOzetKaydi => ({
   id: r.id, oturumId: r.oturum_id, kursAd: r.kurs_ad, ogretmenAd: r.ogretmen_ad, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), sureDk: r.sure_dk,
   tur: r.tur, durum: r.durum, katilim: r.katilim, iptalSonuAt: iso(r.iptal_sonu_at), iptalEdilebilir: r.iptal_edilebilir, olusmaAt: iso(r.olusma_at),
   telafi: r.telafi_durum && r.telafi_bitis ? { durum: r.telafi_durum, bitisAt: iso(r.telafi_bitis) } : null, planItirazEdilebilir: r.plan_itiraz,
+  baglantiAcilisAt: r.baglanti_verilir ? baglantiAcilisAni(iso(r.baslangic_at)) : null,
   ogrenciId: r.ogrenci_id, ogrenciAd: r.ogrenci_ad, yasSinifi: r.yas_sinifi,
   yerTutma: r.yt_odeme && r.yt_bitis ? { bitisAt: iso(r.yt_bitis), donuk: r.yt_donuk === true, odemeId: r.yt_odeme } : null,
 });
@@ -29,7 +31,9 @@ const OZET_SECIM = (tx: AktorTx) => tx`
   r.iptal_sonu_at, (r.durum = 'onaylandi' AND r.iptal_sonu_at > clock_timestamp()) AS iptal_edilebilir, r.olusma_at,
   CASE WHEN tp.id IS NULL THEN NULL WHEN tp.bakiye >= 1 AND tp.bitis_at <= clock_timestamp() THEN 'suresi_doldu' WHEN tp.bakiye >= 1 THEN 'bekliyor' ELSE 'kullanildi' END AS telafi_durum,
   tp.bitis_at AS telafi_bitis,
-  (r.durum = 'onaylandi' AND o.durum = 'yayinda' AND o.plan_degisti_at IS NOT NULL AND r.olusma_at < o.plan_degisti_at AND o.baslangic_at > clock_timestamp()) AS plan_itiraz,
+  (r.durum = 'onaylandi' AND o.durum = 'yayinda' AND o.plan_degisti_at IS NOT NULL AND r.olusma_at < o.plan_degisti_at AND o.baslangic_at > clock_timestamp()
+    AND r.baglanti_alindi_at IS NULL) AS plan_itiraz,
+  (r.durum = 'onaylandi' AND o.durum = 'yayinda' AND o.bitis_at > clock_timestamp()) AS baglanti_verilir,
   r.ogrenci_id, btrim(op.ad || ' ' || op.soyad) AS ogrenci_ad, kisi.yas_sinifi(op.dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi,
   yt.bitis_at AS yt_bitis, yt.donuk AS yt_donuk, yt.odeme_id AS yt_odeme`;
 const OZET_KAYNAK = (tx: AktorTx) => tx`
@@ -209,9 +213,22 @@ export class PgRandevuDeposu implements RandevuDeposu {
   }
 
   async planBilgisi(randevuId: string, tx: AktorTx) {
-    const [r] = await tx<{ durum: string; baslangic_at: Date; plan_degisti_at: Date | null; olusma_at: Date }[]>`
-      SELECT o.durum, o.baslangic_at, o.plan_degisti_at, r.olusma_at FROM ders.randevu r JOIN ders.ders_oturumu o ON o.id = r.oturum_id WHERE r.id = ${randevuId}`;
-    return r ? { oturumDurumu: r.durum, baslangicAt: iso(r.baslangic_at), planDegistiAt: r.plan_degisti_at ? iso(r.plan_degisti_at) : null, randevuOlusmaAt: iso(r.olusma_at) } : null;
+    const [r] = await tx<{ durum: string; baslangic_at: Date; plan_degisti_at: Date | null; olusma_at: Date; alindi: boolean }[]>`
+      SELECT o.durum, o.baslangic_at, o.plan_degisti_at, r.olusma_at, r.baglanti_alindi_at IS NOT NULL AS alindi FROM ders.randevu r JOIN ders.ders_oturumu o ON o.id = r.oturum_id WHERE r.id = ${randevuId}`;
+    return r ? { oturumDurumu: r.durum, baslangicAt: iso(r.baslangic_at), planDegistiAt: r.plan_degisti_at ? iso(r.plan_degisti_at) : null, randevuOlusmaAt: iso(r.olusma_at), baglantiAlindi: r.alindi } : null;
+  }
+
+  async baglantiBilgisi(randevuId: string, ogrenciId: string, tx: AktorTx) {
+    const [r] = await tx<{ durum: string; oturum_durumu: string; baslangic_at: Date; bitis_at: Date; baglanti: string | null }[]>`
+      SELECT r.durum, o.durum AS oturum_durumu, o.baslangic_at, o.bitis_at, CASE WHEN o.link_modu = 'derse_ozel' THEN o.ozel_link ELSE p.sabit_link END AS baglanti
+        FROM ders.randevu r JOIN ders.ders_oturumu o ON o.id = r.oturum_id JOIN kisi.ogretmen_profili p ON p.id = o.ogretmen_id
+       WHERE r.id = ${randevuId} AND r.ogrenci_id = ${ogrenciId}`;
+    return r ? { durum: r.durum, oturumDurumu: r.oturum_durumu, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), baglanti: r.baglanti } : null;
+  }
+
+  async baglantiAlindi(randevuId: string, tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ v: boolean }[]>`SELECT ders.baglanti_alindi(${randevuId}) AS v`;
+    return r!.v;
   }
 
   async oku(id: string, tx: AktorTx): Promise<RandevuOzetKaydi | null> {
