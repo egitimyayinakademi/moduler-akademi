@@ -21,18 +21,18 @@ const o = (id: string, baslik: string, yol: string, simge: SimgeAdi, izin: MenuO
 /** Web: gruplu sol menü (Bugün / Program / İnsanlar / Para / Sistem). Hesap türü tabloyu, izinler satırları seçer. */
 export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ogrenci: [
-    { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev")] },
+    { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev", "randevu.kendi.goruntule")] },
     { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevularım", "/randevularim", "takvim", "randevu.kendi.goruntule")] },
     { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule"), o("odemelerim", "Ödemelerim", "/odemelerim", "cuzdan", "odeme.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   ogretmen: [
-    { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev"), o("bugun", "Bugünkü Derslerim", "/bugun", "liste", "oturum.kendi.goruntule")] },
+    { baslik: "Bugün", ogeler: [o("bugun", "Bugünkü Derslerim", "/bugun", "liste", "oturum.kendi.goruntule")] },
     { baslik: "Program", ogeler: [o("program", "Ders Programım", "/program", "takvim", "oturum.kendi.goruntule"), o("gecmis", "Geçmiş Derslerim", "/gecmis", "liste", "oturum.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   veli: [
-    { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
+    { baslik: "Bugün", ogeler: [o("cocuk-genel", "Genel Bakış", "/cocuk-genel", "ev", "cocuk.goruntule")] },
     { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule")] },
     { baslik: "Para", ogeler: [o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
@@ -42,15 +42,15 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
     { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
     { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "veli.goruntule")] },
     { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("satis", "Yeni satış", "/satis/yeni", "cuzdan", "paket.duzenle"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", ["rapor.ders.goruntule", "rapor.finans.goruntule"])] },
-    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("ice-aktar", "Veri içe aktar", "/ice-aktar", "liste", "ogrenci.duzenle"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku")] },
+    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("ice-aktar", "Veri içe aktar", "/ice-aktar", "liste", "ogrenci.duzenle"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku"), o("sifre", "Şifremi değiştir", "/sifre", "kisi")] },
   ],
 };
 
 /** Mobil: rol başına sabit alt gezinme, 4 sekme + Menü (Menü ayrıca eklenir). */
 export const MOBIL_SEKMELER: Record<HesapTuru, MenuOgesi[]> = {
-  ogrenci: [o("ana", "Ana", "/ana", "ev"), o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevular", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("haklarim", "Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule")],
-  ogretmen: [o("ana", "Ana", "/ana", "ev"), o("bugun", "Bugün", "/bugun", "liste", "oturum.kendi.goruntule"), o("program", "Program", "/program", "takvim", "oturum.kendi.goruntule"), o("gecmis", "Geçmiş", "/gecmis", "liste", "oturum.kendi.goruntule")],
-  veli: [o("genel", "Genel", "/genel", "ev"), o("cocuk-program", "Program", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule"), o("bildirimler", "Bildirimler", "/bildirimler", "zil")],
+  ogrenci: [o("ana", "Ana", "/ana", "ev", "randevu.kendi.goruntule"), o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevular", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("haklarim", "Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule")],
+  ogretmen: [o("bugun", "Bugün", "/bugun", "liste", "oturum.kendi.goruntule"), o("program", "Program", "/program", "takvim", "oturum.kendi.goruntule"), o("gecmis", "Geçmiş", "/gecmis", "liste", "oturum.kendi.goruntule"), o("bildirimler", "Bildirimler", "/bildirimler", "zil")],
+  veli: [o("cocuk-genel", "Genel", "/cocuk-genel", "ev", "cocuk.goruntule"), o("cocuk-program", "Program", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule"), o("bildirimler", "Bildirimler", "/bildirimler", "zil")],
   yonetici: [o("genel", "Genel", "/genel", "ev"), o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule")],
 };
 
@@ -79,6 +79,9 @@ export const yolEslesir = (pathname: string, yol: string): boolean => pathname =
 export function menuOgesiBul(k: Kullanici, pathname: string): MenuOgesi | undefined {
   return webMenusu(k).flatMap((g) => g.ogeler).find((oge) => yolEslesir(pathname, oge.yol));
 }
+
+/** Önceki sürümlerin açılış adresleri: yer iminde ya da ana ekrana eklenen kısayolda kalmış olabilir, hesabın ilk sayfasına götürülür. */
+export const ESKI_ACILIS_YOLLARI = ["/ana", "/genel"] as const;
 
 export function ilkYol(k: Kullanici): string {
   return webMenusu(k)[0]?.ogeler[0]?.yol ?? MENU_YOLU;

@@ -11,6 +11,8 @@ import "./ui/ui.css";
 import { klavyeIzle } from "./ui/klavye";
 import "./features/giris/giris.css";
 import "./features/randevu/randevu.css";
+import "./features/baglanti/baglanti.css";
+import "./features/ana/ana.css";
 import "./features/ayarlar/ayarlar.css";
 import "./features/denetim/denetim.css";
 import "./features/personel/personel.css";

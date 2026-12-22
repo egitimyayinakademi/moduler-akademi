@@ -86,6 +86,11 @@ const KURAL_SABLONLARI: Record<string, string> = {
   DEGISIKLIK_YOK: "Değişiklik yok. Farklı bir değer yazın.",
   YAS_SINIFI_UYGUNSUZ: "Bu doğum tarihi hesabın yaş kurallarına uymuyor.",
   ZATEN_BIRINCIL: "Bu veli zaten birincil veli.",
+  // Ders bağlantısı (kararlar/16).
+  BAGLANTI_ACILMADI: "Ders bağlantısı dersten {dakika} dakika önce açılır. O zaman tekrar deneyin.",
+  BAGLANTI_KAPALI: "Bu dersin bağlantısı artık açık değil. Ders bitmiş ya da iptal edilmiş olabilir.",
+  BAGLANTI_EKLENMEMIS: "Bu derse henüz bağlantı eklenmemiş. Akademiyle görüşün.",
+  BAGLANTI_ALINDI: "Ders bağlantısını aldığınız için bu değişikliğe buradan itiraz edemezsiniz. Akademiyle görüşün.",
 };
 
 /** Sunucunun retryAfter (saniye) değerini okunur süreye çevirir; kod kilidinde 24 saate kadar çıkabilir. */
@@ -117,7 +122,7 @@ export function hataMetni(kod: string, parametreler: HataParametreleri = {}): st
   const kural = parametreler.kural;
   const kuralSablonu = typeof kural === "string" && Object.prototype.hasOwnProperty.call(KURAL_SABLONLARI, kural) ? KURAL_SABLONLARI[kural] : undefined;
   const sablon = kuralSablonu ?? (bilinenKod(kod) ? SABLONLAR[kod] : SABLONLAR.BILINMEYEN);
-  const degerler: HataParametreleri = { eksikSayisi: "Birkaç", mevcut: "mevcut", ...parametreler, sure: sureMetni(parametreler.retryAfter) };
+  const degerler: HataParametreleri = { eksikSayisi: "Birkaç", mevcut: "mevcut", dakika: 30, ...parametreler, sure: sureMetni(parametreler.retryAfter) };
   return sablon.replace(/\{(\w+)\}/g, (_, ad: string) => String(degerler[ad] ?? ""));
 }
 

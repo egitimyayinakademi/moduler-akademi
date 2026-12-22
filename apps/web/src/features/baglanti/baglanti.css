@@ -1,0 +1,5 @@
+/* Derse katılma düğmesi: bulunduğu yüzeyin rengini alır (koyu "sıradaki ders" bloğunda da okunur). */
+.bg-katil { display: grid; gap: 8px; justify-items: start; }
+.bg-katil .dugme-tam { justify-self: stretch; }
+.bg-bekle { margin: 0; color: inherit; opacity: 0.8; }
+.bg-katil a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
