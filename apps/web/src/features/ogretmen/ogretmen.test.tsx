@@ -228,6 +228,22 @@ describe("Öğretmenler web", { timeout: 30_000 }, () => {
     expect(await screen.findByRole("button", { name: "Daveti yenile" })).toBeInTheDocument();
   });
 
+  it.each([["web", OgretmenlerWeb], ["mobil", OgretmenlerMobil]] as const)("şifre yenileme bağlantısı %s: izinle ve yalnız etkin hesapta; personel hesabı reddi okunur", async (_ad, G) => {
+    sahteSunucu(() => ({ status: 400, govde: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "PERSONEL_HESABI" } } }));
+    const k = userEvent.setup();
+    const bekleyen = ac(G, { yol: "/ogretmenler/o2", kullanici: yetkili(["hesap.parola_baglantisi"]) });
+    await screen.findByRole("button", { name: "Daveti yenile" });
+    expect(screen.queryByRole("button", { name: "Şifre yenileme bağlantısı" })).toBeNull();
+    bekleyen.unmount();
+    onbellekTemizle();
+    ac(G, { yol: "/ogretmenler/o1", kullanici: yetkili(["hesap.parola_baglantisi"]) });
+    await k.click(await screen.findByRole("button", { name: "Şifre yenileme bağlantısı" }));
+    const onay = screen.getByRole("dialog", { name: "Şifre yenileme bağlantısı" });
+    await k.type(within(onay).getByLabelText("Gerekçe"), "Şifresini unuttu");
+    await k.click(within(onay).getByRole("button", { name: "Bağlantı oluştur" }));
+    expect(await screen.findByText(/personel rolü de var/)).toBeInTheDocument();
+  });
+
   it("var olan personel: yalnız personel.duzenle görür, gövdede kullaniciId, davet çıkmaz", async () => {
     const s = sahteSunucu(() => null);
     const f = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
