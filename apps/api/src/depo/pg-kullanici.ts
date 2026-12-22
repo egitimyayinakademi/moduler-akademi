@@ -1,4 +1,5 @@
 import type { Baglam, Sql } from "../db/baglanti";
+import type { HesapProfili } from "@akademi/shared";
 import type { KullaniciDeposu, KullaniciKaydi } from "./arayuzler";
 
 /** NFC + kenarlardaki boşluk + dilden bağımsız küçük harf (Türkçe I/İ tuzağı yok). */
@@ -23,5 +24,11 @@ export class PgKullaniciDeposu implements KullaniciDeposu {
       WHERE lower(k.eposta) = ${e} AND k.silindi_at IS NULL
       GROUP BY k.id`;
     return k ? { id: k.id, eposta: k.eposta, ad: k.ad, soyad: k.soyad, telefon: k.telefon, durum: k.durum, parolaHash: k.parola_hash, roller: k.roller } : null;
+  }
+
+  async profil(id: string): Promise<HesapProfili | null> {
+    const [k] = await this.sql<{ ad: string; soyad: string; eposta: string | null; telefon: string | null }[]>`
+      SELECT ad, soyad, eposta, telefon FROM kimlik.kullanici WHERE id = ${id} AND silindi_at IS NULL`;
+    return k ? { adSoyad: `${k.ad} ${k.soyad}`.trim(), eposta: k.eposta, telefon: k.telefon } : null;
   }
 }

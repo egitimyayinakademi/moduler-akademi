@@ -36,7 +36,10 @@ export class RaporServisi {
       const gunler = await this.d.rapor.tahsilatGunleri(bas, bit, tx);
       const yontemler = await this.d.rapor.tahsilatYontemleri(bas, bit, tx);
       const bekleyen = await this.d.rapor.bekleyenOdemeler(tx);
-      return { bas, bit, gunler, yontemler, bekleyen, tahsilat: { adet: gunler.reduce((n, g) => n + g.adet, 0), kurus: gunler.reduce((n, g) => n + g.kurus, 0) } };
+      const t = (a: (g: (typeof gunler)[number]) => number) => gunler.reduce((n, g) => n + a(g), 0);
+      const tahsilat = { adet: t((g) => g.adet), kurus: t((g) => g.kurus) };
+      const iade = { adet: t((g) => g.iadeAdet), kurus: t((g) => g.iadeKurus) };
+      return { bas, bit, gunler, yontemler, bekleyen, tahsilat, iade, netKurus: tahsilat.kurus - iade.kurus };
     });
   }
 }

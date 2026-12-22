@@ -30,6 +30,9 @@ export const oturumKullanicisiSemasi = z.object({
 });
 export type OturumKullanicisi = z.infer<typeof oturumKullanicisiSemasi>;
 
+/** GET /oturum/profil: hesabın kendi iletişim bilgisi. Yalnız sahibine döner. */
+export interface HesapProfili { adSoyad: string; eposta: string | null; telefon: string | null }
+
 const HESAP_TURU_ONCELIGI: readonly HesapTuru[] = ["yonetici", "ogretmen", "veli", "ogrenci"];
 
 /** Çok rollü hesapta (örn. öğretmen + veli) açılış paneli için tek tür; yetki yine izinlerden gelir. */

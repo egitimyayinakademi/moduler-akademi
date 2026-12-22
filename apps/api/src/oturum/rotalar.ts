@@ -59,6 +59,11 @@ export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi
     kullanici: (istek.kimlik as OturumKimligi).kullanici,
   }));
 
+  // Profil ekranı: yalnız oturum sahibinin kendi iletişim bilgisi. Kimlik istekten değil oturumdan gelir; yazma yok (değişikliği akademi yapar).
+  app.get("/oturum/profil", { config: { oturumGerekli: true } }, async (istek) => ({
+    profil: await servis.profil(istek.kimlik as OturumKimligi),
+  }));
+
   app.post("/oturum/cikis", { config: { oturumGerekli: true } }, async (istek, cevap) => {
     await servis.cikis(istek.kimlik as OturumKimligi, baglam(istek));
     cevap.header("Set-Cookie", oturumCereziSil(guvenliCerez));

@@ -56,15 +56,23 @@ export class PgRaporDeposu implements RaporDeposu {
     return r?.n ?? 0;
   }
 
+  /** Gün gün brüt tahsilat ve tamamlanan iade. İade tutarı `hesap_kurus`: `paket.iade_tamamla` deftere aynı tutarı yazar, farklıysa tamamlamaz (0024). */
   async tahsilatGunleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuGun[]> {
     return tx<FinansRaporuGun[]>`
       WITH g AS (SELECT d::date AS gun FROM generate_series(${bas}::date, ${bit}::date, interval '1 day') AS d),
            o AS (
              SELECT (karar_at AT TIME ZONE ${TR})::date AS gun, tutar_kurus FROM paket.odeme
               WHERE durum = ANY (${TAHSIL_DURUMLARI}::text[])
-                AND karar_at >= (${bas}::date)::timestamp AT TIME ZONE ${TR} AND karar_at < (${bit}::date + 1)::timestamp AT TIME ZONE ${TR})
-      SELECT to_char(g.gun, 'YYYY-MM-DD') AS gun, count(o.gun)::int AS adet, coalesce(sum(o.tutar_kurus), 0)::float8 AS kurus
-        FROM g LEFT JOIN o ON o.gun = g.gun GROUP BY g.gun ORDER BY g.gun`;
+                AND karar_at >= (${bas}::date)::timestamp AT TIME ZONE ${TR} AND karar_at < (${bit}::date + 1)::timestamp AT TIME ZONE ${TR}),
+           ot AS (SELECT gun, count(*)::int AS adet, sum(tutar_kurus) AS kurus FROM o GROUP BY gun),
+           it AS (
+             SELECT (tamamlanma_at AT TIME ZONE ${TR})::date AS gun, count(*)::int AS adet, sum(hesap_kurus) AS kurus FROM paket.iade_talebi
+              WHERE durum = 'tamamlandi'
+                AND tamamlanma_at >= (${bas}::date)::timestamp AT TIME ZONE ${TR} AND tamamlanma_at < (${bit}::date + 1)::timestamp AT TIME ZONE ${TR}
+              GROUP BY 1)
+      SELECT to_char(g.gun, 'YYYY-MM-DD') AS gun, coalesce(ot.adet, 0) AS adet, coalesce(ot.kurus, 0)::float8 AS kurus,
+             coalesce(it.adet, 0) AS "iadeAdet", coalesce(it.kurus, 0)::float8 AS "iadeKurus"
+        FROM g LEFT JOIN ot ON ot.gun = g.gun LEFT JOIN it ON it.gun = g.gun ORDER BY g.gun`;
   }
 
   async tahsilatYontemleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuYontem[]> {

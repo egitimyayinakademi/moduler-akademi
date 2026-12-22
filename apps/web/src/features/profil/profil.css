@@ -1,0 +1,10 @@
+/* Profilim. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.pf-sayfa { max-width: 640px; }
+.pf-govde { display: grid; gap: 28px; margin-top: 12px; }
+.pf-bilgi { margin: 0 0 12px; }
+.pf-bilgi div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: var(--tap); }
+.pf-bilgi dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pf-sayfa.mobil-sayfa .pf-bilgi div { grid-template-columns: 1fr; gap: 2px; }
+.pf-alt { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.pf-liste { list-style: none; margin: 0; padding: 0; }
+.pf-liste li { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: var(--tap); }

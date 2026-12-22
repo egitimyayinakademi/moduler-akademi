@@ -1,6 +1,6 @@
 // Faz 1 sahiplik matrisi iskeleti (L-25, QA kapi 3). Kaynak: tartisma/faz1_qa-security-engineer "Kapsam korumasi", karar 04/16, 04/26, 01/6.
 // Rota tablosu gercek uygulamadan okunur. Asagidaki listede olmayan uc ve uc olmayan liste satiri testi KIRAR.
-// Her uc x 8 kimlik (5 personel, ogretmen, ogrenci, anonim) + veli (Faz 1'de girisi yok, yine de 403).
+// Her uc x 8 kimlik (5 personel, ogretmen, ogrenci, anonim) + veli (yalniz kendi uclari).
 // "kendi / yabanci / olmayan" eksen: Faz 1 ders/randevu uclari gelince doldurulur; simdilik "olmayan" kimlikle sinanir, kaynak sahipligi todo.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +18,7 @@ const UCLAR = [
   ['POST', '/oturum/kod', null, null, { acik: true }],
   ['POST', '/oturum/davet-kabul', null, null, { acik: true }],
   ['GET', '/oturum/ben', null, null, { oturumGerekli: true }],
+  ['GET', '/oturum/profil', null, null, { oturumGerekli: true }],
   ['POST', '/oturum/cikis', null, null, { oturumGerekli: true }],
   ['POST', '/oturum/yeniden-dogrula', null, null, { oturumGerekli: true }],
   // Faz 0 yonetim
@@ -33,6 +34,10 @@ const UCLAR = [
   ['POST', '/personel/:id/iletisim', 'personel.duzenle', [S], { yeniden: true }],
   ['POST', '/personel/:id/davet', 'personel.duzenle', [S], { yeniden: true }],
   ['POST', '/ice-aktarim/ogrenci/on-izleme', 'ogrenci.duzenle', [S, Y, D]],
+  // Faz 2 dilim 6 (G11, 0025): gercek aktarim ve geri alma yeniden dogrulama ister. DB islevi ayrica finans.duzenle ister: Destek rotadan gecer, DB'de 403 alir (dbRed).
+  ['POST', '/ice-aktarim/ogrenci/uygula', 'ogrenci.duzenle', [S, Y, D], { yeniden: true }],
+  ['POST', '/ice-aktarim/:id/iptal', 'ogrenci.duzenle', [S, Y, D], { yeniden: true, dbRed: [D] }],
+  ['GET', '/ice-aktarim/gecmis', 'ogrenci.duzenle', [S, Y, D]],
   // Faz 1: G-01, karar 04/26. Okuma takvim.goruntule: bes personel rolu.
   ['GET', '/branslar', 'takvim.goruntule', PERSONEL],
   ['POST', '/branslar', 'kurs.duzenle', [S, Y, P]],
@@ -138,6 +143,20 @@ const UCLAR = [
   ['POST', '/hak-duzeltmeleri/:id/reddet', 'hak.duzelt.onayla', [S, Y], { yeniden: true }],
   ['POST', '/hak-duzeltmeleri/:id/iptal', 'hak.duzelt', [S, Y]],
   ['PUT', '/finans-ayarlari/:anahtar', 'ayar.duzenle', [S, Y], { yeniden: true }],
+  // Faz 3 kart odeme (0030): baslatma yalniz kendi odemesi (sahiplik DB'de); geri donus iyzico'nun kimliksiz form POST'u (sonuc sunucudan sunucuya dogrulanir).
+  ['POST', '/odemelerim/:id/kart', 'odeme.kendi.goruntule', ['ogrenci']],
+  ['POST', '/odemelerim/kart/donus', null, null, { acik: true }],
+  // Faz 3 bildirim merkezi (0026): izin anahtari yok, her oturum yalniz kendi bildirimi (sahiplik servis + RLS).
+  ['GET', '/bildirimlerim', null, null, { oturumGerekli: true }],
+  ['POST', '/bildirimlerim/tumunu-okundu', null, null, { oturumGerekli: true }],
+  ['POST', '/bildirimlerim/:id/okundu', null, null, { oturumGerekli: true }],
+  // Faz 3 temel raporlar (karar 04/16): ders Super/Yonetici/Planlama, finans Super/Yonetici/Finans.
+  ['GET', '/rapor/ders', 'rapor.ders.goruntule', [S, Y, P]],
+  ['GET', '/rapor/finans', 'rapor.finans.goruntule', [S, Y, F]],
+  // Faz 3 veli paneli (0028): yalniz okuma, yalniz veli; baskasinin cocugu 404 (cocuk-pg.test.ts).
+  ['GET', '/cocuklarim', 'cocuk.goruntule', ['veli']],
+  ['GET', '/cocuklarim/:id/program', 'cocuk.randevu.goruntule', ['veli']],
+  ['GET', '/cocuklarim/:id/odemeler', 'odeme.cocuk.goruntule', ['veli']],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);
@@ -191,13 +210,13 @@ test('yeniden dogrulanmamis izinli rol, isaretli yazmalarda 403 YENIDEN_DOGRULAM
 test('uc x kimlik: anonim 401; izinsiz 403 izin adi sizmadan; izinli 401/403/5xx almaz (olmayan kimlik ve bos govdeyle yan etkisiz)', { timeout: 300000 }, async () => {
   for (const rol of TUM_KIMLIK) assert.equal((await k.dogrula(oturum[rol])).durum, 204, rol);
   const satir = [];
-  for (const [y, yol, izin, roller] of MATRIS) {
+  for (const [y, yol, izin, roller, sec = {}] of MATRIS) {
     const gidis = YOL_KUR(yol);
     const a = await k.cag(gidis, { yontem: y, baslik: { ...WEB, 'content-type': 'application/json' }, ...(y === 'GET' ? { baslik: WEB } : { ham: '{}' }) });
     assert.equal(a.durum, 401, `${anahtar(y, yol)} anonim`);
     for (const rol of TUM_KIMLIK) {
       const r = await k.y(oturum[rol], gidis, y, y === 'GET' ? undefined : {});
-      const iz = roller.includes(rol);
+      const iz = roller.includes(rol) && !sec.dbRed?.includes(rol);
       satir.push(`${anahtar(y, yol)} ${rol}=${r.durum}`);
       if (iz) {
         assert.ok(![401, 403].includes(r.durum) && r.durum < 500, `${anahtar(y, yol)} ${rol} izinli ama ${r.durum} ${r.veri?.kod}`);

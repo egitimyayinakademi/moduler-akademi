@@ -40,7 +40,9 @@ test('giris formlari: name ozniteligi yok, action yok, GET ile adrese dusmez; ko
 test('giris cekirdegi: bilet useRef, parola adim gecince siliniyor, gezinme/sorgu yok', () => {
   const s = oku('features', 'giris', 'hooks.ts');
   assert.match(s, /useRef<string \| null>\(null\)/);
-  assert.match(s, /bilet\.current = girisBileti;\s*setParola\(""\)/);
+  assert.match(s, /bilet\.current = y\.girisBileti;\s*setParola\(""\)/);
+  // Kod adimi gecici kapaliyken (GIRIS_KODU_KAPALI) oturum dogrudan acilir: sifre orada da once silinir.
+  assert.match(s, /setParola\(""\);\s*return oturumAc\(y\.kullanici\)/);
   assert.doesNotMatch(s, /navigate|searchParams|location/);
   const a = oku('shared', 'api.ts');
   assert.match(a, /credentials: "include"/);

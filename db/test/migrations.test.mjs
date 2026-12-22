@@ -1036,6 +1036,25 @@ describe('migrasyon calistirici', () => {
       assert.equal(await sayi(yetiskin.u), 1);   // yetiskinin kendisine gider
     });
 
+    // Rapor 18 bulgu 5: veli yas siniri her yerde Turkiye gunudur. Kiritimati (UTC+14) ve GMT+12 (UTC-12) oturumlarinda current_date gunun her saatinde
+    // en az birinde Turkiye gununden farklidir; sonuc yine degismemeli.
+    test('18. dogum gunu siniri Turkiye gunune gore: oturum saat dilimi sonucu degistirmez (rls_veli_baglisi ve bildirim alicilari)', async () => {
+      const gun = async (ek) => (await db.query(`SELECT (((timezone('Europe/Istanbul', now()))::date + $1::int) - interval '18 years')::date::text AS g`, [ek])).rows[0].g;
+      const bugun18 = await cocuk(await gun(0), 'Onsekiz'); const yarin18 = await cocuk(await gun(1), 'Onyedi');
+      const v = await veli(); await bagla(v, bugun18.id); await bagla(v, yarin18.id);
+      let farkli = 0;
+      try {
+        for (const dilim of ['Pacific/Kiritimati', 'Etc/GMT+12', 'UTC']) {
+          await db.query(`SELECT set_config('TimeZone', $1, false), set_config('app.aktor_id', $2, false)`, [dilim, v.u]);
+          const { rows: [r] } = await db.query(`SELECT ders.rls_veli_baglisi($1) AS onsekiz, ders.rls_veli_baglisi($2) AS onyedi, current_date <> (timezone('Europe/Istanbul', now()))::date AS farkli,
+            (SELECT count(*)::int FROM bildirim.ogrenci_alicilari($1) WHERE veli) AS alici18, (SELECT count(*)::int FROM bildirim.ogrenci_alicilari($2) WHERE veli) AS alici17`, [bugun18.id, yarin18.id]);
+          if (r.farkli) farkli++;
+          assert.deepEqual([r.onsekiz, r.onyedi, r.alici18, r.alici17], [false, true, 0, 1], dilim);
+        }
+        assert.ok(farkli >= 1, 'en az bir dilimde oturum gunu Turkiye gununden farkli olmali');
+      } finally { await db.query(`SELECT set_config('TimeZone', 'UTC', false), set_config('app.aktor_id', '', false)`); }
+    });
+
     test('ayni veli ayni dersteki iki cocuk icin iki ayri bildirim alir; veli kendi cocugundan baskasinin dersini almaz', async () => {
       const v = await veli(); const a = await cocuk('2015-01-01', 'Ada'); const b = await cocuk('2013-01-01', 'Bora'); await bagla(v, a.id); await bagla(v, b.id);
       const baskasi = await cocuk('2015-01-01', 'Baska'); const vb = await veli(); await bagla(vb, baskasi.id);
