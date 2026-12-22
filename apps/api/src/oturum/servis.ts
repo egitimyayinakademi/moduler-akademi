@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
-import { birincilHesapTuru, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
+import { birincilHesapTuru, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapProfili, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
 import { withTransaction, type Baglam, type Sql } from "../db/baglanti";
 import { epostaNormalizeEt, type Depolar, type KodHedefi, type KullaniciYetkisi, type SinirKapsami } from "../depo";
 import type { YetkiKimligi } from "../yetki";
@@ -294,6 +294,13 @@ export class OturumServisi {
       yenidenDogrulamaGecerli: o.yenidenDogrulamaGecerli,
       kullanici,
     };
+  }
+
+  /** Oturum sahibinin kendi bilgisi. Hesap arada silindiyse oturum da geçersizdir. */
+  async profil(k: OturumKimligi): Promise<HesapProfili> {
+    const p = await this.d.kullanici.profil(k.kullaniciId);
+    if (!p) throw new UygulamaHatasi("OTURUM_YOK", {});
+    return p;
   }
 
   /** İptal ve denetim tek işlemde: denetim yazılamazsa oturum açık kalır, istek 500 döner. */

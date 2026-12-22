@@ -80,13 +80,14 @@ function FinansGovdesi({ tam }: { tam: boolean }) {
     <div className="rp-govde">
       <dl className="rp-ozet" aria-label="Tahsilat özeti">
         <Rakam ad="Tahsilat" deger={paraYaz(r.tahsilat.kurus)} />
-        <Rakam ad="Ödeme sayısı" deger={r.tahsilat.adet} />
+        <Rakam ad="İade" deger={r.iade.adet === 0 ? "Yok" : paraYaz(r.iade.kurus)} />
+        <Rakam ad="Net" deger={paraYaz(r.netKurus)} />
         <Rakam ad="Bekleyen" deger={r.bekleyen.adet === 0 ? "Yok" : `${r.bekleyen.adet} · ${paraYaz(r.bekleyen.kurus)}`} />
       </dl>
-      <p className="soluk">Tahsilat, aralıkta onaylanan ödemelerin brüt toplamıdır; sonradan iade edilenler düşülmez. Bekleyen, aralıktan bağımsız şu an karar bekleyen ödemelerdir.</p>
-      {r.tahsilat.adet === 0 ? <Bos baslik="Bu aralıkta tahsilat yok">Başka bir tarih aralığı seçin.</Bos> : (
+      <p className="soluk">Tahsilat {r.tahsilat.adet} onaylı ödemenin toplamıdır. İade, aralıkta tamamlanan para iadeleridir; daha önce alınmış bir ödemeye ait olabilir. Bekleyen, aralıktan bağımsız şu an karar bekleyen ödemelerdir.</p>
+      {r.tahsilat.adet + r.iade.adet === 0 ? <Bos baslik="Bu aralıkta tahsilat yok">Başka bir tarih aralığı seçin.</Bos> : (
         <>
-          <Gunluk tam={tam} baslik="Günlük" sutunlar={["Ödeme", "Tutar"]} satirlar={r.gunler.filter((g) => g.adet > 0).map((g) => ({ gun: g.gun, degerler: [g.adet, paraYaz(g.kurus)] }))} />
+          <Gunluk tam={tam} baslik="Günlük" sutunlar={["Ödeme", "Tutar", "İade"]} satirlar={r.gunler.filter((g) => g.adet + g.iadeAdet > 0).map((g) => ({ gun: g.gun, degerler: [g.adet, paraYaz(g.kurus), g.iadeAdet === 0 ? null : paraYaz(g.iadeKurus)] }))} />
           {r.yontemler.length > 0 && (
             <section aria-label="Yönteme göre">
               <h2 className="rp-alt">Yönteme göre</h2>
@@ -99,13 +100,13 @@ function FinansGovdesi({ tam }: { tam: boolean }) {
   );
 }
 
-/** Günlük döküm. Web: sade tablo. Mobil: tarih + özet satırı (yatay kaydırma yok). */
-function Gunluk({ tam, baslik, sutunlar, satirlar }: { tam: boolean; baslik: string; sutunlar: string[]; satirlar: { gun: string; degerler: (string | number)[] }[] }) {
+/** Günlük döküm. Web: sade tablo. Mobil: tarih + özet satırı (yatay kaydırma yok). null değer: webde çizgi, mobilde yazılmaz. */
+function Gunluk({ tam, baslik, sutunlar, satirlar }: { tam: boolean; baslik: string; sutunlar: string[]; satirlar: { gun: string; degerler: (string | number | null)[] }[] }) {
   if (tam) {
     return (
       <section aria-label={baslik}>
         <h2 className="rp-alt">{baslik}</h2>
-        <ul className="rp-liste">{satirlar.map((s) => <li key={s.gun}><span>{gunYazi(s.gun)}</span><span className="soluk">{s.degerler.map((d, i) => `${d} ${sutunlar[i]!.toLowerCase()}`).join(" · ")}</span></li>)}</ul>
+        <ul className="rp-liste">{satirlar.map((s) => <li key={s.gun}><span>{gunYazi(s.gun)}</span><span className="soluk">{s.degerler.flatMap((d, i) => (d === null ? [] : [`${d} ${sutunlar[i]!.toLocaleLowerCase("tr")}`])).join(" · ")}</span></li>)}</ul>
       </section>
     );
   }
@@ -114,7 +115,7 @@ function Gunluk({ tam, baslik, sutunlar, satirlar }: { tam: boolean; baslik: str
       <h2 className="rp-alt">{baslik}</h2>
       <table className="rp-tablo">
         <thead><tr><th scope="col">Gün</th>{sutunlar.map((c) => <th key={c} scope="col" className="rp-sayi">{c}</th>)}</tr></thead>
-        <tbody>{satirlar.map((s) => <tr key={s.gun}><th scope="row">{gunYazi(s.gun)}</th>{s.degerler.map((d, i) => <td key={i} className="rp-sayi">{d}</td>)}</tr>)}</tbody>
+        <tbody>{satirlar.map((s) => <tr key={s.gun}><th scope="row">{gunYazi(s.gun)}</th>{s.degerler.map((d, i) => <td key={i} className="rp-sayi">{d ?? "–"}</td>)}</tr>)}</tbody>
       </table>
     </section>
   );

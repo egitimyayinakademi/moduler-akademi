@@ -24,8 +24,10 @@ const oku = (g) => readFileSync(path.join(KOK, g), 'utf8');
 
 test('R1 randevu ekraninda para iadesi kalmadi: web, mobil, depo, hook, model, hata katalogu', () => {
   const yasak = /paraIade|paraIadeTalebi|IADE_TALEBI_VAR|para iadesi|iade talebi/i;
+  // Para iadesi Faz 2'de kendi ekraninda acildi (0024): yalniz features/iade. Ice aktarim uyari metni "para iadesine girmez" der. Baska yerde (randevu dahil) cikmamali.
+  const serbest = /^apps\/web\/src\/features\/(iade\/|iceaktar\/ortak\.tsx$)/;
   const bulunan = [];
-  for (const y of dosyalar(path.join(KOK, 'apps/web/src')).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f))) {
+  for (const y of dosyalar(path.join(KOK, 'apps/web/src')).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f) && !serbest.test(path.relative(KOK, f).split(path.sep).join('/')))) {
     if (yasak.test(readFileSync(y, 'utf8'))) bulunan.push(path.relative(KOK, y));
   }
   assert.deepEqual(bulunan, []);

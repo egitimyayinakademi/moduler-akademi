@@ -162,6 +162,17 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       expect(u!.son_giris_at).toBeInstanceOf(Date);
     });
 
+    it("/oturum/profil: oturumsuz 401; herkes yalnız kendi bilgisini görür (sorgudaki kimlik yok sayılır); yalnız üç alan", async () => {
+      expect((await app.inject({ method: "GET", url: "/oturum/profil" })).statusCode).toBe(401);
+      const baska = await kullanici("ogretmen");
+      const k = await kullanici("ogretmen");
+      const h = await webOturumu(app, gonderici, k.eposta);
+      const [db] = await sql<{ eposta: string; telefon: string }[]>`SELECT eposta, telefon FROM kimlik.kullanici WHERE id = ${k.id}`;
+      const p = await app.inject({ method: "GET", url: `/oturum/profil?id=${baska.id}&kullaniciId=${baska.id}`, headers: h });
+      expect(p.statusCode).toBe(200);
+      expect(p.json()).toEqual({ profil: { adSoyad: "Ayşe Test", eposta: db!.eposta, telefon: db!.telefon } });
+    });
+
     it("gerçek oturum yetki kancasından geçer: izin DB'den (finans evet, destek rota izni var, planlama yok)", async () => {
       const finans = await webOturumu(app, gonderici, (await kullanici("finans")).eposta);
       const planlama = await webOturumu(app, gonderici, (await kullanici("planlama")).eposta);

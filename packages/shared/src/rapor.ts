@@ -39,13 +39,18 @@ export interface DersRaporu {
   ogretmenler: DersRaporuOgretmen[];
 }
 
-export interface FinansRaporuGun { gun: string; adet: number; kurus: number }
+/** `adet`/`kurus`: o gün onaylanan ödemeler (brüt). `iadeAdet`/`iadeKurus`: o gün bankadan yapılıp tamamlandı işaretlenen iadeler. */
+export interface FinansRaporuGun { gun: string; adet: number; kurus: number; iadeAdet: number; iadeKurus: number }
 export interface FinansRaporuYontem { yontem: string; adet: number; kurus: number }
 export interface FinansRaporu {
   bas: string;
   bit: string;
-  /** Brüt tahsilat: aralıkta onaylanan (karar günü) ödemeler; sonradan iade edilenler de dahildir (iade ayrı raporlanmaz). */
+  /** Brüt tahsilat: aralıkta onaylanan (karar günü) ödemeler; sonradan iade edilenler de dahildir. */
   tahsilat: { adet: number; kurus: number };
+  /** Aralıkta tamamlanan (tamamlanma günü) para iadeleri. Ödemesi aralıktan önce alınmış olabilir; açık talepler sayılmaz. */
+  iade: { adet: number; kurus: number };
+  /** tahsilat - iade. Eski ödemelerin iadesi aralığın tahsilatını aşarsa eksi olur. */
+  netKurus: number;
   gunler: FinansRaporuGun[];
   yontemler: FinansRaporuYontem[];
   /** Aralıktan bağımsız, şu an açık (karara bağlanmamış) ödemeler. */

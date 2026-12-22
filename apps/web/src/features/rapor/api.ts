@@ -24,13 +24,15 @@ export function dersCoz(y: unknown): DersRaporu {
 }
 
 export function finansCoz(y: unknown): FinansRaporu {
-  const r = nesne(y); const t = nesne(r.tahsilat); const b = nesne(r.bekleyen);
+  const r = nesne(y); const t = nesne(r.tahsilat); const i = nesne(r.iade); const b = nesne(r.bekleyen);
   const s = (o: Record<string, unknown>, k: string) => (sayi(o[k]) ? (o[k] as number) : gerekli<number>(null));
   return {
     bas: metin(r.bas) ? r.bas : gerekli<string>(null),
     bit: metin(r.bit) ? r.bit : gerekli<string>(null),
     tahsilat: { adet: s(t, "adet"), kurus: s(t, "kurus") },
-    gunler: dizi(r.gunler).map((g) => ({ gun: metin(g.gun) ? g.gun : gerekli<string>(null), adet: s(g, "adet"), kurus: s(g, "kurus") })),
+    iade: { adet: s(i, "adet"), kurus: s(i, "kurus") },
+    netKurus: s(r, "netKurus"),
+    gunler: dizi(r.gunler).map((g) => ({ gun: metin(g.gun) ? g.gun : gerekli<string>(null), adet: s(g, "adet"), kurus: s(g, "kurus"), iadeAdet: s(g, "iadeAdet"), iadeKurus: s(g, "iadeKurus") })),
     yontemler: dizi(r.yontemler).map((g) => ({ yontem: metin(g.yontem) ? g.yontem : gerekli<string>(null), adet: s(g, "adet"), kurus: s(g, "kurus") })),
     bekleyen: { adet: s(b, "adet"), kurus: s(b, "kurus"), enEskiAt: metin(b.enEskiAt) ? b.enEskiAt : null },
   };

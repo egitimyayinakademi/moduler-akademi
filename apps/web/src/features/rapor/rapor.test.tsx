@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onbellekTemizle } from "../../shared/sorgu";
@@ -19,7 +19,9 @@ const DERS = {
 const FINANS = {
   bas: "2031-01-25", bit: "2031-01-31",
   tahsilat: { adet: 2, kurus: 350000 },
-  gunler: [{ gun: "2031-01-30", adet: 2, kurus: 350000 }],
+  iade: { adet: 1, kurus: 120000 },
+  netKurus: 230000,
+  gunler: [{ gun: "2031-01-30", adet: 2, kurus: 350000, iadeAdet: 0, iadeKurus: 0 }, { gun: "2031-01-31", adet: 0, kurus: 0, iadeAdet: 1, iadeKurus: 120000 }],
   yontemler: [{ yontem: "elden", adet: 2, kurus: 350000 }],
   bekleyen: { adet: 1, kurus: 100000, enEskiAt: "2031-01-30T10:00:00Z" },
 };
@@ -56,6 +58,7 @@ describe("model", () => {
     expect(finansCoz(FINANS).bekleyen.enEskiAt).toBe("2031-01-30T10:00:00Z");
     expect(() => dersCoz({ ...DERS, toplam: { planli: "x" } })).toThrow();
     expect(() => finansCoz({ bas: "a" })).toThrow();
+    expect(() => finansCoz({ ...FINANS, iade: undefined })).toThrow();
     expect(() => dersCoz(null)).toThrow();
   });
 });
@@ -82,6 +85,18 @@ describe.each([["web", RaporWeb], ["mobil", RaporMobil]] as const)("Raporlar %s"
     expect(ozet).toHaveTextContent("3.500");
     expect(ozet).toHaveTextContent("1 ·");
     expect(screen.getByText("Elden")).toBeInTheDocument();
+    expect(ozet).toHaveTextContent(/İade.*1\.200.*Net.*2\.300/);
+    // Yalnız iade olan gün de dökümde; ödeme olan günde iade webde çizgi, mobilde hiç yazılmaz.
+    const gunluk = screen.getByRole("region", { name: "Günlük" });
+    if (ad === "web") expect(within(gunluk).getAllByRole("row").map((s) => s.lastElementChild!.textContent)).toEqual(["İade", "–", expect.stringContaining("1.200")]);
+    else expect(within(gunluk).getAllByRole("listitem").map((s) => /iade/.test(s.textContent!))).toEqual([false, true]);
+  });
+
+  it("yalnız iade olan aralık boş sayılmaz; net eksi görünür", async () => {
+    sahteSunucu(DERS, { ...FINANS, tahsilat: { adet: 0, kurus: 0 }, netKurus: -120000, yontemler: [], gunler: [FINANS.gunler[1]] });
+    ac(G, ["rapor.finans.goruntule"]);
+    expect(await screen.findByLabelText("Tahsilat özeti")).toHaveTextContent(/Net.*-.*1\.200/);
+    expect(screen.queryByText("Bu aralıkta tahsilat yok")).toBeNull();
   });
 
   it("aralık değişince istek yeni tarihlerle atılır; geçersiz aralıkta istek atılmaz", async () => {

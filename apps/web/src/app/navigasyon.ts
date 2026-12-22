@@ -35,7 +35,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
     { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule")] },
     { baslik: "Para", ogeler: [o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
-    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profil ve İzinler", "/profil", "kisi")] },
+    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   yonetici: [
     { baslik: "Bugün", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },

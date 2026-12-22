@@ -16,5 +16,8 @@ Tarih: 2026-11-27. Onay: kullanıcı (2026-11-27): veli çocuğunun **ders progr
 ## Test
 `pnpm db:test` 75/75 (0028: veli alıcı kuralları, 18 yaş üstü, biten bağlantı, silinmiş/pasif veli, iki çocuk, iptal, yardımcı yetkisi); gerçek PG `cocuk-pg.test.ts` 4/4 (yetki, çocuk listesi, program alan listesi ve 404'ler, ödeme alan listesi ve onay sonrası durum); web `cocuk.test.tsx` 14 (web ve mobil); mevcut bildirim, otomatik iş, rapor, randevu, sahiplik testleri geçti. Tam web 541/541.
 
+## Profilim (22 Ara 2026)
+`/profil` (`apps/web/src/features/profil/`, `GET /oturum/profil`): veli, öğrenci ve öğretmen kendi adını, telefonunu, e-postasını görür; velide bağlı öğrenciler de listelenir. Yalnız okuma, kimlik oturumdan gelir. Menü adı "Profil ve İzinler" yerine "Profilim": ayarlanacak bildirim izni yok (dış kanal kapalı).
+
 ## Açık / sonra
-Veli ödeme yapma (iyzico dilimiyle), ödeme durumu bildirimi, veli profil/izin ekranı (`/profil` kaydı yok), yoklama notu görünürlüğü (şimdilik kapalı), çocuğun kalan hak toplamı (karar: veliye gösterilmedi).
+Veli ödeme yapma (iyzico dilimiyle), yoklama notu görünürlüğü (şimdilik kapalı), çocuğun kalan hak toplamı (karar: veliye gösterilmedi).

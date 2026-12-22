@@ -1,4 +1,4 @@
-import type { CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -184,6 +184,8 @@ export interface KullaniciKaydi {
 export interface KullaniciDeposu {
   /** E-posta NFC + küçük harfe normalize edilip `lower(eposta)` ile aranır. */
   epostaIleBul(eposta: string, baglam?: Baglam): Promise<KullaniciKaydi | null>;
+  /** Hesabın kendi ekranında gösterilen iletişim bilgisi. */
+  profil(id: string): Promise<HesapProfili | null>;
 }
 
 export type SinirKapsami = "giris_hesap" | "giris_hesap_ip" | "giris_ip" | "kod_ip" | "yeniden_hesap" | "on_izleme_kullanici" | "davet_ip" | "kod_telefon" | "veli_ara" | "veli_numara";

@@ -9,7 +9,7 @@ Yöntem: ayrı tur, salt okunur, para/yetki/RLS odaklı (Opus). Kritik bulgu yok
 | 2 | Orta | Form gövdesi ayrıştırıcısı kök uygulamaya kayıtlıydı; `/oturum/kod` siteler arası HTML formunu kabul ediyordu (giriş CSRF'i) | **Düzeltildi:** ayrıştırıcı ve geri dönüş rotası ayrı `register` kapsülünde. Test: `/oturum/kod` form isteği reddedilir. |
 | 3 | Orta (belirsiz) | Detail imzasında fiyatlar `String(number)`; iyzico "150.0" imzalıyorsa tam TL ödemeler "güvenilmez" | **Açık, sandbox'ta doğrulanacak** (para kaybolmaz; hak yazılmaz, finansa bildirim). `ekip/faz3/06_kart_odeme.md` [DOĞRULA]. |
 | 4 | Orta | Üretimde iyzico adresi varsayılan sandbox | **Düzeltildi:** üretimde `IYZICO_BASE_URL` zorunlu, sandbox adresi yalnız `IYZICO_SANDBOX=1` ile; compose varsayılanı boş. Test: iyzico.test. |
-| 5 | Düşük | Veli yaş sınırı: API İstanbul günü, `rls_veli_baglisi`/`ogrenci_alicilari` UTC günü (18. doğum günü 00:00-03:00 penceresi) | Açık; uygulanmış 0019/0028 değişmez, ayrı migrasyonla düzeltilmeli. |
+| 5 | Düşük | Veli yaş sınırı: API İstanbul günü, `rls_veli_baglisi`/`ogrenci_alicilari` UTC günü (18. doğum günü 00:00-03:00 penceresi) | **Geçersiz (22 Ara 2026):** `kisi.yas_sinifi` varsayılanı 0005'ten beri Türkiye günü; test eklendi, migrasyon gerekmedi (rapor 19). |
 | 6 | Düşük | Geri dönüş ile mutabakat aynı anda çalışırsa aynı sonuç için iki denetim kaydı | Açık; para kaydı doğru (FOR UPDATE + kısmi tekil indeks). |
 | 7 | Düşük | `/odemelerim?kart=basarili` adresle taklit edilebilir (yalnız mesaj) | Kabul edildi. |
 

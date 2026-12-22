@@ -25,6 +25,7 @@ import "./features/iade/iade.css";
 import "./features/bildirim/bildirim.css";
 import "./features/rapor/rapor.css";
 import "./features/cocuk/cocuk.css";
+import "./features/profil/profil.css";
 import "./features/ogretmen/ogretmen.css";
 import "./features/ogrenci/ogrenci.css";
 

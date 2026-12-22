@@ -42,7 +42,7 @@ class Gonderici implements KodGonderici {
 }
 
 interface DersR { bas: string; bit: string; gunler: { gun: string; planli: number; tamamlanan: number; iptal: number; randevu: number }[]; toplam: { planli: number; tamamlanan: number; iptal: number; randevu: number; minKatilimciIptali: number }; ogretmenler: { ad: string; planli: number; tamamlanan: number; iptal: number }[] }
-interface FinansR { bas: string; bit: string; tahsilat: { adet: number; kurus: number }; gunler: { gun: string; adet: number; kurus: number }[]; yontemler: { yontem: string; adet: number; kurus: number }[]; bekleyen: { adet: number; kurus: number; enEskiAt: string | null } }
+interface FinansR { bas: string; bit: string; tahsilat: { adet: number; kurus: number }; iade: { adet: number; kurus: number }; netKurus: number; gunler: { gun: string; adet: number; kurus: number; iadeAdet: number; iadeKurus: number }[]; yontemler: { yontem: string; adet: number; kurus: number }[]; bekleyen: { adet: number; kurus: number; enEskiAt: string | null } }
 const trGun = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));
 const gunKaydir = (g: string, n: number) => new Date(Date.parse(g) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -182,5 +182,42 @@ describe.skipIf(!SAHIP_URL)("temel raporlar (gerçek PostgreSQL, uygulama rolü)
     // dünün aralığı bugünkü onayı içermez
     const dun = await finansR(`?bas=${gunKaydir(bugun, -1)}&bit=${gunKaydir(bugun, -1)}`);
     expect(dun.tahsilat.kurus).toBe(0);
+  });
+
+  it("iade: yalnız TAMAMLANAN iade sayılır (talep ve onay değil), tahsilat brüt kalır, net düşer; gün Türkiye gününe göre", async () => {
+    const brans = (await istek("POST", "/branslar", r.yonetici!, { ad: benzersiz("Branş") })).json().brans as { id: string };
+    const og = (await sahip<{ id: string }[]>`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi, hesap_durumu) VALUES ('Iade', 'Rapor', DATE '2000-01-01', 'aktif') RETURNING id`)[0]!;
+    const paket = (await istek("POST", "/paketler", r.yonetici!, { ad: benzersiz("Paket"), tur: "grup", bransId: brans.id, dersSayisi: 4, gecerlilikGun: 90, fiyatKurus: 100_000 })).json().paket.id as string;
+    const s = await istek("POST", "/satislar", r.yonetici!, { ogrenciId: og.id, paketTanimiId: paket, yontem: "elden", referans: "Makbuz 2001" });
+    expect(s.statusCode, s.body).toBe(201);
+    const on = await istek("POST", `/odemeler/${s.json().satis.odeme.id}/onayla`, r.finans!, {});
+    expect(on.statusCode, on.body).toBe(200);
+    const bugun = (await dersR("")).bas;
+    const q = `?bas=${gunKaydir(bugun, -1)}&bit=${bugun}`;
+    const once = await finansR(q);
+    // 4 dersin 1'i: 25.000 kuruş
+    const t = await istek("POST", "/iadeler", r.finans!, { ogrenciPaketiId: on.json().satis.odeme.ogrenciPaketiId, istenenDers: 1, gerekce: "Rapor testi için iade" });
+    expect(t.statusCode, t.body).toBe(201);
+    const id = t.json().iade.id as string;
+    expect(await finansR(q)).toEqual(once);
+    expect((await istek("POST", `/iadeler/${id}/onayla`, r.yonetici!, {})).statusCode).toBe(200);
+    expect(await finansR(q)).toEqual(once);
+    const c = await istek("POST", `/iadeler/${id}/tamamla`, r.finans!, { bankaReferansi: "BNK-RAPOR-1" });
+    expect(c.statusCode, c.body).toBe(200);
+    const son = await finansR(q, r.yonetici!);
+    expect(son.tahsilat).toEqual(once.tahsilat); // ödeme kismi_iade oldu ama brüt tahsilat değişmez
+    expect([son.iade.adet - once.iade.adet, son.iade.kurus - once.iade.kurus]).toEqual([1, 25_000]);
+    expect(son.netKurus).toBe(son.tahsilat.kurus - son.iade.kurus);
+    expect(once.netKurus - son.netKurus).toBe(25_000);
+    expect(son.gunler.map((g) => g.gun)).toEqual([gunKaydir(bugun, -1), bugun]);
+    expect(son.gunler[1]!.iadeKurus - once.gunler[1]!.iadeKurus).toBe(25_000);
+    expect(son.gunler.reduce((n, g) => n + g.iadeKurus, 0)).toBe(son.iade.kurus);
+    // Türkiye saatiyle bugün 00:00'dan bir saniye önce tamamlanmış olsaydı dünün iadesi olurdu.
+    await sahip`UPDATE paket.iade_talebi SET tamamlanma_at = (${bugun}::date)::timestamp AT TIME ZONE 'Europe/Istanbul' - interval '1 second' WHERE id = ${id}`;
+    const kaymis = await finansR(q);
+    expect(kaymis.gunler[0]!.iadeKurus - once.gunler[0]!.iadeKurus).toBe(25_000);
+    expect(kaymis.gunler[1]!.iadeKurus).toBe(once.gunler[1]!.iadeKurus);
+    await sahip`UPDATE paket.iade_talebi SET tamamlanma_at = (${bugun}::date)::timestamp AT TIME ZONE 'Europe/Istanbul' WHERE id = ${id}`;
+    expect((await finansR(q)).gunler[1]!.iadeKurus - once.gunler[1]!.iadeKurus).toBe(25_000);
   });
 });
