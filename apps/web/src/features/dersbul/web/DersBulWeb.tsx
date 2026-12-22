@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Bildirim, Bos, Dugme, Hata, Secim, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
@@ -34,7 +34,8 @@ function Gunler({ dersler }: { dersler: readonly DersBulSatiri[] }) {
  * WEB: iki sütun. Solda gün gruplu satırlar (saat, ders, tür, öğretmen, kalan yer), sağda seçili ders ve "Randevuyu onayla".
  * Hak satırı salt okunur (L-15). Mobil görünümle düzen paylaşmaz; `useDersBul` çekirdeğini paylaşır. Metinler: ekip/faz1/03_ekranlar 7.
  */
-export function DersBulWeb() {
+/** `ust`: başlığın altındaki ek satır (velide çocuk seçimi). */
+export function DersBulWeb({ ust }: { ust?: ReactNode }) {
   const o = useDersBul();
   const [doluAcik, setDoluAcik] = useState(false);
   return (
@@ -46,6 +47,7 @@ export function DersBulWeb() {
           <Secim etiket="Kurs" value={o.kursId} secenekler={[{ deger: "", metin: "Tüm kurslar" }, ...o.kurslar.map((k) => ({ deger: k.id, metin: k.ad }))]} onChange={(e) => o.kursYaz(e.target.value)} />
         </div>
       </header>
+      {ust}
       {o.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
       {!o.secili && <SonucBildirimi />}
       <div className="db-govde">

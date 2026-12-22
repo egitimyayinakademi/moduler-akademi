@@ -1,7 +1,9 @@
+import { ODEME_ACIK_DURUMLARI } from "@akademi/shared";
 import type { EtiketTonu } from "../../ui";
 import { gunAnahtar } from "../../shared/tarih";
 import { paraYaz } from "../paket/model";
 import type { CocukDersi, CocukOdemesi } from "./api";
+import { KART_DONUS_METNI as OGRENCI_KART_DONUS } from "../paketlerim/model";
 
 export { paraYaz };
 
@@ -13,7 +15,7 @@ export const KATILIM_METNI: Record<string, { metin: string; ton: EtiketTonu }> =
   katildi: { metin: "Katıldı", ton: "ok" },
   gec_katildi: { metin: "Geç katıldı", ton: "uyari" },
   katilmadi: { metin: "Katılmadı", ton: "sorun" },
-  ogrenci_iptal: { metin: "Öğrenci iptal etti", ton: "notr" },
+  ogrenci_iptal: { metin: "Randevu iptal edildi", ton: "notr" },
   akademi_iptal: { metin: "Ders iptal edildi", ton: "notr" },
   ogretmen_yapamadi: { metin: "Öğretmen giremedi, ders iptal edildi", ton: "notr" },
   istisna: { metin: "İptal edildi", ton: "notr" },
@@ -38,6 +40,26 @@ export const ODEME_METNI: Record<string, { metin: string; ton: EtiketTonu }> = {
 };
 export const odemeGorunumu = (d: string): { metin: string; ton: EtiketTonu } => ODEME_METNI[d] ?? { metin: "Beklemede", ton: "notr" };
 export const odemeBasligi = (o: CocukOdemesi): string => `${o.dersSayisi} derslik ${o.dersTuru === "grup" ? "grup" : "bireysel"} paket`;
+
+/** Randevuyu bırakmanın üç hali: hak harcanmış randevu, ödeme beklerken ayrılan yer, sonradan değişen plana itiraz. */
+export type BirakmaTuru = "iptal" | "yer" | "itiraz";
+export const birakmaTuru = (d: CocukDersi): BirakmaTuru => (d.durum === "onay_bekliyor" ? "yer" : d.planItirazEdilebilir ? "itiraz" : "iptal");
+export const birakilabilir = (d: CocukDersi): boolean => d.iptalEdilebilir || d.planItirazEdilebilir;
+export const BIRAKMA_METNI: Record<BirakmaTuru, { ac: string; baslik: string; sonuclar: readonly string[]; onay: string }> = {
+  iptal: { ac: "İptal et", baslik: "Randevuyu iptal et", sonuclar: ["Randevu iptal edilir.", "1 ders hakkı geri verilir."], onay: "Randevuyu iptal et" },
+  yer: { ac: "Vazgeç", baslik: "Ayrılan yerden vazgeç", sonuclar: ["Bu derste ayrılan yer bırakılır.", "Ders hakkı kullanılmaz."], onay: "Yeri bırak" },
+  itiraz: { ac: "Bu değişiklik uymuyor", baslik: "Planı kabul etmiyorum", sonuclar: ["Ders planı randevudan sonra değişti.", "Randevu iptal edilir.", "1 telafi hakkı verilir."], onay: "Telafi al" },
+};
+export const BIRAKMA_BASARI: Record<BirakmaTuru, string> = {
+  iptal: "Randevu iptal edildi, ders hakkı geri verildi.",
+  yer: "Ayrılan yer bırakıldı.",
+  itiraz: "Randevu iptal edildi, telafi hakkı verildi.",
+};
+
+export const odemeAcik = (o: CocukOdemesi): boolean => (ODEME_ACIK_DURUMLARI as readonly string[]).includes(o.durum);
+/** Dekont: havale, açık ve kontrolde olmayan ödeme. Son söz sunucuda. */
+export const dekontYuklenebilir = (o: CocukOdemesi): boolean => o.yontem === "havale" && o.durum !== "kontrol" && odemeAcik(o);
+export const KART_DONUS_METNI: Record<string, { tamam: boolean; mesaj: string }> = { ...OGRENCI_KART_DONUS, basarili: { tamam: true, mesaj: "Ödemeniz alındı. Ders hakkı tanımlandı." } };
 
 /** Katılım özeti: geçmiş derslerde yoklaması girilenlerin sayımı. */
 export function katilimOzeti(dersler: CocukDersi[]): { katildi: number; katilmadi: number; iptal: number } {

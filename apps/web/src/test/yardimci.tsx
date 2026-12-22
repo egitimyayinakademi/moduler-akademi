@@ -30,7 +30,7 @@ export function genisligiAyarla(px: number, secenek: { dokunmatik?: boolean; ekr
 const TUR_IZINLERI: Record<HesapTuru, string[]> = {
   ogrenci: ["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule"],
   ogretmen: ["oturum.kendi.goruntule", "yoklama.kendi.gir"],
-  veli: ["cocuk.goruntule", "cocuk.randevu.goruntule", "odeme.cocuk.goruntule", "odeme.cocuk.yap"],
+  veli: ["cocuk.goruntule", "cocuk.randevu.goruntule", "cocuk.randevu.olustur", "cocuk.randevu.iptal", "odeme.cocuk.goruntule", "odeme.cocuk.yap"],
   yonetici: ["takvim.goruntule", "randevu.goruntule", "ogrenci.goruntule", "paket.goruntule", "finans.goruntule", "bildirim.goruntule", "ayar.goruntule"],
 };
 

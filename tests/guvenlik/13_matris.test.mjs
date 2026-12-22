@@ -172,10 +172,32 @@ const UCLAR = [
   ['GET', '/finans-ayarlari/banka', 'finans.goruntule', [S, Y, D, F]],
   ['PUT', '/finans-ayarlari/banka', 'ayar.duzenle', [S, Y], { yeniden: true }],
   ['GET', '/cocuklarim/:id/odemeler', 'odeme.cocuk.goruntule', ['veli']],
+  // Veli islemleri (0032, kararlar/17): 13 yas alti cocuk adina randevu, 18 yas alti cocugun odemesi. Yas ve sahiplik DB'de (veli-kvkk-kayit-pg.test.ts).
+  ['GET', '/cocuklarim/:id/ders-bul', 'cocuk.randevu.olustur', ['veli']],
+  ['POST', '/cocuklarim/:id/randevular', 'cocuk.randevu.olustur', ['veli']],
+  ['POST', '/cocuklarim/:id/randevular/:randevuId/iptal', 'cocuk.randevu.iptal', ['veli']],
+  ['POST', '/cocuklarim/:id/randevular/:randevuId/plan-itirazi', 'cocuk.randevu.iptal', ['veli']],
+  ['POST', '/cocuklarim/:id/odemeler/:odemeId/dekont', 'odeme.cocuk.yap', ['veli']],
+  ['POST', '/cocuklarim/:id/odemeler/:odemeId/kart', 'odeme.cocuk.yap', ['veli']],
+  // Yasal metinler ve ders kaydi (0033, kararlar/17). Aydinlatma girissiz okunur; metin degistirmek yeniden dogrulama ister.
+  ['GET', '/yasal-metinler/aydinlatma', null, null, { acik: true }],
+  ['GET', '/yasal-metinler/yonetim', 'ayar.goruntule', [S, Y]],
+  ['PUT', '/yasal-metinler/yonetim/:tur', 'ayar.duzenle', [S, Y], { yeniden: true }],
+  ['GET', '/yasal-metinler/durumum', null, null, { oturumGerekli: true }],
+  ['POST', '/yasal-metinler/okudum', null, null, { oturumGerekli: true }],
+  ['POST', '/yasal-metinler/kayit-izni', null, null, { oturumGerekli: true }],
+  ['GET', '/ogretmen/dersler/:id/kayit', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['PUT', '/ogretmen/dersler/:id/kayit', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['POST', '/ogretmen/dersler/:id/kayit/kaldir', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['GET', '/ders-oturumlari/:id/kayit', 'takvim.goruntule', PERSONEL],
+  ['PUT', '/ders-oturumlari/:id/kayit', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/ders-oturumlari/:id/kayit/kaldir', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/randevularim/:id/kayit', 'randevu.kendi.goruntule', ['ogrenci']],
+  ['POST', '/cocuklarim/:id/dersler/:randevuId/kayit', 'cocuk.randevu.goruntule', ['veli']],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);
-const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':randevuId', YOK).replace(':anahtar', 'iptal.ucretsiz_sure_saat');
+const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':randevuId', YOK).replace(':odemeId', YOK).replace(':tur', 'aydinlatma').replace(':anahtar', 'iptal.ucretsiz_sure_saat');
 
 const k = new Kosum13();
 const oturum = {};

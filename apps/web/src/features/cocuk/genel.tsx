@@ -4,12 +4,11 @@ import { useSorgu } from "../../shared/sorgu";
 import { gunBasligi, saatYaz } from "../../shared/tarih";
 import { Hata, Yukleniyor } from "../../ui";
 import { cocukApi, type CocukDersi, type CocukOdemesi, type CocukOzeti } from "./api";
-import { odemeGorunumu, paraYaz } from "./model";
+import { odemeAcik, odemeGorunumu, paraYaz } from "./model";
 import { CocukDerseKatil } from "./ortak";
 
-/** Velinin dikkat etmesi gereken ödemeler: karar bekleyen ya da düzeltme istenen. Eylem yok, yalnız durum (kullanıcı kararı). */
-const ACIK_ODEME = ["bekleniyor", "kontrol", "eksik_bilgi", "tutar_uyusmazligi", "yanlis_hesap"];
-export const acikOdemeler = (o: readonly CocukOdemesi[]) => o.filter((x) => ACIK_ODEME.includes(x.durum));
+/** Velinin dikkat etmesi gereken ödemeler: karar bekleyen ya da düzeltme istenen. Ödeme eylemleri Ödemeler ekranında. */
+export const acikOdemeler = (o: readonly CocukOdemesi[]) => o.filter(odemeAcik);
 export const siradakiDers = (d: readonly CocukDersi[], simdiMs: number) => d.find((x) => x.durum === "onaylandi" && Date.parse(x.bitisAt) > simdiMs);
 
 function DersOzeti({ c, tam }: { c: CocukOzeti; tam: boolean }) {
@@ -17,12 +16,14 @@ function DersOzeti({ c, tam }: { c: CocukOzeti; tam: boolean }) {
   if (s.yukleniyor) return <Yukleniyor />;
   if (s.hata && !s.veri) return <Hata tekrar={s.yenile}>Program yüklenemedi.</Hata>;
   const d = siradakiDers(s.veri?.dersler ?? [], sunucuSimdi());
-  if (!d) return <p className="soluk">Yaklaşan ders yok.</p>;
+  const dersBul = c.randevuAlabilir && <Link to="/cocuk-ders-bul" state={{ cocukId: c.id }}>Ders bul</Link>;
+  if (!d) return <><p className="soluk">Yaklaşan ders yok.</p>{dersBul}</>;
   return (
     <div className="cg-ders">
       <p><strong>{gunBasligi(d.baslangicAt, new Date(sunucuSimdi()))}, {saatYaz(d.baslangicAt)}-{saatYaz(d.bitisAt)}</strong></p>
       <p>{d.kursAd} · {d.ogretmenAd}</p>
       <CocukDerseKatil key={d.id} cocukId={c.id} d={d} tam={tam} />
+      {dersBul}
     </div>
   );
 }

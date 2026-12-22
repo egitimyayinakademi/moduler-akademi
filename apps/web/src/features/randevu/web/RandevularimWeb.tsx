@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { gunYaz, saatYaz } from "../../../shared/tarih";
-import { DerseKatil } from "../../baglanti";
+import { DerseKatil, KaydiIzle } from "../../baglanti";
 import { useRandevularim } from "../hooks";
 import { GECMIS_BOS, YAKLASAN_BOS, iptalEdilebilir, zamanMetni } from "../model";
 import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi } from "../ortak";
@@ -67,6 +67,8 @@ export function RandevularimWeb() {
               <h2>{secili.kursAd}</h2>
               <AyrintiSatirlari r={secili} />
               <SonucBildirimi />
+              {secili.kayitAlinabilir && <p className="soluk">Bu ders kaydedilebilir: bütün katılımcılar izin verdi. İzninizi Profilim ekranından yönetirsiniz.</p>}
+              {secili.kayitBitisAt && <KaydiIzle key={`kayit${secili.id}`} yol={`/randevularim/${encodeURIComponent(secili.id)}/kayit`} bitisAt={secili.kayitBitisAt} />}
               {secili.baglantiAcilisAt && <DerseKatil key={secili.id} yol={`/randevularim/${encodeURIComponent(secili.id)}/baglanti`} acilisAt={secili.baglantiAcilisAt} bitisAt={secili.bitisAt} gecersiz="randevularim" />}
               <div className="eylemler">
                 {iptalEdilebilir(secili) && <Dugme tur="ikincil" disabled={!o.cevrimici} onClick={() => o.adimAc("iptal")}>Randevuyu iptal et</Dugme>}

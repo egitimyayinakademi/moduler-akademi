@@ -1,3 +1,4 @@
+import { AydinlatmaBaglantisi } from "../../yasal/ortak";
 import { Link } from "react-router";
 import { Bildirim, Dugme, Girdi } from "../../../ui";
 import { POLITIKA_IPUCU, useDavet } from "../hooks";
@@ -62,6 +63,7 @@ export function DavetMobil() {
             enterKeyHint="go"
             hata={d.alanHatalari.tekrar}
           />
+          <AydinlatmaBaglantisi sinif="gm-unuttum" />
           <div className="gm-eylem">
             <Dugme type="submit" tam className="gm-ana" mesgul={d.mesgul} mesgulMetni="Kaydediliyor…">Şifreyi kaydet</Dugme>
           </div>

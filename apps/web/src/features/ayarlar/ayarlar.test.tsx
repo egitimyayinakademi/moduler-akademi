@@ -34,6 +34,7 @@ function sahteSunucu(put: (anahtar: string, govde: Record<string, unknown>, sira
     new Response(govde === undefined ? null : JSON.stringify(govde), { status, headers: { "Content-Type": "application/json" } });
   const fetchSahte = vi.fn(async (yol: string, secenek: RequestInit = {}) => {
     if (yol === "/ayarlar" && (secenek.method ?? "GET") === "GET") return yanit(200, { ayarlar });
+    if (yol === "/yasal-metinler/yonetim") return yanit(200, { metinler: { aydinlatma: null, ders_kaydi_rizasi: null } });
     const m = /^\/ayarlar\/(.+)$/.exec(yol);
     if (m && secenek.method === "PUT") {
       const anahtar = decodeURIComponent(m[1]!);

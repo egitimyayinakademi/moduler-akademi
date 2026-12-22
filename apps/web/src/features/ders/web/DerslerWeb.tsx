@@ -1,5 +1,6 @@
 import { HassasAkis } from "../../../app/hassasIslem";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor, YanPanel } from "../../../ui";
+import { DersKaydi } from "../../kayit";
 import { useDersler } from "../hooks";
 import { SihirbazWeb } from "../../dersplan/web/SihirbazWeb";
 import { DuzenleWeb, EtkilenenPenceresi } from "../../dersplan/web/DuzenleWeb";
@@ -54,6 +55,7 @@ export function DerslerWeb() {
               <>
                 <h3>Öğrenciler</h3>
                 <Randevulari />
+                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersKaydi key={s.id} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} />}
                 <Eylemler o={s} />
               </>
             )}

@@ -1,3 +1,4 @@
+import { AydinlatmaBaglantisi } from "../../yasal/ortak";
 import { Link } from "react-router";
 import { Bildirim, Dugme, Girdi } from "../../../ui";
 import { POLITIKA_IPUCU, useDavet } from "../hooks";
@@ -58,6 +59,7 @@ export function DavetWeb() {
               hata={d.alanHatalari.tekrar}
             />
             <Dugme type="submit" className="gw-ana" mesgul={d.mesgul} mesgulMetni="Kaydediliyor…">Şifreyi kaydet</Dugme>
+            <AydinlatmaBaglantisi sinif="gw-unuttum" />
           </form>
         )}
       </main>

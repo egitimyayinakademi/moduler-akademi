@@ -1,0 +1,23 @@
+/* Yasal metinler ve ders kaydı. Renk ve boşluk ortak değişkenlerden; mavi/turkuaz yok. */
+.ys-metin { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.ys-kayan { max-height: 48vh; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--rs); padding: 12px 14px; }
+.ys-bildirim { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; background: var(--warnbg); color: var(--warn); border-radius: var(--r); padding: 10px 16px; margin-bottom: 16px; }
+.ys-bildirim p { margin: 0; }
+.pencere.ys-katman { width: min(720px, calc(100vw - 48px)); max-width: none; color: var(--ink); }
+.alt-sayfa.ys-katman { color: var(--ink); }
+.pf-liste li.ys-izin { justify-content: space-between; gap: 12px; }
+.ys-izin > span { display: grid; gap: 2px; }
+.ysw-sayfa { min-height: 100vh; background: var(--surface); }
+.ysw-ust { display: flex; justify-content: space-between; align-items: center; background: var(--chrome); color: var(--on-chrome); padding: 16px 32px; }
+.ysw-ust a { color: inherit; }
+.ysw-marka { font-weight: 700; font-size: 18px; }
+.ysw-govde { max-width: 720px; margin: 0 auto; padding: 40px 32px 64px; display: grid; gap: 16px; }
+.ysm-sayfa { min-height: 100dvh; padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 12px; align-content: start; font-size: 16px; }
+.ysw-turler { list-style: none; margin: 0; padding: 0; width: 100%; }
+.ysw-turler li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ysw-turler p { margin: 2px 0 0; }
+.dk-bolum { display: grid; gap: 8px; }
+.dk-bolum h3, .dk-bolum p { margin: 0; }
+.dk-dur { color: var(--bad); font-weight: 600; }
+.dk-eylem { display: flex; flex-wrap: wrap; gap: 8px; }
+.dk-form { display: grid; gap: 12px; }

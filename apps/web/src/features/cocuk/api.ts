@@ -1,6 +1,8 @@
 import type { CocukDersi, CocukListesi, CocukOdemeleri, CocukOdemesi, CocukOzeti, CocukProgrami } from "@akademi/shared";
-import { apiGet } from "../../shared/api";
+import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
+import { bankaCoz } from "../banka/api";
+import { dekontGonder, kartSayfasiAl } from "../paketlerim/api";
 
 export type { CocukDersi, CocukListesi, CocukOdemeleri, CocukOdemesi, CocukOzeti, CocukProgrami };
 
@@ -12,7 +14,7 @@ const hata = (): never => { throw new ApiHata("BILINMEYEN"); };
 
 /** Biçim dışı yanıt hata sayılır (yanlış çocuğun ya da yanlış tutarın gösterilmesinden iyidir). Sözleşme: apps/api/src/rota/cocuk.ts. */
 export function cocuklarCoz(y: unknown): CocukListesi {
-  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata() })) };
+  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata(), randevuAlabilir: c.randevuAlabilir === true, odemeYapabilir: c.odemeYapabilir === true })) };
 }
 
 export function programCoz(y: unknown): CocukProgrami {
@@ -24,6 +26,8 @@ export function programCoz(y: unknown): CocukProgrami {
       baslangicAt: metin(d.baslangicAt) ? d.baslangicAt : hata(), bitisAt: metin(d.bitisAt) ? d.bitisAt : hata(), sureDk: sayi(d.sureDk) ? d.sureDk : hata(),
       tur: d.tur === "grup" ? "grup" : d.tur === "bireysel" ? "bireysel" : hata(),
       durum: metin(d.durum) ? (d.durum as CocukDersi["durum"]) : hata(), katilim: metin(d.katilim) ? d.katilim : null, baglantiAcilisAt: metin(d.baglantiAcilisAt) ? d.baglantiAcilisAt : null,
+      kayitBitisAt: metin(d.kayitBitisAt) ? d.kayitBitisAt : null, kayitAlinabilir: d.kayitAlinabilir === true,
+      iptalEdilebilir: d.iptalEdilebilir === true, iptalSonuAt: metin(d.iptalSonuAt) ? d.iptalSonuAt : null, planItirazEdilebilir: d.planItirazEdilebilir === true,
     })),
   };
 }
@@ -34,12 +38,23 @@ export function odemelerCoz(y: unknown): CocukOdemeleri {
       id: metin(o.id) ? o.id : hata(), dersSayisi: sayi(o.dersSayisi) ? o.dersSayisi : hata(), dersTuru: o.dersTuru === "grup" ? "grup" : o.dersTuru === "bireysel" ? "bireysel" : hata(),
       tutarKurus: sayi(o.tutarKurus) ? o.tutarKurus : hata(), yontem: o.yontem === "elden" ? "elden" : o.yontem === "havale" ? "havale" : o.yontem === "kart" ? "kart" : hata(),
       durum: metin(o.durum) ? o.durum : hata(), olusmaAt: metin(o.olusmaAt) ? o.olusmaAt : hata(),
+      eslestirmeKodu: metin(o.eslestirmeKodu) ? o.eslestirmeKodu : null, araNot: metin(o.araNot) ? o.araNot : null,
+      dekontVar: o.dekontVar === true, kartlaOdenebilir: o.kartlaOdenebilir === true,
     })),
+    banka: bankaCoz(nesne(y).banka),
   };
 }
+
+const kok = (cocukId: string) => `/cocuklarim/${encodeURIComponent(cocukId)}`;
 
 export const cocukApi = {
   cocuklar: async (s?: AbortSignal) => cocuklarCoz(await apiGet("/cocuklarim", s)),
   program: async (id: string, kapsam: "yaklasan" | "gecmis", s?: AbortSignal) => programCoz(await apiGet(`/cocuklarim/${encodeURIComponent(id)}/program?kapsam=${kapsam}`, s)),
   odemeler: async (id: string, s?: AbortSignal) => odemelerCoz(await apiGet(`/cocuklarim/${encodeURIComponent(id)}/odemeler`, s)),
+  /** 13 yaş altı çocuğun randevusu (kararlar/17). Yanıt gövdesi kullanılmaz, liste yeniden okunur. */
+  randevuBirak: async (cocukId: string, randevuId: string, tur: "iptal" | "plan-itirazi", basliklar: Record<string, string>): Promise<void> => {
+    await apiPost(`${kok(cocukId)}/randevular/${encodeURIComponent(randevuId)}/${tur}`, {}, basliklar);
+  },
+  kartBaslat: (cocukId: string, odemeId: string) => kartSayfasiAl(`${kok(cocukId)}/odemeler/${encodeURIComponent(odemeId)}/kart`),
+  dekontYukle: (cocukId: string, odemeId: string, dosya: File) => dekontGonder(`${kok(cocukId)}/odemeler/${encodeURIComponent(odemeId)}/dekont`, dosya),
 };

@@ -16,6 +16,15 @@ function sema<T>(dogru: (v: Record<string, unknown>) => boolean): Sema<T> {
 const randevuSemasi = sema<RandevuGorunumu>((v) => metin(v.id) && metin(v.oturumId) && metin(v.baslangicAt) && metin(v.durum) && typeof v.iptalEdilebilir === "boolean");
 const dersBulSemasi = sema<DersBulSonucu["dersler"][number]>((v) => metin(v.oturumId) && metin(v.baslangicAt) && typeof v.kalanYer === "number");
 
+function dersBulCoz(y: unknown): DersBulSonucu {
+  if (!nesne(y)) throw new ApiHata("BILINMEYEN");
+  return {
+    dersler: listeCoz(dersBulSemasi, y, "dersler"),
+    baslangicAt: String(y.baslangicAt ?? ""), bitisAt: String(y.bitisAt ?? ""), kesildi: y.kesildi === true,
+    sunucuSaati: typeof y.sunucuSaati === "string" ? y.sunucuSaati : new Date().toISOString(),
+  };
+}
+
 export type Kapsam = "yaklasan" | "gecmis";
 export interface DersFiltresi { kursId?: string }
 
@@ -34,14 +43,12 @@ export const randevuApi = {
     coz<RandevuGorunumu>(randevuSemasi, (await apiPost<{ randevu?: unknown }>(`/randevularim/${encodeURIComponent(id)}/plan-itirazi`, {}, b))?.randevu),
   dersBul: async (f: DersFiltresi, signal: AbortSignal): Promise<DersBulSonucu> => {
     const q = f.kursId ? `?kursId=${encodeURIComponent(f.kursId)}` : "";
-    const y = await apiGet<Partial<DersBulSonucu>>(`/ders-bul${q}`, signal);
-    if (!nesne(y)) throw new ApiHata("BILINMEYEN");
-    return {
-      dersler: listeCoz(dersBulSemasi, y, "dersler"),
-      baslangicAt: String(y.baslangicAt ?? ""), bitisAt: String(y.bitisAt ?? ""), kesildi: y.kesildi === true,
-      sunucuSaati: typeof y.sunucuSaati === "string" ? y.sunucuSaati : new Date().toISOString(),
-    };
+    return dersBulCoz(await apiGet(`/ders-bul${q}`, signal));
   },
+  /** Velinin 13 yaş altı çocuğu adına (kararlar/17): aynı biçim, ayrı uç. */
+  cocukDersBul: async (cocukId: string, signal: AbortSignal): Promise<DersBulSonucu> => dersBulCoz(await apiGet(`/cocuklarim/${encodeURIComponent(cocukId)}/ders-bul`, signal)),
+  cocukRandevuAl: async (cocukId: string, oturumId: string, b: Baslik): Promise<RandevuGorunumu> =>
+    coz<RandevuGorunumu>(randevuSemasi, (await apiPost<{ randevu?: unknown }>(`/cocuklarim/${encodeURIComponent(cocukId)}/randevular`, { oturumId }, b))?.randevu),
   randevuAl: async (oturumId: string, b: Baslik): Promise<RandevuGorunumu> =>
     coz<RandevuGorunumu>(randevuSemasi, (await apiPost<{ randevu?: unknown }>("/randevularim", { oturumId }, b))?.randevu),
 };

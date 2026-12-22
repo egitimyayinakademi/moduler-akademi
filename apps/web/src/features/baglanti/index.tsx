@@ -3,7 +3,7 @@ import type { DersBaglantisi } from "@akademi/shared";
 import { apiPost, sunucuSimdi } from "../../shared/api";
 import { ApiHata, hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useCevrimici } from "../../shared/sorgu";
-import { gunBasligi, saatYaz } from "../../shared/tarih";
+import { gunBasligi, gunYaz, saatYaz } from "../../shared/tarih";
 import { Bildirim, Dugme } from "../../ui";
 
 /** setTimeout sınırı (yaklaşık 24 gün) aşılırsa hemen tetiklenir; uzak ders için bir gün sonra yeniden bakılır. */
@@ -38,21 +38,12 @@ interface Ozellikler {
   gecersiz?: string;
 }
 
-/** Ders bağlantısı (karar 04/24, kararlar/16): açılmadan önce ne zaman açılacağını söyler, açılınca dersi yeni sekmede açar. */
-export function DerseKatil({ yol, acilisAt, bitisAt, metin = "Derse katıl", tam, yalnizAcikken, gecersiz }: Ozellikler) {
-  const cevrimici = useCevrimici();
-  const durum = useAcikMi(acilisAt, bitisAt);
+/** Sunucudan tek kullanımlık istekle alınan https adresini yeni sekmede açar. Adres yalnız bu bileşenin belleğindedir. */
+function useAdresAc(yol: string, gecersiz: string | undefined) {
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [adres, setAdres] = useState<string | null>(null);
-
-  if (durum === "bitti") return null;
-  if (durum === "erken") {
-    if (yalnizAcikken) return null;
-    return <p className="bg-bekle">Derse katılma düğmesi {gunBasligi(acilisAt!, new Date(sunucuSimdi())).toLocaleLowerCase("tr-TR")} saat {saatYaz(acilisAt!)} itibarıyla burada açılır.</p>;
-  }
-
-  async function katil() {
+  async function ac() {
     // Pencere tıklama anında açılır: yanıt beklendikten sonra açılan pencereyi tarayıcı engeller. Açılan sayfa bu uygulamaya erişemez.
     const pencere = window.open("", "_blank");
     if (pencere) pencere.opener = null;
@@ -71,10 +62,39 @@ export function DerseKatil({ yol, acilisAt, bitisAt, metin = "Derse katıl", tam
       setMesgul(false);
     }
   }
+  return { mesgul, hata, adres, ac };
+}
+
+/** Ders kaydı (kararlar/17): son izleme gününe kadar görünür; süre ve izin kapısını sunucu tutar. */
+export function KaydiIzle({ yol, bitisAt, tam }: { yol: string; bitisAt: string; tam?: boolean }) {
+  const cevrimici = useCevrimici();
+  const { mesgul, hata, adres, ac } = useAdresAc(yol, undefined);
+  if (Date.parse(bitisAt) <= sunucuSimdi()) return null;
+  return (
+    <div className="bg-katil">
+      <Dugme tur="ikincil" tam={tam ?? false} disabled={!cevrimici} mesgul={mesgul} mesgulMetni="Açılıyor…" onClick={() => void ac()}>Kaydı izle</Dugme>
+      <p className="bg-bekle">{gunYaz(bitisAt)} gününe kadar izlenebilir.</p>
+      {adres && <p className="bg-bekle">Kayıt açılmadıysa <a href={adres} target="_blank" rel="noopener noreferrer">buradan açın</a>.</p>}
+      {hata && <Bildirim ton="hata">{hata}</Bildirim>}
+    </div>
+  );
+}
+
+/** Ders bağlantısı (karar 04/24, kararlar/16): açılmadan önce ne zaman açılacağını söyler, açılınca dersi yeni sekmede açar. */
+export function DerseKatil({ yol, acilisAt, bitisAt, metin = "Derse katıl", tam, yalnizAcikken, gecersiz }: Ozellikler) {
+  const cevrimici = useCevrimici();
+  const durum = useAcikMi(acilisAt, bitisAt);
+  const { mesgul, hata, adres, ac } = useAdresAc(yol, gecersiz);
+
+  if (durum === "bitti") return null;
+  if (durum === "erken") {
+    if (yalnizAcikken) return null;
+    return <p className="bg-bekle">Derse katılma düğmesi {gunBasligi(acilisAt!, new Date(sunucuSimdi())).toLocaleLowerCase("tr-TR")} saat {saatYaz(acilisAt!)} itibarıyla burada açılır.</p>;
+  }
 
   return (
     <div className="bg-katil">
-      <Dugme tam={tam ?? false} disabled={!cevrimici} mesgul={mesgul} mesgulMetni="Açılıyor…" onClick={() => void katil()}>{metin}</Dugme>
+      <Dugme tam={tam ?? false} disabled={!cevrimici} mesgul={mesgul} mesgulMetni="Açılıyor…" onClick={() => void ac()}>{metin}</Dugme>
       {adres && <p className="bg-bekle">Ders açılmadıysa <a href={adres} target="_blank" rel="noopener noreferrer">buradan girin</a>.</p>}
       {hata && <Bildirim ton="hata">{hata}</Bildirim>}
     </div>

@@ -41,7 +41,7 @@ export function useSorgu<T>(anahtar: string | null, getir: (signal: AbortSignal)
   useEffect(() => {
     getirici.current = getir;
   });
-  const [durum, setDurum] = useState<{ veri: T | undefined; hata: unknown; suruyor: boolean }>({ veri: undefined, hata: null, suruyor: anahtar !== null });
+  const [durum, setDurum] = useState<{ veri: T | undefined; anahtar?: string; hata: unknown; suruyor: boolean }>({ veri: undefined, hata: null, suruyor: anahtar !== null });
   const kontrol = useRef<AbortController | null>(null);
   const sonBasari = useRef(0);
 
@@ -56,7 +56,7 @@ export function useSorgu<T>(anahtar: string | null, getir: (signal: AbortSignal)
         if (kontrol.current !== k) return;
         onbellek.set(anahtar, veri);
         sonBasari.current = Date.now();
-        setDurum({ veri, hata: null, suruyor: false });
+        setDurum({ veri, anahtar, hata: null, suruyor: false });
       },
       (hata: unknown) => {
         if (kontrol.current === k) setDurum((d) => ({ ...d, hata, suruyor: false }));
@@ -89,7 +89,7 @@ export function useSorgu<T>(anahtar: string | null, getir: (signal: AbortSignal)
     veri,
     yukleniyor: veri === undefined && durum.suruyor,
     tazeleniyor: veri !== undefined && durum.suruyor,
-    eski: !kayitli && veri !== undefined,
+    eski: !kayitli && veri !== undefined && durum.anahtar !== anahtar,
     hata: durum.hata ? hataMetniDan(durum.hata) : null,
     baglantiYok: durum.hata instanceof ApiHata && durum.hata.kod === "BAGLANTI_YOK",
     yenile: tazele,

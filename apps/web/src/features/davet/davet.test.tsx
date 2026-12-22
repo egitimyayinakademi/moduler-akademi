@@ -30,7 +30,8 @@ function ciz(yol = `/davet#${BELIRTEC}`) {
 
 function sahteSunucu(status = 204, govde?: unknown) {
   const f = vi.fn(async (_yol: string, _s?: RequestInit) => new Response(govde === undefined ? null : JSON.stringify(govde), { status }));
-  vi.stubGlobal("fetch", f);
+  // Sayfadaki aydınlatma bağlantısının girişsiz okuması sayılmaz: belirteç taşımaz.
+  vi.stubGlobal("fetch", (yol: string, x?: RequestInit) => (yol === "/yasal-metinler/aydinlatma" ? Promise.resolve(new Response('{"metin":null}')) : f(yol, x)));
   return f;
 }
 

@@ -2,10 +2,16 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { ApiHata, hataMetni, hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
 import { gunYaz, kisaTarihYaz, saatYaz } from "../../shared/tarih";
-import { randevuApi, type DersBulSatiri } from "../randevu/api";
+import { randevuApi, type DersBulSatiri, type DersBulSonucu } from "../randevu/api";
 
 export type TurFiltresi = "hepsi" | "bireysel" | "grup";
-export const BASARI = "Randevunuz onaylandı.";
+/** Randevuyu kim için: öğrencinin kendisi ya da velinin 13 yaş altı çocuğu (kararlar/17). Yalnız metinleri ve gidilecek programı değiştirir. */
+export type Kimin = "kendi" | "cocuk";
+export const BASARI: Record<Kimin, string> = { kendi: "Randevunuz onaylandı.", cocuk: "Randevu onaylandı." };
+export const PROGRAM: Record<Kimin, { yol: string; metin: string }> = {
+  kendi: { yol: "/randevularim", metin: "Randevularıma git" },
+  cocuk: { yol: "/cocuk-program", metin: "Ders programına git" },
+};
 export const FILTRE_BOS = "Bu filtreye uyan ders yok.";
 export const HIC_DERS_YOK = "Şu an açık ders yok. Yeni dersler eklenince burada görünür.";
 
@@ -23,9 +29,9 @@ export function engel(d: DersBulSatiri, doldu: ReadonlySet<string>): Engel {
 export const hakMetni = (d: DersBulSatiri) =>
   d.hak ? (d.hak.telafi ? `1 telafi hakkı kullanılır, son kullanım ${kisaTarihYaz(d.hak.bitisAt)}` : `1 hak kullanılır, son kullanım ${kisaTarihYaz(d.hak.bitisAt)}`) : null;
 
-export function iptalBilgisi(d: DersBulSatiri, sunucuSaati: string): string {
+export function iptalBilgisi(d: DersBulSatiri, sunucuSaati: string, kimin: Kimin = "kendi"): string {
   return Date.parse(d.iptalSonuAt) > Date.parse(sunucuSaati)
-    ? `${gunYaz(d.iptalSonuAt)} ${saatYaz(d.iptalSonuAt)}'e kadar iptal ederseniz hakkınız geri verilir.`
+    ? `${gunYaz(d.iptalSonuAt)} ${saatYaz(d.iptalSonuAt)}'e kadar iptal ederseniz ${kimin === "kendi" ? "hakkınız" : "ders hakkı"} geri verilir.`
     : "Bu randevu iptal edilemez.";
 }
 
@@ -34,23 +40,45 @@ export const minEksikMetni = (d: DersBulSatiri): string | null => {
   return dolu < d.min ? `${d.min - dolu} kişi daha katılınca kesinleşir.` : null;
 };
 
-export const engelMetni = (e: NonNullable<Engel>): string => {
+export const engelMetni = (e: NonNullable<Engel>, kimin: Kimin = "kendi"): string => {
   if (e.tur === "doldu") return hataMetni("KONTENJAN_DOLU");
+  if (kimin === "cocuk") return e.tur === "benim" ? "Çocuğunuzun bu derste zaten randevusu var." : e.tur === "cakisma" ? "Çocuğunuzun bu saatte başka dersi var." : "Çocuğunuzun bu ders için geçerli hakkı yok. Akademiyle görüşün.";
   if (e.tur === "benim") return "Bu derste zaten randevunuz var.";
   if (e.tur === "cakisma") return "Bu saatte başka dersiniz var.";
   return hataMetni("HAK_YOK");
 };
 
-function useDersBulCekirdek() {
+/** Derslerin nereden geldiği ve randevunun nereye yazıldığı. `anahtar` null: kişi henüz belli değil, istek atılmaz. */
+export interface DersBulKaynagi {
+  kimin: Kimin;
+  anahtar: string | null;
+  getir: (s: AbortSignal) => Promise<DersBulSonucu>;
+  al: (oturumId: string, basliklar: Record<string, string>) => Promise<unknown>;
+  gecersiz: readonly string[];
+}
+const KENDI: DersBulKaynagi = { kimin: "kendi", anahtar: "ders-bul", getir: (s) => randevuApi.dersBul({}, s), al: (id, b) => randevuApi.randevuAl(id, b), gecersiz: ["ders-bul", "randevularim"] };
+
+function useDersBulCekirdek(kaynak: DersBulKaynagi) {
   const cevrimici = useCevrimici();
-  const liste = useSorgu("ders-bul", (s) => randevuApi.dersBul({}, s));
+  const sorgu = useSorgu(kaynak.anahtar, kaynak.getir);
+  // Kişi değişince önceki kişinin hakkı ve doluluğu gösterilmez: yanlış kişi için onay verilmesin.
+  const liste = sorgu.eski ? { ...sorgu, veri: undefined, yukleniyor: !sorgu.hata } : sorgu;
   const [tur, setTur] = useState<TurFiltresi>("hepsi");
   const [kursId, setKursId] = useState("");
   const [seciliId, setSeciliId] = useState<string | null>(null);
   const [doldu, setDoldu] = useState<ReadonlySet<string>>(new Set());
   const [sonuc, setSonuc] = useState<{ tamam: boolean; mesaj: string; randevuAlindi?: boolean } | null>(null);
 
-  const al = useYazma((oturumId: string, ek) => randevuApi.randevuAl(oturumId, ek.basliklar), { idempotent: true, gecersiz: ["ders-bul", "randevularim"] });
+  const [kisi, setKisi] = useState(kaynak.anahtar);
+  if (kisi !== kaynak.anahtar) {
+    setKisi(kaynak.anahtar);
+    setSeciliId(null);
+    setDoldu(new Set());
+    setSonuc(null);
+    setKursId("");
+  }
+
+  const al = useYazma((g: { kisi: string | null; oturumId: string }, ek) => kaynak.al(g.oturumId, ek.basliklar), { idempotent: true, gecersiz: kaynak.gecersiz });
 
   const tumu = liste.veri?.dersler ?? [];
   const kurslar = [...new Map(tumu.map((d) => [d.kursId, d.kursAd])).entries()].map(([id, ad]) => ({ id, ad })).sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
@@ -62,18 +90,18 @@ function useDersBulCekirdek() {
   async function onayla() {
     if (!secili) return;
     try {
-      await al.calistir(secili.oturumId);
-      setSonuc({ tamam: true, mesaj: BASARI, randevuAlindi: true });
+      await al.calistir({ kisi: kaynak.anahtar, oturumId: secili.oturumId });
+      setSonuc({ tamam: true, mesaj: BASARI[kaynak.kimin], randevuAlindi: true });
       setSeciliId(null);
     } catch (e) {
       if (e instanceof ApiHata && e.kod === "KONTENJAN_DOLU") setDoldu((s) => new Set(s).add(secili.oturumId));
-      gecersizKil("ders-bul");
+      if (kaynak.anahtar) gecersizKil(kaynak.anahtar);
       setSonuc({ tamam: false, mesaj: hataMetniDan(e) });
     }
   }
 
   return {
-    cevrimici, liste, baglantiYok: liste.baglantiYok || !cevrimici,
+    kimin: kaynak.kimin, cevrimici, liste, baglantiYok: liste.baglantiYok || !cevrimici,
     tur, turYaz: setTur, kursId, kursYaz: setKursId, kurslar,
     filtreTemizle: () => { setTur("hepsi"); setKursId(""); },
     filtreli: tur !== "hepsi" || kursId !== "",
@@ -87,8 +115,8 @@ function useDersBulCekirdek() {
 export type DersBulCekirdek = ReturnType<typeof useDersBulCekirdek>;
 const Baglam = createContext<DersBulCekirdek | null>(null);
 
-export function DersBulSaglayici({ children }: { children: ReactNode }) {
-  return <Baglam.Provider value={useDersBulCekirdek()}>{children}</Baglam.Provider>;
+export function DersBulSaglayici({ children, kaynak = KENDI }: { children: ReactNode; kaynak?: DersBulKaynagi }) {
+  return <Baglam.Provider value={useDersBulCekirdek(kaynak)}>{children}</Baglam.Provider>;
 }
 
 export function useDersBul(): DersBulCekirdek {

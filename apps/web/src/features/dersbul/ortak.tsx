@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Bildirim, Dugme, Doluluk } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
 import type { DersBulSatiri } from "../randevu/api";
-import { engel, engelMetni, hakMetni, iptalBilgisi, minEksikMetni, useDersBul } from "./hooks";
+import { PROGRAM, engel, engelMetni, hakMetni, iptalBilgisi, minEksikMetni, useDersBul } from "./hooks";
 
 export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
 export const turMetni = (t: "bireysel" | "grup") => (t === "grup" ? "Grup" : "Bireysel");
@@ -13,7 +13,7 @@ export function SonucBildirimi() {
   return (
     <Bildirim ton={o.sonuc.tamam ? "ok" : "hata"} kapat={o.sonucuKapat}>
       {o.sonuc.mesaj}
-      {o.sonuc.randevuAlindi && <> <Link to="/randevularim">Randevularıma git</Link></>}
+      {o.sonuc.randevuAlindi && <> <Link to={PROGRAM[o.kimin].yol}>{PROGRAM[o.kimin].metin}</Link></>}
     </Bildirim>
   );
 }
@@ -24,7 +24,7 @@ export function SatirAlti({ d }: { d: DersBulSatiri }) {
   const e = engel(d, o.doldu);
   return (
     <span className="soluk">
-      {turMetni(d.tur)} · {d.ogretmenAd} · {e?.tur === "doldu" ? "Doldu" : e?.tur === "benim" ? "Randevunuz var" : `${d.kalanYer} yer kaldı`}
+      {turMetni(d.tur)} · {d.ogretmenAd} · {e?.tur === "doldu" ? "Doldu" : e?.tur === "benim" ? o.kimin === "kendi" ? "Randevunuz var" : "Randevusu var" : `${d.kalanYer} yer kaldı`}
     </span>
   );
 }
@@ -49,14 +49,14 @@ export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
       {e === null && (
         <>
           <p className="db-hak">{hak}</p>
-          <p className="soluk">{iptalBilgisi(d, o.sunucuSaati)}</p>
+          <p className="soluk">{iptalBilgisi(d, o.sunucuSaati, o.kimin)}</p>
           <Dugme tam={!!tam} disabled={!o.cevrimici || o.mesgul} mesgul={o.mesgul} mesgulMetni="Onaylanıyor…" onClick={() => void o.onayla()}>Randevuyu onayla</Dugme>
         </>
       )}
       {e && (
         <>
-          <p role="status"><strong>{engelMetni(e)}</strong></p>
-          {e.tur === "cakisma" && <Link to="/randevularim" className="dugme dugme-ikincil">Randevularıma git</Link>}
+          <p role="status"><strong>{engelMetni(e, o.kimin)}</strong></p>
+          {e.tur === "cakisma" && <Link to={PROGRAM[o.kimin].yol} className="dugme dugme-ikincil">{PROGRAM[o.kimin].metin}</Link>}
         </>
       )}
     </div>

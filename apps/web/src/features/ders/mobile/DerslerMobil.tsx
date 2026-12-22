@@ -2,6 +2,7 @@ import { HassasAkis } from "../../../app/hassasIslem";
 import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
+import { DersKaydi } from "../../kayit";
 import { useDersler } from "../hooks";
 import { SihirbazMobil } from "../../dersplan/mobile/SihirbazMobil";
 import { DuzenleMobil, EtkilenenSayfasi } from "../../dersplan/mobile/DuzenleMobil";
@@ -51,6 +52,7 @@ export function DerslerMobil() {
                 <SonucBildirimi />
                 <h3>Öğrenciler</h3>
                 <Randevulari sinir={5} />
+                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersKaydi key={s.id} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} tam />}
                 <div className="onay-eylem-mobil">
                   <Eylemler o={s} tam />
                   <Dugme tur="ikincil" tam onClick={o.kapat}>Kapat</Dugme>

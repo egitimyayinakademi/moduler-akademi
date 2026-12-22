@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AltSayfa, Bildirim, Bos, Dugme, Hata, Secim, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import type { DersBulSatiri } from "../../randevu/api";
@@ -34,7 +34,8 @@ function Gunler({ dersler }: { dersler: readonly DersBulSatiri[] }) {
  * MOBİL: başlık, "Filtre" düğmesi ve çipleri, gün gruplu satırlar (44 px "+"). Satıra dokunmak alt sayfada özet + "Randevuyu onayla" açar:
  * randevu hak kullandığı için tek dokunuşla oluşmaz. Web görünümüyle düzen paylaşmaz; `useDersBul` çekirdeğini paylaşır.
  */
-export function DersBulMobil() {
+/** `ust`: başlığın altındaki ek satır (velide çocuk seçimi). */
+export function DersBulMobil({ ust }: { ust?: ReactNode }) {
   const o = useDersBul();
   const [filtreAcik, setFiltreAcik] = useState(false);
   const [doluAcik, setDoluAcik] = useState(false);
@@ -46,6 +47,7 @@ export function DersBulMobil() {
         {o.tur !== "hepsi" && <span className="db-cip">{o.tur === "grup" ? "Grup" : "Bireysel"}</span>}
         {o.kursId && <span className="db-cip">{o.kurslar.find((k) => k.id === o.kursId)?.ad}</span>}
       </div>
+      {ust}
       {o.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
       {!o.secili && <SonucBildirimi />}
       {o.liste.yukleniyor && <Yukleniyor />}

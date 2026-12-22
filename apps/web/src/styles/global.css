@@ -17,6 +17,7 @@ h1 { font-size: 24px; letter-spacing: -0.01em; }
 h2 { font-size: 17px; }
 ul { padding: 0; list-style: none; }
 button { font: inherit; color: inherit; }
+:where(a) { color: inherit; } /* tarayıcının mavi bağlantı rengi yok */
 table { border-collapse: collapse; width: 100%; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

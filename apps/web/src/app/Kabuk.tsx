@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { AydinlatmaBildirimi } from "../features/yasal/ortak";
 import { MENU_YOLU, mobilSekmeleri, webMenusu, yolEslesir, type MenuOgesi } from "./navigasyon";
 import { HESAP_TURU_ADI, useCikis, useOturum } from "./oturum";
 import { Simge } from "./Simge";
@@ -12,11 +13,13 @@ import { useYerlesim } from "./yerlesim";
 export function Kabuk() {
   const yerlesim = useYerlesim();
   const web = yerlesim === "web";
+  const { hesapTuru } = useOturum();
   return (
     <div className={web ? "web-kabuk" : "mobil-kabuk"} data-yerlesim={yerlesim}>
       {web && <a className="atla" href="#icerik">İçeriğe geç</a>}
       {web && <WebMenu />}
       <main id="icerik" className={web ? "web-icerik" : "mobil-icerik"} tabIndex={-1}>
+        {(hesapTuru === "ogrenci" || hesapTuru === "veli") && <AydinlatmaBildirimi tam={!web} />}
         <Outlet />
       </main>
       {!web && <MobilGezinme />}

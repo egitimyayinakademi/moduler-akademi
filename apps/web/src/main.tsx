@@ -30,6 +30,7 @@ import "./features/cocuk/cocuk.css";
 import "./features/profil/profil.css";
 import "./features/banka/banka.css";
 import "./features/sifre/sifre.css";
+import "./features/yasal/yasal.css";
 import "./features/ogretmen/ogretmen.css";
 import "./features/ogrenci/ogrenci.css";
 
