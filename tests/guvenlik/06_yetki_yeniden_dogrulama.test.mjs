@@ -213,6 +213,8 @@ test('DB rol_izin, PLAN.md Bolum 3 matrisinden BAGIMSIZ turetilen beklentiyle bi
     'yoklama.duzenle': ['super_yonetici', 'yonetici', 'planlama'],
     // Faz 2 dilim 2 (karar 04/36): dekont yukleme.
     'odeme.dekont.yukle': ['super_yonetici', 'yonetici', 'finans'],
+    // 0031 (ekip/kararlar/16): sifre yenileme baglantisi. Matristen turemez; lider karari.
+    'hesap.parola_baglantisi': ['super_yonetici', 'yonetici'],
     'randevu.istisna': ['super_yonetici', 'yonetici'],
   };
   for (const [izin, roller] of Object.entries(KARAR)) for (const r of roller) beklenen[r].add(izin);

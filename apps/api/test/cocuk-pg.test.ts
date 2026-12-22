@@ -27,7 +27,7 @@ if (!SAHIP_URL) console.warn("[cocuk-pg.test] DATABASE_TEST_URL/DATABASE_MIGRATE
 
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const AYAR: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK, parola_ip: COK, parola_hesap: COK },
 };
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
 const yeniEposta = () => `b.${randomUUID().slice(0, 12)}@ornek.test`;
@@ -139,7 +139,7 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     const dersler = y.json().dersler as Record<string, unknown>[];
     expect(dersler).toHaveLength(1);
     expect(dersler[0]).toMatchObject({ ogretmenAd: "Veli Öğretmeni", durum: "onaylandi", katilim: null, tur: "grup", sureDk: 60 });
-    expect(Object.keys(dersler[0]!).sort()).toEqual(["baslangicAt", "bitisAt", "durum", "id", "katilim", "kursAd", "ogretmenAd", "sureDk", "tur"]);
+    expect(Object.keys(dersler[0]!).sort()).toEqual(["baglantiAcilisAt", "baslangicAt", "bitisAt", "durum", "id", "katilim", "kursAd", "ogretmenAd", "sureDk", "tur"]);
     expect(y.json().sunucuSaati).toBeTruthy();
     expect((await istek("GET", `/cocuklarim/${kendi}/program?kapsam=gecmis`, v.u)).json().dersler).toEqual([]);
     for (const id of [yabanci, yetiskin, biten, randomUUID(), "kotu-kimlik"]) expect((await istek("GET", `/cocuklarim/${id}/program`, v.u)).statusCode, id).toBe(404);

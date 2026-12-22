@@ -1,12 +1,13 @@
 import {
-  gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_OGRETMEN, OTURUM_KURALLARI, ogretmenProgramSuzgecSemasi, RANDEVU_KURALLARI, UygulamaHatasi, yapamadimIstegiSemasi, YOKLAMA_KURALLARI,
+  BAGLANTI_KURALLARI, gunEkle, haftaBasi, OTURUM_IPTAL_KAYNAGI_OGRETMEN, OTURUM_KURALLARI, ogretmenProgramSuzgecSemasi, RANDEVU_KURALLARI, UygulamaHatasi, yapamadimIstegiSemasi, YOKLAMA_KURALLARI,
   yoklamaDuzeltIstegiSemasi, yoklamaTamamlaIstegiSemasi, type OgretmenDersAyrintisi, type OgretmenDersGorunumu, type OgretmenProgrami, type YapamadimOnizlemesi, type YapamadimSonucu,
-  type YoklamaDuzeltSonucu, type YoklamaTamamlaSonucu,
+  type YoklamaDuzeltSonucu, type YoklamaTamamlaSonucu, type DersBaglantisi,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar, OgretmenDersSatiri, OturumAyrintiKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
+import { cozulenBaglanti } from "./ders-oturumu";
 import { kimlikCoz } from "./personel";
 import { ayarSayisi, randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 
@@ -80,8 +81,8 @@ export class OgretmenDersServisi {
     const yayinda = s.durum === "yayinda";
     return {
       id: s.id, kursAd: s.kursAd, baslangicAt: s.baslangicAt, bitisAt: s.bitisAt, sureDk: s.sureDk, tur: s.tur, durum: s.durum, kayitSayisi: s.kayitSayisi,
-      yoklamaEksik: yayinda ? s.yoklamaEksik : 0, yoklamaBitisAt: new Date(bitis).toISOString(),
-      eylemler: { yoklamaGirilebilir: yayinda && simdi >= an(s.baslangicAt) && simdi <= bitis, yapamadim: yayinda && simdi < an(s.baslangicAt) }, iptalKaynak: s.iptalKaynak,
+      yoklamaEksik: yayinda && simdi >= an(s.baslangicAt) ? s.yoklamaEksik : 0, yoklamaBitisAt: new Date(bitis).toISOString(),
+      eylemler: { yoklamaGirilebilir: yayinda && simdi >= an(s.baslangicAt) && simdi <= bitis, yapamadim: yayinda && simdi < an(s.baslangicAt), derseGir: yayinda && simdi < an(s.bitisAt) }, iptalKaynak: s.iptalKaynak,
     };
   }
 
@@ -126,6 +127,21 @@ export class OgretmenDersServisi {
       const simdi = await this.d.dersOturumu.simdi(tx);
       const saat = await ayarSayisi(this.d, "katilim.girme_sure_saat", tx);
       return { ders: this.gorunum(s, simdi.getTime(), saat), kayitlar: await this.d.ogretmenDers.kayitlar(id, tx), sunucuSaati: simdi.toISOString() };
+    });
+  }
+
+  /** Öğretmenin kendi dersinin bağlantısı: yayında ve bitmemiş derste, saat sınırı yok (odayı önceden hazırlar). Görüntüleme denetime yazılır, değer yazılmaz. */
+  async baglanti(idHam: string, b: IslemBaglami): Promise<DersBaglantisi> {
+    const id = kimlikCoz(idHam);
+    return this.islem(b, async (tx) => {
+      await this.izin(b, IZIN.goruntule, tx);
+      const s = await this.kendiDers(id, await this.ogretmenKimligi(b, tx, true), tx);
+      if (s.durum !== "yayinda" || (await this.d.dersOturumu.simdi(tx)).getTime() >= an(s.bitisAt)) throw dogrulama(BAGLANTI_KURALLARI.kapali);
+      const o = await this.d.dersOturumu.ayrinti(id, tx);
+      const baglanti = o && cozulenBaglanti(o);
+      if (!baglanti) throw dogrulama(BAGLANTI_KURALLARI.eklenmemis);
+      await this.denetle("ders_oturumu.baglanti_goruntulendi", id, b, tx, { degisen: ["baglanti"], kaynak: "ogretmen" });
+      return { baglanti };
     });
   }
 

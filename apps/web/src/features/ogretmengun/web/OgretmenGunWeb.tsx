@@ -2,8 +2,9 @@ import { Link } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { Bildirim, Bos, Dugme, Hata, Pencere, Segment, Yukleniyor } from "../../../ui";
 import { gunlereBol } from "../../randevu/model";
+import { DerseKatil } from "../../baglanti";
 import { useOgretmenGun, type Mod } from "../hooks";
-import { BAGLANTI_YOK, BOS_BUGUN, EylemEtiketi, SonucBildirimi, TamamlaOzeti, YoklamaKapali, YoklamaListesi, gun, islemOzeti, zaman } from "../ortak";
+import { BAGLANTI_YOK, BOS_BUGUN, EylemEtiketi, SonucBildirimi, TamamlaOzeti, YoklamaKapali, YoklamaListesi, gun, islemOzeti, siradakiDers, zaman } from "../ortak";
 
 const BASLIK: Record<Mod, string> = { bugun: "Bugün", program: "Program", gecmis: "Geçmiş dersler" };
 
@@ -34,6 +35,7 @@ function Detay() {
             </section>
             <aside className="og-panel" aria-label="Ders özeti">
               {d.durum === "tamamlandi" && <p><strong>✓ Tamamlandı</strong></p>}
+              {d.eylemler.derseGir && <DerseKatil yol={`/ogretmen/dersler/${encodeURIComponent(d.id)}/baglanti`} acilisAt={null} bitisAt={d.bitisAt} metin="Derse gir" />}
               {d.eylemler.yoklamaGirilebilir && <Dugme disabled={!o.cevrimici} onClick={o.tamamlaDevam}>Dersi tamamla</Dugme>}
               {d.eylemler.yapamadim && <Dugme tur="metin" disabled={!o.cevrimici} onClick={() => void o.yapamadimBaslat()}>Dersi yapamadım</Dugme>}
             </aside>
@@ -54,7 +56,7 @@ export function OgretmenGunWeb() {
   const o = useOgretmenGun();
   if (o.dersId) return <Detay />;
   const dersler = o.liste.veri?.dersler ?? [];
-  const siradaki = o.mod === "bugun" ? dersler.find((d) => d.durum === "yayinda" && Date.parse(d.bitisAt) > Date.parse(o.liste.veri?.sunucuSaati ?? new Date().toISOString())) : undefined;
+  const siradaki = o.mod === "bugun" ? siradakiDers(dersler, o.liste.veri?.sunucuSaati) : undefined;
   const gruplar = gunlereBol(dersler, (d) => d.baslangicAt, new Date(o.liste.veri?.sunucuSaati ?? Date.now()));
   return (
     <div className="og-sayfa" data-yerlesim="web">
@@ -74,6 +76,7 @@ export function OgretmenGunWeb() {
               <span className="soluk">Sıradaki ders</span>
               <strong>{zaman(siradaki)} · {siradaki.kursAd}</strong>
               <span>{siradaki.kayitSayisi} öğrenci</span>
+              {siradaki.eylemler.derseGir && <DerseKatil key={siradaki.id} yol={`/ogretmen/dersler/${encodeURIComponent(siradaki.id)}/baglanti`} acilisAt={null} bitisAt={siradaki.bitisAt} metin="Derse gir" />}
               {EylemEtiketi({ d: siradaki }) && <Link className="dugme dugme-birincil" to={`/bugun/${siradaki.id}`}>Yoklama gir</Link>}
             </div>
           )}

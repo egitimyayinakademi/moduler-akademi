@@ -2,21 +2,39 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { useLocation, useNavigate } from "react-router";
 import { apiPost } from "../../shared/api";
 import { ApiHata, hataMetni, hataMetniDan } from "../../shared/hata";
+import { POLITIKA_IPUCU, politikaMetni, yeniSifreDenetle, type YeniSifreHatalari } from "../sifre/politika";
 
-export const SIFRE_EN_AZ = 10;
-export const POLITIKA_IPUCU = `En az ${SIFRE_EN_AZ} karakter olmalı, e-postanızı içermemeli.`;
+export { POLITIKA_IPUCU };
 
-interface AlanHatalari {
-  sifre?: string;
-  tekrar?: string;
+/** Aynı akışın iki kullanımı: davet (ilk şifre) ve yönetimin verdiği yenileme bağlantısı. */
+interface Kullanim {
+  uc: string;
+  girisDurumu: Record<string, true>;
+  slogan: string;
+  baslik: string;
+  gecersizMetni: string;
 }
+const DAVET: Kullanim = {
+  uc: "/oturum/davet-kabul",
+  girisDurumu: { davetTamam: true },
+  slogan: "Hesabınız hazır. Son adım şifrenizi belirlemek.",
+  baslik: "Şifrenizi belirleyin",
+  gecersizMetni: hataMetni("DAVET_GECERSIZ"),
+};
+const SIFRE_YENILE: Kullanim = {
+  uc: "/oturum/parola-baglantisi",
+  girisDurumu: { sifreTamam: true },
+  slogan: "Yeni şifrenizi belirleyip kaldığınız yerden devam edin.",
+  baslik: "Yeni şifrenizi belirleyin",
+  gecersizMetni: "Bu şifre yenileme bağlantısı kullanılamıyor. Yeni bir bağlantı için akademiyle görüşün.",
+};
 
 /**
  * Web ve mobil davet görünümlerinin ortak çekirdeği. Görünümlerin üstünde yaşar: telefon yan çevrilip yerleşim değişse de belirteç kaybolmaz.
  * Belirteç adresin parçasından (#) bir kez okunur, ilk boyamadan önce adres çubuğundan silinir, yalnız bellekte durur ve işlem bitince silinir.
  * Şifre alanları denetimsizdir: değer React durumuna ve DOM `value` özniteliğine geçmez, gönderimde ref'ten okunur (B-35).
  */
-function useDavetCekirdek() {
+function useDavetCekirdek(kullanim: Kullanim) {
   const { hash, pathname } = useLocation();
   const yonlen = useNavigate();
   const [ilkBelirtec] = useState(() => (hash.startsWith("#") && hash.length > 1 ? hash.slice(1) : null));
@@ -25,7 +43,7 @@ function useDavetCekirdek() {
   const tekrarRef = useRef<HTMLInputElement>(null);
   const [gecersiz, setGecersiz] = useState(ilkBelirtec === null);
   const [gorunur, setGorunur] = useState(false);
-  const [alanHatalari, setAlanHatalari] = useState<AlanHatalari>({});
+  const [alanHatalari, setAlanHatalari] = useState<YeniSifreHatalari>({});
   const [hata, setHata] = useState<string | null>(null);
   const [mesgul, setMesgul] = useState(false);
 
@@ -58,9 +76,7 @@ function useDavetCekirdek() {
     if (mesgul) return;
     const sifre = sifreRef.current?.value ?? "";
     const tekrar = tekrarRef.current?.value ?? "";
-    const yeni: AlanHatalari = {};
-    if (sifre.length < SIFRE_EN_AZ) yeni.sifre = `Şifre en az ${SIFRE_EN_AZ} karakter olmalı.`;
-    else if (sifre !== tekrar) yeni.tekrar = "Şifreler aynı değil. İkisini de aynı yazın.";
+    const yeni = yeniSifreDenetle(sifre, tekrar);
     setAlanHatalari(yeni);
     setHata(null);
     if (yeni.sifre) return sifreRef.current?.focus();
@@ -70,17 +86,15 @@ function useDavetCekirdek() {
     setMesgul(true);
     alanlariBosalt();
     try {
-      await apiPost("/oturum/davet-kabul", { belirtec: belirtec.current, parola: sifre });
+      await apiPost(kullanim.uc, { belirtec: belirtec.current, parola: sifre });
       belirtec.current = null;
-      yonlen("/giris", { replace: true, state: { davetTamam: true } });
+      yonlen("/giris", { replace: true, state: kullanim.girisDurumu });
     } catch (e) {
       if (e instanceof ApiHata && e.kod === "DAVET_GECERSIZ") {
         belirtec.current = null;
         setGecersiz(true);
       } else if (e instanceof ApiHata && e.kod === "DOGRULAMA_HATASI") {
-        const k = e.parametreler.kural;
-        const neden = k === "PAROLA_EPOSTA_ICERIYOR" ? "Şifre e-postanızı içeremez." : k === "PAROLA_COK_KISA" ? `Şifre en az ${SIFRE_EN_AZ} karakter olmalı.` : k === "PAROLA_ZAYIF" ? "Bu şifre kolay tahmin ediliyor. Farklı karakterlerden oluşan, yaygın olmayan bir şifre seçin." : `Bu şifre kabul edilmedi. ${POLITIKA_IPUCU}`;
-        setAlanHatalari({ sifre: neden });
+        setAlanHatalari({ sifre: politikaMetni(e.parametreler.kural) });
         sifreRef.current?.focus();
       } else {
         setHata(hataMetniDan(e));
@@ -93,7 +107,9 @@ function useDavetCekirdek() {
 
   return {
     gecersiz,
-    gecersizMetni: hataMetni("DAVET_GECERSIZ"),
+    slogan: kullanim.slogan,
+    baslik: kullanim.baslik,
+    gecersizMetni: kullanim.gecersizMetni,
     sifreRef,
     tekrarRef,
     gorunur,
@@ -110,8 +126,11 @@ export type DavetCekirdek = ReturnType<typeof useDavetCekirdek>;
 const Baglam = createContext<DavetCekirdek | null>(null);
 
 export function DavetSaglayici({ children }: { children: ReactNode }) {
-  const deger = useDavetCekirdek();
-  return <Baglam.Provider value={deger}>{children}</Baglam.Provider>;
+  return <Baglam.Provider value={useDavetCekirdek(DAVET)}>{children}</Baglam.Provider>;
+}
+
+export function SifreYenileSaglayici({ children }: { children: ReactNode }) {
+  return <Baglam.Provider value={useDavetCekirdek(SIFRE_YENILE)}>{children}</Baglam.Provider>;
 }
 
 export function useDavet(): DavetCekirdek {

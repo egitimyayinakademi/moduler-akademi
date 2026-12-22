@@ -23,7 +23,7 @@ export function programCoz(y: unknown): CocukProgrami {
       id: metin(d.id) ? d.id : hata(), kursAd: metin(d.kursAd) ? d.kursAd : hata(), ogretmenAd: metin(d.ogretmenAd) ? d.ogretmenAd : hata(),
       baslangicAt: metin(d.baslangicAt) ? d.baslangicAt : hata(), bitisAt: metin(d.bitisAt) ? d.bitisAt : hata(), sureDk: sayi(d.sureDk) ? d.sureDk : hata(),
       tur: d.tur === "grup" ? "grup" : d.tur === "bireysel" ? "bireysel" : hata(),
-      durum: metin(d.durum) ? (d.durum as CocukDersi["durum"]) : hata(), katilim: metin(d.katilim) ? d.katilim : null,
+      durum: metin(d.durum) ? (d.durum as CocukDersi["durum"]) : hata(), katilim: metin(d.katilim) ? d.katilim : null, baglantiAcilisAt: metin(d.baglantiAcilisAt) ? d.baglantiAcilisAt : null,
     })),
   };
 }

@@ -11,7 +11,8 @@ export interface Sonuc { tamam: boolean; mesaj: string }
 function usePaketlerimCekirdek() {
   const cevrimici = useCevrimici();
   const paketler = useSorgu("paketlerim", paketlerimApi.paketler);
-  const odemeler = useSorgu("odemelerim", paketlerimApi.odemeler);
+  const odemeSorgusu = useSorgu("odemelerim", paketlerimApi.odemeler);
+  const odemeler = { ...odemeSorgusu, veri: odemeSorgusu.veri?.odemeler };
   const iadeler = useSorgu("iade-taleplerim", paketlerimApi.iadeler);
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
 
@@ -88,7 +89,7 @@ function usePaketlerimCekirdek() {
 
   const yap = useMemo(() => yapilacak(odemeler.veri ?? []), [odemeler.veri]);
   return {
-    cevrimici, paketler, odemeler, iadeler, yap, iadeEdilebilir: iadeEdilebilirPaketler(paketler.veri ?? []),
+    cevrimici, paketler, odemeler, banka: odemeSorgusu.veri?.banka ?? null, iadeler, yap, iadeEdilebilir: iadeEdilebilirPaketler(paketler.veri ?? []),
     sonuc, sonucuKapat: () => setSonuc(null),
     dekontYukle, yukleniyor: dekontYaz.mesgul, kartlaOde, kartMesgul: kartYaz.mesgul,
     iade: { paket, paketId: iadePaketId, ders, gerekce, onizleme, gonderiliyor: iadeYaz.mesgul, iptalMesgul: iptalYaz.mesgul },

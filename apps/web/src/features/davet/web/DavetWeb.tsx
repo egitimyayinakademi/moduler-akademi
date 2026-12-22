@@ -12,7 +12,7 @@ export function DavetWeb() {
     <div className="gw-sayfa" data-yerlesim="web">
       <div className="gw-marka">
         <p className="gw-logo">Akademi</p>
-        <p className="gw-slogan">Hesabınız hazır. Son adım şifrenizi belirlemek.</p>
+        <p className="gw-slogan">{d.slogan}</p>
       </div>
       <main className="gw-alan">
         {d.gecersiz ? (
@@ -23,7 +23,7 @@ export function DavetWeb() {
           </div>
         ) : (
           <form className="gw-form" noValidate onSubmit={(e) => void d.gonder(e)} aria-busy={d.mesgul}>
-            <h1>Şifrenizi belirleyin</h1>
+            <h1>{d.baslik}</h1>
             {d.hata && <Bildirim ton="hata">{d.hata}</Bildirim>}
             <Girdi
               id="dw-sifre"

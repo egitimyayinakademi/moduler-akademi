@@ -21,6 +21,15 @@ const UCLAR = [
   ['GET', '/oturum/profil', null, null, { oturumGerekli: true }],
   ['POST', '/oturum/cikis', null, null, { oturumGerekli: true }],
   ['POST', '/oturum/yeniden-dogrula', null, null, { oturumGerekli: true }],
+  // Sifre degistirme ve yenileme (0031): acik uclar API pg testlerinde sinanir
+  ['GET', '/oturum/parola-yenileme', null, null, { acik: true }],
+  ['POST', '/oturum/parola-kodu', null, null, { acik: true }],
+  ['POST', '/oturum/parola-yenile', null, null, { acik: true }],
+  ['POST', '/oturum/parola-baglantisi', null, null, { acik: true }],
+  ['POST', '/oturum/parola', null, null, { oturumGerekli: true }],
+  ['POST', '/ogrenciler/:id/parola-baglantisi', 'hesap.parola_baglantisi', [S, Y], { yeniden: true }],
+  ['POST', '/ogretmenler/:id/parola-baglantisi', 'hesap.parola_baglantisi', [S, Y], { yeniden: true }],
+  ['POST', '/veliler/:id/parola-baglantisi', 'hesap.parola_baglantisi', [S, Y], { yeniden: true }],
   // Faz 0 yonetim
   ['GET', '/ayarlar', 'ayar.goruntule', [S, Y]],
   ['PUT', '/ayarlar/:anahtar', 'ayar.duzenle', [S, Y], { yeniden: true }],
@@ -156,11 +165,17 @@ const UCLAR = [
   // Faz 3 veli paneli (0028): yalniz okuma, yalniz veli; baskasinin cocugu 404 (cocuk-pg.test.ts).
   ['GET', '/cocuklarim', 'cocuk.goruntule', ['veli']],
   ['GET', '/cocuklarim/:id/program', 'cocuk.randevu.goruntule', ['veli']],
+  // Ders baglantisi ve banka bilgisi (0031)
+  ['POST', '/cocuklarim/:id/dersler/:randevuId/baglanti', 'cocuk.randevu.goruntule', ['veli']],
+  ['POST', '/randevularim/:id/baglanti', 'randevu.kendi.goruntule', ['ogrenci']],
+  ['POST', '/ogretmen/dersler/:id/baglanti', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['GET', '/finans-ayarlari/banka', 'finans.goruntule', [S, Y, D, F]],
+  ['PUT', '/finans-ayarlari/banka', 'ayar.duzenle', [S, Y], { yeniden: true }],
   ['GET', '/cocuklarim/:id/odemeler', 'odeme.cocuk.goruntule', ['veli']],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);
-const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':anahtar', 'iptal.ucretsiz_sure_saat');
+const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':randevuId', YOK).replace(':anahtar', 'iptal.ucretsiz_sure_saat');
 
 const k = new Kosum13();
 const oturum = {};
@@ -245,6 +260,7 @@ test('sahiplik ekseni: ders, randevu, yoklama ve duzeltme uclarinin yabanci/olma
     ['qa-p9-pg.test.ts', /yabancı ders 404 baytları olmayan dersle aynı/],
     ['duzeltme-is-listesi-pg.test.ts', /yabancı ve olmayan randevu bayt bayt aynı 404/],
     ['sahiplik-matrisi-pg.test.ts', /plan itirazı: yabancı öğrencinin randevusu ve olmayan kimlik bayt bayt aynı 404/],
+    ['acilis-eksikleri-pg.test.ts', /başkasının, olmayan randevu aynı 404/],
     ['sahiplik-matrisi-pg.test.ts', /kendi \/ yabancı \/ olmayan üçlüsü/],
   ];
   for (const [dosya, desen] of beklenen) assert.match(readFileSync(new URL(dosya, kok), 'utf8'), desen, dosya);

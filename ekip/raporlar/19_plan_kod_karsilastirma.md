@@ -1,8 +1,8 @@
 # Plan ile kodun karşılaştırması (22 Ara 2026)
 
-Kapsam: `PLAN.md` MVP-A ve MVP-B (Faz 0-3), `MOBIL_PLAN.md` M1, dilim belgelerindeki "sonra" notları; dal `yayin-faz2`. Yöntem: kod taraması ve sekiz geliştirme hesabından veli, öğrenci, öğretmen ve finansla gerçek tarayıcıda giriş (web ve mobil). Buradaki işler **yapılmadı**, kullanıcı kararı bekler.
+Kapsam: `PLAN.md` MVP-A ve MVP-B (Faz 0-3), `MOBIL_PLAN.md` M1, dilim belgelerindeki "sonra" notları; dal `yayin-faz2`. Yöntem: kod taraması ve sekiz geliştirme hesabından veli, öğrenci, öğretmen ve finansla gerçek tarayıcıda giriş (web ve mobil). **Güncelleme (22 Ara 2026): madde 1-4 yapıldı** (`ekip/kararlar/16_acilis_eksikleri.md`, migrasyon 0031, canlıya alınmadı). Diğer maddeler yapılmadı, kullanıcı kararı bekler.
 
-## Açılıştan önce gerekli (bunlarsız akış tamamlanmıyor)
+## Açılıştan önce gerekli (YAPILDI; tablo tespit anını anlatır)
 | # | Eksik | Kanıt |
 |---|---|---|
 | 1 | **Ders bağlantısını öğrenci, öğretmen ve veli göremiyor.** "Derse gir" ucu (G-16) yok; bağlantı yalnız yönetimin ders ayrıntısında. | `pg-randevu.ts`, `pg-ogretmen-ders.ts`, `pg-cocuk.ts` bağlantı döndürmez; `ogretmengun/ortak.tsx` 31. satır notu |

@@ -1,7 +1,9 @@
 import { Bos, Etiket, Hata, Segment, Yukleniyor } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
+import { DerseKatil } from "../baglanti";
 import { useCocuk, useCocukOdemeleri, useCocukProgrami } from "./hooks";
 import { gunlereBol, katilimGorunumu, katilimOzeti, odemeBasligi, odemeBekleniyor, odemeGorunumu, paraYaz, type CocukEkrani } from "./model";
+import type { CocukDersi } from "./api";
 
 /** Birden çok çocuk varsa ad seçimi; tek çocukta yalnız ad satırı. */
 export function CocukSecimi({ tam }: { tam?: boolean }) {
@@ -21,7 +23,14 @@ export function CocukDurumu() {
 
 const saatAraligi = (b: string, e: string) => `${saatYaz(b)}–${saatYaz(e)}`;
 
+/** Çocuğun dersine veli ekranından giriş (13 yaş altının kendi girişi yoktur). */
+export function CocukDerseKatil({ cocukId, d, tam, yalnizAcikken }: { cocukId: string; d: CocukDersi; tam?: boolean; yalnizAcikken?: boolean }) {
+  if (!d.baglantiAcilisAt) return null;
+  return <DerseKatil yol={`/cocuklarim/${encodeURIComponent(cocukId)}/dersler/${encodeURIComponent(d.id)}/baglanti`} acilisAt={d.baglantiAcilisAt} bitisAt={d.bitisAt} {...(tam ? { tam } : {})} {...(yalnizAcikken ? { yalnizAcikken } : {})} />;
+}
+
 function ProgramGovdesi({ tam }: { tam: boolean }) {
+  const { cocuk } = useCocuk();
   const s = useCocukProgrami("yaklasan");
   if (s.yukleniyor) return <Yukleniyor />;
   if (s.hata && !s.veri) return <Hata tekrar={s.yenile}>Program yüklenemedi.</Hata>;
@@ -38,6 +47,7 @@ function ProgramGovdesi({ tam }: { tam: boolean }) {
                 <span className="cc-saat">{saatAraligi(d.baslangicAt, d.bitisAt)}</span>
                 <span className="cc-ders"><strong>{d.kursAd}</strong><span className="soluk">{d.ogretmenAd}</span></span>
                 {odemeBekleniyor(d) && <Etiket ton="uyari">Ödeme bekleniyor</Etiket>}
+                {cocuk && <CocukDerseKatil cocukId={cocuk.id} d={d} tam={tam} yalnizAcikken />}
               </li>
             ))}
           </ul>

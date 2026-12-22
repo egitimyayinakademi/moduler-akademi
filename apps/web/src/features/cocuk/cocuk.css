@@ -12,3 +12,4 @@
 .cc-ozet { display: flex; gap: 32px; margin: 0; }
 .cc-ozet div { display: grid; gap: 2px; }
 .cc-ozet dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; }
+.cc-tam .bg-katil { grid-column: 1 / -1; }

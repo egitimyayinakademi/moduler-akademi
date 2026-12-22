@@ -1,4 +1,7 @@
 import { Bildirim, Dugme, Girdi, Segment } from "../../ui";
+import { useSorgu } from "../../shared/sorgu";
+import { HavaleBilgisi } from "../banka";
+import { bankaApi } from "../banka/api";
 import { paketOzeti, paraYaz } from "../paket/model";
 import { ARAMA_EN_AZ, useSatis } from "./hooks";
 import { YONTEM_SECENEKLERI } from "./model";
@@ -115,6 +118,13 @@ export function OzetBolumu() {
   );
 }
 
+/** Satışı yapan kişi hesabı öğrenciye okuyabilsin ya da kopyalayıp iletebilsin. Okunamazsa satış sonucu etkilenmez, bölüm çizilmez. */
+function SatisHavaleBilgisi() {
+  const banka = useSorgu("banka", bankaApi.getir);
+  if (!banka.veri) return null;
+  return <HavaleBilgisi banka={banka.veri.banka} bosMetni="Havale için hesap bilgisi henüz girilmedi. Ayarlar sayfasından eklenir." />;
+}
+
 /** Kayıt sonrası: açıklama kodu görünür, "yeni satış" ile temiz sayfa. */
 export function KayitSonucu({ tam }: { tam?: boolean }) {
   const k = useSatis();
@@ -126,6 +136,7 @@ export function KayitSonucu({ tam }: { tam?: boolean }) {
       <p>{k.kayitAdi} için {paraYaz(s.netKurus)} tutarında ödeme <strong>onay bekliyor</strong>.</p>
       <p>Açıklama kodu: <strong className="s-kod">{s.odeme.eslestirmeKodu}</strong></p>
       <p className="soluk">{s.odeme.yontem === "havale" ? "Havale açıklamasına bu kodu yazın. Dekont yüklenince Finans onaylar." : "Makbuz kaydedildi; ödeme onayı Finans ya da başka bir yönetici tarafından verilir."}</p>
+      {s.odeme.yontem === "havale" && <SatisHavaleBilgisi />}
       <Dugme tam={!!tam} onClick={k.yeniSatis}>Yeni satış</Dugme>
     </div>
   );

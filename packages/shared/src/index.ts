@@ -23,3 +23,5 @@ export * from "./iade-talep";
 export * from "./bildirim";
 export * from "./rapor";
 export * from "./cocuk";
+export * from "./baglanti";
+export * from "./banka";

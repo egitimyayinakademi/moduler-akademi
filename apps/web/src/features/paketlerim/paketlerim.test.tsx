@@ -13,12 +13,12 @@ const PAKET = { id: "op1", dersTuru: "grup", dersSayisi: 8, bakiye: 6, baslangic
 const ODEME = (ek = {}) => ({ odemeId: "o1", satisId: "s1", dersSayisi: 8, netKurus: 800_000, yontem: "havale", durum: "bekleniyor", eslestirmeKodu: "AKD-7K4Q2M9X", araNot: null, retNedeni: null, dekont: null, olusmaAt: "2026-11-22T10:00:00Z", ...ek });
 const ONIZLEME = { ogrenciPaketiId: "op1", odenenNetKurus: 800_000, paketDersSayisi: 8, kullanilmayanDers: 6, iadeDers: 6, iadeKurus: 600_000, kalanIadeDers: 6, kalanIadeKurus: 600_000, formulSurumu: 1, istisnaHakSayisi: 0 };
 
-function sahteSunucu(odemeler: unknown[] = [ODEME()]) {
+function sahteSunucu(odemeler: unknown[] = [ODEME()], banka: unknown = null) {
   const yazmalar: Array<{ yol: string; govde: unknown; init: RequestInit }> = [];
   vi.stubGlobal("fetch", vi.fn(async (yol: string, s: RequestInit = {}) => {
     if ((s.method ?? "GET") === "GET") {
       if (yol === "/paketlerim") return yanit(200, { paketler: [PAKET] });
-      if (yol === "/odemelerim") return yanit(200, { odemeler });
+      if (yol === "/odemelerim") return yanit(200, { odemeler, banka });
       if (yol === "/iade-taleplerim") return yanit(200, { iadeler: [] });
       if (yol.startsWith("/paketlerim/op1/iade-onizleme")) return yanit(200, { onizleme: ONIZLEME });
       return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
@@ -77,6 +77,18 @@ describe.each([["web", PaketlerimWeb], ["mobil", PaketlerimMobil]] as const)("Pa
     ac(G);
     await screen.findByText("Ödemeniz bekleniyor");
     expect(screen.queryByRole("button", { name: "Kartla öde" })).toBeNull();
+  });
+
+  it("havale bilgisi: girilmemişse akademiye yönlendirir, girilmişse hesap ve IBAN görünür", async () => {
+    sahteSunucu();
+    const bos = ac(G);
+    expect(await screen.findByText(/Hesap bilgisi henüz eklenmemiş/)).toBeInTheDocument();
+    bos.unmount();
+    onbellekTemizle();
+    sahteSunucu([ODEME()], { hesapSahibi: "Örnek Akademi", bankaAdi: "Örnek Banka", iban: "TR330006100519786457841326" });
+    ac(G);
+    expect(await screen.findAllByText("TR33 0006 1005 1978 6457 8413 26")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "IBAN’ı kopyala" })).toBeInTheDocument();
   });
 
   it("ne yapmalıyım satırı, paket ve eşleştirme kodu görünür", async () => {

@@ -60,6 +60,12 @@ function useOgrenciCekirdek() {
         case "davet":
           davet.goster(i.ogrenci.adSoyad, await ogrenciApi.davetYenile(i.ogrenci.id));
           return `${i.ogrenci.adSoyad} için yeni davet oluşturuldu.`;
+        case "sifre":
+          davet.sifreGoster(i.ogrenci.adSoyad, await ogrenciApi.sifreBaglantisi(i.ogrenci.id, gerekce));
+          return `${i.ogrenci.adSoyad} için şifre yenileme bağlantısı oluşturuldu.`;
+        case "veliSifre":
+          davet.sifreGoster(i.veli.adSoyad, await ogrenciApi.veliSifreBaglantisi(i.veli.veliId, gerekce));
+          return `${i.veli.adSoyad} için şifre yenileme bağlantısı oluşturuldu.`;
         case "birincil":
           await ogrenciApi.birincilYap(i.ogrenci.id, i.veli.veliId, gerekce);
           gecersizKil("ogrenciler");
@@ -148,6 +154,7 @@ function useOgrenciCekirdek() {
 
   return {
     duzenlenebilir, tam, baglanti, cevrimici,
+    sifreBaglantisi: izinVarMi(kullanici, "hesap.parola_baglantisi"),
     liste, isKalemleri,
     arama, aramaYaz: setArama,
     baglantiYok: liste.baglantiYok || !cevrimici,

@@ -30,7 +30,7 @@ if (!SAHIP_URL) console.warn("[sahiplik-matrisi-pg.test] DATABASE_TEST_URL/DATAB
 
 const COK = { limit: 1_000_000, pencereSn: 900 };
 const AYAR: Partial<OturumAyarlari> = {
-  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK },
+  sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK, parola_ip: COK, parola_hesap: COK },
 };
 class Gonderici implements KodGonderici { readonly yalnizGelistirme = false; async gonder() { /* kod kullanılmıyor */ } }
 const SAAT = 3_600_000;

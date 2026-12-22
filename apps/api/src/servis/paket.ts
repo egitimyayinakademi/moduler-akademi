@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import {
   DEKONT_KURALLARI, ODEME_ACIK_DURUMLARI, odemeIncelemeIstegiSemasi, type DekontOzeti, type DekontTuru, type OgrenciOdemeGorunumu,
-  finansAyarAnahtariSemasi, finansAyarGuncelleIstegiSemasi, indirimTavaniKurus, odemeOnaylaIstegiSemasi, odemeReddetIstegiSemasi, PAKET_KURALLARI,
+  bankaBilgisiGuncelleIstegiSemasi, finansAyarAnahtariSemasi, finansAyarGuncelleIstegiSemasi, indirimTavaniKurus, odemeOnaylaIstegiSemasi, odemeReddetIstegiSemasi, PAKET_KURALLARI,
   paketPasiflestirIstegiSemasi, paketSuzgecSemasi, paketTanimiEkleIstegiSemasi, paketTanimiGuncelleIstegiSemasi, satisEkleIstegiSemasi, UygulamaHatasi,
-  type FinansAyarGorunumu, type OdemeDurumu, type OdemeGorunumu, type OdemeYontemi, type PaketTanimiGorunumu, type SatisDurumu, type SatisGorunumu,
+  type BankaBilgisi, type BankaBilgisiGorunumu, type FinansAyarGorunumu, type OdemeDurumu, type OdemeGorunumu, type OdemeYontemi, type PaketTanimiGorunumu, type SatisDurumu, type SatisGorunumu,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
-import type { DekontKaydi, Depolar, FinansAyarKaydi, OdemeKaydi, PaketTanimiKaydi, SatisKaydi } from "../depo";
+import type { BankaBilgisiKaydi, DekontKaydi, Depolar, FinansAyarKaydi, OdemeKaydi, PaketTanimiKaydi, SatisKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { dekontIcerigiDogrula } from "./dekont-dosya";
 import { kimlikCoz } from "./personel";
@@ -32,6 +32,8 @@ const satisGorunumu = (s: SatisKaydi): SatisGorunumu => ({
 const ayarGorunumu = (a: FinansAyarKaydi): FinansAyarGorunumu => ({
   anahtar: a.anahtar as FinansAyarGorunumu["anahtar"], deger: a.deger, surum: a.surum, guncellemeAt: a.guncellemeAt.toISOString(),
 });
+
+const bankaGorunumu = (k: BankaBilgisiKaydi): BankaBilgisiGorunumu => ({ banka: k.banka, surum: k.surum, guncellemeAt: k.guncellemeAt.toISOString() });
 
 const TANIM_IZNI = "paket.duzenle";
 const ODEME_IZNI = "finans.duzenle";
@@ -286,6 +288,33 @@ export class PaketServisi {
       const y = await this.d.paket.finansAyarGuncelle(a.data, g.deger, b.aktorId, tx);
       await this.denetle("finans_ayar.guncellendi", "finans_ayar", a.data, b, tx, { once: { deger: k.deger }, sonra: { deger: y.deger }, gerekce: g.gerekce });
       return ayarGorunumu(y);
+    });
+  }
+
+  // ---- havale için banka bilgisi (karar 04/35, 0031) ----------------------------------------------------------------------------------
+
+  /** Finans ve satış ekranı ile Ayarlar. */
+  async bankaBilgisi(b: IslemBaglami): Promise<BankaBilgisiGorunumu> {
+    return bankaGorunumu(await this.islem(b, (tx) => this.d.paket.bankaBilgisi(tx)));
+  }
+
+  /** Öğrenciye yalnız hesap bilgisi (sürüm ve zaman yok); girilmemişse null. */
+  async havaleBankasi(b: IslemBaglami): Promise<BankaBilgisi | null> {
+    return (await this.islem(b, (tx) => this.d.paket.bankaBilgisi(tx))).banka;
+  }
+
+  /** Yanlış ya da kötü niyetli IBAN parayı başka hesaba götürür: `ayar.duzenle` + yeniden doğrulama (rota) + gerekçe + sürüm. Denetimde IBAN yok, yalnız son dört hane. */
+  async bankaBilgisiGuncelle(govde: unknown, b: IslemBaglami): Promise<BankaBilgisiGorunumu> {
+    const g = bankaBilgisiGuncelleIstegiSemasi.parse(govde);
+    return this.yazim(b, AYAR_IZNI, async (tx) => {
+      const k = await this.d.paket.bankaBilgisiKilitle(tx);
+      if (k.surum !== g.surum) throw new UygulamaHatasi("CAKISMA", { guncelSurum: k.surum });
+      const degisen = (["hesapSahibi", "bankaAdi", "iban"] as const).filter((a) => (k.banka?.[a] ?? null) !== (g.banka?.[a] ?? null));
+      if (degisen.length === 0) return bankaGorunumu(k);
+      const y = await this.d.paket.bankaBilgisiYaz(g.banka, b.aktorId, tx);
+      const son4 = (x: BankaBilgisi | null) => x?.iban.slice(-4) ?? null;
+      await this.denetle("banka_bilgisi.guncellendi", "banka_bilgisi", "1", b, tx, { once: { son4: son4(k.banka) }, sonra: { degisen, son4: son4(y.banka) }, gerekce: g.gerekce });
+      return bankaGorunumu(y);
     });
   }
 }

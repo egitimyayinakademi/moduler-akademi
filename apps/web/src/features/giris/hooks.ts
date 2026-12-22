@@ -111,6 +111,7 @@ export function useGiris() {
     setAdim("kimlik");
   }
 
+  const gecis = konum.state as { davetTamam?: unknown; sifreTamam?: unknown } | null;
   const sureDoldu = durum.durum === "yok" && durum.neden === "sure" && !denendi;
 
   return {
@@ -124,8 +125,11 @@ export function useGiris() {
     alanHatalari,
     hata,
     uyari: sureDoldu ? hataMetni("OTURUM_YOK") : null,
-    // Davet ekranından dönüş: yalnız bir bayrak taşınır, belirteç taşınmaz.
-    bilgi: (konum.state as { davetTamam?: unknown } | null)?.davetTamam === true && !denendi ? "Şifreniz oluşturuldu. E-postanız ve yeni şifrenizle giriş yapın." : null,
+    // Davet ve şifre yenileme ekranından dönüş: yalnız bir bayrak taşınır, belirteç taşınmaz.
+    bilgi: denendi ? null
+      : gecis?.davetTamam === true ? "Şifreniz oluşturuldu. E-postanız ve yeni şifrenizle giriş yapın."
+      : gecis?.sifreTamam === true ? "Şifreniz değişti. E-postanız ve yeni şifrenizle giriş yapın."
+      : null,
     mesgul,
     epostaRef,
     parolaRef,

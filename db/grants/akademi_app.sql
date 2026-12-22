@@ -94,3 +94,12 @@ REVOKE ALL ON paket.kart_odeme_denemesi FROM akademi_app;
 GRANT SELECT ON paket.kart_odeme_denemesi TO akademi_app;
 GRANT EXECUTE ON FUNCTION paket.kart_odeme_baslat(uuid), paket.kart_odeme_token_yaz(uuid, text), paket.kart_odeme_bul(text), paket.kart_mutabakat_adaylari(), paket.kart_belirsizleri_bildir(),
   paket.kart_odeme_sonuclandir(text, boolean, bigint, text, text) TO akademi_app;
+-- Acilis eksikleri (0031): baglanti_alindi_at yalniz DEFINER islevden yazilir (kolon yetkisi yok). Banka bilgisi tek satir: ekleme/silme yok.
+-- Sifre baglantisi personel_davet gibi: eklenir, okunur; yalniz bitis_at ve kullanildi_at degisir.
+GRANT EXECUTE ON FUNCTION ders.baglanti_alindi(uuid) TO akademi_app;
+REVOKE ALL ON paket.banka_bilgisi FROM akademi_app;
+GRANT SELECT ON paket.banka_bilgisi TO akademi_app;
+GRANT UPDATE (hesap_sahibi, banka_adi, iban, surum, guncelleyen_id, guncelleme_at) ON paket.banka_bilgisi TO akademi_app;
+REVOKE ALL ON kimlik.parola_baglantisi FROM akademi_app;
+GRANT SELECT, INSERT ON kimlik.parola_baglantisi TO akademi_app;
+GRANT UPDATE (bitis_at, kullanildi_at) ON kimlik.parola_baglantisi TO akademi_app;

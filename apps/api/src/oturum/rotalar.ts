@@ -1,5 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { davetKabulIstegiSemasi, girisIstegiSemasi, kodIstegiSemasi, UygulamaHatasi, yenidenDogrulaIstegiSemasi } from "@akademi/shared";
+import {
+  davetKabulIstegiSemasi, girisIstegiSemasi, kodIstegiSemasi, parolaBaglantiIstegiSemasi, parolaDegistirIstegiSemasi, parolaKoduIstegiSemasi, parolaYenileIstegiSemasi,
+  UygulamaHatasi, yenidenDogrulaIstegiSemasi, type ParolaYenilemeDurumu,
+} from "@akademi/shared";
 import { ISTEMCI_BASLIGI, oturumCereziSil, oturumCereziYaz } from "./cerez";
 import type { IstekBaglami, OturumKimligi, OturumServisi } from "./servis";
 
@@ -52,6 +55,35 @@ export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi
     if (!String(istek.headers[ISTEMCI_BASLIGI] ?? "").trim()) throw new UygulamaHatasi("ISTEMCI_BASLIGI_GEREKLI", {});
     const { belirtec, parola } = davetKabulIstegiSemasi.parse(istek.body);
     await servis.davetKabul(belirtec, parola, baglam(istek));
+    return cevap.status(204).send();
+  });
+
+  // Şifre yenileme (kararlar/16). Hiçbiri oturum açmaz; kişi yeni şifresiyle normal girişi yapar. Kimliksiz yazma: istemci başlığı zorunlu.
+  const baslikZorunlu = (istek: FastifyRequest) => {
+    if (!String(istek.headers[ISTEMCI_BASLIGI] ?? "").trim()) throw new UygulamaHatasi("ISTEMCI_BASLIGI_GEREKLI", {});
+  };
+  app.get("/oturum/parola-yenileme", { config: { acik: true } }, async (): Promise<ParolaYenilemeDurumu> => ({ kodAcik: servis.parolaKoduAcik }));
+  app.post("/oturum/parola-kodu", { config: { acik: true } }, async (istek, cevap) => {
+    baslikZorunlu(istek);
+    const { eposta } = parolaKoduIstegiSemasi.parse(istek.body);
+    const { bilet } = await servis.parolaKoduIste(eposta, baglam(istek));
+    return cevap.status(202).send({ bilet });
+  });
+  app.post("/oturum/parola-yenile", { config: { acik: true } }, async (istek, cevap) => {
+    baslikZorunlu(istek);
+    const { bilet, kod, parola } = parolaYenileIstegiSemasi.parse(istek.body);
+    await servis.parolaYenile(bilet, kod, parola, baglam(istek));
+    return cevap.status(204).send();
+  });
+  app.post("/oturum/parola-baglantisi", { config: { acik: true } }, async (istek, cevap) => {
+    baslikZorunlu(istek);
+    const { belirtec, parola } = parolaBaglantiIstegiSemasi.parse(istek.body);
+    await servis.parolaBaglantisiKullan(belirtec, parola, baglam(istek));
+    return cevap.status(204).send();
+  });
+  app.post("/oturum/parola", { config: { oturumGerekli: true } }, async (istek, cevap) => {
+    const { mevcutParola, yeniParola } = parolaDegistirIstegiSemasi.parse(istek.body);
+    await servis.parolaDegistir(istek.kimlik as OturumKimligi, mevcutParola, yeniParola, baglam(istek));
     return cevap.status(204).send();
   });
 

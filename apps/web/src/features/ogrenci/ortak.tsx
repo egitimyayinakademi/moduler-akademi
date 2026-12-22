@@ -109,11 +109,11 @@ export function KayitHatasi({ panel }: { panel: EklePaneli }) {
 }
 
 /** Tek seferlik davet bağlantısı: Escape ve perde kapatmaz. Kabuk ve eylem görünümde. */
-export function DavetIcerigi({ adSoyad, baglanti, kopya }: { adSoyad: string; baglanti: string; kopya: "bos" | "tamam" | "hata" }) {
+export function DavetIcerigi({ adSoyad, baglanti, sifre, kopya }: { adSoyad: string; baglanti: string; sifre: boolean; kopya: "bos" | "tamam" | "hata" }) {
   return (
     <>
-      <h2>Davet bağlantısı</h2>
-      <p>{adSoyad} bu bağlantıyla şifresini belirler.</p>
+      <h2>{sifre ? "Şifre yenileme bağlantısı" : "Davet bağlantısı"}</h2>
+      <p>{adSoyad} bu bağlantıyla {sifre ? "yeni şifre" : "şifresini"} belirler.</p>
       <p className="sonuc pd-uyari">Bu bağlantı bir daha gösterilmez. Kişisel kanaldan iletin.</p>
       <p className="pd-baglanti">{baglanti}</p>
       {kopya === "tamam" && <Bildirim ton="ok">Bağlantı kopyalandı.</Bildirim>}
@@ -135,6 +135,7 @@ export function VeliSatiri({ ogrenci, veli, tam }: { ogrenci: OgrenciSatiri; vel
         <div className="og-veli-eylem">
           {!veli.birincil && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "birincil", ogrenci, veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Birincil yap</Dugme>}
           <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.veliTelAc({ veliId: veli.veliId, adSoyad: veli.adSoyad })}>Numarasını düzelt</Dugme>
+          {o.sifreBaglantisi && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "veliSifre", veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Şifre yenileme bağlantısı</Dugme>}
           <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "kapat", ogrenci, veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Bağı kapat</Dugme>
         </div>
       )}
@@ -152,6 +153,7 @@ export function OgrenciEylemleri({ ogrenci, a, tam }: { ogrenci: OgrenciSatiri; 
     <>
       {o.duzenlenebilir && hesapVar && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.iletisimAc(ogrenci)}>İletişimi düzelt</Dugme>}
       {o.duzenlenebilir && hesapVar && a.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "davet", ogrenci })}>Daveti yenile</Dugme>}
+      {o.sifreBaglantisi && ogrenci.hesapDurumu === "aktif" && !a.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "sifre", ogrenci })}>Şifre yenileme bağlantısı</Dugme>}
       {o.tam && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.dogumAc(ogrenci)}>Doğum tarihini düzelt</Dugme>}
       {ikinciVeliYeri && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.veliEkleAc(ogrenci)}>İkinci veli ekle</Dugme>}
     </>

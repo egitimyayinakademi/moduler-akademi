@@ -38,6 +38,8 @@ test.describe("mobil: Personel ve davet (gerçek API)", () => {
     const baglanti = (await davet.locator(".pd-baglanti").textContent())!;
     await davet.getByRole("button", { name: "Kapat" }).tap();
     await expect(page.getByRole("button", { name: new RegExp(ad) })).toBeVisible();
+    // Kapanan katman geçmiş işaretini sonraki adımda geri alır (geriIleKapat.ts); o sırada başlayan gezinme yarıda kesilir.
+    await page.waitForFunction(() => !(history.state as Record<string, unknown> | null)?.akademiKatman);
 
     await page.goto("/menu");
     await page.getByRole("button", { name: "Çıkış yap" }).tap();

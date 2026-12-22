@@ -324,3 +324,41 @@ export async function genelTohumu(): Promise<GenelTohumu> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface AcilisTohumu { ek: string; kurs: string; ogrenci: string; ogrenciId: string; veli: string; ogretmen: string; cocukAd: string }
+
+/** Açılış eksikleri (kararlar/16): bu çalıştırmaya özel 18+ öğrenci, 13 yaş altı çocuğu olan veli ve öğretmen; 20 dakika sonra başlayan, bağlantısı olan ders. */
+export async function acilisTohumu(): Promise<AcilisTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const [ornek] = await sql`SELECT parola_hash FROM kimlik.kullanici WHERE eposta = 'ogretmen@gelistirme.test'`;
+    if (!ornek) throw new Error("Gelistirme kullanicilari yok (kurulum calismadi).");
+    const hesap = async (rol: string) => {
+      const eposta = `e2e-acilis-${rol}-${x}@e2e.test`;
+      const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${eposta}, ${`+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`}, ${ornek.parola_hash}, 'Açılış', ${`${rol} ${x}`}, 'aktif') RETURNING id`;
+      await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, ${rol})`;
+      return { id: k.id as string, eposta };
+    };
+    const ogrt = await hesap("ogretmen");
+    const ogr = await hesap("ogrenci");
+    const veli = await hesap("veli");
+    const [profilO] = await sql`INSERT INTO kisi.ogretmen_profili (kullanici_id, sabit_link) VALUES (${ogrt.id}, 'https://zoom.us/j/1234567890') RETURNING id`;
+    const [yetiskin] = await sql`INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi) VALUES (${ogr.id}, 'Açılış', ${`Öğrenci ${x}`}, DATE '2000-05-01') RETURNING id`;
+    const [cocuk] = await sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('Ada', ${`Çocuk ${x}`}, DATE '2016-05-01') RETURNING id`;
+    const [v] = await sql`INSERT INTO kisi.veli (kullanici_id) VALUES (${veli.id}) RETURNING id`;
+    await sql`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id) VALUES (${v.id}, ${cocuk.id})`;
+    const [brans] = await sql`INSERT INTO ders.brans (ad) VALUES (${`Açılış Branş ${x}`}) RETURNING id`;
+    await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${profilO.id}, ${brans.id})`;
+    const kurs = `Açılış Kurs ${x}`;
+    const [k] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${brans.id}, ${kurs}, 'grup', 60, 1, 5) RETURNING id`;
+    const bas = Math.ceil((Date.now() + 20 * DAKIKA) / DAKIKA) * DAKIKA;
+    const [o] = await sql`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+      VALUES (${k.id}, ${profilO.id}, ${new Date(bas).toISOString()}, 60, ${new Date(bas + 60 * DAKIKA).toISOString()}, 'grup', 1, 5, ${new Date(bas - DAKIKA).toISOString()}, 'yayinda', now()) RETURNING id`;
+    for (const p of [yetiskin.id, cocuk.id]) await sql`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES (${o.id}, ${p}, 'onaylandi', now() - interval '1 hour')`;
+    await sql`UPDATE ders.brans SET aktif = false WHERE id = ${brans.id}`;
+    return { ek: x, kurs, ogrenci: ogr.eposta, ogrenciId: yetiskin.id, veli: veli.eposta, ogretmen: ogrt.eposta, cocukAd: "Ada" };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

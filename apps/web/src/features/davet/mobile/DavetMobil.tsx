@@ -25,7 +25,7 @@ export function DavetMobil() {
         <form className="gm-form" noValidate onSubmit={(e) => void d.gonder(e)} aria-busy={d.mesgul}>
           <header className="gm-ust">
             <p className="gm-logo">Akademi</p>
-            <h1>Şifrenizi belirleyin</h1>
+            <h1>{d.baslik}</h1>
           </header>
           {d.hata && <Bildirim ton="hata">{d.hata}</Bildirim>}
           <Girdi

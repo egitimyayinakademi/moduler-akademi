@@ -14,3 +14,9 @@ const ortak = {
 export const cocukProgramEkrani = defineScreen({ id: "cocuk-program", baslik: "Ders programı", yol: "/cocuk-program", izin: "cocuk.randevu.goruntule", ...ortak });
 export const cocukKatilimEkrani = defineScreen({ id: "cocuk-katilim", baslik: "Katılım ve geçmiş", yol: "/cocuk-katilim", izin: "cocuk.randevu.goruntule", ...ortak });
 export const cocukOdemeEkrani = defineScreen({ id: "cocuk-odemeler", baslik: "Ödemeler", yol: "/cocuk-odemeler", izin: "odeme.cocuk.goruntule", ...ortak });
+/** Velinin açılış ekranı (kararlar/16). `/genel` yönetimin iş listesidir, veliye kapalıdır. */
+export const cocukGenelEkrani = defineScreen({
+  id: "cocuk-genel", baslik: "Genel Bakış", yol: "/cocuk-genel", izin: "cocuk.goruntule", saglayici: ortak.saglayici,
+  web: tembel(() => import("./web/CocukGenelWeb"), "CocukGenelWeb"),
+  mobile: tembel(() => import("./mobile/CocukGenelMobil"), "CocukGenelMobil"),
+});

@@ -18,6 +18,8 @@ export function ogretmenDersRotalariKaydet(app: FastifyInstance, sql: Sql, depol
 
   app.get("/ogretmen/dersler", oku, async (istek) => ders.program(istek.query, islemBaglami(istek)));
   app.get<{ Params: { id: string } }>("/ogretmen/dersler/:id", oku, async (istek) => ders.ayrinti(istek.params.id, islemBaglami(istek)));
+  // Bağlantı değeri yanıtta, idempotency kaydına girmez; görüntüleme denetime yazıldığı için POST.
+  app.post<{ Params: { id: string } }>("/ogretmen/dersler/:id/baglanti", oku, async (istek) => ders.baglanti(istek.params.id, islemBaglami(istek)));
   app.post<{ Params: { id: string } }>("/ogretmen/dersler/:id/tamamla", tamamla, async (istek) => ders.tamamla(istek.params.id, istek.body, islemBaglami(istek)));
   app.get<{ Params: { id: string } }>("/ogretmen/dersler/:id/yapamadim-onizleme", yapamadiOnizle, async (istek) =>
     ders.yapamadimOnizle(istek.params.id, islemBaglami(istek)),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AltSayfa, Bildirim, Dugme, Etiket, Girdi, GuvenlikOnayi, Hata, OnayOzeti, Yukleniyor } from "../../../ui";
 import { useAyarlar, type AyarSatiri } from "../hooks";
 import { birimMetni, degerYaz } from "../katalog";
+import { BankaAyariMobil } from "../../banka/BankaAyariMobil";
 
 function satirDegeri(s: AyarSatiri) {
   if (s.yeniDeger !== undefined) return degerYaz(s.yeniDeger, s.ayar.birim);
@@ -77,6 +78,8 @@ export function AyarlarMobil() {
           </ul>
         </section>
       ))}
+
+      {a.durum === "hazir" && <BankaAyariMobil />}
 
       {secili && a.adim === null && !sonuc && (
         <AltSayfa etiket={secili.tanim.baslik} kapat={vazgec}>

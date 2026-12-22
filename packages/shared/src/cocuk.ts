@@ -24,6 +24,8 @@ export interface CocukDersi {
   durum: (typeof RANDEVU_DURUMLARI)[number];
   /** katildi, gec_katildi, katilmadi, ogrenci_iptal, akademi_iptal, ogretmen_yapamadi, istisna; yoklama girilmemişse null. */
   katilim: string | null;
+  /** Ders bağlantısının açılacağı an; onaylı ve bitmemiş derste dolu, değilse null. */
+  baglantiAcilisAt?: string | null;
 }
 export interface CocukProgrami { dersler: CocukDersi[]; sunucuSaati: string }
 

@@ -26,6 +26,9 @@ export function randevuRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
     randevu: await randevu.kendiIptal(istek.params.id, istek.body, islemBaglami(istek)),
   }));
 
+  // Ders bağlantısı (G-16): değer yanıtta olduğu için idempotency kaydına girmez; iz ve denetim yazdığı için POST.
+  app.post<{ Params: { id: string } }>("/randevularim/:id/baglanti", kendiOku, async (istek) => randevu.baglanti(istek.params.id, islemBaglami(istek)));
+
   // Plan itirazı (G-07): hak etkisi var (telafi), anahtar zorunlu. Öğrenci kimliği oturumdan, sahiplik serviste.
   app.post<{ Params: { id: string } }>("/randevularim/:id/plan-itirazi", planItirazi, async (istek) => ({
     randevu: await randevu.planItirazi(istek.params.id, istek.body, islemBaglami(istek)),

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
-import { birincilHesapTuru, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapProfili, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
+import { birincilHesapTuru, PAROLA_AYNI, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapProfili, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
 import { withTransaction, type Baglam, type Sql } from "../db/baglanti";
 import { epostaNormalizeEt, type Depolar, type KodHedefi, type KullaniciYetkisi, type SinirKapsami } from "../depo";
 import type { YetkiKimligi } from "../yetki";
@@ -22,6 +22,8 @@ export interface OturumAyarlari {
   yenidenDogrulamaSn: number;
   /** Hesap başına kayan pencerede yanlış kod sınırı: aşılınca hesap kod ve parola adımında kilitlenir (B-05). */
   kodHataSiniri: SinirAyari;
+  /** Şifre yenileme kodunda daha dar: kodu istemek için parola bilmek gerekmez, bu sayaç tahmine karşı tek hesap korumasıdır. */
+  parolaKodHataSiniri: SinirAyari;
   sinirlar: Record<Exclude<SinirKapsami, "on_izleme_kullanici" | "veli_ara" | "veli_numara">, SinirAyari>;
   /**
    * GEÇİCİ ACİL DURUM (kullanıcı kararı 2026-12-14, e-posta sunucusu kapalı): true ise giriş kodu gönderilmez,
@@ -38,6 +40,7 @@ export const VARSAYILAN_OTURUM_AYARLARI: OturumAyarlari = {
   oturumSuresiMobilSn: 30 * 24 * 3600,
   yenidenDogrulamaSn: 5 * 60,
   kodHataSiniri: { limit: 20, pencereSn: 24 * 3600 },
+  parolaKodHataSiniri: { limit: 10, pencereSn: 24 * 3600 },
   sinirlar: {
     // Hesap+IP: bir kaynaktan hesap başına. Tam hesap kilidi çok daha yüksek: tek IP (10 deneme) kurbanı kilitleyemez.
     giris_hesap_ip: { limit: 10, pencereSn: ON_BES_DAKIKA },
@@ -49,6 +52,9 @@ export const VARSAYILAN_OTURUM_AYARLARI: OturumAyarlari = {
     davet_ip: { limit: 20, pencereSn: ON_BES_DAKIKA },
     // SMS bombalama: kod gidecek NUMARA başına (K-2: üç kardeşin kodu aynı veli numarasına gider, hesap sayacı bunu göremez).
     kod_telefon: { limit: 10, pencereSn: ON_BES_DAKIKA },
+    // Şifre yenileme: hesap sınırı e-posta özetine bağlıdır, hesap olmasa da aynı sayar (numaralandırma yok). Giriş sayaçlarını tüketmez.
+    parola_ip: { limit: 30, pencereSn: ON_BES_DAKIKA },
+    parola_hesap: { limit: 5, pencereSn: ON_BES_DAKIKA },
   },
 };
 
@@ -275,6 +281,145 @@ export class OturumServisi {
       return null;
     });
     if (yaris) await reddet(yaris, davet.kullaniciId);
+  }
+
+  // ---- Şifre değiştirme ve yenileme (ekip/kararlar/16_acilis_eksikleri.md) ----
+
+  /** Kod gönderimi geçici kapalıysa (GIRIS_KODU_KAPALI=1, e-posta sunucusu yok) kodla yenileme de kapalıdır: gitmeyecek kod için kişiyi bekletmeyiz. */
+  get parolaKoduAcik(): boolean {
+    return this.ayar.kodAdimiKapali !== true;
+  }
+
+  /**
+   * Şifre yenileme kodu ister. Yanıt ve süresi hesabın varlığına bağlı değildir: hesap araması ve gönderim `is` içinde yanıttan SONRA biter, bilet her zaman üretilir.
+   * Kod yalnız hesabın kendi hedefine gider; veli numarasına giden 13-17 hesap ve iletişimi personelce yeni değişmiş hesap yönetimin bağlantısını kullanır.
+   */
+  async parolaKoduIste(eposta: string, b: IstekBaglami): Promise<{ bilet: string; is: Promise<void> }> {
+    if (!this.parolaKoduAcik) throw new UygulamaHatasi("BULUNAMADI", {});
+    const e = epostaNormalizeEt(eposta);
+    await this.sinirDenetle("parola_ip", b.ip, b);
+    await this.sinirDenetle("parola_hesap", e, b, { epostaOzet: sha256(e) });
+    const bilet = rastgeleBelirtec();
+    const is = this.parolaKoduGonder(e, bilet, b).catch(() => { b.gunluk.error({ amac: "parola" }, "sifre yenileme kodu gonderilemedi"); });
+    return { bilet, is };
+  }
+
+  private async parolaKoduGonder(e: string, bilet: string, b: IstekBaglami): Promise<void> {
+    const k = await this.d.kullanici.epostaIleBul(e);
+    const hedef = k ? await this.d.oturum.kodHedefiCoz(k.id) : null;
+    const { limit, pencereSn } = this.ayar.parolaKodHataSiniri;
+    const neden = !k ? "bilinmeyen_eposta"
+      : k.roller.length === 0 ? "rolsuz"
+      : !(await this.d.oturum.parolaKoduAcikMi(k.id)) ? "hesap_durumu"
+      : !hedef || hedef.kanal !== "kendi" ? "kod_hedefi_yok"
+      : !this.hedefVar(k, hedef) ? (this.gonderici.hedefYokNedeni ?? "telefon_yok")
+      : (await this.d.oturum.kodHataDurumu(k.id, "parola", limit, pencereSn)).kilitKalanSn !== null ? "kod_kilidi"
+      : null;
+    if (neden || !k || !hedef) {
+      await this.denetim("oturum.parola_kodu_gonderilmedi", b, { nesneId: k?.id, sonra: { neden, epostaOzet: k ? undefined : sha256(e) } });
+      return;
+    }
+    const kod = kodUret();
+    const bitisAt = await this.d.oturum.kodOlustur({ kullaniciId: k.id, amac: "parola", biletOzet: sha256(bilet), kodOzet: kodOzeti(bilet, kod), sureSn: this.ayar.kodSuresiSn });
+    let gitti = true;
+    try {
+      await this.gonderici.gonder({ kullaniciId: k.id, telefon: hedef.telefon, eposta: k.eposta, kanal: hedef.kanal, kod, amac: "parola", bitisAt }, b.gunluk);
+    } catch {
+      gitti = false;
+      b.gunluk.error({ kullaniciId: k.id, amac: "parola" }, "dogrulama kodu gonderilemedi");
+    }
+    await this.denetim(gitti ? "oturum.parola_kodu_gonderildi" : "oturum.parola_kodu_gonderilmedi", b, { nesneId: k.id, sonra: gitti ? { kanal: hedef.kanal } : { neden: "gonderim_hatasi" } });
+  }
+
+  private parolaKuraliDenetle(parola: string, eposta: string | null): void {
+    const kural = parolaPolitikaIhlali(parola, eposta);
+    if (kural) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["parola"], kural });
+  }
+
+  /**
+   * Kodla yeni şifre. Yanlış, süresi geçmiş, tükenmiş kod ve bilinmeyen bilet aynı 401. E-postaya bağlı olmayan politika koddan ÖNCE denetlenir
+   * (zayıf şifre deneme hakkı yakmaz, yanıt hesaba bağlı değildir); e-postaya bağlı kural yalnız doğru koddan sonra. Hesabın tüm oturumları kapanır, oturum AÇILMAZ.
+   */
+  async parolaYenile(bilet: string, kod: string, parola: string, b: IstekBaglami): Promise<void> {
+    await this.sinirDenetle("parola_ip", b.ip, b);
+    this.parolaKuraliDenetle(parola, null);
+    const reddet = async (sonra: Record<string, unknown>, kullaniciId?: string): Promise<never> => {
+      await this.denetim("oturum.parola_yenileme_basarisiz", b, { nesneId: kullaniciId, sonra: { yol: "kod", ...sonra } });
+      throw new UygulamaHatasi("KOD_GECERSIZ", {});
+    };
+    const deneme = this.parolaKoduAcik ? await this.d.oturum.kodDenemesi(sha256(bilet), "parola", this.ayar.kodDenemeSiniri) : null;
+    if (!deneme) return reddet({ neden: "bilinmeyen" });
+    const { limit, pencereSn } = this.ayar.parolaKodHataSiniri;
+    const { hata } = await this.d.oturum.kodHataDurumu(deneme.kullaniciId, "parola", limit, pencereSn);
+    if (hata > limit || !ozetlerEsit(kodOzeti(bilet, kod), deneme.kodOzet)) return reddet({ neden: "kod", deneme: deneme.denemeSayisi }, deneme.kullaniciId);
+    this.parolaKuraliDenetle(parola, deneme.eposta);
+
+    const parolaOzeti = await parolaOzetle(parola);
+    const neden = await withTransaction(this.sql, async (tx) => {
+      // Hesap satırı önce kilitlenir: iletişim değişikliği, pasifleştirme ve ikinci yenileme bu işlemle sıralanır.
+      await this.d.personel.hesapKilitle(deneme.kullaniciId, tx);
+      if (!(await this.d.oturum.kodTuket(deneme.kodId, tx))) return "kod_yarisi";
+      if (!(await this.d.oturum.parolaKoduAcikMi(deneme.kullaniciId, tx))) return "hesap_durumu";
+      if (!(await this.d.oturum.parolaYaz({ kullaniciId: deneme.kullaniciId, parolaOzeti }, tx))) return "hesap_durumu";
+      await this.girisSayaclariniSifirla(deneme.eposta, b, tx);
+      await this.denetim("oturum.parola_yenilendi", b, { aktorId: deneme.kullaniciId, sonra: { yol: "kod" } }, tx);
+      return null;
+    });
+    if (neden) return reddet({ neden }, deneme.kullaniciId);
+  }
+
+  /** Eski şifreyi deneye deneye sınıra takılan kişi yeni şifresiyle hemen girebilsin. Yalnız bu IP'nin hesap sayacı; tam hesap ve IP sayaçları kalır. */
+  private async girisSayaclariniSifirla(eposta: string | null, b: IstekBaglami, tx: Baglam): Promise<void> {
+    if (eposta) await this.d.oturum.sinirSifirla("giris_hesap_ip", sha256(hesapIpAnahtari(epostaNormalizeEt(eposta), b.ip)), tx);
+  }
+
+  /** Yönetimin ürettiği tek kullanımlık bağlantıyla yeni şifre. Davet kabulüyle aynı kalıp: geçersizliğin nedeni yalnız denetimde. */
+  async parolaBaglantisiKullan(belirtec: string, parola: string, b: IstekBaglami): Promise<void> {
+    await this.sinirDenetle("parola_ip", b.ip, b);
+    const ozet = sha256(belirtec);
+    const reddet = async (neden: string, kullaniciId?: string): Promise<never> => {
+      await this.denetim("oturum.parola_yenileme_basarisiz", b, { nesneId: kullaniciId, sonra: { yol: "baglanti", neden } });
+      throw new UygulamaHatasi("DAVET_GECERSIZ", {});
+    };
+    const p = await this.d.oturum.parolaBaglantisiOku(ozet);
+    if (!p) return reddet("bilinmeyen");
+    const neden = p.kullanildi ? "kullanilmis"
+      : p.suresiDoldu ? "suresi_dolmus"
+      : p.hesapDurumu !== "aktif" || p.hesapSilindi ? "hesap_durumu"
+      // Bağlantı üretildikten sonra personel rolü verilmiş hesap: bağlantı personel hesabını açamaz.
+      : p.personelMi ? "personel_hesabi"
+      : null;
+    if (neden) return reddet(neden, p.kullaniciId);
+    this.parolaKuraliDenetle(parola, p.eposta);
+    const parolaOzeti = await parolaOzetle(parola);
+    const yaris = await withTransaction(this.sql, async (tx) => {
+      await this.d.personel.hesapKilitle(p.kullaniciId, tx);
+      if (!(await this.d.oturum.parolaBaglantisiTuket(ozet, tx))) return "kullanilmis";
+      if (((await this.d.oturum.kullaniciOzeti(p.kullaniciId, tx))?.personelRoller.length ?? 1) > 0) return "personel_hesabi";
+      if (!(await this.d.oturum.parolaYaz({ kullaniciId: p.kullaniciId, parolaOzeti }, tx))) return "hesap_durumu";
+      await this.girisSayaclariniSifirla(p.eposta, b, tx);
+      await this.denetim("oturum.parola_yenilendi", b, { aktorId: p.kullaniciId, sonra: { yol: "baglanti" } }, tx);
+      return null;
+    });
+    if (yaris) return reddet(yaris, p.kullaniciId);
+  }
+
+  /** Oturum içi değiştirme: mevcut şifre zorunlu, bu oturum açık kalır, hesabın diğer oturumları kapanır. */
+  async parolaDegistir(k: OturumKimligi, mevcut: string, yeni: string, b: IstekBaglami): Promise<void> {
+    await this.sinirDenetle("yeniden_hesap", k.kullaniciId, b, { aktorId: k.kullaniciId });
+    const eskiOzet = await this.d.oturum.parolaOzeti(k.kullaniciId);
+    if (!(await parolaDogrula(mevcut, eskiOzet ?? (await this.sahteOzet))) || !eskiOzet) {
+      await this.denetim("oturum.parola_degistirme_basarisiz", b, { aktorId: k.kullaniciId });
+      throw new UygulamaHatasi("GIRIS_BASARISIZ", {});
+    }
+    this.parolaKuraliDenetle(yeni, (await this.profil(k)).eposta);
+    if (await parolaDogrula(yeni, eskiOzet)) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["parola"], kural: PAROLA_AYNI });
+    const parolaOzeti = await parolaOzetle(yeni);
+    await withTransaction(this.sql, async (tx) => {
+      if (!(await this.d.oturum.parolaYaz({ kullaniciId: k.kullaniciId, parolaOzeti, eskiOzet, haricOturumId: k.oturumId }, tx))) throw new UygulamaHatasi("CAKISMA", {});
+      await this.d.oturum.sinirSifirla("yeniden_hesap", sha256(k.kullaniciId), tx);
+      await this.denetim("oturum.parola_degisti", b, { aktorId: k.kullaniciId }, tx);
+    });
   }
 
   /** İstekten gerçek oturum kimliği. Süresi geçmiş, iptal edilmiş, aktif olmayan veya rolsüz: null. */

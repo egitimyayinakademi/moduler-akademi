@@ -182,8 +182,10 @@ test('QA-C1 ders semasindaki SECURITY DEFINER islevleri: yalniz TRIGGER, sabit s
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner
     WHERE n.nspname IN ('ders', 'paket', 'sistem', 'kisi', 'kimlik') AND p.prosecdef ORDER BY 1`;
   assert.ok(f.length >= 6, 'ders semasinda en az 6 DEFINER tetikleyici bekleniyor');
+  // 0031 baglanti_alindi: sahiplik ve pencereyi kendi icinde denetler (acilis-eksikleri-pg.test.ts).
   // 0019 RLS yardimcilari: bilincli, adlari sabit DEFINER islevler (trigger degil). Her biri sabit search_path, superuser olmayan sahip, PUBLIC'e kapali olmali.
-  const RLS_YARDIMCILARI = new Set(['rls_izinli', 'rls_ogrenci_kendisi', 'rls_veli_baglisi', 'rls_oturum_ogretmeni', 'rls_randevu_oku', 'rls_randevu_yaz', 'rls_randevu_id_oku', 'rls_yoklama_yaz', 'rls_iptal_yaz', 'yer_tutan_sayisi']);
+  const RLS_YARDIMCILARI = new Set(['rls_izinli', 'rls_ogrenci_kendisi', 'rls_veli_baglisi', 'rls_oturum_ogretmeni', 'rls_randevu_oku', 'rls_randevu_yaz', 'rls_randevu_id_oku', 'rls_yoklama_yaz', 'rls_iptal_yaz', 'yer_tutan_sayisi',
+    'baglanti_alindi']);
   for (const x of f) {
     // 0021 (kararlar/04 madde 41): paket semasindaki iki DEFINER islev (odeme_onayla/odeme_reddet) trigger degildir; ozellikleri tests/pg/01_yetki allowlist'i
     // ve apps/api/test/paket-pg.test.ts (sabit search_path, PUBLIC'e kapali, sahip superuser/BYPASSRLS degil) tarafindan ayrica sinanir.

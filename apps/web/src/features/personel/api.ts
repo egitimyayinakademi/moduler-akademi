@@ -66,3 +66,10 @@ export const personelApi = {
     return belirtecAl(await apiPost<{ davetBelirteci?: unknown }>(`/personel/${encodeURIComponent(id)}/davet`, govde));
   },
 };
+
+/** Şifre yenileme bağlantısı (kararlar/16): `kok` /ogrenciler/:id, /ogretmenler/:id ya da /veliler/:id. Belirteç yalnız dönüş değeridir: burada saklanmaz, yazılmaz. */
+export async function parolaBaglantisiIste(kok: string, gerekce: string): Promise<string> {
+  const y = await apiPost<{ parolaBelirteci?: unknown }>(`${kok}/parola-baglantisi`, { gerekce });
+  if (typeof y?.parolaBelirteci !== "string" || !y.parolaBelirteci) throw new ApiHata("BILINMEYEN");
+  return y.parolaBelirteci;
+}

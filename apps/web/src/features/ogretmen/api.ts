@@ -1,4 +1,5 @@
 import { ogretmenAyrintisiSemasi, ogretmenGorunumuSemasi, type OgretmenAyrintisi, type OgretmenGorunumu } from "@akademi/shared";
+import { parolaBaglantisiIste } from "../personel/api";
 import { apiGet, apiPost, apiPut } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz } from "../../shared/sozlesme";
@@ -38,6 +39,7 @@ export const ogretmenApi = {
   ekle: async (g: YeniOgretmen): Promise<string | null> => belirtecOku(await apiPost<{ davetBelirteci?: unknown }>("/ogretmenler", g)),
   guncelle: (id: string, g: OgretmenDuzeltme) => apiPut(yol(id), g),
   branslarDegistir: (id: string, g: { branslar: string[]; surum: number }) => apiPut(yol(id, "/branslar"), g),
+  sifreBaglantisi: (id: string, gerekce: string) => parolaBaglantisiIste(yol(id), gerekce),
   davetYenile: async (id: string, gerekce: string): Promise<string> => {
     const b = belirtecOku(await apiPost<{ davetBelirteci?: unknown }>(yol(id, "/davet"), { gerekce }));
     if (!b) throw new ApiHata("BILINMEYEN");

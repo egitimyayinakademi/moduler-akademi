@@ -48,7 +48,7 @@ describe.skipIf(!SAHIP_URL)("K-2: kod hedefi, kanal, kota (gerçek PostgreSQL)",
     const gg = new Yakalayan();
     const a = await buildApp({
       sql, depolar: pgDepolari(sql),
-      oturum: { gonderici: gg, sql, ayarlar: { sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK, ...ek } } },
+      oturum: { gonderici: gg, sql, ayarlar: { sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK, parola_ip: COK, parola_hesap: COK, ...ek } } },
     });
     return { a, gg };
   }

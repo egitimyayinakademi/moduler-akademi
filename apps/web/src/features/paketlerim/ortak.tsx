@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu } from "./api";
 import { Bildirim, Bos, Dugme, Etiket, Hata, MetinAlani, Yukleniyor } from "../../ui";
 import { kisaTarihYaz } from "../../shared/tarih";
+import { HavaleBilgisi } from "../banka";
 import { usePaketlerim } from "./hooks";
 import { DEKONT_UZANTI_METNI, IADE_METNI, ODEME_ROZETI, dekontYuklenebilir, paketBasligi, paketRozeti, paraYaz } from "./model";
 
@@ -48,7 +49,7 @@ export function YapilacakSatiri({ tam }: { tam?: boolean }) {
     <div className="pk-yapilacak" role="status">
       <div>
         {y.tur === "dekont"
-          ? <><strong>Ödemeniz bekleniyor</strong><p>{y.odeme.kartlaOdenebilir ? <>{paraYaz(y.odeme.netKurus)} tutarını kartla ödeyebilir ya da havale yapıp </> : <>{paraYaz(y.odeme.netKurus)} tutarındaki havaleyi yapın, </>}açıklamaya <span className="pk-kod">{y.odeme.eslestirmeKodu}</span> yazın ve dekontu yükleyin.</p></>
+          ? <><strong>Ödemeniz bekleniyor</strong><p>{y.odeme.kartlaOdenebilir ? <>{paraYaz(y.odeme.netKurus)} tutarını kartla ödeyebilir ya da havale yapıp </> : <>{paraYaz(y.odeme.netKurus)} tutarındaki havaleyi yapın, </>}açıklamaya <span className="pk-kod">{y.odeme.eslestirmeKodu}</span> yazın ve dekontu yükleyin.</p><HavaleBilgisi banka={k.banka} /></>
           : <><strong>Ödemeniz kontrol ediliyor</strong><p>Dekontunuz alındı. Onaylanınca ders hakkınız açılır.</p></>}
       </div>
       {y.tur === "dekont" && <div className="pk-eylemler"><KartDugmesi odeme={y.odeme} tam={tam ?? false} /><DekontDugmesi odeme={y.odeme} tam={tam ?? false} /></div>}
@@ -88,7 +89,10 @@ export function PaketListesi({ iadeAcik = true }: { iadeAcik?: boolean }) {
 }
 
 export function OdemeSatiri({ o, tam }: { o: OgrenciOdemeGorunumu; tam?: boolean }) {
+  const k = usePaketlerim();
   const r = ODEME_ROZETI[o.durum];
+  // Üstteki "ne yapmalıyım" satırı hesap bilgisini zaten bu ödeme için gösteriyorsa yinelenmez.
+  const ustteVar = k.yap?.tur === "dekont" && k.yap.odeme.odemeId === o.odemeId;
   return (
     <li className="pk-odeme">
       <div className="pk-satir">
@@ -99,6 +103,7 @@ export function OdemeSatiri({ o, tam }: { o: OgrenciOdemeGorunumu; tam?: boolean
       {dekontYuklenebilir(o) && (
         <div className="pk-ayrinti">
           <dl className="pk-kv"><dt>Açıklamaya yazın</dt><dd className="pk-kod">{o.eslestirmeKodu}</dd></dl>
+          {!ustteVar && <HavaleBilgisi banka={k.banka} />}
           <div className="pk-dekont"><KartDugmesi odeme={o} tam={tam ?? false} /><DekontDugmesi odeme={o} tam={tam ?? false} /><span className="soluk">{o.dekont ? "Dekont yüklendi. " : ""}{DEKONT_UZANTI_METNI}</span></div>
         </div>
       )}

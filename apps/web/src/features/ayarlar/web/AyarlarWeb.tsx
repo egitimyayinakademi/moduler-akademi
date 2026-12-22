@@ -1,6 +1,7 @@
 import { Bildirim, Dugme, Girdi, GuvenlikOnayi, Hata, OnayOzeti, Pencere, Yukleniyor } from "../../../ui";
 import { useAyarlar } from "../hooks";
 import { birimMetni } from "../katalog";
+import { BankaAyariWeb } from "../../banka/BankaAyariWeb";
 
 /**
  * WEB görünümü: solda gruplu form, sağda sürekli görünen değişiklik özeti; birden çok ayar birlikte kaydedilir.
@@ -63,6 +64,8 @@ export function AyarlarWeb() {
           </aside>
         </div>
       )}
+
+      {a.durum === "hazir" && <BankaAyariWeb />}
 
       {a.adim === "onay" && (
         <OnayOzeti

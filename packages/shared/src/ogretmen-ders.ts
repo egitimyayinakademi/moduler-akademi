@@ -60,6 +60,8 @@ export interface OgretmenDersEylemleri {
   yoklamaGirilebilir: boolean;
   /** Tamamlanmamış ve yoklama penceresi kapanmadı: "dersi yapamadım". */
   yapamadim: boolean;
+  /** Yayında ve bitmemiş ders: öğretmen kendi ders bağlantısını açabilir (30 dk sınırı öğretmende yok, odayı önceden hazırlar). */
+  derseGir?: boolean;
 }
 
 export interface OgretmenDersGorunumu {
@@ -72,7 +74,7 @@ export interface OgretmenDersGorunumu {
   durum: (typeof OTURUM_DURUMLARI)[number];
   /** Yer tutan randevu sayısı. */
   kayitSayisi: number;
-  /** Yoklaması girilmemiş aktif randevu sayısı (tamamlanmış/iptal derste 0). */
+  /** Yoklaması girilmemiş aktif randevu sayısı (başlamamış, tamamlanmış ve iptal derste 0). */
   yoklamaEksik: number;
   /** Yoklama penceresi: [`yoklamaBaslangicAt` (= ders başlangıcı), `yoklamaBitisAt` (= bitiş + girme süresi)]. */
   yoklamaBitisAt: string;

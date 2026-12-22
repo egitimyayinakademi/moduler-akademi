@@ -2,18 +2,20 @@ import {
   AYAR_TANIMLARI, DERS_BUL_EN_COK_GUN, DERS_BUL_EN_COK_SATIR, DERS_BUL_VARSAYILAN_GUN, DUZELTME_KURALLARI, HAK_NEDENLERI, OTURUM_KURALLARI, PLAN_ITIRAZI_GEREKCESI, RANDEVU_KURALLARI,
   dersBulSuzgecSemasi, randevuAlIstegiSemasi, randevuIstisnaIstegiSemasi, randevuKendiIptalIstegiSemasi, randevuListeSuzgecSemasi,
   randevuPersonelAlIstegiSemasi, randevuPersonelIptalIstegiSemasi, randevularimSuzgecSemasi, UygulamaHatasi,
-  type AyarAnahtari, type DersBulSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi,
+  type AyarAnahtari, type DersBulSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi, type DersBaglantisi,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { kimlikCoz } from "./personel";
+import { randevuBaglantisi } from "./baglanti";
 import { randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 
 const IZIN = {
   kendiOlustur: "randevu.kendi.olustur",
   kendiIptal: "randevu.kendi.iptal",
+  kendiGoruntule: "randevu.kendi.goruntule",
   personelDuzenle: "randevu.duzenle",
   istisna: "randevu.istisna",
 } as const;
@@ -31,7 +33,7 @@ function ogrenciGorunumu(k: RandevuOzetKaydi): RandevuGorunumu {
   return {
     id: k.id, oturumId: k.oturumId, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur,
     durum: k.durum, katilim: k.katilim, iptalSonuAt: k.iptalSonuAt, iptalEdilebilir: k.iptalEdilebilir, telafi: k.telafi, olusmaAt: k.olusmaAt,
-    planItirazEdilebilir: k.planItirazEdilebilir,
+    planItirazEdilebilir: k.planItirazEdilebilir, baglantiAcilisAt: k.baglantiAcilisAt,
     ...(k.yerTutma ? { yerTutma: { bitisAt: k.yerTutma.bitisAt, donuk: k.yerTutma.donuk } } : {}),
   };
 }
@@ -222,12 +224,27 @@ export class RandevuServisi {
       if ((await this.d.dersOturumu.simdi(tx)).getTime() >= an(p.baslangicAt)) throw dogrulama(OTURUM_KURALLARI.oturumBaslamis);
       if (!p.planDegistiAt || an(p.randevuOlusmaAt) >= an(p.planDegistiAt)) throw dogrulama(DUZELTME_KURALLARI.planDegismedi);
 
+      // L-32: bağlantıyı aldıktan sonraki itiraz kendiliğinden telafi üretmez; ders yönetimin iş listesinde "planı değişti" kaleminde zaten durur.
+      if (p.baglantiAlindi) throw dogrulama(DUZELTME_KURALLARI.baglantiAlindi);
+
       await randevulariTelafiyeAl(this.d, {
         oturumId: r.oturumId, tur: r.tur, bransId: r.bransId, randevular: [{ id: r.id, ogrenciId: r.ogrenciId }], olayKaynagi: "plan_itirazi",
         gerekce: PLAN_ITIRAZI_GEREKCESI, gunSayisi: await telafiGunSayisi(this.d, tx), aktorId: b.aktorId,
       }, tx);
       await this.denetle("randevu.plan_itirazi", r.id, b, tx, { oturumId: r.oturumId, ogrenciId: r.ogrenciId, durum: "telafi_bekliyor", kaynak: "plan_itirazi", telafi: true });
       return ogrenciGorunumu((await dep.oku(r.id, tx))!);
+    });
+  }
+
+  // ---- Ders bağlantısı (G-16, karar 04/24) ----
+
+  /** Öğrencinin kendi dersi. Başka öğrencinin ya da olmayan randevu aynı 404. */
+  async baglanti(idHam: string, b: IslemBaglami): Promise<DersBaglantisi> {
+    const id = kimlikCoz(idHam);
+    return this.islem(b, async (tx) => {
+      await this.izin(b, IZIN.kendiGoruntule, tx);
+      const og = this.kendiKontrol(await this.d.randevu.ogrenciOkuKendi(b.aktorId, tx));
+      return randevuBaglantisi(this.d, id, og.id, "ogrenci", b, tx);
     });
   }
 

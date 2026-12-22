@@ -1,7 +1,7 @@
 import { telefonNormalize } from "@akademi/shared";
 import type { Baglam, Sql } from "../db/baglanti";
 import type {
-  CozulmusOturum, KodDenemesi, KodHedefi, KullaniciOzeti, OturumDeposu, OturumGirdisi, SinirKapsami, YeniKodGirdisi,
+  CozulmusOturum, DavetDurumu, DavetGirdisi, HesapDurumu, KodAmaci, KodDenemesi, KodHedefi, KullaniciOzeti, OturumDeposu, OturumGirdisi, SinirKapsami, YeniKodGirdisi,
 } from "./arayuzler";
 
 export class PgOturumDeposu implements OturumDeposu {
@@ -22,7 +22,7 @@ export class PgOturumDeposu implements OturumDeposu {
     }) as Promise<Date>;
   }
 
-  async kodDenemesi(biletOzet: string, amac: "giris", denemeSiniri: number): Promise<KodDenemesi | null> {
+  async kodDenemesi(biletOzet: string, amac: KodAmaci, denemeSiniri: number): Promise<KodDenemesi | null> {
     // Tek UPDATE: READ COMMITTED satır kilidi altında koşul yeniden değerlenir, paralel denemeler sınırı aşamaz.
     const [r] = await this.sql<{ id: string; kullanici_id: string; kod_ozet: string; deneme_sayisi: number; eposta: string | null }[]>`
       UPDATE kimlik.dogrulama_kodu d SET deneme_sayisi = d.deneme_sayisi + 1
@@ -100,6 +100,57 @@ export class PgOturumDeposu implements OturumDeposu {
     return r?.parola_hash ?? null;
   }
 
+  async parolaYaz(g: { kullaniciId: string; parolaOzeti: string; eskiOzet?: string; haricOturumId?: string }, tx: Baglam): Promise<boolean> {
+    const r = await tx`
+      UPDATE kimlik.kullanici SET parola_hash = ${g.parolaOzeti}, surum = surum + 1, guncelleme_at = now()
+       WHERE id = ${g.kullaniciId} AND durum = 'aktif' AND silindi_at IS NULL
+         AND (${g.eskiOzet ?? null}::text IS NULL OR parola_hash = ${g.eskiOzet ?? null}) RETURNING id`;
+    if (r.length !== 1) return false;
+    await tx`UPDATE kimlik.oturum SET iptal_at = now()
+              WHERE kullanici_id = ${g.kullaniciId} AND iptal_at IS NULL AND id IS DISTINCT FROM ${g.haricOturumId ?? null}::uuid`;
+    await tx`UPDATE kimlik.dogrulama_kodu SET bitis_at = now() WHERE kullanici_id = ${g.kullaniciId} AND kullanildi_at IS NULL AND bitis_at > now()`;
+    await this.parolaBaglantilariKapat(g.kullaniciId, tx);
+    return true;
+  }
+
+  async parolaKoduAcikMi(kullaniciId: string, baglam?: Baglam): Promise<boolean> {
+    const r = await (baglam ?? this.sql)`
+      SELECT 1 FROM kimlik.kullanici WHERE id = ${kullaniciId} AND durum = 'aktif' AND silindi_at IS NULL AND parola_hash IS NOT NULL
+         AND (iletisim_degisti_at IS NULL OR son_giris_at > iletisim_degisti_at)`;
+    return r.length === 1;
+  }
+
+  private async parolaBaglantilariKapat(kullaniciId: string, tx: Baglam): Promise<void> {
+    await tx`UPDATE kimlik.parola_baglantisi SET bitis_at = clock_timestamp()
+              WHERE kullanici_id = ${kullaniciId} AND kullanildi_at IS NULL AND bitis_at > clock_timestamp()`;
+  }
+
+  async parolaBaglantisiYaz(g: DavetGirdisi, tx: Baglam): Promise<void> {
+    await this.parolaBaglantilariKapat(g.kullaniciId, tx);
+    await tx`INSERT INTO kimlik.parola_baglantisi (kullanici_id, belirtec_ozet, olusturan_id, bitis_at)
+             VALUES (${g.kullaniciId}, ${g.belirtecOzet}, ${g.olusturanId}, now() + make_interval(secs => ${g.sureSn}))`;
+  }
+
+  async parolaBaglantisiOku(belirtecOzet: string): Promise<(DavetDurumu & { personelMi: boolean }) | null> {
+    const [r] = await this.sql<{
+      kullanici_id: string; eposta: string | null; kullanildi: boolean; suresi_doldu: boolean; durum: HesapDurumu; silindi: boolean; personel: boolean;
+    }[]>`
+      SELECT b.kullanici_id, k.eposta, b.kullanildi_at IS NOT NULL AS kullanildi, b.bitis_at <= now() AS suresi_doldu, k.durum, k.silindi_at IS NOT NULL AS silindi,
+             COALESCE((SELECT cardinality(y.personel_roller) > 0 FROM kimlik.kullanici_yetki y WHERE y.kullanici_id = k.id), false) AS personel
+        FROM kimlik.parola_baglantisi b JOIN kimlik.kullanici k ON k.id = b.kullanici_id
+       WHERE b.belirtec_ozet = ${belirtecOzet}`;
+    return r ? {
+      kullaniciId: r.kullanici_id, eposta: r.eposta, kullanildi: r.kullanildi, suresiDoldu: r.suresi_doldu, hesapDurumu: r.durum, hesapSilindi: r.silindi, personelMi: r.personel,
+    } : null;
+  }
+
+  async parolaBaglantisiTuket(belirtecOzet: string, tx: Baglam): Promise<boolean> {
+    const r = await tx`
+      UPDATE kimlik.parola_baglantisi SET kullanildi_at = clock_timestamp()
+       WHERE belirtec_ozet = ${belirtecOzet} AND kullanildi_at IS NULL AND bitis_at > clock_timestamp() RETURNING id`;
+    return r.length === 1;
+  }
+
   async kodHedefiCoz(kullaniciId: string, baglam?: Baglam): Promise<KodHedefi | null> {
     const [r] = await (baglam ?? this.sql)<{ kendi: string | null; veli: string | null }[]>`
       SELECT k.telefon AS kendi,
@@ -117,7 +168,7 @@ export class PgOturumDeposu implements OturumDeposu {
     return telefonNormalize(r.veli) ? { kanal: "veli", telefon: r.veli! } : null;
   }
 
-  async kodHataDurumu(kullaniciId: string, amac: "giris", limit: number, pencereSn: number): Promise<{ hata: number; kilitKalanSn: number | null }> {
+  async kodHataDurumu(kullaniciId: string, amac: KodAmaci, limit: number, pencereSn: number): Promise<{ hata: number; kilitKalanSn: number | null }> {
     // Kaynak dogrulama_kodu: ayrı sayaç yok, gerçek kayan pencere. Hatalar kodun oluşma zamanına yazılır (en çok 5 dk kayma).
     // Kilit, en yeniden eskiye toplam limite ulaştıran kod pencereden çıkınca çözülür.
     const [r] = await this.sql<{ hata: number; kalan_sn: number | null }[]>`

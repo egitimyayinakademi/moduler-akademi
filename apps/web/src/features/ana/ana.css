@@ -1,0 +1,21 @@
+/* Öğrenci ana sayfası ve veli genel bakışı. Renkler ortak değişkenlerden; mavi/turkuaz yok. */
+.an-siradaki { gap: 8px; }
+.an-ders { font-size: 20px; }
+.an-saat { font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.an-bos { background: var(--surface); border-radius: var(--r); padding: 16px 20px; margin: 0; display: grid; gap: 12px; }
+.an-bos p { margin: 0; }
+.an-satir { display: grid; grid-template-columns: 12rem minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: var(--tap); padding: 8px 12px; background: var(--surface); border-radius: var(--rs); }
+.an-satir .ders { display: grid; min-width: 0; }
+.og-gun > .gn-eylem { display: inline-flex; align-items: center; min-height: var(--tap); }
+.an-hak { margin: 0; }
+.an-dugme { text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.an-odeme { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; background: var(--warnbg); color: var(--ink); border-radius: var(--rs); font-weight: 600; text-decoration: none; }
+.an-odeme:visited { color: var(--ink); }
+
+/* Veli: çocuk başına bir bölüm */
+.cg-cocuk { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.cg-cocuk h2 { margin: 0; font-size: 18px; }
+.cg-cocuk p { margin: 0; }
+.cg-web { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.cg-ders { display: grid; gap: 6px; }
+@media (max-width: 900px) { .cg-web { grid-template-columns: minmax(0, 1fr); } }

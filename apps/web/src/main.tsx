@@ -11,6 +11,8 @@ import "./ui/ui.css";
 import { klavyeIzle } from "./ui/klavye";
 import "./features/giris/giris.css";
 import "./features/randevu/randevu.css";
+import "./features/baglanti/baglanti.css";
+import "./features/ana/ana.css";
 import "./features/ayarlar/ayarlar.css";
 import "./features/denetim/denetim.css";
 import "./features/personel/personel.css";
@@ -26,6 +28,8 @@ import "./features/bildirim/bildirim.css";
 import "./features/rapor/rapor.css";
 import "./features/cocuk/cocuk.css";
 import "./features/profil/profil.css";
+import "./features/banka/banka.css";
+import "./features/sifre/sifre.css";
 import "./features/ogretmen/ogretmen.css";
 import "./features/ogrenci/ogrenci.css";
 

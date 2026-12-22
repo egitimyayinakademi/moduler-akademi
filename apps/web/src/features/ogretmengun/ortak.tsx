@@ -16,6 +16,10 @@ export const ADLAR: Record<YoklamaDurumu, { metin: string; simge: string }> = {
 export const zaman = (d: Pick<OgretmenDersGorunumu, "baslangicAt" | "bitisAt">) => `${saatYaz(d.baslangicAt)}-${saatYaz(d.bitisAt)}`;
 export const gun = (d: Pick<OgretmenDersGorunumu, "baslangicAt">) => gunYaz(d.baslangicAt);
 
+/** Bugünün bitmemiş ilk dersi: süren ders de "sıradaki"dir. */
+export const siradakiDers = (dersler: readonly OgretmenDersGorunumu[], sunucuSaati: string | undefined) =>
+  dersler.find((d) => d.durum === "yayinda" && Date.parse(d.bitisAt) > Date.parse(sunucuSaati ?? new Date().toISOString()));
+
 export function islemOzeti(i: DersIslemi): IslemOzeti {
   return {
     baslik: "Dersi yapamadım", onayMetni: "Yapılamadı olarak bildir",
@@ -28,7 +32,7 @@ export function islemOzeti(i: DersIslemi): IslemOzeti {
   };
 }
 
-/** Satır eylemi sunucudan (`eylemler`): tamamlandıysa işaret, yoklama açıksa "Yoklama gir", değilse eylem yok. "Derse gir" bağlantı ucu (G-16) gelince eklenir. */
+/** Satır eylemi sunucudan (`eylemler`): tamamlandıysa işaret, yoklama açıksa "Yoklama gir", değilse eylem yok. */
 export function EylemEtiketi({ d }: { d: OgretmenDersGorunumu }): string | null {
   if (d.durum === "tamamlandi") return "✓ Tamamlandı";
   if (d.durum === "iptal") return "İptal edildi";

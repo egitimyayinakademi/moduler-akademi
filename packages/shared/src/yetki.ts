@@ -68,6 +68,8 @@ export const EK_IZIN_ROLLERI: Readonly<Record<string, readonly PersonelRolu[]>> 
   "randevu.istisna": ["super_yonetici", "yonetici"],
   // Faz 2 dilim 2 (0022, karar 04/36): dekont yukleme. Indirme finans.goruntule ile.
   "odeme.dekont.yukle": ["super_yonetici", "yonetici", "finans"],
+  // 0031 (kararlar/16): ogrenci/ogretmen/veli icin sifre yenileme baglantisi. Personel hesabi icin kullanilamaz (servis).
+  "hesap.parola_baglantisi": ["super_yonetici", "yonetici"],
 };
 
 function personelIzinleri(rol: PersonelRolu): ReadonlySet<string> {

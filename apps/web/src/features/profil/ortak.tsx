@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useOturum } from "../../app/oturum";
 import { useCevrimici, useSorgu } from "../../shared/sorgu";
 import { Hata, Yukleniyor } from "../../ui";
@@ -43,6 +44,7 @@ export function ProfilGovdesi() {
           <div><dt className="soluk">E-posta</dt><dd>{p.eposta ?? YOK}</dd></div>
         </dl>
         <p className="soluk">Bir bilgi yanlışsa ya da değiştiyse akademiye haber verin; değişikliği akademi yapar.</p>
+        <Link className="pf-sifre" to="/sifre">Şifremi değiştir</Link>
       </section>
       {kullanici.izinler.includes("cocuk.goruntule") && <BagliOgrenciler />}
     </div>

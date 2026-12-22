@@ -235,6 +235,30 @@ describe("Öğrenciler web", () => {
     expect(s.yazmalar.at(-1)!.g).toEqual({ gerekce: "Veli talebi" });
   });
 
+  it("şifre yenileme bağlantısı: öğrenci ve veli için, yalnız izinle; gerekçe gider, bağlantı bir kez pencerede", async () => {
+    const s = sahteSunucu({ yazma: (yol) => (yol.endsWith("/parola-baglantisi") ? { status: 201, govde: { parolaBelirteci: BELIRTEC } } : null) });
+    const k = userEvent.setup();
+    const once = ac(OgrencilerWeb, YONETICI, "/ogrenciler/s1");
+    await screen.findByRole("button", { name: "İletişimi düzelt" });
+    expect(screen.queryByRole("button", { name: "Şifre yenileme bağlantısı" })).toBeNull();
+    once.unmount();
+    onbellekTemizle();
+    ac(OgrencilerWeb, [...YONETICI, "hesap.parola_baglantisi"], "/ogrenciler/s1");
+    const dugmeler = await screen.findAllByRole("button", { name: "Şifre yenileme bağlantısı" });
+    expect(dugmeler).toHaveLength(3); // öğrenci + iki veli
+    for (const d of dugmeler) {
+      await k.click(d);
+      const onay = screen.getByRole("dialog", { name: "Şifre yenileme bağlantısı" });
+      await k.type(within(onay).getByLabelText("Gerekçe"), "Telefonla istedi");
+      await k.click(within(onay).getByRole("button", { name: "Bağlantı oluştur" }));
+      const p = await screen.findByText(new RegExp(`/sifre-yenile#${BELIRTEC}`));
+      await k.click(within(p.closest('[role="dialog"]') as HTMLElement).getByRole("button", { name: "Kapat" }));
+      expect(document.body.innerHTML).not.toContain(BELIRTEC);
+    }
+    expect(s.yazmalar.map((y) => y.yol).sort()).toEqual(["/ogrenciler/s1/parola-baglantisi", "/veliler/v1/parola-baglantisi", "/veliler/v2/parola-baglantisi"]);
+    expect(s.yazmalar.every((y) => y.g.gerekce === "Telefonla istedi")).toBe(true);
+  });
+
   it("yapılacaklar: iş kalemleri yönetimde görünür, numara ve e-posta içermez", async () => {
     sahteSunucu({ isKalemleri: [{ tur: "kod_gonderilemiyor", ogrenciId: "s1", adSoyad: "Deniz Kaya", kalanGun: null }, { tur: "on_sekize_giriyor", ogrenciId: "s2", adSoyad: "Mert Çelik", kalanGun: 10 }] });
     ac(OgrencilerWeb, DESTEK);

@@ -30,7 +30,7 @@ const SAHIP_URL = sahipUrl();
 if (!SAHIP_URL) console.warn("[qa-p9-pg.test] DATABASE_TEST_URL/DATABASE_MIGRATE_URL yok: gerçek PostgreSQL testleri ATLANDI.");
 
 const COK = { limit: 1_000_000, pencereSn: 900 };
-const AYAR: Partial<OturumAyarlari> = { sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK } };
+const AYAR: Partial<OturumAyarlari> = { sinirlar: { giris_hesap: COK, giris_hesap_ip: COK, giris_ip: COK, kod_ip: COK, yeniden_hesap: COK, davet_ip: COK, kod_telefon: COK, parola_ip: COK, parola_hesap: COK } };
 const YOK = "00000000-0000-4000-8000-000000000000";
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
 const yeniEposta = () => `q.${randomUUID().slice(0, 12)}@ornek.test`;
@@ -630,7 +630,7 @@ describe.skipIf(!SAHIP_URL)("QA P9: finans, yetki, sızıntı, eşzamanlılık, 
       const y = await istek("POST", `/ogretmen/dersler/${k.o.id}/yapamadim`, og, { gerekce: "geç kaldım" });
       expect(y.statusCode).toBe(400);
       const g = (await istek("GET", `/ogretmen/dersler/${k.o.id}`, og)).json();
-      expect(g.ders.durum).toBe("yayinda"); expect(g.ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false });
+      expect(g.ders.durum).toBe("yayinda"); expect(g.ders.eylemler).toEqual({ yoklamaGirilebilir: false, yapamadim: false, derseGir: false });
       expect((await kalemler(["yoklama_eksik"])).some((x) => x.oturumId === k.o.id)).toBe(true);
       const dz = await istek("POST", `/ders-oturumlari/${k.o.id}/yoklama-duzelt`, r.planlama!, { gerekce: GEREKCE, yoklama: hepsi(k.rv) });
       expect(dz.statusCode, dz.body).toBe(200); expect(dz.json().ders.durum).toBe("tamamlandi");

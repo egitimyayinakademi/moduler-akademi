@@ -58,9 +58,14 @@ export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
   };
   app.get<{ Params: { id: string } }>("/odemeler/:id/dekont", finansOku, async (istek, cevap) => indir(istek.params.id, istek, cevap));
   app.get<{ Params: { id: string } }>("/odemelerim/:id/dekont", { config: { izin: "odeme.kendi.goruntule" } }, async (istek, cevap) => indir(istek.params.id, istek, cevap));
-  app.get("/odemelerim", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => ({ odemeler: await paket.ogrenciOdemeleri(islemBaglami(istek), app.kartOdemeAcik === true) }));
+  app.get("/odemelerim", { config: { izin: "odeme.kendi.goruntule" } }, async (istek) => ({
+    odemeler: await paket.ogrenciOdemeleri(islemBaglami(istek), app.kartOdemeAcik === true), banka: await paket.havaleBankasi(islemBaglami(istek)),
+  }));
 
   app.get("/finans-ayarlari", finansOku, async (istek) => ({ ayarlar: await paket.finansAyarlari(islemBaglami(istek)) }));
+  // Havale için banka bilgisi (karar 04/35). Satışı yapan personel de okur; yalnız Süper ve Yönetici değiştirir.
+  app.get("/finans-ayarlari/banka", finansOku, async (istek) => paket.bankaBilgisi(islemBaglami(istek)));
+  app.put("/finans-ayarlari/banka", { config: { izin: "ayar.duzenle", yenidenDogrulama: true } }, async (istek) => paket.bankaBilgisiGuncelle(istek.body, islemBaglami(istek)));
   app.put<{ Params: { anahtar: string } }>(
     "/finans-ayarlari/:anahtar",
     { config: { izin: "ayar.duzenle", yenidenDogrulama: true } },
