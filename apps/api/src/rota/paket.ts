@@ -48,6 +48,11 @@ export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
   app.post<{ Params: { id: string } }>("/odemelerim/:id/dekont", ogrenciDekontYukle, async (istek, cevap) =>
     cevap.status(201).send(await paket.dekontYukle(istek.params.id, istek.body, islemBaglami(istek), "ogrenci")),
   );
+  // Veli: yanıtta ödeme ayrıntısı yok, yalnız sonuç.
+  app.post<{ Params: { id: string; odemeId: string } }>("/cocuklarim/:id/odemeler/:odemeId/dekont", { bodyLimit: DEKONT_BAYT_SINIRI, config: { izin: "odeme.cocuk.yap" } }, async (istek, cevap) => {
+    await paket.dekontYukle(istek.params.odemeId, istek.body, islemBaglami(istek), "veli", istek.params.id);
+    return cevap.status(201).send({ yuklendi: true });
+  });
   const indir = async (id: string, istek: Parameters<typeof islemBaglami>[0], cevap: { header: (a: string, b: string) => unknown; send: (b: Buffer) => unknown }) => {
     const d = await paket.dekontIndir(id, islemBaglami(istek));
     cevap.header("content-type", DEKONT_ICERIK_TURLERI[d.tur]);

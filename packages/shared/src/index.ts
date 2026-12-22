@@ -25,3 +25,4 @@ export * from "./rapor";
 export * from "./cocuk";
 export * from "./baglanti";
 export * from "./banka";
+export * from "./yasal-metin";

@@ -26,7 +26,11 @@ export async function isleriKur(boss: PgBoss, servis: OtomatikIsServisi, gunluk:
     { is: ISLER.hatirlatma, calis: () => servis.hatirlatmalariUret(), etkin: true },
     { is: ISLER.hakBitis, calis: () => servis.hakBitisUyarilariniUret(), etkin: true },
     { is: ISLER.minKatilimci, calis: () => servis.minKatilimciKontrol(), etkin: sec.otomatikMinIptal },
-    { is: ISLER.sureSonu, calis: () => servis.sureSonuIsle(), etkin: true },
+    { is: ISLER.sureSonu, calis: async () => {
+      // Günlük temizlik aynı turda (yeni kuyruk ve sunucuda ek kurulum gerekmez). İkisi de idempotent: hata olursa tur yeniden denenir.
+      const paket = await servis.sureSonuIsle();
+      return paket + (await servis.dersKayitlariniTemizle());
+    }, etkin: true },
     { is: ISLER.kartMutabakat, calis: () => sec.kart?.mutabakat() ?? Promise.resolve(0), etkin: sec.kart?.acik === true },
   ];
   const bagli: string[] = [];

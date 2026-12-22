@@ -15,7 +15,7 @@ type DbSonuc = "basarili" | "basarisiz" | "tutar_uyusmazligi" | "cakisma" | "bas
 const sonucCevir = (d: DbSonuc): KartSonucu => (d === "basarili" ? "basarili" : d === "basarisiz" ? "basarisiz" : "inceleniyor");
 
 /**
- * Kartla ödeme (0030; ekip/faz3/06_kart_odeme.md). Akış: öğrenci başlatır (DB denemeyi açar) -> iyzico formu açılır -> öğrenci iyzico sayfasında öder ->
+ * Kartla ödeme (0030; ekip/faz3/06_kart_odeme.md). Akış: öğrenci ya da velisi başlatır (DB denemeyi açar) -> iyzico formu açılır -> öğrenci iyzico sayfasında öder ->
  * iyzico tarayıcıyı geri dönüş ucuna POST eder (token) -> sunucu sonucu iyzico'dan SUNUCUDAN SUNUCUYA çeker, imzayı ve tutarı doğrular -> DB işlevi tek işlemde
  * ödemeyi onaylar ve hakkı yazar. Geri dönüş isteğinin gövdesindeki hiçbir şeye (token dışında) güvenilmez. Geri dönüş hiç gelmezse worker mutabakatı yapar.
  */
@@ -35,18 +35,24 @@ export class KartOdemeServisi {
     return this.d.denetim.ekle({ eylem, aktorId: b.aktorId, aktorRol: b.aktorRol, nesneTur: "odeme", nesneId: id, once: undefined, sonra, gerekce: null, ip: b.ip, cihaz: b.cihaz, istekId: b.istekId }, tx);
   }
 
-  async baslat(odemeIdHam: string, b: IslemBaglami, donusAdresi: string): Promise<KartOdemeBaslatYaniti> {
+  /** `cocukIdHam`: veli başlatıyorsa yoldaki çocuk; ödeme o çocuğun değilse 404. Yetki (öğrenci kendisi ya da ödeme yetkili velisi) DB işlevinde. */
+  async baslat(odemeIdHam: string, b: IslemBaglami, donusAdresi: string, cocukIdHam?: string): Promise<KartOdemeBaslatYaniti> {
     const saglayici = this.saglayici;
     if (!saglayici) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: "KART_ODEME_KAPALI" });
     const odemeId = kimlikCoz(odemeIdHam);
+    const cocukId = cocukIdHam === undefined ? null : kimlikCoz(cocukIdHam);
     const deneme = await this.islem(b, async (tx) => {
+      if (cocukId !== null) {
+        const [o] = await tx`SELECT 1 FROM paket.odeme WHERE id = ${odemeId} AND ogrenci_id = ${cocukId}`;
+        if (!o) throw new UygulamaHatasi("BULUNAMADI", {});
+      }
       const [r] = await tx<{ deneme_id: string; tutar_kurus: string; paket_ad: string; ad: string; soyad: string; eposta: string | null; telefon: string | null }[]>`
         SELECT deneme_id, tutar_kurus::text AS tutar_kurus, paket_ad, ad, soyad, eposta, telefon FROM paket.kart_odeme_baslat(${odemeId}::uuid)`;
       if (!r) throw new UygulamaHatasi("BULUNAMADI", {});
-      await this.denetle("odeme.kart_baslatildi", odemeId, b, tx, { deneme: r.deneme_id });
+      await this.denetle("odeme.kart_baslatildi", odemeId, b, tx, { deneme: r.deneme_id, ...(cocukId === null ? {} : { kaynak: "veli" }) });
       return r;
     });
-    // iyzico e-postayı zorunlu tutar; girişli öğrencinin e-postası vardır (karar 46: giriş kodu e-postayla).
+    // iyzico e-postayı zorunlu tutar; girişli öğrenci ve velinin e-postası vardır (karar 46: giriş kodu e-postayla).
     if (!deneme.eposta) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: "KART_ODEME_EPOSTA_YOK" });
     let form;
     try {

@@ -43,6 +43,12 @@ export class OtomatikIsServisi {
     return r?.n ?? 0;
   }
 
+  /** Süresi dolan (ders bitiminden 30 gün sonra) ders kaydı bağlantılarını siler (0033). Dönüş: silinen sayısı. */
+  async dersKayitlariniTemizle(): Promise<number> {
+    const [r] = await this.sql<{ n: number }[]>`SELECT ders.ders_kayitlarini_temizle() AS n`;
+    return r?.n ?? 0;
+  }
+
   /**
    * Asgari katılımcı kontrolü. Aday: yayındaki GRUP dersi, başlamamış, `min_katilimci.kontrol_saat` penceresine girmiş, o saatte zaten yayında olan
    * (yayınlanma <= başlangıç - kontrol saati: öğrencilere kontrol anına kadar yer tutma şansı verilmiş), yer tutan sayısı asgarinin altında.

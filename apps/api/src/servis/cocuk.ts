@@ -9,13 +9,13 @@ import { kimlikCoz } from "./personel";
 const LISTE_SINIRI = 200;
 
 /**
- * Veli paneli (Faz 3 dilim 4). Yalnız okuma (tek istisna: ders bağlantısının alınma izi); yetki rotada (`cocuk.goruntule`, `cocuk.randevu.goruntule`, `odeme.cocuk.goruntule`), sahiplik burada VE RLS'te:
+ * Veli paneli (Faz 3 dilim 4). Okumalar ve ders bağlantısı; randevu alma/iptal `RandevuServisi`nde, ödeme `PaketServisi` ve `KartOdemeServisi`ndedir (kararlar/17). Yetki rotada (`cocuk.goruntule`, `cocuk.randevu.goruntule`, `odeme.cocuk.goruntule`), sahiplik burada VE RLS'te:
  * başkasının çocuğu, 18 yaşını doldurmuş çocuk, biten bağlantı ve biçimsiz kimlik aynı 404 (varlık sızmaz). Yanıtta öğrenci soyadı, doğum tarihi, telefon, not,
- * dekont ve ret gerekçesi yoktur; program satırı öğrenci görünümünün yalnız okunur alt kümesidir (iptal/itiraz eylemi yok).
+ * dekontun kendisi ve ret gerekçesi yoktur. İptal/itiraz alanları yalnız velinin randevuyu yönettiği (13 yaş altı) çocukta doludur.
  */
 export class CocukServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "cocuk" | "randevu" | "dersOturumu" | "denetim">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "cocuk" | "randevu" | "dersOturumu" | "denetim" | "paket">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -33,9 +33,15 @@ export class CocukServisi {
     const s = cocukProgramSuzgecSemasi.parse(sorgu);
     return this.islem(b, async (tx) => {
       const id = await this.bagliCocuk(idHam, b, tx);
+      const yonetir = await this.d.cocuk.randevuAlabilir(id, tx);
       const liste = await this.d.randevu.ogrenciListesi(id, s.kapsam, LISTE_SINIRI, tx);
       return {
-        dersler: liste.map((k) => ({ id: k.id, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur, durum: k.durum, katilim: k.katilim, baglantiAcilisAt: k.baglantiAcilisAt })),
+        dersler: liste.map((k) => ({
+          id: k.id, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur, durum: k.durum, katilim: k.katilim, baglantiAcilisAt: k.baglantiAcilisAt, kayitBitisAt: k.kayitBitisAt, kayitAlinabilir: k.kayitAlinabilir,
+          // Yer tutmada (onay_bekliyor) hak harcanmamıştır: süre sınırı olmadan vazgeçilir.
+          iptalEdilebilir: yonetir && (k.iptalEdilebilir || k.yerTutma !== null), iptalSonuAt: yonetir && k.durum === "onaylandi" ? k.iptalSonuAt : null,
+          planItirazEdilebilir: yonetir && k.planItirazEdilebilir,
+        })),
         sunucuSaati: (await this.d.dersOturumu.simdi(tx)).toISOString(),
       };
     });
@@ -47,10 +53,15 @@ export class CocukServisi {
     return this.islem(b, async (tx) => randevuBaglantisi(this.d, randevuId, await this.bagliCocuk(idHam, b, tx), "veli", b, tx));
   }
 
-  async odemeler(idHam: string, b: IslemBaglami): Promise<CocukOdemeleri> {
+  async odemeler(idHam: string, b: IslemBaglami, kartAcik = false): Promise<CocukOdemeleri> {
     return this.islem(b, async (tx) => {
       const id = await this.bagliCocuk(idHam, b, tx);
-      return { odemeler: await this.d.cocuk.odemeler(id, LISTE_SINIRI, tx) };
+      const oder = await this.d.cocuk.odemeYapabilir(id, tx);
+      const odemeler = await this.d.cocuk.odemeler(id, LISTE_SINIRI, tx);
+      return {
+        odemeler: odemeler.map((o) => ({ ...o, kartlaOdenebilir: oder && kartAcik && o.durum === "bekleniyor" && (o.yontem === "havale" || o.yontem === "kart") })),
+        banka: oder ? (await this.d.paket.bankaBilgisi(tx)).banka : null,
+      };
     });
   }
 }

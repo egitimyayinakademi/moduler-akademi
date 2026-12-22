@@ -113,13 +113,13 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     await sahip`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE veli_id = ${v.id} AND ogrenci_id = ${biten}`;
     const y = await istek("GET", "/cocuklarim", v.u);
     expect(y.statusCode, y.body).toBe(200);
-    expect(y.json().cocuklar).toEqual([{ id: a, ad: "Ada" }, { id: b, ad: "Bora" }]);
+    expect(y.json().cocuklar).toEqual([{ id: a, ad: "Ada", randevuAlabilir: true, odemeYapabilir: true }, { id: b, ad: "Bora", randevuAlabilir: false, odemeYapabilir: true }]);
     expect(y.body).not.toContain("GizliSoyad");
     expect(y.body).not.toContain("dogum");
-    expect((await istek("GET", "/cocuklarim", baska.u)).json().cocuklar).toEqual([{ id: yabanci, ad: "Yabanci" }]);
+    expect((await istek("GET", "/cocuklarim", baska.u)).json().cocuklar).toEqual([{ id: yabanci, ad: "Yabanci", randevuAlabilir: true, odemeYapabilir: true }]);
   });
 
-  it("program: kendi çocuğunun dersleri (yaklaşan/geçmiş), yalnız okunur alan kümesi; başkasının, yetişkin, biten bağlantı ve biçimsiz kimlik 404", async () => {
+  it("program: kendi çocuğunun dersleri (yaklaşan/geçmiş), sabit alan kümesi; başkasının, yetişkin, biten bağlantı ve biçimsiz kimlik 404", async () => {
     const brans = (await istek("POST", "/branslar", r.planlama!, { ad: benzersiz("Branş") })).json().brans as { id: string };
     const og = await istek("POST", "/ogretmenler", r.planlama!, { adSoyad: "Veli Öğretmeni", eposta: yeniEposta(), telefon: yeniTelefon(), branslar: [brans.id], sabitLink: ZOOM, gerekce: "Test gerekçesi" });
     expect(og.statusCode, og.body).toBe(201);
@@ -139,7 +139,7 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     const dersler = y.json().dersler as Record<string, unknown>[];
     expect(dersler).toHaveLength(1);
     expect(dersler[0]).toMatchObject({ ogretmenAd: "Veli Öğretmeni", durum: "onaylandi", katilim: null, tur: "grup", sureDk: 60 });
-    expect(Object.keys(dersler[0]!).sort()).toEqual(["baglantiAcilisAt", "baslangicAt", "bitisAt", "durum", "id", "katilim", "kursAd", "ogretmenAd", "sureDk", "tur"]);
+    expect(Object.keys(dersler[0]!).sort()).toEqual(["baglantiAcilisAt", "baslangicAt", "bitisAt", "durum", "id", "iptalEdilebilir", "iptalSonuAt", "katilim", "kayitAlinabilir", "kayitBitisAt", "kursAd", "ogretmenAd", "planItirazEdilebilir", "sureDk", "tur"]);
     expect(y.json().sunucuSaati).toBeTruthy();
     expect((await istek("GET", `/cocuklarim/${kendi}/program?kapsam=gecmis`, v.u)).json().dersler).toEqual([]);
     for (const id of [yabanci, yetiskin, biten, randomUUID(), "kotu-kimlik"]) expect((await istek("GET", `/cocuklarim/${id}/program`, v.u)).statusCode, id).toBe(404);
@@ -147,7 +147,7 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     expect((await istek("GET", `/cocuklarim/${kendi}/program?kapsam=x`, v.u)).statusCode).toBe(400);
   });
 
-  it("ödemeler: yalnız durum ve tutar; dekont/referans/ret nedeni yok; başkasının çocuğu 404; onay sonrası durum güncellenir", async () => {
+  it("ödemeler: sabit alan kümesi; dekontun kendisi/referans/ret nedeni yok; başkasının çocuğu 404; onay sonrası durum güncellenir", async () => {
     const brans = (await istek("POST", "/branslar", r.yonetici!, { ad: benzersiz("Branş") })).json().brans as { id: string };
     const v = await veli(); const baska = await veli();
     const c = await cocuk("Odeme", "2014-01-01");
@@ -159,13 +159,13 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     expect(y.statusCode, y.body).toBe(200);
     expect(y.json().odemeler).toHaveLength(1);
     expect(y.json().odemeler[0]).toMatchObject({ dersSayisi: 4, dersTuru: "grup", tutarKurus: 120_000, yontem: "elden", durum: "bekleniyor" });
-    expect(Object.keys(y.json().odemeler[0]).sort()).toEqual(["dersSayisi", "dersTuru", "durum", "id", "olusmaAt", "tutarKurus", "yontem"]);
+    expect(Object.keys(y.json().odemeler[0]).sort()).toEqual(["araNot", "dekontVar", "dersSayisi", "dersTuru", "durum", "eslestirmeKodu", "id", "kartlaOdenebilir", "olusmaAt", "tutarKurus", "yontem"]);
     expect(y.body).not.toContain("GizliNot");
     const on = await istek("POST", `/odemeler/${s.json().satis.odeme.id}/onayla`, r.finans!, {});
     expect(on.statusCode, on.body).toBe(200);
     expect((await istek("GET", `/cocuklarim/${c}/odemeler`, v.u)).json().odemeler[0].durum).toBe("basarili");
     expect((await istek("GET", `/cocuklarim/${c}/odemeler`, baska.u)).statusCode).toBe(404);
-    // veli yalnız okur: çocuk uçlarında yazma yolu yok
+    // veli ödeme kaydı oluşturamaz
     expect([403, 404]).toContain((await istek("POST", `/cocuklarim/${c}/odemeler`, v.u, {})).statusCode);
   });
 });

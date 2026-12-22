@@ -103,3 +103,12 @@ GRANT UPDATE (hesap_sahibi, banka_adi, iban, surum, guncelleyen_id, guncelleme_a
 REVOKE ALL ON kimlik.parola_baglantisi FROM akademi_app;
 GRANT SELECT, INSERT ON kimlik.parola_baglantisi TO akademi_app;
 GRANT UPDATE (bitis_at, kullanildi_at) ON kimlik.parola_baglantisi TO akademi_app;
+-- Veli islemleri (0032): iki RLS yardimcisi.
+GRANT EXECUTE ON FUNCTION ders.rls_veli_randevu(uuid), ders.rls_veli_odeme(uuid) TO akademi_app;
+-- Yasal metinler ve ders kaydi (0033): metin yalniz eklenir ve okunur; onay yalniz okunur (yazim DEFINER metin_onayla). ders_kaydi tablosuna hic yetki yok (baglanti yalniz DEFINER islevden).
+-- kayit_izni_gecerli ve kayit_izni_eksik ic islevdir, uygulama rolune acilmaz.
+REVOKE ALL ON kimlik.yasal_metin, kimlik.metin_onayi, ders.ders_kaydi FROM akademi_app;
+GRANT SELECT, INSERT ON kimlik.yasal_metin TO akademi_app;
+GRANT SELECT ON kimlik.metin_onayi TO akademi_app;
+GRANT EXECUTE ON FUNCTION kimlik.yasal_metin_surumu(text), kimlik.kayit_izni_verebilir(uuid), kimlik.metin_onayla(text, integer, uuid, text), ders.kayit_durumu(uuid),
+  ders.ders_kaydi_yaz(uuid, text), ders.ders_kaydi_kaldir(uuid), ders.ders_kaydi_ac(uuid), ders.ders_kaydi_bitisi(uuid), ders.kayit_alinabilir(uuid), ders.ders_kayitlarini_temizle() TO akademi_app;
