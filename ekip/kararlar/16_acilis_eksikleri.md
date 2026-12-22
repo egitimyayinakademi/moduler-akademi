@@ -1,6 +1,6 @@
 # Açılış eksikleri: ders bağlantısı, ilk sayfa, banka bilgisi, şifre (22 Ara 2026)
 
-Dayanak: rapor 19 madde 1-4; G-16, karar 04/24, 04/35, 09, L-32. Migrasyon **0031** (`db/migrations/0031_acilis_eksikleri.up.sql`, gerekçeleri başında) + `db/grants/akademi_app.sql`. **Canlıya uygulanmadı.** Aşağıdaki seçimler geliştirmede yapıldı, kullanıcı onayından geçmedi; hepsi geri alınabilir.
+Dayanak: rapor 19 madde 1-4; G-16, karar 04/24, 04/35, 09, L-32. Migrasyon **0031** (`db/migrations/0031_acilis_eksikleri.up.sql`, gerekçeleri başında) + `db/grants/akademi_app.sql`. **Canlıya 22 Ara 2026'da alındı.** Aşağıdaki seçimler geliştirmede yapıldı, kullanıcı onayından geçmedi; hepsi geri alınabilir.
 
 ## Ders bağlantısı
 - Uçlar: `POST /randevularim/:id/baglanti` (öğrenci), `POST /cocuklarim/:id/dersler/:randevuId/baglanti` (veli), `POST /ogretmen/dersler/:id/baglanti`. Liste ve ayrıntı bağlantıyı döndürmez, yalnız `baglantiAcilisAt` / `eylemler.derseGir` taşır. Değer denetime, günlüğe, idempotency kaydına yazılmaz.
@@ -26,8 +26,8 @@ Dayanak: rapor 19 madde 1-4; G-16, karar 04/24, 04/35, 09, L-32. Migrasyon **003
 - E-postası ya da telefonu değişen hesapta kodla yenileme, kişi kendi şifresiyle yeniden girene kadar kapalıdır: iletişimi değiştirebilen personel kodu kendine çekemez.
 - Personel hesabı kod kapalıyken şifresini yenileyemez; oturumdayken değiştirebilir.
 
-## Canlıya alırken (ayrı onay ister)
-Yedek, 0031, grants, api ve web imajı. Sonra Ayarlar'dan banka bilgisi girilir.
+## Canlı
+Yedek, 0031, grants, api ve web imajı uygulandı (22 Ara 2026, kod b100fd0). Kalan: Ayarlar'dan banka bilgisi girilir.
 
 ## Gözden geçirme (ayrı tur, güvenlik/yetki/para)
 Bakılan: üç bağlantı ucunun sahipliği ve kapısı, `planItirazi` ile bağlantı alma yarışı (satır kilidi sıralar), DEFINER işlevler ve kolon yetkileri, kod/bağlantı tüketimi ve oturum kapatma, hesap numaralandırma, bağlantı şeması (yalnız https, izinli alan adları), IBAN'ın iz ve günlüğe sızması. Açık bulgu yok. Kalan risk: kodla yenileme, posta kutusu ele geçirilen hesabı (personel dahil) korumaz. Gözden geçiren kodu yazanla aynıdır.
