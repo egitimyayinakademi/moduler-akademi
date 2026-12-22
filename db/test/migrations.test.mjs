@@ -1146,6 +1146,51 @@ describe('migrasyon calistirici', () => {
     });
   });
 
+  describe('0031 acilis eksikleri', () => {
+    let db;
+    before(async () => { db = new PGlite({ extensions: { btree_gist } }); await yukari(adaptor(db), mig); });
+    after(async () => { await db.close(); });
+    const kisi = async (parola = 'x') => (await db.query(`INSERT INTO kimlik.kullanici (telefon, eposta, parola_hash, ad, soyad, durum)
+      VALUES ('+90' || (5000000000 + floor(random()*4e9))::bigint, gen_random_uuid() || '@ornek.test', $1, 'A', 'B', 'aktif') RETURNING id`, [parola])).rows[0].id;
+
+    test('banka bilgisi tek ve bos satir; uc alan birlikte dolu ya da bos; yalniz TR IBAN bicimi', async () => {
+      assert.deepEqual((await db.query(`SELECT hesap_sahibi, banka_adi, iban, surum FROM paket.banka_bilgisi`)).rows, [{ hesap_sahibi: null, banka_adi: null, iban: null, surum: 1 }]);
+      await hataVerir(db, `INSERT INTO paket.banka_bilgisi (id) VALUES (2)`, /banka_bilgisi_id_check/);
+      await hataVerir(db, `UPDATE paket.banka_bilgisi SET hesap_sahibi = 'Test Akademi'`, /banka_bilgisi_butun/);
+      await hataVerir(db, `UPDATE paket.banka_bilgisi SET hesap_sahibi = 'Test Akademi', banka_adi = 'Banka', iban = 'DE89370400440532013000'`, /iban_check/);
+      await db.query(`UPDATE paket.banka_bilgisi SET hesap_sahibi = 'Test Akademi', banka_adi = 'Banka', iban = 'TR330006100519786457841326'`);
+    });
+
+    test('iletisim degisince an yazilir (parolasi olan hesap), sifre degisince ve baglanti uretilince hesap sahibine bildirim', async () => {
+      const u = await kisi(); const davetli = await kisi(null).catch(() => null);
+      const an = async (id) => (await db.query(`SELECT iletisim_degisti_at AS a FROM kimlik.kullanici WHERE id = $1`, [id])).rows[0].a;
+      await db.query(`UPDATE kimlik.kullanici SET ad = 'C', eposta = eposta WHERE id = $1`, [u]);
+      assert.equal(await an(u), null);
+      await db.query(`UPDATE kimlik.kullanici SET eposta = 'yeni-' || eposta WHERE id = $1`, [u]);
+      assert.ok(await an(u));
+      if (davetli) { await db.query(`UPDATE kimlik.kullanici SET eposta = 'yeni-' || eposta WHERE id = $1`, [davetli]); assert.equal(await an(davetli), null); }
+      await db.query(`UPDATE kimlik.kullanici SET parola_hash = 'y' WHERE id = $1`, [u]);
+      const y = await kisi();
+      await db.query(`INSERT INTO kimlik.parola_baglantisi (kullanici_id, belirtec_ozet, olusturan_id, bitis_at) VALUES ($1, repeat('a', 64), $2, now() + interval '1 day')`, [u, y]);
+      const { rows } = await db.query(`SELECT olay, hedef_yol FROM bildirim.bildirim WHERE alici_id = $1 ORDER BY olay`, [u]);
+      assert.deepEqual(rows, [{ olay: 'hesap.sifre_baglantisi', hedef_yol: '/sifre' }, { olay: 'hesap.sifre_degisti', hedef_yol: '/sifre' }]);
+      await hataVerir(db, `INSERT INTO kimlik.parola_baglantisi (kullanici_id, belirtec_ozet, olusturan_id, bitis_at) VALUES ('${u}', repeat('b', 64), '${u}', now())`, /parola_baglantisi_baskasina/);
+    });
+
+    test('yeni izin yalniz Super ve Yonetici; DEFINER islevler PUBLIC\'e kapali; kimliksiz cagri iz yazmaz', async () => {
+      const { rows } = await db.query(`SELECT rol_kod FROM kimlik.rol_izin WHERE izin_kod = 'hesap.parola_baglantisi' ORDER BY 1`);
+      assert.deepEqual(rows.map((r) => r.rol_kod), ['super_yonetici', 'yonetici']);
+      for (const f of ['ders.baglanti_alindi(uuid)', 'bildirim.parola_degisti()', 'bildirim.parola_baglantisi_uretildi()']) {
+        assert.equal((await db.query(`SELECT has_function_privilege('public', '${f}', 'EXECUTE') AS p`)).rows[0].p, false, f);
+      }
+      const { rows: [p] } = await db.query(`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi) VALUES ('O', 'O', '2000-01-01') RETURNING id`);
+      const r = await randevuOlustur(db, p.id);
+      await db.query(`UPDATE ders.ders_oturumu SET baslangic_at = now() + interval '10 minutes', bitis_at = now() + interval '70 minutes', rezervasyon_kapanis_at = now() WHERE id = $1`, [r.oturumId]);
+      assert.equal((await db.query(`SELECT ders.baglanti_alindi($1) AS v`, [r.randevuId])).rows[0].v, false);
+      assert.equal((await db.query(`SELECT baglanti_alindi_at AS a FROM ders.randevu WHERE id = $1`, [r.randevuId])).rows[0].a, null);
+    });
+  });
+
   test('down dosyalari ters sirada uygulanir; sema temizlenir; tekrar up calisir', async () => {
     assert.deepEqual(await asagi(a, mig, { hedef: '0000' }), [...SURUMLER].reverse());
     assert.deepEqual(await sema(db), []);
