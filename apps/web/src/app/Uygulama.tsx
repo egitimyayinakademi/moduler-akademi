@@ -2,6 +2,7 @@ import { Component, Fragment, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { davetEkrani } from "../features/davet";
 import { girisEkrani } from "../features/giris";
+import { sifreEkrani, sifreYenileEkrani, unuttumEkrani } from "../features/sifre";
 import { kayitliEkranlar, type EkranTanimi } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
 import { Kabuk } from "./Kabuk";
@@ -47,10 +48,10 @@ function EkranGorunumu({ ekran }: { ekran: EkranTanimi }) {
 }
 
 /** Oturumdan bağımsız, kabuksuz: belirteç adres çubuğunda oturum yanıtını beklemez. */
-function DavetKapisi() {
+function KabuksuzEkran({ ekran }: { ekran: EkranTanimi }) {
   const yerlesim = useYerlesim();
-  const Gorunum = yerlesim === "mobile" ? davetEkrani.mobile : davetEkrani.web;
-  const Saglayici = davetEkrani.saglayici ?? Fragment;
+  const Gorunum = yerlesim === "mobile" ? ekran.mobile : ekran.web;
+  const Saglayici = ekran.saglayici ?? Fragment;
   return <Saglayici><Gorunum /></Saglayici>;
 }
 
@@ -73,6 +74,7 @@ function OturumluRotalar() {
   return (
     <Routes>
       <Route path={girisEkrani.yol} element={<Navigate to={ilk} replace />} />
+      <Route path={unuttumEkrani.yol} element={<Navigate to={sifreEkrani.yol} replace />} />
       <Route element={<Kabuk />}>
         <Route index element={<Navigate to={ilk} replace />} />
         {ESKI_ACILIS_YOLLARI.filter((yol) => yol !== ilk && !menuOgesiBul(kullanici, yol)).map((yol) => <Route key={`eski${yol}`} path={yol} element={<Navigate to={ilk} replace />} />)}
@@ -94,7 +96,7 @@ function GirisKapisi({ neden }: { neden: OturumYokNedeni }) {
   const Gorunum = yerlesim === "mobile" ? girisEkrani.mobile : girisEkrani.web;
   return (
     <>
-      {neden === "cikis" && pathname !== "/" && <Navigate to="/" replace />}
+      {neden === "cikis" && pathname !== "/" && pathname !== girisEkrani.yol && <Navigate to="/" replace />}
       <Gorunum />
     </>
   );
@@ -103,7 +105,8 @@ function GirisKapisi({ neden }: { neden: OturumYokNedeni }) {
 export function Uygulama() {
   const { durum, yenidenYukle } = useOturumBaglami();
   const { pathname } = useLocation();
-  if (pathname === davetEkrani.yol) return <DavetKapisi />;
+  if (pathname === davetEkrani.yol) return <KabuksuzEkran ekran={davetEkrani} />;
+  if (pathname === sifreYenileEkrani.yol) return <KabuksuzEkran ekran={sifreYenileEkrani} />;
   switch (durum.durum) {
     case "yukleniyor":
       return (
@@ -119,6 +122,7 @@ export function Uygulama() {
         </div>
       );
     case "yok":
+      if (pathname === unuttumEkrani.yol) return <KabuksuzEkran ekran={unuttumEkrani} />;
       return <GirisKapisi neden={durum.neden} />;
     case "var":
       return <OturumluRotalar />;

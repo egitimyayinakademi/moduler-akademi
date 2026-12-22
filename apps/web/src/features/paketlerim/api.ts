@@ -1,7 +1,7 @@
 import type { BankaBilgisi, KartOdemeBaslatYaniti, IadeOnizlemeGorunumu, OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu } from "@akademi/shared";
-import { ibanGecerliMi } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
+import { bankaCoz } from "../banka/api";
 
 export type { BankaBilgisi, IadeOnizlemeGorunumu, OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu };
 
@@ -15,11 +15,8 @@ const dizi = <T,>(y: unknown, alan: string): T[] => {
 export const paketlerimApi = {
   paketler: async (s: AbortSignal) => dizi<OgrenciPaketGorunumu>(await apiGet("/paketlerim", s), "paketler"),
   odemeler: async (s: AbortSignal): Promise<{ odemeler: OgrenciOdemeGorunumu[]; banka: BankaBilgisi | null }> => {
-    const y = await apiGet<{ banka?: Partial<BankaBilgisi> | null }>("/odemelerim", s);
-    const b = y?.banka;
-    // Eksik ya da biçimsiz banka bilgisi hiç gösterilmez: yanlış hesaba para gitmesindense "akademiden isteyin" yazılır.
-    const banka = b && typeof b.hesapSahibi === "string" && typeof b.bankaAdi === "string" && typeof b.iban === "string" && ibanGecerliMi(b.iban) ? (b as BankaBilgisi) : null;
-    return { odemeler: dizi<OgrenciOdemeGorunumu>(y, "odemeler"), banka };
+    const y = await apiGet<{ banka?: unknown }>("/odemelerim", s);
+    return { odemeler: dizi<OgrenciOdemeGorunumu>(y, "odemeler"), banka: bankaCoz(y?.banka) };
   },
   iadeler: async (s: AbortSignal) => dizi<OgrenciIadeTalebiGorunumu>(await apiGet("/iade-taleplerim", s), "iadeler"),
   onizle: async (paketId: string, ders: number | null, s: AbortSignal): Promise<IadeOnizlemeGorunumu> => {

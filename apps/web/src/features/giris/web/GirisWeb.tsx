@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Bildirim, Dugme, Girdi } from "../../../ui";
 import { useGiris, KOD_UZUNLUGU } from "../hooks";
 
@@ -54,6 +55,7 @@ export function GirisWeb() {
               }
             />
             <Dugme type="submit" className="gw-ana" mesgul={g.mesgul} mesgulMetni="Kontrol ediliyor…">Devam et</Dugme>
+            <Link className="gw-unuttum" to="/sifremi-unuttum">Şifremi unuttum</Link>
           </form>
         ) : (
           <form key="kod" className="gw-form" noValidate onSubmit={(e) => void g.kodGonder(e)} aria-busy={g.mesgul}>

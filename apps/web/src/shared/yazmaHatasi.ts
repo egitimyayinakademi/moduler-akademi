@@ -17,6 +17,9 @@ const KURALLAR: Record<string, string> = {
   KODLAMA_GECERSIZ: "Dosya UTF-8 olarak kaydedilmeli. Tablo programında “CSV UTF-8” seçip yeniden kaydedin.",
   SATIR_SINIRI: "Dosyada en çok 5000 satır olabilir. Dosyayı bölün.",
   BOS_DOSYA: "Dosya boş görünüyor.",
+  // Şifre yenileme bağlantısı (kararlar/16)
+  HESAP_UYGUN_DEGIL: "Bu kişinin açık bir hesabı yok. Davet bekliyorsa daveti yenileyin.",
+  PERSONEL_HESABI: "Bu kişinin personel rolü de var. Personel hesabı için buradan şifre bağlantısı oluşturulamaz.",
   DAVET_DURUMU_UYGUN_DEGIL: "Bu hesap davet beklemiyor, yeni davet oluşturulamaz.",
 };
 

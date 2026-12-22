@@ -45,6 +45,13 @@ export const DAVET_UYARISI = "Bu bağlantı bir daha gösterilmez. Kişisel kana
 
 /** Belirteç adresin parçasında: sunucu günlüğüne ve Referer'a düşmez. Bu değer depolanmaz, yazılmaz. */
 export const davetBaglantisi = (belirtec: string) => `${window.location.origin}/davet#${belirtec}`;
+export const sifreBaglantisi = (belirtec: string) => `${window.location.origin}/sifre-yenile#${belirtec}`;
+
+/** Öğretmen, öğrenci ve veli için aynı onay özeti. */
+export const sifreBaglantisiOzeti = (adSoyad: string) => ({
+  baslik: "Şifre yenileme bağlantısı", onayMetni: "Bağlantı oluştur",
+  satirlar: [`${adSoyad} bu bağlantıyla yeni şifre belirler. Bağlantı 24 saat geçerlidir, bir kez kullanılır.`, "Bağlantıyı alan hesaba girebilir: isteyenin gerçekten bu kişi olduğundan emin olun. Hesap sahibine bildirim gider."],
+});
 
 export interface EkleFormu {
   adSoyad: string;

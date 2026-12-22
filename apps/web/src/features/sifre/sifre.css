@@ -1,0 +1,7 @@
+/* Şifre ekranları. Oturumsuz ekranlar giriş ekranının gw-/gm- düzenini kullanır. */
+.sf-sayfa { max-width: 480px; }
+.sfw-form { display: grid; gap: 16px; margin-top: 12px; }
+.sfm-form { display: grid; gap: 18px; }
+.gw-unuttum { justify-self: start; color: var(--mi); font-weight: 600; text-underline-offset: 3px; }
+.gm-unuttum { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-weight: 600; text-underline-offset: 3px; justify-self: start; }
+a.gm-geri { display: inline-flex; align-items: center; }

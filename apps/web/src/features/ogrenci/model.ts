@@ -1,6 +1,7 @@
 import { adSoyadSemasi, bugunTR, dogumTarihiSemasi, kayitKurali, telefonNormalize, yasSinifi, type KayitKurali, type OgrenciIsKalemi, type YasSinifi } from "@akademi/shared";
 import type { IslemOzeti } from "../../app/hassasIslem";
 import type { EtiketTonu } from "../../ui";
+import { sifreBaglantisiOzeti } from "../personel/katalog";
 import type { KayitGovdesi, OgrenciSatiri, VeliGirdisi } from "./api";
 
 export const SINIF_METNI: Record<YasSinifi, string> = { yas_13_alti: "13 yaş altı", yas_13_17: "13-17 yaş", yas_18_ustu: "18 yaş ve üstü" };
@@ -149,6 +150,8 @@ export type OgrenciIslemi =
   | { tur: "iletisim"; ogrenci: Kisi; eposta: string; telefon: string; kodHedefiDegisir: boolean }
   | { tur: "dogum"; ogrenci: Kisi; dogumTarihi: string; eskiSinif: YasSinifi }
   | { tur: "davet"; ogrenci: Kisi }
+  | { tur: "sifre"; ogrenci: Kisi }
+  | { tur: "veliSifre"; veli: { veliId: string; adSoyad: string } }
   | { tur: "birincil"; ogrenci: Kisi; veli: { veliId: string; adSoyad: string } }
   | { tur: "kapat"; ogrenci: Kisi; veli: { veliId: string; adSoyad: string } }
   | { tur: "veliTel"; veli: { veliId: string; adSoyad: string }; telefon: string };
@@ -176,6 +179,10 @@ export function islemOzeti(i: OgrenciIslemi): IslemOzeti {
     }
     case "davet":
       return { baslik: "Daveti yenile", onayMetni: "Yeni bağlantı oluştur", satirlar: [`${i.ogrenci.adSoyad} için yeni davet bağlantısı oluşturulacak; önceki bağlantı geçersiz olur.`, "Bağlantı bir sonraki ekranda bir kez gösterilir."] };
+    case "sifre":
+      return sifreBaglantisiOzeti(i.ogrenci.adSoyad);
+    case "veliSifre":
+      return sifreBaglantisiOzeti(i.veli.adSoyad);
     case "birincil":
       return { baslik: "Birincil veliyi değiştir", onayMetni: "Birincil veli yap", satirlar: [`${i.veli.adSoyad} birincil veli olur; giriş kodu (kendi numarası yoksa) ona gider.`, "Öğrencinin açık oturumları kapanır, bekleyen kodlar geçersiz olur. Yalnız yönetici yapar."] };
     case "kapat":

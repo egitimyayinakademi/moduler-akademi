@@ -1,6 +1,6 @@
 import { adSoyadSemasi, dersBaglantisiSemasi, telefonNormalize } from "@akademi/shared";
 import type { IslemOzeti } from "../../app/hassasIslem";
-import { durumBilgisi } from "../personel/katalog";
+import { durumBilgisi, sifreBaglantisiOzeti } from "../personel/katalog";
 import type { Ogretmen, YeniOgretmen } from "./api";
 
 /** Gösterilen durum: öğretmenlik pasifse Pasif, değilse hesabın durumu. */
@@ -77,6 +77,7 @@ export type OgretmenIslemi =
   | { tur: "bilgi"; ogretmen: Ogretmen; adSoyad: string; sabitLink: string | null; odaDegisti: boolean }
   | { tur: "iletisim"; ogretmen: Ogretmen; eposta: string; telefon: string }
   | { tur: "davet"; ogretmen: Ogretmen }
+  | { tur: "sifre"; ogretmen: Ogretmen }
   | { tur: "pasif"; ogretmen: Ogretmen };
 
 export function islemOzeti(i: OgretmenIslemi): IslemOzeti {
@@ -91,6 +92,8 @@ export function islemOzeti(i: OgretmenIslemi): IslemOzeti {
       return { baslik: "İletişimi düzelt", onayMetni: "İletişimi güncelle", satirlar: ["Bu hesabın açık oturumları kapanır, bekleyen kodlar geçersiz olur. Denetim kaydına yazılır."] };
     case "davet":
       return { baslik: "Daveti yenile", onayMetni: "Yeni bağlantı oluştur", satirlar: [`${i.ogretmen.adSoyad} için yeni davet bağlantısı oluşturulacak; önceki bağlantı geçersiz olur.`, "Bağlantı bir sonraki ekranda bir kez gösterilir."] };
+    case "sifre":
+      return sifreBaglantisiOzeti(i.ogretmen.adSoyad);
     case "pasif":
       return { baslik: "Öğretmeni pasifleştir", onayMetni: "Pasifleştir", satirlar: [`${i.ogretmen.adSoyad} yeni derse atanamaz, açık oturumları kapanır.`, "Personel rolü de varsa yalnız öğretmenliği biter. Geçmiş kayıtları silinmez."] };
   }

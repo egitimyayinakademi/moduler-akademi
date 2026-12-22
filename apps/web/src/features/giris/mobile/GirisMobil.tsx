@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Bildirim, Dugme, Girdi } from "../../../ui";
 import { useGiris, KOD_UZUNLUGU } from "../hooks";
 
@@ -54,6 +55,7 @@ export function GirisMobil() {
               </button>
             }
           />
+          <Link className="gm-unuttum" to="/sifremi-unuttum">Şifremi unuttum</Link>
           <div className="gm-eylem">
             <Dugme type="submit" tam className="gm-ana" mesgul={g.mesgul} mesgulMetni="Kontrol ediliyor…">Devam et</Dugme>
           </div>

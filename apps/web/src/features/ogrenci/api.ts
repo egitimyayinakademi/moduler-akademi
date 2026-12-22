@@ -1,4 +1,5 @@
 import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi } from "@akademi/shared";
+import { parolaBaglantisiIste } from "../personel/api";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
@@ -57,6 +58,8 @@ export const ogrenciApi = {
   },
   veliAra: async (telefon: string): Promise<VeliAramaSonucu> => coz<VeliAramaSonucu>(aramaSemasi, (await apiPost<{ sonuc?: unknown }>("/veliler/ara", { telefon }))?.sonuc),
   veliEkle: (id: string, veli: VeliGirdisi) => apiPost(yol(id, "/veliler"), { veli }),
+  sifreBaglantisi: (id: string, gerekce: string) => parolaBaglantisiIste(yol(id), gerekce),
+  veliSifreBaglantisi: (veliId: string, gerekce: string) => parolaBaglantisiIste(`/veliler/${encodeURIComponent(veliId)}`, gerekce),
   davetYenile: async (id: string): Promise<string> => {
     const b = belirtecOku(await apiPost<{ davetBelirteci?: unknown }>(yol(id, "/davet")));
     if (!b) throw new ApiHata("BILINMEYEN");

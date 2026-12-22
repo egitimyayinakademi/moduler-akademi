@@ -63,9 +63,9 @@ function Katmanlar() {
     <>
       <HassasAkis akis={o.akis} kabuk="pencere" ozetle={islemOzeti} />
       {d && (
-        <Pencere etiket="Davet bağlantısı">
+        <Pencere etiket={d.sifre ? "Şifre yenileme bağlantısı" : "Davet bağlantısı"}>
           <div className="onay">
-            <DavetIcerigi adSoyad={d.adSoyad} baglanti={d.baglanti} />
+            <DavetIcerigi adSoyad={d.adSoyad} baglanti={d.baglanti} sifre={d.sifre} />
             <div className="onay-eylem-web">
               <Dugme data-ilk-odak="" onClick={() => void o.davet.kopyala()}>Kopyala</Dugme>
               <Dugme tur="metin" onClick={o.davet.kapat}>Kapat</Dugme>

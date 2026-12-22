@@ -25,6 +25,15 @@ export const EYLEMLER: Record<string, { metin: string; ton: EtiketTonu }> = {
   "oturum.yeniden_dogrulama_basarili": { metin: "Güvenlik onayı verildi", ton: "ok" },
   "oturum.yeniden_dogrulama_basarisiz": { metin: "Güvenlik onayı başarısız", ton: "sorun" },
   "oturum.sinir_asildi": { metin: "Deneme sınırı aşıldı", ton: "sorun" },
+  "oturum.parola_kodu_gonderildi": { metin: "Şifre yenileme kodu gönderildi", ton: "notr" },
+  "oturum.parola_kodu_gonderilmedi": { metin: "Şifre yenileme kodu gönderilmedi", ton: "uyari" },
+  "oturum.parola_yenilendi": { metin: "Şifre yenilendi", ton: "uyari" },
+  "oturum.parola_yenileme_basarisiz": { metin: "Şifre yenileme başarısız", ton: "sorun" },
+  "oturum.parola_degisti": { metin: "Şifre değiştirildi", ton: "uyari" },
+  "oturum.parola_degistirme_basarisiz": { metin: "Şifre değiştirme başarısız", ton: "sorun" },
+  "hesap.parola_baglantisi_olusturuldu": { metin: "Şifre yenileme bağlantısı oluşturuldu", ton: "uyari" },
+  "banka_bilgisi.guncellendi": { metin: "Havale bilgileri değişti", ton: "uyari" },
+  "randevu.baglanti_goruntulendi": { metin: "Ders bağlantısı alındı", ton: "notr" },
   "oturum.davet_basarisiz": { metin: "Davet kullanılamadı", ton: "sorun" },
 };
 
@@ -35,6 +44,7 @@ export const NESNE_TURLERI: Record<string, string> = {
   ice_aktarim: "İçe aktarma",
   kullanici: "Kullanıcı",
   oturum: "Giriş oturumu",
+  banka_bilgisi: "Havale bilgileri",
 };
 
 export const nesneTurMetni = (kod: string | null) => (kod ? NESNE_TURLERI[kod] ?? "Diğer kayıt" : "");
@@ -58,6 +68,17 @@ const NEDEN_METNI: Record<string, string> = {
   giris_ip: "adres başına giriş sınırı",
   kod_ip: "adres başına kod sınırı",
   yeniden_hesap: "hesap başına güvenlik onayı sınırı",
+  parola_ip: "adres başına şifre yenileme sınırı",
+  parola_hesap: "hesap başına şifre yenileme sınırı",
+  bilinmeyen_eposta: "e-posta kayıtlı değil",
+  rolsuz: "hesabın rolü yok",
+  kod_hedefi_yok: "kod gönderilecek kendi numarası ya da adresi yok",
+  telefon_yok: "telefon kayıtlı değil",
+  eposta_yok: "e-posta kayıtlı değil",
+  kod_kilidi: "çok fazla yanlış kod girilmiş",
+  gonderim_hatasi: "gönderim başarısız",
+  kod: "kod yanlış",
+  personel_hesabi: "personel hesabı",
   davet_ip: "adres başına davet sınırı",
   giris_kodu_kapali: "giriş kodu geçici olarak kapalı",
   bilinmeyen: "bağlantı tanınmadı",

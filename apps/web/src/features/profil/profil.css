@@ -8,3 +8,4 @@
 .pf-alt { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 .pf-liste { list-style: none; margin: 0; padding: 0; }
 .pf-liste li { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: var(--tap); }
+.pf-sifre { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-weight: 600; text-underline-offset: 3px; }

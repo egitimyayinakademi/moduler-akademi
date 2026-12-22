@@ -89,8 +89,8 @@ function Katmanlar() {
       <HassasAkis akis={o.akis} kabuk="alt-sayfa" ozetle={islemOzeti} />
       {/* Tek seferlik: Escape, perde ve geri tuşu kapatmaz. */}
       {d && (
-        <AltSayfa etiket="Davet bağlantısı">
-          <DavetIcerigi adSoyad={d.adSoyad} baglanti={d.baglanti} />
+        <AltSayfa etiket={d.sifre ? "Şifre yenileme bağlantısı" : "Davet bağlantısı"}>
+          <DavetIcerigi adSoyad={d.adSoyad} baglanti={d.baglanti} sifre={d.sifre} />
           <div className="onay-eylem-mobil">
             <Dugme tam data-ilk-odak="" onClick={() => void o.davet.paylas()}>Paylaş</Dugme>
             <Dugme tur="metin" tam onClick={o.davet.kapat}>Kapat</Dugme>

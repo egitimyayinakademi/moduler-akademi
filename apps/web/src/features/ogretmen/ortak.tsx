@@ -65,12 +65,12 @@ export function OdaAlani({ deger, hata, degistir }: { deger: string; hata?: stri
 }
 
 /** Personel kalıbı: tek seferlik bağlantı metni; Escape ve perde kapatmaz. Kabuk ve eylem görünümde. */
-export function DavetIcerigi({ adSoyad, baglanti }: { adSoyad: string; baglanti: string }) {
+export function DavetIcerigi({ adSoyad, baglanti, sifre }: { adSoyad: string; baglanti: string; sifre: boolean }) {
   const o = useOgretmenler();
   return (
     <>
-      <h2>Davet bağlantısı</h2>
-      <p>{adSoyad} bu bağlantıyla şifresini belirler.</p>
+      <h2>{sifre ? "Şifre yenileme bağlantısı" : "Davet bağlantısı"}</h2>
+      <p>{adSoyad} bu bağlantıyla {sifre ? "yeni şifre" : "şifresini"} belirler.</p>
       <p className="sonuc pd-uyari">Bu bağlantı bir daha gösterilmez. Kişisel kanaldan iletin.</p>
       <p className="pd-baglanti">{baglanti}</p>
       {o.davet.kopya === "tamam" && <Bildirim ton="ok">Bağlantı kopyalandı.</Bildirim>}
@@ -93,6 +93,7 @@ export function HesapEylemleri({ ogretmen, tam }: { ogretmen: Ogretmen; tam?: bo
       <Dugme tur="metin" tam={t} disabled={!o.cevrimici} mesgul={o.okunuyor} mesgulMetni="Açılıyor…" onClick={() => void o.bilgiAc(ogretmen)}>Bilgileri düzenle</Dugme>
       <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.iletisimAc(ogretmen)}>İletişimi düzelt</Dugme>
       {ogretmen.hesapDurumu === "davet_bekliyor" && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "davet", ogretmen })}>Daveti yenile</Dugme>}
+      {o.sifreBaglantisi && ogretmen.hesapDurumu === "aktif" && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "sifre", ogretmen })}>Şifre yenileme bağlantısı</Dugme>}
       <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "pasif", ogretmen })}>Pasifleştir</Dugme>
     </>
   );

@@ -6,7 +6,7 @@ import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorg
 import { surumCakismasiMi, yazmaHataMetni } from "../../shared/yazmaHatasi";
 import { kursApi } from "../kurs/api";
 import { personelApi } from "../personel/api";
-import { davetBaglantisi } from "../personel/katalog";
+import { davetBaglantisi, sifreBaglantisi } from "../personel/katalog";
 import { ogretmenApi, type Ogretmen, type OgretmenAyrintisi } from "./api";
 import { AD_METNI, adGecerli, BAGLANTI_METNI, baglantiGecerli, BOS_FORM, bransDenetle, EPOSTA_METNI, epostaGecerli, ekleGovdesi, kisiDenetle, TELEFON_METNI, telefonGecerli, type EkleFormu, type FormHatalari, type OgretmenIslemi } from "./model";
 
@@ -18,14 +18,18 @@ export type OgretmenPaneli =
 
 /** Tek seferlik bağlantı ve okunan iletişim yalnız bu bellekte: depolamaya, adrese, önbelleğe, konsola yazılmaz; ekran kapanınca silinir. */
 export function useDavet() {
-  const [davet, setDavet] = useState<{ adSoyad: string; baglanti: string } | null>(null);
+  const [davet, setDavet] = useState<{ adSoyad: string; baglanti: string; sifre: boolean } | null>(null);
   const [kopya, setKopya] = useState<"bos" | "tamam" | "hata">("bos");
   return {
     davet,
     kopya,
     goster: (adSoyad: string, belirtec: string) => {
       setKopya("bos");
-      setDavet({ adSoyad, baglanti: davetBaglantisi(belirtec) });
+      setDavet({ adSoyad, baglanti: davetBaglantisi(belirtec), sifre: false });
+    },
+    sifreGoster: (adSoyad: string, belirtec: string) => {
+      setKopya("bos");
+      setDavet({ adSoyad, baglanti: sifreBaglantisi(belirtec), sifre: true });
     },
     kopyala: async () => {
       if (!davet) return;
@@ -104,6 +108,9 @@ function useOgretmenCekirdek() {
         case "davet":
           davet.goster(i.ogretmen.adSoyad, await ogretmenApi.davetYenile(i.ogretmen.id, gerekce));
           return `${i.ogretmen.adSoyad} için yeni davet oluşturuldu.`;
+        case "sifre":
+          davet.sifreGoster(i.ogretmen.adSoyad, await ogretmenApi.sifreBaglantisi(i.ogretmen.id, gerekce));
+          return `${i.ogretmen.adSoyad} için şifre yenileme bağlantısı oluşturuldu.`;
         case "pasif":
           await ogretmenApi.pasiflestir(i.ogretmen.id, gerekce);
           gecersizKil("ogretmenler");
@@ -179,6 +186,7 @@ function useOgretmenCekirdek() {
     kullaniciId: kullanici.id,
     duzenlenebilir,
     personelSecilebilir,
+    sifreBaglantisi: izinVarMi(kullanici, "hesap.parola_baglantisi"),
     cevrimici,
     liste,
     baglantiYok: liste.baglantiYok || !cevrimici,
