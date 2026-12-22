@@ -1,6 +1,6 @@
 # Plan ile kodun karşılaştırması (22 Ara 2026)
 
-Kapsam: `PLAN.md` MVP-A ve MVP-B (Faz 0-3), `MOBIL_PLAN.md` M1, dilim belgelerindeki "sonra" notları; dal `yayin-faz2`. Yöntem: kod taraması ve sekiz geliştirme hesabından veli, öğrenci, öğretmen ve finansla gerçek tarayıcıda giriş (web ve mobil). **Güncelleme (22 Ara 2026): madde 1-4 yapıldı** (`ekip/kararlar/16_acilis_eksikleri.md`, migrasyon 0031, canlıya alınmadı). Diğer maddeler yapılmadı, kullanıcı kararı bekler.
+Kapsam: `PLAN.md` MVP-A ve MVP-B (Faz 0-3), `MOBIL_PLAN.md` M1, dilim belgelerindeki "sonra" notları; dal `yayin-faz2`. Yöntem: kod taraması ve sekiz geliştirme hesabından veli, öğrenci, öğretmen ve finansla gerçek tarayıcıda giriş (web ve mobil). **Güncelleme (22 Ara 2026): madde 1-4 yapıldı** (`ekip/kararlar/16_acilis_eksikleri.md`, migrasyon 0031, canlıda). Diğer maddeler yapılmadı, kullanıcı kararı bekler.
 
 ## Açılıştan önce gerekli (YAPILDI; tablo tespit anını anlatır)
 | # | Eksik | Kanıt |
