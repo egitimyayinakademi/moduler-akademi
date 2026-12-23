@@ -33,7 +33,7 @@ async function hataVerir(db, sql, parcaMetin) {
 }
 
 /** Beklenen migrasyon listesi (0001..SON_MIGRASYON, boşluksuz). Yeni migrasyon eklenince yalnız SON_MIGRASYON artar. */
-const SON_MIGRASYON = 33;
+const SON_MIGRASYON = 37;
 const SURUMLER = Array.from({ length: SON_MIGRASYON }, (_, i) => String(i + 1).padStart(4, '0'));
 
 let _rvSira = 0;
@@ -465,7 +465,7 @@ describe('migrasyon calistirici', () => {
 
     test('ders semasi tablolari (0012 + 0013 + 0014: randevu, iptal olayi, yoklama; uygunluk/izin 1B yok)', async () => {
       const { rows } = await db.query(`SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema = 'ders' OR table_name = 'ogretmen_profili' ORDER BY 1`);
-      assert.deepEqual(rows.map((r) => r.t), ['ders.brans', 'ders.ders_kaydi', 'ders.ders_oturumu', 'ders.ders_serisi', 'ders.iptal_olayi', 'ders.katilim_gorunumu', 'ders.kurs', 'ders.ogretmen_brans', 'ders.randevu', 'ders.yer_tutma', 'ders.yer_tutma_durumu', 'ders.yoklama', 'kisi.ogretmen_profili']);
+      assert.deepEqual(rows.map((r) => r.t), ['ders.bekleme', 'ders.brans', 'ders.ders_kaydi', 'ders.ders_oturumu', 'ders.ders_serisi', 'ders.iptal_olayi', 'ders.katilim_gorunumu', 'ders.kurs', 'ders.odev', 'ders.odev_durumu', 'ders.ogretmen_brans', 'ders.randevu', 'ders.yer_tutma', 'ders.yer_tutma_durumu', 'ders.yoklama', 'kisi.ogretmen_profili']);
     });
 
     test('izinler: yeni anahtarlar karar 04/21, 04/26, 01/6 ile', async () => {

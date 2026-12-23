@@ -43,6 +43,12 @@ export class OtomatikIsServisi {
     return r?.n ?? 0;
   }
 
+  /** Beklenen derste yer açıldıysa bekleyenlere haber verir, biten bekleme kayıtlarını siler (0035). Dönüş: yeni bildirim sayısı. */
+  async beklemeBildir(): Promise<number> {
+    const [r] = await this.sql<{ n: number }[]>`SELECT bildirim.bekleme_bildir() AS n`;
+    return r?.n ?? 0;
+  }
+
   /** Süresi dolan (ders bitiminden 30 gün sonra) ders kaydı bağlantılarını siler (0033). Dönüş: silinen sayısı. */
   async dersKayitlariniTemizle(): Promise<number> {
     const [r] = await this.sql<{ n: number }[]>`SELECT ders.ders_kayitlarini_temizle() AS n`;

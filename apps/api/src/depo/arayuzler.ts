@@ -1,4 +1,4 @@
-import type { BankaBilgisi, CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgretmenDersKaydi, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -259,6 +259,10 @@ export interface OturumDeposu {
   sonGirisIsaretle(kullaniciId: string, baglam?: Baglam): Promise<void>;
   oturumCoz(belirtecOzet: string, yenidenDogrulamaSn: number): Promise<CozulmusOturum | null>;
   oturumIptal(oturumId: string, baglam?: Baglam): Promise<void>;
+  /** Kullanıcının geçerli oturumları (en çok 50), son kullanım sırasıyla. */
+  acikOturumlar(kullaniciId: string): Promise<{ id: string; istemci: "web" | "mobil"; cihaz: string | null; olusmaAt: string; sonKullanimAt: string }[]>;
+  /** `haric` dışındaki bütün açık oturumları kapatır; kapatılan sayısını döner. */
+  digerOturumlariIptal(kullaniciId: string, haric: string, baglam: Baglam): Promise<number>;
   yenidenDogrulamaIsaretle(oturumId: string, baglam?: Baglam): Promise<void>;
   kullaniciOzeti(kullaniciId: string, baglam?: Baglam): Promise<KullaniciOzeti | null>;
   parolaOzeti(kullaniciId: string): Promise<string | null>;
@@ -644,7 +648,7 @@ export interface RandevuOzetKaydi {
 
 export interface DersBulKaydi {
   oturumId: string; kursId: string; kursAd: string; ogretmenAd: string; baslangicAt: string; bitisAt: string; sureDk: number; tur: "bireysel" | "grup";
-  min: number; max: number; kalanYer: number; rezervasyonKapanisAt: string; benimRandevum: boolean; cakisiyor: boolean;
+  min: number; max: number; kalanYer: number; rezervasyonKapanisAt: string; benimRandevum: boolean; cakisiyor: boolean; beklemede: boolean;
   hakBitisAt: string | null; hakTelafi: boolean; iptalSonuAt: string;
 }
 
@@ -790,6 +794,9 @@ export interface Depolar {
   rapor: RaporDeposu;
   cocuk: CocukDeposu;
   yasal: YasalDeposu;
+  odev: OdevDeposu;
+  bekleme: BeklemeDeposu;
+  duyuru: DuyuruDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -993,6 +1000,10 @@ export interface RaporDeposu {
   tahsilatGunleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuGun[]>;
   tahsilatYontemleri(bas: string, bit: string, tx: AktorTx): Promise<FinansRaporuYontem[]>;
   bekleyenOdemeler(tx: AktorTx): Promise<FinansRaporu["bekleyen"]>;
+  /** Tamamlanan derslerden öğretmen hakedişi (0037). Aralıkta dersi olan ya da etkin olan öğretmenler. */
+  hakedis(bas: string, bit: string, tx: AktorTx): Promise<HakedisSatiri[]>;
+  /** Öğretmen yoksa false. */
+  ucretEkle(g: OgretmenUcretiEkle & { ekleyenId: string }, tx: AktorTx): Promise<boolean>;
 }
 
 // ---- Faz 3 dilim 4: veli paneli (yalnız okuma) ----------------------------------------------------------------------------------------------------
@@ -1026,4 +1037,28 @@ export interface YasalDeposu {
   kayitYaz(oturumId: string, baglanti: string, tx: AktorTx): Promise<void>;
   kayitKaldir(oturumId: string, tx: AktorTx): Promise<boolean>;
   kayitAc(randevuId: string, tx: AktorTx): Promise<string | null>;
+}
+
+// ---- 0034-0036: ödev, bekleme listesi, duyuru (kararlar/18) ---------------------------------------------------------------------------------------
+
+/** Tablolara doğrudan yetki yok: sahiplik ve durum kuralları DB işlevlerinde. */
+export interface OdevDeposu {
+  /** Yetkisiz ya da olmayan ders: null. */
+  oku(oturumId: string, tx: AktorTx): Promise<DersOdevi | null>;
+  /** true: yeni ödev, false: var olan değişti. */
+  yaz(oturumId: string, metin: string, sonTarih: string | null, tx: AktorTx): Promise<boolean>;
+  kaldir(oturumId: string, tx: AktorTx): Promise<boolean>;
+  /** Yetkisiz öğrenci: boş liste. */
+  ogrenciOdevleri(ogrenciId: string, limit: number, tx: AktorTx): Promise<OgrenciOdevi[]>;
+  isaretle(oturumId: string, ogrenciId: string, yapildi: boolean, tx: AktorTx): Promise<void>;
+}
+export interface BeklemeDeposu {
+  gir(oturumId: string, ogrenciId: string, tx: AktorTx): Promise<void>;
+  cik(oturumId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  bekleyenler(oturumId: string, tx: AktorTx): Promise<Bekleyen[]>;
+}
+export interface DuyuruDeposu {
+  aliciSayisi(hedef: DuyuruHedefi, kursId: string | null, tx: AktorTx): Promise<number>;
+  gonder(g: DuyuruGonderIstegi, tx: AktorTx): Promise<string>;
+  listele(limit: number, tx: AktorTx): Promise<DuyuruGorunumu[]>;
 }

@@ -194,10 +194,32 @@ const UCLAR = [
   ['POST', '/ders-oturumlari/:id/kayit/kaldir', 'takvim.duzenle', [S, Y, P]],
   ['POST', '/randevularim/:id/kayit', 'randevu.kendi.goruntule', ['ogrenci']],
   ['POST', '/cocuklarim/:id/dersler/:randevuId/kayit', 'cocuk.randevu.goruntule', ['veli']],
+  // Odev, bekleme listesi, duyuru, hakedis (0034-0037, kararlar/18). Yeni izin yok; sahiplik DB islevlerinde (tamamlama-pg.test.ts).
+  ['GET', '/ogretmen/dersler/:id/odev', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['PUT', '/ogretmen/dersler/:id/odev', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['POST', '/ogretmen/dersler/:id/odev/kaldir', 'oturum.kendi.goruntule', ['ogretmen']],
+  ['GET', '/ders-oturumlari/:id/odev', 'takvim.goruntule', PERSONEL],
+  ['PUT', '/ders-oturumlari/:id/odev', 'takvim.duzenle', [S, Y, P]],
+  ['POST', '/ders-oturumlari/:id/odev/kaldir', 'takvim.duzenle', [S, Y, P]],
+  ['GET', '/odevlerim', 'randevu.kendi.goruntule', ['ogrenci']],
+  ['PUT', '/odevlerim/:id/yapildi', 'randevu.kendi.goruntule', ['ogrenci']],
+  ['GET', '/cocuklarim/:id/odevler', 'cocuk.randevu.goruntule', ['veli']],
+  ['PUT', '/cocuklarim/:id/odevler/:oturumId/yapildi', 'cocuk.randevu.goruntule', ['veli']],
+  ['PUT', '/ders-bul/:id/bekleme', 'randevu.kendi.olustur', ['ogrenci']],
+  ['PUT', '/cocuklarim/:id/ders-bul/:oturumId/bekleme', 'cocuk.randevu.olustur', ['veli']],
+  ['GET', '/ders-oturumlari/:id/bekleyenler', 'randevu.goruntule', PERSONEL],
+  ['GET', '/duyurular', 'bildirim.goruntule', PERSONEL],
+  ['POST', '/duyurular/alici-sayisi', 'bildirim.duzenle', [S, Y, D]],
+  ['POST', '/duyurular', 'bildirim.duzenle', [S, Y, D]],
+  ['GET', '/rapor/hakedis', 'rapor.finans.goruntule', [S, Y, F]],
+  ['POST', '/rapor/hakedis/ucretler', 'finans.duzenle', [S, Y, F], { yeniden: true }],
+  // Acik oturumlar: her oturum yalniz kendi hesabini gorur ve kapatir.
+  ['GET', '/oturum/oturumlar', null, null, { oturumGerekli: true }],
+  ['POST', '/oturum/oturumlar/digerlerini-kapat', null, null, { oturumGerekli: true }],
 ];
 const anahtar = (y, yol) => `${y} ${yol}`;
 const MATRIS = UCLAR.filter((u) => u[2]);
-const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':randevuId', YOK).replace(':odemeId', YOK).replace(':tur', 'aydinlatma').replace(':anahtar', 'iptal.ucretsiz_sure_saat');
+const YOL_KUR = (yol) => yol.replace(':id', YOK).replace(':veliId', YOK).replace(':randevuId', YOK).replace(':odemeId', YOK).replace(':oturumId', YOK).replace(':tur', 'aydinlatma').replace(':anahtar', 'iptal.ucretsiz_sure_saat');
 
 const k = new Kosum13();
 const oturum = {};

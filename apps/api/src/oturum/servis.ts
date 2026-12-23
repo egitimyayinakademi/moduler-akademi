@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { FastifyBaseLogger, FastifyRequest } from "fastify";
-import { birincilHesapTuru, PAROLA_AYNI, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type HesapProfili, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
+import { birincilHesapTuru, PAROLA_AYNI, parolaPolitikaIhlali, telefonNormalize, UygulamaHatasi, type AcikOturum, type HesapProfili, type HesapTuru, type OturumKullanicisi, type PersonelRolu } from "@akademi/shared";
 import { withTransaction, type Baglam, type Sql } from "../db/baglanti";
 import { epostaNormalizeEt, type Depolar, type KodHedefi, type KullaniciYetkisi, type SinirKapsami } from "../depo";
 import type { YetkiKimligi } from "../yetki";
@@ -453,6 +453,20 @@ export class OturumServisi {
     await withTransaction(this.sql, async (tx) => {
       await this.d.oturum.oturumIptal(k.oturumId, tx);
       await this.denetim("oturum.cikis", b, { aktorId: k.kullaniciId }, tx);
+    });
+  }
+
+  /** Hesabın açık oturumları: kullanıcı tanımadığı cihazı görebilsin. Yalnız kendi hesabı. */
+  async acikOturumlar(k: OturumKimligi): Promise<AcikOturum[]> {
+    return (await this.d.oturum.acikOturumlar(k.kullaniciId)).map((o) => ({ ...o, buOturum: o.id === k.oturumId }));
+  }
+
+  /** Bu oturum dışındakileri kapatır. Yalnız yetki azaltır: yeniden doğrulama istenmez, yinelenebilir. */
+  async digerOturumlariKapat(k: OturumKimligi, b: IstekBaglami): Promise<number> {
+    return withTransaction(this.sql, async (tx) => {
+      const kapatilan = await this.d.oturum.digerOturumlariIptal(k.kullaniciId, k.oturumId, tx);
+      if (kapatilan > 0) await this.denetim("oturum.digerleri_kapatildi", b, { aktorId: k.kullaniciId, sonra: { kapatilan } }, tx);
+      return kapatilan;
     });
   }
 

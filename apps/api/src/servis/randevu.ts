@@ -1,8 +1,8 @@
 import {
   AYAR_TANIMLARI, DERS_BUL_EN_COK_GUN, DERS_BUL_EN_COK_SATIR, DERS_BUL_VARSAYILAN_GUN, DUZELTME_KURALLARI, HAK_NEDENLERI, OTURUM_KURALLARI, PLAN_ITIRAZI_GEREKCESI, RANDEVU_KURALLARI,
-  dersBulSuzgecSemasi, randevuAlIstegiSemasi, randevuIstisnaIstegiSemasi, randevuKendiIptalIstegiSemasi, randevuListeSuzgecSemasi,
+  beklemeIstegiSemasi, dersBulSuzgecSemasi, randevuAlIstegiSemasi, randevuIstisnaIstegiSemasi, randevuKendiIptalIstegiSemasi, randevuListeSuzgecSemasi,
   randevuPersonelAlIstegiSemasi, randevuPersonelIptalIstegiSemasi, randevularimSuzgecSemasi, UygulamaHatasi,
-  type AyarAnahtari, type DersBulSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi, type DersBaglantisi,
+  type AyarAnahtari, type Bekleyen, type DersBulSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi, type DersBaglantisi,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
@@ -53,7 +53,7 @@ const personelGorunumu = (k: RandevuOzetKaydi): PersonelRandevuGorunumu => ({ ..
  */
 export class RandevuServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "randevu" | "cocuk" | "dersOturumu" | "hakDefteri" | "ayar" | "personel" | "denetim">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "randevu" | "cocuk" | "dersOturumu" | "hakDefteri" | "ayar" | "personel" | "denetim" | "bekleme">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -322,6 +322,31 @@ export class RandevuServisi {
     });
   }
 
+  /**
+   * Bekleme listesi (0035, kararlar/18). Randevu alma yetkisi ve öğrenci kuralları randevuyla aynıdır (13 yaş altında veli); hak düşmez, randevu alınmaz.
+   * Doluluk, kapanış, sınır ve sahiplik DB işlevinde. İkisi de yinelenebilir: aynı istek aynı sonucu verir.
+   */
+  async bekle(oturumIdHam: string, govde: unknown, b: IslemBaglami, cocukId?: string): Promise<{ beklemede: boolean }> {
+    const id = kimlikCoz(oturumIdHam);
+    const { beklemede } = beklemeIstegiSemasi.parse(govde);
+    return this.islem(b, async (tx) => {
+      const { og, kaynak } = await this.hedef(b, cocukId, { kendi: IZIN.kendiOlustur, veli: IZIN.veliOlustur }, false, tx);
+      if (beklemede) {
+        // Süresi dolmuş yer tutma dersi boşuna dolu göstermesin (randevu almadaki adımın aynısı).
+        await this.d.randevu.yerTutmaSureleriniKapat(tx);
+        await this.d.bekleme.gir(id, og.id, tx);
+      } else if (!(await this.d.bekleme.cik(id, og.id, tx))) return { beklemede: false };
+      await this.d.denetim.ekle({ eylem: beklemede ? "bekleme.girildi" : "bekleme.cikildi", aktorId: b.aktorId, aktorRol: b.aktorRol, nesneTur: "ders_oturumu", nesneId: id, sonra: { ogrenciId: og.id, kaynak }, gerekce: null, ip: b.ip, cihaz: b.cihaz, istekId: b.istekId }, tx);
+      return { beklemede };
+    });
+  }
+
+  /** Yönetim: dersin bekleme listesi, giriş sırasıyla. */
+  async bekleyenler(oturumIdHam: string, b: IslemBaglami): Promise<{ bekleyenler: Bekleyen[] }> {
+    const id = kimlikCoz(oturumIdHam);
+    return this.islem(b, async (tx) => ({ bekleyenler: await this.d.bekleme.bekleyenler(id, tx) }));
+  }
+
   /** Ders Bul (G-12): açık dersler + öğrencinin düşecek hakkı. Öğrenci kimliği istekte yok, oturumdan gelir (L-15). Taslak ve iptal görünmez. */
   async dersBul(sorgu: unknown, b: IslemBaglami, cocukId?: string): Promise<DersBulSonucu> {
     const s = dersBulSuzgecSemasi.parse(sorgu);
@@ -336,7 +361,7 @@ export class RandevuServisi {
       return {
         dersler: rows.slice(0, DERS_BUL_EN_COK_SATIR).map((r) => ({
           oturumId: r.oturumId, kursId: r.kursId, kursAd: r.kursAd, ogretmenAd: r.ogretmenAd, baslangicAt: r.baslangicAt, bitisAt: r.bitisAt, sureDk: r.sureDk, tur: r.tur,
-          min: r.min, max: r.max, kalanYer: r.kalanYer, rezervasyonKapanisAt: r.rezervasyonKapanisAt, benimRandevum: r.benimRandevum, cakisiyor: r.cakisiyor,
+          min: r.min, max: r.max, kalanYer: r.kalanYer, rezervasyonKapanisAt: r.rezervasyonKapanisAt, benimRandevum: r.benimRandevum, cakisiyor: r.cakisiyor, beklemede: r.beklemede,
           hak: r.hakBitisAt ? { bitisAt: r.hakBitisAt, telafi: r.hakTelafi } : null, iptalSonuAt: r.iptalSonuAt,
         })),
         baslangicAt: bas, bitisAt: bit, kesildi: rows.length > DERS_BUL_EN_COK_SATIR, sunucuSaati: simdi.toISOString(),

@@ -188,7 +188,9 @@ test('QA-C1 ders semasindaki SECURITY DEFINER islevleri: yalniz TRIGGER, sabit s
     'baglanti_alindi',
     // 0032 veli yetkisi, 0033 ders kaydi ve kayit izni (veli-kvkk-kayit-pg.test.ts)
     'rls_veli_randevu', 'rls_veli_odeme', 'kayit_izni_eksik', 'kayit_durumu', 'ders_kaydi_yaz', 'ders_kaydi_kaldir', 'ders_kaydi_ac', 'ders_kaydi_bitisi', 'kayit_alinabilir', 'ders_kayitlarini_temizle',
-    'yasal_metin_surumu', 'kayit_izni_verebilir', 'metin_onayla', 'kayit_izni_gecerli']);
+    'yasal_metin_surumu', 'kayit_izni_verebilir', 'metin_onayla', 'kayit_izni_gecerli',
+    // 0034 odev, 0035 bekleme listesi (tamamlama-pg.test.ts)
+    'odev_yaz', 'odev_kaldir', 'odev_oku', 'odev_yapanlar', 'ogrenci_odevleri', 'odev_isaretle', 'bekleme_gir', 'bekleme_cik', 'beklenen_dersler', 'bekleyenler']);
   for (const x of f) {
     // 0021 (kararlar/04 madde 41): paket semasindaki iki DEFINER islev (odeme_onayla/odeme_reddet) trigger degildir; ozellikleri tests/pg/01_yetki allowlist'i
     // ve apps/api/test/paket-pg.test.ts (sabit search_path, PUBLIC'e kapali, sahip superuser/BYPASSRLS degil) tarafindan ayrica sinanir.
