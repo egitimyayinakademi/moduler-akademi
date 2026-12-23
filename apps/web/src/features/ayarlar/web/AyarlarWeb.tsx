@@ -2,6 +2,7 @@ import { Bildirim, Dugme, Girdi, GuvenlikOnayi, Hata, OnayOzeti, Pencere, Yuklen
 import { useAyarlar } from "../hooks";
 import { birimMetni } from "../katalog";
 import { YasalMetinlerWeb } from "../../yasal/web/YasalMetinlerWeb";
+import { FinansAyariWeb } from "../../finansayar/FinansAyariWeb";
 import { BankaAyariWeb } from "../../banka/BankaAyariWeb";
 
 /**
@@ -66,6 +67,7 @@ export function AyarlarWeb() {
         </div>
       )}
 
+      {a.durum === "hazir" && <FinansAyariWeb />}
       {a.durum === "hazir" && <BankaAyariWeb />}
       {a.durum === "hazir" && <YasalMetinlerWeb />}
 

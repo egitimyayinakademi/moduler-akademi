@@ -1,7 +1,7 @@
 import { Bildirim, Girdi, Secim } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
 import { turMetni } from "../ders/ortak";
-import type { SihirbazCekirdegi } from "./hooks";
+import { yerelAn, type SihirbazCekirdegi } from "./hooks";
 
 type C = SihirbazCekirdegi;
 
@@ -64,7 +64,8 @@ export function KatilimAlanlari({ c }: { c: C }) {
           <Girdi etiket="En çok (max)" type="number" inputMode="numeric" min={1} value={c.f.max} placeholder={c.kurs ? String(c.kurs.varsayilanMax) : ""} onChange={(e) => c.ayarla("max", e.target.value)} />
         </div>
       )}
-      <details className="sh-katli">
+      {/* Bağlantı eksikse ya da derse özel adres girilecekse bölüm açık durur; hata kapalı bölümde kalmaz. */}
+      <details className="sh-katli" open={c.baglantiEksik || c.f.linkModu === "derse_ozel"}>
         <summary>Kapanış ve bağlantı</summary>
         <Secim etiket="Rezervasyon kapanışı" value={c.f.kapanisOnceDk} onChange={(e) => c.ayarla("kapanisOnceDk", e.target.value)} secenekler={KAPANIS_SECENEKLERI} />
         <Secim
@@ -117,7 +118,7 @@ export function KontrolKarti({ c }: { c: C }) {
         <dl className="sh-ozet">
           <div><dt>Kurs</dt><dd>{c.kurs.ad}</dd></div>
           {o && <div><dt>Öğretmen</dt><dd>{o.adSoyad}</dd></div>}
-          {c.f.gun && c.f.saat && <div><dt>Zaman</dt><dd>{c.f.gun} {c.f.saat}{c.haftaSayisi > 1 ? ` · ${c.haftaSayisi} hafta` : ""}</dd></div>}
+          {c.f.gun && c.f.saat && <div><dt>Zaman</dt><dd>{gunYaz(yerelAn(c.f.gun, c.f.saat))} {c.f.saat}{c.haftaSayisi > 1 ? ` · ${c.haftaSayisi} hafta` : ""}</dd></div>}
         </dl>
       )}
     </section>

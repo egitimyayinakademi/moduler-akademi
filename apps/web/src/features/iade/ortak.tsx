@@ -1,3 +1,4 @@
+import { iadeEdilebilirDers } from "@akademi/shared";
 import { Bildirim, Dugme, Etiket, Girdi, Secim } from "../../ui";
 import { useIade, useYeniTalep } from "./hooks";
 import {
@@ -180,7 +181,7 @@ export function YeniTalepFormu({ tur, tam }: { tur: "iade" | "duzeltme"; tam?: b
             )
       )}
       {f.paketId && f.tamOnizleme && (
-        <p className="soluk">Kullanılmayan ders: {f.tamOnizleme.kullanilmayanDers} (telafi ve açılış hakları hariç){tur === "iade" ? ` · iade edilebilir: ${f.tamOnizleme.kalanIadeDers} ders` : ""}</p>
+        <p className="soluk">Kullanılmayan ders: {f.tamOnizleme.kullanilmayanDers} (telafi ve açılış hakları hariç){tur === "iade" ? ` · iade edilebilir: ${iadeEdilebilirDers(f.tamOnizleme)} ders` : ""}</p>
       )}
       {tur === "iade" && f.paketId && !f.iadeEngeli && (
         <>
@@ -197,7 +198,7 @@ export function YeniTalepFormu({ tur, tam }: { tur: "iade" | "duzeltme"; tam?: b
               <dt>Ödenen net tutar</dt><dd>{paraYaz(o.odenenNetKurus)}</dd>
               <dt>Ders başı</dt><dd>{paraYaz(dersBasi(o))}</dd>
               <dt>İade ({o.iadeDers} ders)</dt><dd><strong>{paraYaz(o.iadeKurus)}</strong></dd>
-              <dt>Sonra iade edilebilir</dt><dd>{paraYaz(o.kalanIadeKurus)}</dd>
+              <dt>İade sonrası akademide kalan</dt><dd>{paraYaz(o.kalanIadeKurus)}</dd>
             </dl>
           )}
           {o && o.istisnaHakSayisi > 0 && <p className="i-uyari" role="status">{o.istisnaHakSayisi} hak istisna ile geri verilmişti; onaylayan bunu görür.</p>}

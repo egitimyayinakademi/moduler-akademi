@@ -117,8 +117,9 @@ export function veliDenetle(f: EkleFormu): FormHatalari {
   return h.veli === "Önce velinin telefonunu yazıp arayın." ? { veli: VELI_YOK_METNI } : h;
 }
 
+export const KVKK_METNI = "KVKK aydınlatmasının yapıldığını onaylayın.";
 export function kvkkDenetle(f: EkleFormu): FormHatalari {
-  return f.kvkk ? {} : { kvkk: "KVKK aydınlatmasının yapıldığını onaylayın." };
+  return f.kvkk ? {} : { kvkk: KVKK_METNI };
 }
 
 export const tumDenetle = (f: EkleFormu): FormHatalari => ({ ...kisiDenetle(f), ...veliDenetle(f), ...kvkkDenetle(f) });
@@ -150,6 +151,8 @@ export type OgrenciIslemi =
   | { tur: "iletisim"; ogrenci: Kisi; eposta: string; telefon: string; kodHedefiDegisir: boolean }
   | { tur: "dogum"; ogrenci: Kisi; dogumTarihi: string; eskiSinif: YasSinifi }
   | { tur: "davet"; ogrenci: Kisi }
+  | { tur: "hesap"; ogrenci: Kisi; eposta: string; telefon: string }
+  | { tur: "veliDavet"; veli: { veliId: string; adSoyad: string }; eposta: string }
   | { tur: "sifre"; ogrenci: Kisi }
   | { tur: "veliSifre"; veli: { veliId: string; adSoyad: string } }
   | { tur: "birincil"; ogrenci: Kisi; veli: { veliId: string; adSoyad: string } }
@@ -179,6 +182,10 @@ export function islemOzeti(i: OgrenciIslemi): IslemOzeti {
     }
     case "davet":
       return { baslik: "Daveti yenile", onayMetni: "Yeni bağlantı oluştur", satirlar: [`${i.ogrenci.adSoyad} için yeni davet bağlantısı oluşturulacak; önceki bağlantı geçersiz olur.`, "Bağlantı bir sonraki ekranda bir kez gösterilir."] };
+    case "hesap":
+      return { baslik: "Giriş hesabı aç", onayMetni: "Hesabı aç", satirlar: [`${i.ogrenci.adSoyad} ${i.eposta} adresiyle giriş yapacak. Paketleri ve randevuları olduğu gibi kalır.`, "Şifresini davet bağlantısıyla kendisi belirler. Bağlantı bir sonraki ekranda bir kez gösterilir."] };
+    case "veliDavet":
+      return { baslik: "Veliyi davet et", onayMetni: "Davet bağlantısı oluştur", satirlar: [`${i.veli.adSoyad} bu bağlantıyla şifresini belirler; çocuğunun programını, katılımını ve ödemelerini görür.`, "Bağlantı bir sonraki ekranda bir kez gösterilir, varsa önceki bağlantı geçersiz olur. Yalnız velinin kendisine iletin."] };
     case "sifre":
       return sifreBaglantisiOzeti(i.ogrenci.adSoyad);
     case "veliSifre":

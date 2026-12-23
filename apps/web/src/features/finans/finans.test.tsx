@@ -24,12 +24,13 @@ const LISTE = [
   satis("eski", { olusmaAt: "2026-11-25T12:00:00Z" }),
 ];
 
-function sahteSunucu(liste: SatisGorunumu[] = LISTE) {
+function sahteSunucu(liste: SatisGorunumu[] = LISTE, dortGoz = 1) {
   const yazmalar: Array<{ yol: string; g: Record<string, unknown>; basliklar: Record<string, string> }> = [];
   vi.stubGlobal("fetch", vi.fn(async (yol: string, s: RequestInit = {}) => {
     if ((s.method ?? "GET") === "GET") {
       if (yol.startsWith("/satislar")) return yanit(200, { satislar: liste });
       if (yol.startsWith("/ogrenciler")) return yanit(200, { ogrenciler: liste.map((x) => ({ id: x.ogrenciId, adSoyad: `Ad ${x.id}`, yasSinifi: "yas_18_arti", hesapDurumu: "aktif", yaklasanDers: null })) });
+      if (yol === "/finans-ayarlari") return yanit(200, { ayarlar: [{ anahtar: "odeme.dort_goz", deger: dortGoz, surum: 1 }, { anahtar: "satis.indirim_tavan_yuzde", deger: 20, surum: 1 }] });
       return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
     }
     yazmalar.push({ yol, g: JSON.parse(String(s.body)) as Record<string, unknown>, basliklar: (s.headers ?? {}) as Record<string, string> });
@@ -90,6 +91,13 @@ describe("Finans > Bekleyenler (web)", () => {
     expect((d as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Bu satışı siz kaydettiniz/)).toBeTruthy();
     expect(yazmalar).toHaveLength(0);
+  });
+
+  it("ikinci kişi kuralı kapalıysa satışı kaydeden de onaylayabilir", async () => {
+    sahteSunucu([satis("kendi", { olusturanId: "k1" })], 0);
+    ac(FinansWeb);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Onayla" })).toBeEnabled());
+    expect(screen.queryByText(/Bu satışı siz kaydettiniz/)).toBeNull();
   });
 
   it("havalede dekont yoksa onay kapalı", async () => {

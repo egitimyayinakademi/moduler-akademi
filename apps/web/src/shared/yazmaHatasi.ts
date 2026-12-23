@@ -41,6 +41,7 @@ export function yazmaHataMetni(e: unknown): string {
     if (e.parametreler.guncelSurum !== undefined) return SURUM_CAKISMASI;
     const alan = e.parametreler.alan;
     if (alan === "ad") return "Bu ad zaten kullanılıyor. Başka bir ad yazın.";
+    if (typeof alan === "string" && ALAN_ADI[alan] && typeof e.parametreler.satir === "number") return `${e.parametreler.satir}. satırdaki velinin ${ALAN_ADI[alan]} bilgisi başka bir hesapta kayıtlı. Hiçbir satır aktarılmadı; dosyayı düzeltip yeniden yükleyin.`;
     if (typeof alan === "string" && ALAN_ADI[alan]) return `Bu ${ALAN_ADI[alan]} başka bir hesapta kayıtlı. Bilgileri kontrol edip yeniden deneyin.`;
     if (alan === "kullaniciId") return "Bu kişinin öğretmen kaydı zaten var.";
   }

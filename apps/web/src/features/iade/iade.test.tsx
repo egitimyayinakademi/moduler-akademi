@@ -21,7 +21,7 @@ const duz = (id: string, o: Partial<HakDuzeltmeGorunumu> = {}): HakDuzeltmeGorun
   olusmaAt: "2026-11-26T10:00:00Z", ...o,
 });
 const onizleme = (o: Partial<IadeOnizlemeGorunumu> = {}): IadeOnizlemeGorunumu => ({
-  ogrenciPaketiId: "p", odenenNetKurus: 800_000, paketDersSayisi: 8, kullanilmayanDers: 3, iadeDers: 3, iadeKurus: 300_000, kalanIadeDers: 3, kalanIadeKurus: 0, formulSurumu: 1,
+  ogrenciPaketiId: "p", odenenNetKurus: 800_000, paketDersSayisi: 8, kullanilmayanDers: 3, iadeDers: 3, iadeKurus: 300_000, kalanIadeDers: 0, kalanIadeKurus: 500_000, formulSurumu: 1,
   istisnaHakSayisi: 0, ...o,
 });
 

@@ -3,7 +3,7 @@ import type { DersBaglantisi } from "@akademi/shared";
 import { apiPost, sunucuSimdi } from "../../shared/api";
 import { ApiHata, hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useCevrimici } from "../../shared/sorgu";
-import { gunBasligi, gunYaz, saatYaz } from "../../shared/tarih";
+import { cumleIciGun, gunYaz, saatYaz } from "../../shared/tarih";
 import { Bildirim, Dugme } from "../../ui";
 
 /** setTimeout sınırı (yaklaşık 24 gün) aşılırsa hemen tetiklenir; uzak ders için bir gün sonra yeniden bakılır. */
@@ -89,7 +89,7 @@ export function DerseKatil({ yol, acilisAt, bitisAt, metin = "Derse katıl", tam
   if (durum === "bitti") return null;
   if (durum === "erken") {
     if (yalnizAcikken) return null;
-    return <p className="bg-bekle">Derse katılma düğmesi {gunBasligi(acilisAt!, new Date(sunucuSimdi())).toLocaleLowerCase("tr-TR")} saat {saatYaz(acilisAt!)} itibarıyla burada açılır.</p>;
+    return <p className="bg-bekle">Derse katılma düğmesi {cumleIciGun(acilisAt!, new Date(sunucuSimdi()))} saat {saatYaz(acilisAt!)} itibarıyla burada açılır.</p>;
   }
 
   return (

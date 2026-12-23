@@ -26,6 +26,9 @@ export function ogrenciRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
   const hassas = (izin: string) => ({ config: { izin, yenidenDogrulama: true } });
   app.get("/ogrenciler/is-kalemleri", yaz, async (istek) => ({ kalemler: await ogrenci.isKalemleri(islemBaglami(istek)) }));
   app.post<{ Params: { id: string } }>("/ogrenciler/:id/davet", yaz, async (istek, cevap) => cevap.status(201).send(await ogrenci.davetYenile(istek.params.id, islemBaglami(istek))));
+  // Belirteç döndüren uçlar bilerek idempotent değil (karar 09).
+  app.post<{ Params: { id: string } }>("/ogrenciler/:id/hesap", hassas("ogrenci.duzenle"), async (istek, cevap) => cevap.status(201).send(await ogrenci.hesapAc(istek.params.id, istek.body, islemBaglami(istek))));
+  app.post<{ Params: { id: string } }>("/veliler/:id/davet", hassas("ogrenci.tam"), async (istek, cevap) => cevap.status(201).send(await ogrenci.veliDavet(istek.params.id, istek.body, islemBaglami(istek))));
   app.post<{ Params: { id: string } }>("/ogrenciler/:id/iletisim", hassas("ogrenci.duzenle"), async (istek) => ogrenci.iletisimDuzelt(istek.params.id, istek.body, islemBaglami(istek)));
   app.post<{ Params: { id: string } }>("/ogrenciler/:id/dogum-tarihi", hassas("ogrenci.tam"), async (istek) => ({ ogrenci: await ogrenci.dogumTarihiDuzelt(istek.params.id, istek.body, islemBaglami(istek)) }));
   app.post<{ Params: { id: string; veliId: string } }>("/ogrenciler/:id/veliler/:veliId/kapat", hassas("ogrenci.tam"), async (istek) =>

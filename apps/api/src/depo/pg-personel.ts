@@ -1,4 +1,4 @@
-import { telefonNormalize } from "@akademi/shared";
+import { SISTEM_AKTOR_ID, telefonNormalize } from "@akademi/shared";
 import type { Baglam, Sql } from "../db/baglanti";
 import type { DavetDurumu, DavetGirdisi, HesapDurumu, PersonelDeposu, PersonelKaydi, YeniPersonelGirdisi } from "./arayuzler";
 
@@ -33,7 +33,7 @@ export class PgPersonelDeposu implements PersonelDeposu {
                       WHERE kr.kullanici_id = k.id AND (kr.bitis_at IS NULL OR kr.bitis_at > clock_timestamp()) AND r.personel
                       ORDER BY r.kod) AS roller
         FROM kimlik.kullanici k
-        WHERE k.silindi_at IS NULL
+        WHERE k.silindi_at IS NULL AND k.id <> ${SISTEM_AKTOR_ID}
       ) p
       WHERE cardinality(p.roller) > 0
       ORDER BY p.ad, p.soyad, p.id`;
@@ -56,6 +56,8 @@ export class PgPersonelDeposu implements PersonelDeposu {
   }
 
   async kilitleVeOku(id: string, tx: Baglam): Promise<PersonelKaydi | null> {
+    // Otomatik işlerin aktörü (0027) personel değildir: rolü ya da durumu değiştirilirse otomatik ders iptali durur.
+    if (id.toLowerCase() === SISTEM_AKTOR_ID) return null;
     // İki adım: READ COMMITTED'da kilit beklenirse tek sorgunun alt seçimi eski görüntüyü okurdu.
     const [kilit] = await tx`SELECT id FROM kimlik.kullanici WHERE id = ${id} AND silindi_at IS NULL FOR NO KEY UPDATE`;
     if (!kilit) return null;

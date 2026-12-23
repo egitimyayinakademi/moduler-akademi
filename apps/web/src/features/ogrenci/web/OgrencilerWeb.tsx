@@ -2,21 +2,23 @@ import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
 import { Bildirim, Bos, Dugme, Girdi, Hata, Pencere, YanPanel, Yukleniyor } from "../../../ui";
-import { useOgrenciler } from "../hooks";
+import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { dogumYaz, islemOzeti, SINIF_METNI } from "../model";
 import type { OgrenciSatiri } from "../api";
-import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliSatiri } from "../ortak";
+import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
 function FormPaneli() {
   const o = useOgrenciler();
   const p = o.panel;
   if (!p) return null;
-  const baslik = { ekle: "Öğrenci ekle", iletisim: "İletişimi düzelt", dogum: "Doğum tarihini düzelt", veli: "İkinci veli ekle", veliTel: "Veli numarasını düzelt" }[p.tur];
+  const baslik = PANEL_BASLIGI[p.tur];
   const gonder = () => {
     if (p.tur === "ekle") void o.ekleGonder();
     else if (p.tur === "iletisim") o.iletisimDevam();
     else if (p.tur === "dogum") o.dogumDevam();
     else if (p.tur === "veli") void o.veliEkleGonder();
+    else if (p.tur === "hesap") o.hesapDevam();
+    else if (p.tur === "veliDavet") o.veliDavetDevam();
     else o.veliTelDevam();
   };
   const mesgul = p.tur === "ekle" ? o.kayitMesgul : p.tur === "veli" ? o.veliMesgul : false;
@@ -51,6 +53,8 @@ function FormPaneli() {
             {p.hata && <Bildirim ton="hata">{p.hata}</Bildirim>}
           </>
         )}
+        {p.tur === "hesap" && <HesapAlanlari p={p} />}
+        {p.tur === "veliDavet" && <VeliDavetAlanlari p={p} />}
         {p.tur === "veliTel" && (
           <>
             <p className="soluk">{p.veli.adSoyad} için yeni numara. Mevcut numara gösterilmez.</p>

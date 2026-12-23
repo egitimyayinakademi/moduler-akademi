@@ -374,7 +374,7 @@ describe.skipIf(!SAHIP_URL)("öğrenci ve veli kaydı (gerçek PostgreSQL, uygul
         const c = await cagir("GET", `/ogrenciler/${ogrenci.id}`, r[rol]!);
         expect(c.body, rol).not.toContain(veli.telefon.slice(-8));
         expect(c.body, rol).not.toContain(veli.eposta);
-        expect(c.json().ogrenci.veliler, rol).toEqual([{ veliId: expect.any(String), adSoyad: "Melek Yılmaz", iliski: "anne", birincil: true }]);
+        expect(c.json().ogrenci.veliler, rol).toEqual([{ veliId: expect.any(String), adSoyad: "Melek Yılmaz", iliski: "anne", birincil: true, davetBekliyor: true, epostaVar: true }]);
       }
     });
 

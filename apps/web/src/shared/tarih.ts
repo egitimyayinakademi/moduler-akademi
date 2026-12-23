@@ -21,6 +21,12 @@ export function gunBasligi(iso: string, simdi: Date): string {
   return gunYaz(iso);
 }
 
+/** Cümle içinde: yalnız "bugün" ve "yarın" küçük harfle; gün ve ay adı büyük kalır ("26 Aralık Cumartesi"). */
+export function cumleIciGun(iso: string, simdi: Date): string {
+  const g = gunBasligi(iso, simdi);
+  return g === "Bugün" || g === "Yarın" ? g.toLocaleLowerCase("tr-TR") : g;
+}
+
 /** Kalan süreyi kısa Türkçe metne çevirir: "2 gün 3 sa", "45 dk". */
 export function kalanSure(hedefIso: string, simdi: Date): string {
   const dk = Math.max(0, Math.floor((Date.parse(hedefIso) - simdi.getTime()) / 60_000));

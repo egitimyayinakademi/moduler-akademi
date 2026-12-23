@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { bugunTR } from "@akademi/shared";
 import { useHassasIslem } from "../../app/hassasIslem";
 import { izinVarMi, useOturum } from "../../app/oturum";
 import { ApiHata, hataMetniDan } from "../../shared/hata";
@@ -7,7 +8,7 @@ import { yazmaHataMetni } from "../../shared/yazmaHatasi";
 import { useDavet } from "../ogretmen/hooks";
 import { ogrenciApi, type OgrenciSatiri } from "./api";
 import {
-  BOS_FORM, BOS_VELI, dogumGecerli, DOGUM_METNI, EPOSTA_METNI, epostaGecerli, islemOzeti, kayitGovdesi, kisiDenetle, kvkkDenetle, TELEFON_METNI, telefonGecerli,
+  BOS_FORM, BOS_VELI, dogumGecerli, DOGUM_METNI, EPOSTA_METNI, epostaGecerli, islemOzeti, kayitGovdesi, kisiDenetle, kvkkDenetle, KVKK_METNI, TELEFON_METNI, telefonGecerli,
   tumDenetle, veliFormuDenetle, veliGirdisi, type EkleFormu, type FormHatalari, type OgrenciIslemi, type VeliFormu,
 } from "./model";
 
@@ -18,7 +19,14 @@ export type OgrenciPaneli =
   | { tur: "iletisim"; ogrenci: OgrenciSatiri; eposta: string; telefon: string; hatalar: FormHatalari; kodHedefiDegisir: boolean }
   | { tur: "dogum"; ogrenci: OgrenciSatiri; dogumTarihi: string; hatalar: FormHatalari }
   | { tur: "veli"; ogrenci: OgrenciSatiri; form: VeliFormu; gerekce: string; hatalar: FormHatalari; hata?: string | undefined }
-  | { tur: "veliTel"; veli: { veliId: string; adSoyad: string }; telefon: string; hatalar: FormHatalari };
+  | { tur: "veliTel"; veli: { veliId: string; adSoyad: string }; telefon: string; hatalar: FormHatalari }
+  | { tur: "hesap"; ogrenci: OgrenciSatiri; eposta: string; telefon: string; kvkk: boolean; hatalar: FormHatalari }
+  | { tur: "veliDavet"; veli: { veliId: string; adSoyad: string }; epostaVar: boolean; eposta: string; hatalar: FormHatalari };
+
+/** Yan panel (web) ve alt sayfa (mobil) aynı başlığı ve gönderme düğmesini kullanır. */
+export const PANEL_BASLIGI: Record<OgrenciPaneli["tur"], string> = {
+  ekle: "Öğrenci ekle", iletisim: "İletişimi düzelt", dogum: "Doğum tarihini düzelt", veli: "İkinci veli ekle", veliTel: "Veli numarasını düzelt", hesap: "Giriş hesabı aç", veliDavet: "Veliyi davet et",
+};
 
 /** Görünümlerin üstünde yaşar: yerleşim değişince form ve tek seferlik davet bağlantısı kaybolmaz. Hiçbir şey depolamaya, adrese, konsola yazılmaz. */
 function useOgrenciCekirdek() {
@@ -60,6 +68,20 @@ function useOgrenciCekirdek() {
         case "davet":
           davet.goster(i.ogrenci.adSoyad, await ogrenciApi.davetYenile(i.ogrenci.id));
           return `${i.ogrenci.adSoyad} için yeni davet oluşturuldu.`;
+        case "hesap": {
+          const b = await ogrenciApi.hesapAc(i.ogrenci.id, { eposta: i.eposta, ...(i.telefon ? { telefon: i.telefon } : {}), kvkkOnay: true, kvkkTarihi: bugunTR(), gerekce });
+          setPanel(null);
+          gecersizKil("ogrenciler");
+          davet.goster(i.ogrenci.adSoyad, b);
+          return `${i.ogrenci.adSoyad} için giriş hesabı açıldı.`;
+        }
+        case "veliDavet": {
+          const b = await ogrenciApi.veliDavet(i.veli.veliId, { ...(i.eposta ? { eposta: i.eposta } : {}), gerekce });
+          setPanel(null);
+          gecersizKil("ogrenciler");
+          davet.goster(i.veli.adSoyad, b);
+          return `${i.veli.adSoyad} için davet bağlantısı oluşturuldu.`;
+        }
         case "sifre":
           davet.sifreGoster(i.ogrenci.adSoyad, await ogrenciApi.sifreBaglantisi(i.ogrenci.id, gerekce));
           return `${i.ogrenci.adSoyad} için şifre yenileme bağlantısı oluşturuldu.`;
@@ -228,6 +250,35 @@ function useOgrenciCekirdek() {
       if (panel?.tur !== "veliTel") return;
       if (!telefonGecerli(panel.telefon)) return setPanel({ ...panel, hatalar: { telefon: TELEFON_METNI } });
       akis.baslat({ tur: "veliTel", veli: panel.veli, telefon: panel.telefon.trim() });
+    },
+
+    hesapAcAc: (ogrenci: OgrenciSatiri) => {
+      akis.setSonuc(null);
+      setPanel({ tur: "hesap", ogrenci, eposta: "", telefon: "", kvkk: false, hatalar: {} });
+    },
+    hesapYaz: (d: Partial<{ eposta: string; telefon: string; kvkk: boolean }>) => setPanel((p) => (p?.tur === "hesap" ? { ...p, ...d, hatalar: {} } : p)),
+    hesapDevam: () => {
+      if (panel?.tur !== "hesap") return;
+      const eposta = panel.eposta.trim();
+      const telefon = panel.telefon.trim();
+      const hatalar: FormHatalari = {};
+      if (!epostaGecerli(eposta)) hatalar.eposta = EPOSTA_METNI;
+      if (telefon ? !telefonGecerli(telefon) : panel.ogrenci.yasSinifi === "yas_18_ustu") hatalar.telefon = TELEFON_METNI;
+      if (!panel.kvkk) hatalar.kvkk = KVKK_METNI;
+      if (Object.keys(hatalar).length) return setPanel({ ...panel, hatalar });
+      akis.baslat({ tur: "hesap", ogrenci: panel.ogrenci, eposta, telefon });
+    },
+
+    veliDavetAc: (v: { veliId: string; adSoyad: string; epostaVar: boolean }) => {
+      akis.setSonuc(null);
+      setPanel({ tur: "veliDavet", veli: { veliId: v.veliId, adSoyad: v.adSoyad }, epostaVar: v.epostaVar, eposta: "", hatalar: {} });
+    },
+    veliDavetYaz: (d: string) => setPanel((p) => (p?.tur === "veliDavet" ? { ...p, eposta: d, hatalar: {} } : p)),
+    veliDavetDevam: () => {
+      if (panel?.tur !== "veliDavet") return;
+      const eposta = panel.eposta.trim();
+      if (eposta ? !epostaGecerli(eposta) : !panel.epostaVar) return setPanel({ ...panel, hatalar: { eposta: EPOSTA_METNI } });
+      akis.baslat({ tur: "veliDavet", veli: panel.veli, eposta });
     },
   };
 }

@@ -86,6 +86,8 @@ const KURAL_SABLONLARI: Record<string, string> = {
   EN_FAZLA_IKI_VELI: "Bir öğrencinin en fazla iki velisi olabilir.",
   YINELENEN_KAYIT: "Aynı ad ve doğum tarihiyle bir kayıt var.",
   VELI_TEKRAR: "Bu veli bu öğrenciye zaten bağlı.",
+  HESAP_VAR: "Bu öğrencinin zaten giriş hesabı var. Sayfayı yenileyin.",
+  VELI_EPOSTA_GEREKLI: "Veli e-postasıyla giriş yapar. Önce e-postasını yazın.",
   HESAP_YOK: "Bu öğrencinin kendi hesabı yok.",
   DAVET_GEREKMIYOR: "Bu hesap davet beklemiyor, yeni davet gerekmez.",
   DEGISIKLIK_YOK: "Değişiklik yok. Farklı bir değer yazın.",

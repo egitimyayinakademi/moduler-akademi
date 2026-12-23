@@ -135,7 +135,7 @@ export function KayitSonucu({ tam }: { tam?: boolean }) {
       <h2>Satış kaydedildi</h2>
       <p>{k.kayitAdi} için {paraYaz(s.netKurus)} tutarında ödeme <strong>onay bekliyor</strong>.</p>
       <p>Açıklama kodu: <strong className="s-kod">{s.odeme.eslestirmeKodu}</strong></p>
-      <p className="soluk">{s.odeme.yontem === "havale" ? "Havale açıklamasına bu kodu yazın. Dekont yüklenince Finans onaylar." : "Makbuz kaydedildi; ödeme onayı Finans ya da başka bir yönetici tarafından verilir."}</p>
+      <p className="soluk">{s.odeme.yontem === "havale" ? "Havale açıklamasına bu kodu yazın. Dekont yüklenince Finans onaylar." : "Makbuz kaydedildi. Hak, Finans ekranında ödeme onaylanınca tanımlanır."}</p>
       {s.odeme.yontem === "havale" && <SatisHavaleBilgisi />}
       <Dugme tam={!!tam} onClick={k.yeniSatis}>Yeni satış</Dugme>
     </div>

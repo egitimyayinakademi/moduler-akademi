@@ -12,10 +12,12 @@ export const TUR_SECENEKLERI = [
   { deger: "grup", metin: "Grup" },
 ] as const satisfies ReadonlyArray<{ deger: DersTuru; metin: string }>;
 
-const para = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const bicim = (hane: 0 | 2) => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: hane, maximumFractionDigits: hane });
+const tamPara = bicim(0);
+const kurusluPara = bicim(2);
 
-/** Kuruş (tamsayı) -> "1.250 ₺". Para ekranda hiçbir yerde float olarak tutulmaz. */
-export const paraYaz = (kurus: number): string => para.format(kurus / 100);
+/** Kuruş (tamsayı) -> "₺1.250", kuruş varsa iki hane "₺4.500,50". Para ekranda hiçbir yerde float olarak tutulmaz. */
+export const paraYaz = (kurus: number): string => (kurus % 100 === 0 ? tamPara : kurusluPara).format(kurus / 100);
 
 /**
  * "1250", "1.250", "1.250,50", "1250,5" -> kuruş. Türkçe yazım: nokta binlik, virgül ondalık.

@@ -63,10 +63,11 @@ const ayar = (r: AyarSatiri): FinansAyarKaydi => ({ anahtar: r.anahtar, deger: r
 
 /** Tüm yöntemler zorunlu `AktorTx` alır (L-3). Hak ve ödeme kararı SQL'de DEFINER işlevlerdedir; burada hak/paket satırı yazılmaz. */
 export class PgPaketDeposu implements PaketDeposu {
+  /** Branşsız TELAFI_* tanımları (0014) sistemindir, satılmaz ve düzenlenmez: listede yer almaz. Sözleşmede branş zorunlu; gelirse ekran listeyi hiç açamaz. */
   async tanimlar(aktif: boolean | undefined, tx: AktorTx): Promise<PaketTanimiKaydi[]> {
     const rows = await tx<TanimSatiri[]>`
       SELECT ${tx.unsafe(TANIM_ALANLARI)} FROM paket.paket_tanimi
-      WHERE (${aktif ?? null}::boolean IS NULL OR aktif = ${aktif ?? null}::boolean)
+      WHERE brans_id IS NOT NULL AND (${aktif ?? null}::boolean IS NULL OR aktif = ${aktif ?? null}::boolean)
       ORDER BY aktif DESC, lower(ad), id`;
     return rows.map(tanim);
   }

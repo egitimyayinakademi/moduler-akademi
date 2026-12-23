@@ -38,12 +38,12 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
   }
 
   async veliler(ogrenciId: string, tx: AktorTx): Promise<OgrenciVeliKaydi[]> {
-    const rows = await tx<{ veli_id: string; ad: string; soyad: string; iliski_turu: string; birincil: boolean }[]>`
-      SELECT v.id AS veli_id, k.ad, k.soyad, vo.iliski_turu, vo.birincil
+    const rows = await tx<{ veli_id: string; ad: string; soyad: string; iliski_turu: string; birincil: boolean; davet_bekliyor: boolean; eposta_var: boolean }[]>`
+      SELECT v.id AS veli_id, k.ad, k.soyad, vo.iliski_turu, vo.birincil, k.durum = 'davet_bekliyor' AS davet_bekliyor, k.eposta IS NOT NULL AS eposta_var
       FROM kisi.veli_ogrenci vo JOIN kisi.veli v ON v.id = vo.veli_id JOIN kimlik.kullanici k ON k.id = v.kullanici_id
       WHERE vo.ogrenci_id = ${ogrenciId} AND vo.bitis_at IS NULL AND v.silindi_at IS NULL
       ORDER BY vo.birincil DESC, vo.eklenme_at, vo.id`;
-    return rows.map((r) => ({ veliId: r.veli_id, ad: r.ad, soyad: r.soyad, iliski: r.iliski_turu, birincil: r.birincil }));
+    return rows.map((r) => ({ veliId: r.veli_id, ad: r.ad, soyad: r.soyad, iliski: r.iliski_turu, birincil: r.birincil, davetBekliyor: r.davet_bekliyor, epostaVar: r.eposta_var }));
   }
 
   async randevular(ogrenciId: string, tx: AktorTx): Promise<OgrenciRandevuKaydi[]> {
@@ -85,6 +85,12 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
       INSERT INTO kisi.ogrenci_profili (kullanici_id, ad, soyad, dogum_tarihi, hesap_durumu, kvkk_onay_at)
       VALUES (${g.kullaniciId}, ${g.ad}, ${g.soyad}, ${g.dogumTarihi}::date, ${g.hesapDurumu}, ${g.kvkkOnayTarihi}::date) RETURNING id`;
     return p!.id;
+  }
+
+  async hesapBagla(ogrenciId: string, kullaniciId: string, kvkkOnayTarihi: string, tx: AktorTx): Promise<void> {
+    await tx`
+      UPDATE kisi.ogrenci_profili SET kullanici_id = ${kullaniciId}, hesap_durumu = 'aktif', kvkk_onay_at = COALESCE(kvkk_onay_at, ${kvkkOnayTarihi}::date)
+       WHERE id = ${ogrenciId} AND kullanici_id IS NULL`;
   }
 
   async veliBulTelefon(telefon: string, tx: AktorTx): Promise<VeliBulgusu | null> {

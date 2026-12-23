@@ -808,7 +808,7 @@ export interface OgrenciAyrintiKaydi extends OgrenciSatirKaydi {
   kullaniciId: string | null; eposta: string | null; telefon: string | null; kvkkOnayTarihi: string | null; davetBekliyor: boolean;
 }
 export interface OgrenciHedefi { id: string; dogumTarihi: string; hesapDurumu: string; kullaniciId: string | null }
-export interface OgrenciVeliKaydi { veliId: string; ad: string; soyad: string; iliski: string; birincil: boolean }
+export interface OgrenciVeliKaydi { veliId: string; ad: string; soyad: string; iliski: string; birincil: boolean; davetBekliyor: boolean; epostaVar: boolean }
 export interface OgrenciRandevuKaydi { id: string; baslangic: string; durum: string; dersAd: string }
 export interface VeliBulgusu { veliId: string; ad: string; soyad: string }
 export interface VeliListeKaydi {
@@ -830,6 +830,8 @@ export interface OgrenciDeposu {
   /** Davet bekleyen hesap + öğrenci rolü; hesap kimliği döner. */
   hesapAc(g: { ad: string; soyad: string; eposta: string; telefon: string | null; verenId: string }, tx: AktorTx): Promise<string>;
   profilEkle(g: { kullaniciId: string | null; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; kvkkOnayTarihi: string | null }, tx: AktorTx): Promise<string>;
+  /** Girişsiz profile yeni hesabı bağlar; KVKK onayı boşsa yazar. */
+  hesapBagla(ogrenciId: string, kullaniciId: string, kvkkOnayTarihi: string, tx: AktorTx): Promise<void>;
   /** Telefonu tam eşleşen (normalize) silinmemiş veli. Veli olmayan hesap: null. */
   veliBulTelefon(telefon: string, tx: AktorTx): Promise<VeliBulgusu | null>;
   veliKilitle(veliId: string, tx: AktorTx): Promise<VeliBulgusu | null>;

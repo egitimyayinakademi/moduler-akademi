@@ -111,6 +111,9 @@ const UCLAR = [
   ['POST', '/ogrenciler/:id/veliler/:veliId/kapat', 'ogrenci.tam', [S, Y], { yeniden: true }],
   ['POST', '/ogrenciler/:id/veliler/:veliId/birincil', 'ogrenci.tam', [S, Y], { yeniden: true }],
   ['POST', '/veliler/:id/telefon', 'ogrenci.tam', [S, Y], { yeniden: true }],
+  // Kararlar/19: belirtec donduren iki uc. Veli daveti dar tutulur: baglantiyi alan cocugun odemesini ve programini gorur.
+  ['POST', '/ogrenciler/:id/hesap', 'ogrenci.duzenle', [S, Y, D], { yeniden: true }],
+  ['POST', '/veliler/:id/davet', 'ogrenci.tam', [S, Y], { yeniden: true }],
   ['POST', '/veliler/ara', 'veli.baglanti', [S, Y, D]],
   ['GET', '/veliler', 'veli.goruntule', [S, Y, D, F]],
   // Numara acma (spec 20.2): ayri istek, yalniz veli.baglanti (Finans acamaz); her acis denetlenir.

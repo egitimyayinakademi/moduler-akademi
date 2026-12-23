@@ -3,6 +3,7 @@ import { AltSayfa, Bildirim, Dugme, Etiket, Girdi, GuvenlikOnayi, Hata, OnayOzet
 import { useAyarlar, type AyarSatiri } from "../hooks";
 import { birimMetni, degerYaz } from "../katalog";
 import { YasalMetinlerMobil } from "../../yasal/mobile/YasalMetinlerMobil";
+import { FinansAyariMobil } from "../../finansayar/FinansAyariMobil";
 import { BankaAyariMobil } from "../../banka/BankaAyariMobil";
 
 function satirDegeri(s: AyarSatiri) {
@@ -80,6 +81,7 @@ export function AyarlarMobil() {
         </section>
       ))}
 
+      {a.durum === "hazir" && <FinansAyariMobil />}
       {a.durum === "hazir" && <BankaAyariMobil />}
       {a.durum === "hazir" && <YasalMetinlerMobil />}
 

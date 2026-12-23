@@ -66,6 +66,7 @@ describe("paket modeli", () => {
     expect(g.map((x) => x.bransAdi)).toEqual(["Fizik", "Matematik"]);
     expect(g[1]!.paketler.map((p) => p.id)).toEqual(["b", "a"]);
     expect(paraYaz(450_000).replace(/\s/g, "")).toMatch(/4\.?500/);
+    expect(paraYaz(450_050).replace(/\s/g, "")).toMatch(/4\.?500,50/);
   });
 });
 
