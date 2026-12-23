@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { gunYaz } from "../../shared/tarih";
+import { yilliTarihYaz } from "../../shared/tarih";
 import { Bos, Dugme, Etiket, Girdi, Hata, Segment, Yukleniyor } from "../../ui";
 import { paketOzetiMetni, paraYaz, yontemMetni } from "../finans/model";
 import { useOdemeler } from "./hooks";
@@ -50,7 +50,7 @@ export function OdemeListesi({ tam }: { tam?: boolean }) {
               const d = odemeDurumu(s);
               return (
                 <li key={s.id}>
-                  <span className="fo-ad">{o.ogrenciId ? <strong>{paketOzetiMetni(s)}</strong> : <strong>{o.adDe(s.ogrenciId)}</strong>}<span className="soluk">{gunYaz(s.olusmaAt)}{o.ogrenciId ? "" : ` · ${paketOzetiMetni(s)}`}{s.odeme ? ` · ${yontemMetni(s.odeme.yontem)}` : ""}</span></span>
+                  <span className="fo-ad">{o.ogrenciId ? <strong>{paketOzetiMetni(s)}</strong> : <strong>{o.adDe(s.ogrenciId)}</strong>}<span className="soluk">{yilliTarihYaz(s.olusmaAt)}{o.ogrenciId ? "" : ` · ${paketOzetiMetni(s)}`}{s.odeme ? ` · ${yontemMetni(s.odeme.yontem)}` : ""}</span></span>
                   <span className="fo-sag"><strong>{paraYaz(s.netKurus)}</strong><Etiket ton={d.ton}>{d.metin}</Etiket></span>
                 </li>
               );

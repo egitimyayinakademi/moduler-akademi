@@ -7,6 +7,6 @@
 .od-liste p { margin: 0; }
 .od-liste .dugme-tam { justify-self: stretch; }
 .od-ust { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.od-yapan summary, .od-yapilan summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: 600; }
+.od-yapan summary, .od-yapilan summary { cursor: pointer; padding: 11px 0; line-height: 22px; font-weight: 600; }
 .od-yapan ul { list-style: none; margin: 0; padding: 0; }
 .od-yapan li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }

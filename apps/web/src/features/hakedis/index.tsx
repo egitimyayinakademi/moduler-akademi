@@ -95,7 +95,7 @@ export function HakedisGovdesi({ bas, bit, tam }: { bas: string; bit: string; ta
           {ogretmenler.map((o) => (
             <li key={o.ogretmenId}>
               <span className="hk-ad"><strong>{o.ad}</strong><span className="soluk">{o.dersSayisi} ders · {sureYaz(o.dakika)}{o.ucretsizDers > 0 ? ` · ${o.ucretsizDers} dersin ücreti yok` : ""}</span><span className="soluk">{ucretMetni(o)}</span></span>
-              <span className="hk-sag"><strong>{paraYaz(o.kurus)}</strong>{duzenler && <Dugme tur="metin" disabled={!cevrimici} aria-label={`Ücreti düzenle: ${o.ad}`} onClick={() => { akis.setSonuc(null); setForm(formAc(o, "bireysel")); }}>Ücreti düzenle</Dugme>}</span>
+              <span className="hk-sag"><strong>{paraYaz(o.kurus)}</strong>{duzenler && <Dugme tur="metin" className="hk-dugme" disabled={!cevrimici} aria-label={`Ücreti düzenle: ${o.ad}`} onClick={() => { akis.setSonuc(null); setForm(formAc(o, "bireysel")); }}>Ücreti düzenle</Dugme>}</span>
             </li>
           ))}
         </ul>

@@ -1,5 +1,5 @@
 import { DUYURU_BASLIK_EN_COK, DUYURU_METIN_EN_COK } from "@akademi/shared";
-import { gunYaz, saatYaz } from "../../shared/tarih";
+import { saatYaz, yilliTarihYaz } from "../../shared/tarih";
 import { Bildirim, Bos, Dugme, Girdi, Hata, MetinAlani, OnayOzeti, Secim, Yukleniyor } from "../../ui";
 import type { DuyuruGorunumu, DuyuruHedefi } from "./api";
 import { useDuyuru } from "./hooks";
@@ -56,7 +56,7 @@ export function Gecmis() {
         <li key={d.id}>
           <strong>{d.baslik}</strong>
           <p className="od-metin">{d.metin}</p>
-          <p className="soluk">{hedefYaz(d)}, {d.aliciSayisi} kişi · {gunYaz(d.olusmaAt)} {saatYaz(d.olusmaAt)} · {d.gonderenAd}</p>
+          <p className="soluk">{hedefYaz(d)}, {d.aliciSayisi} kişi · {yilliTarihYaz(d.olusmaAt)} {saatYaz(d.olusmaAt)} · {d.gonderenAd}</p>
         </li>
       ))}
     </ul>
