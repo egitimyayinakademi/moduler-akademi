@@ -1,6 +1,6 @@
 # Veli randevusu ve ödemesi, KVKK metni, ders kaydı (23 Ara 2026)
 
-Dayanak: rapor 19 madde 5-8, PLAN 5 ve 13. Migrasyon **0032** ve **0033** (gerekçeleri dosya başlarında) + `db/grants/akademi_app.sql`. **Canlıya alınmadı.** Kullanıcı "tüm sistemi bitir, bana bir şey sorma" dedi; aşağıdaki seçimler geliştirmede yapıldı, kendisine bildirildi, hepsi geri alınabilir. Yasal metinler ve kayıt düzeni hukuk görüşünden geçmedi.
+Dayanak: rapor 19 madde 5-8, PLAN 5 ve 13. Migrasyon **0032** ve **0033** (gerekçeleri dosya başlarında) + `db/grants/akademi_app.sql`. **Canlıya 23 Ara 2026'da alındı (kod 6e7e2dc).** Kullanıcı "tüm sistemi bitir, bana bir şey sorma" dedi; aşağıdaki seçimler geliştirmede yapıldı, kendisine bildirildi, hepsi geri alınabilir. Yasal metinler ve kayıt düzeni hukuk görüşünden geçmedi.
 
 ## Veli randevusu (0032)
 - Yalnız **13 yaş altı** çocuk adına: ders bulma, randevu, iptal, plan itirazı. 13-17 yaş kendi hesabını kullanır, veli izler. Bağlantının `randevu_yetkisi` kapalıysa veli yapamaz.
