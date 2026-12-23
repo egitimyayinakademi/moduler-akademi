@@ -52,9 +52,13 @@ test('web derleme ciktisi: tohum, sahte depo, test basligi, baglanti adresi 0 (j
 test('apps/api/src: hak defterine `verildi` turu uretilmez (yalniz odeme webhook yolu, Faz 2); `verildi_at` kolonu serbest', () => {
   const src = path.join(KOK, 'apps', 'api', 'src');
   const bulgu = [];
+  // 0033: ders kaydi izninin karari da 'verildi' adini tasir (kimlik.metin_onayi). Bu iki dosya hak defterine dokunmaz; dokunursa asagida bulgu olur.
+  const IZIN_DOSYALARI = ['depo/pg-yasal.ts', 'servis/yasal-metin.ts'];
+  for (const f of IZIN_DOSYALARI) if (/hak_defteri|hakDefteri/.test(readFileSync(path.join(src, f), 'utf8'))) bulgu.push(f);
   for (const d of dosyalar(src, ['.ts'])) {
+    if (IZIN_DOSYALARI.includes(goreli(d, src))) continue;
     const satirlar = readFileSync(d, 'utf8').split(/\r?\n/);
-    satirlar.forEach((s, i) => { if (/['"`]verildi['"`]/.test(s) || /\btur\s*[:=]\s*['"`]verildi/.test(s)) bulgu.push(`${goreli(d, src)}:${i + 1}`); });
+    satirlar.forEach((s, i) => { if ((/['"`]verildi['"`]/.test(s) && !/"okudum" \| "verildi"/.test(s)) || /\btur\s*[:=]\s*['"`]verildi/.test(s)) bulgu.push(`${goreli(d, src)}:${i + 1}`); });
   }
   assert.deepEqual(bulgu, []);
 });

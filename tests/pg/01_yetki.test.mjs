@@ -43,10 +43,12 @@ test('akademi_app hicbir tablonun/semanin/fonksiyonun sahibi degil', async () =>
 const PAKET_DEFINER_IZINLI = ['paket.hak_duzeltme_karar_ver', 'paket.hak_duzeltme_talep_et', 'paket.ice_aktar_paket', 'paket.ice_aktarim_iptal', 'paket.iade_karar_ver', 'paket.iade_talep_et', 'paket.iade_tamamla', 'paket.odeme_onayla', 'paket.odeme_reddet',
   // 0029 sure sonu gunluk isi, 0030 kart odeme (sistem aktoru / ogrencinin kendisi; ic yardimcilar PUBLIC'e ve uygulamaya kapali)
   'paket.sure_sonu_isle', 'paket.kart_finansa_bildir', 'paket.kart_belirsizleri_bildir', 'paket.kart_mutabakat_adaylari', 'paket.kart_odeme_baslat', 'paket.kart_odeme_bul', 'paket.kart_odeme_sonuclandir', 'paket.kart_odeme_token_yaz', 'paket.odeme_onay_uygula'];
-test('uygulama semalarinda SECURITY DEFINER fonksiyon yok (yetki yukseltme yolu); paket semasinda yalniz allowlist', async () => {
+// 0033 yasal metin ve kayit izni (veli-kvkk-kayit-pg.test.ts). kayit_izni_gecerli uygulama rolune kapali.
+const KIMLIK_DEFINER_IZINLI = ['kimlik.kayit_izni_gecerli', 'kimlik.kayit_izni_verebilir', 'kimlik.metin_onayla', 'kimlik.yasal_metin_surumu'];
+test('uygulama semalarinda SECURITY DEFINER fonksiyon yok (yetki yukseltme yolu); kimlik ve paket semasinda yalniz allowlist', async () => {
   const f = await sql`SELECT n.nspname || '.' || p.proname AS ad FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                        WHERE n.nspname IN ('kimlik','kisi','sistem','paket') AND p.prosecdef ORDER BY 1`;
-  assert.deepEqual(f.map((x) => x.ad).sort(), [...PAKET_DEFINER_IZINLI].sort()); // sira harmana bagli olmasin
+  assert.deepEqual(f.map((x) => x.ad).sort(), [...KIMLIK_DEFINER_IZINLI, ...PAKET_DEFINER_IZINLI].sort()); // sira harmana bagli olmasin
 });
 
 for (const tablo of ['paket.hak_defteri', 'sistem.denetim_kaydi']) {
