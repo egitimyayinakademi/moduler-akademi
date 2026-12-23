@@ -46,10 +46,10 @@ function sunucu(o: { randevular?: unknown[]; dersler?: unknown[]; yazma?: (yol: 
 }
 
 const oturum = () => sahteKullanici("ogrenci", { id: "ogr", izinler: ["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal"] });
-function acRandevu(G: () => React.JSX.Element) {
+function acRandevu(G: React.ComponentType) {
   return sar(<RandevularimSaglayici><Routes><Route path="/randevularim" element={<G />} /><Route path="/ders-bul" element={<p>ders bul sayfası</p>} /></Routes></RandevularimSaglayici>, { kullanici: oturum(), yol: "/randevularim", api: sahteOturumApi() });
 }
-function acDersBul(G: () => React.JSX.Element) {
+function acDersBul(G: React.ComponentType) {
   return sar(<DersBulSaglayici><Routes><Route path="/ders-bul" element={<G />} /><Route path="/randevularim" element={<p>randevularım sayfası</p>} /></Routes></DersBulSaglayici>, { kullanici: oturum(), yol: "/ders-bul", api: sahteOturumApi() });
 }
 

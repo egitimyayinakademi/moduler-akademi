@@ -93,7 +93,7 @@ export function personelRolIzinleri(rol: PersonelRolu): readonly string[] {
 const TUR_IZIN: Record<Exclude<HesapTuru, "yonetici">, ReadonlySet<string>> = {
   ogretmen: new Set(["oturum.kendi.goruntule", "yoklama.kendi.gir", "oturum.kendi.yapamadi", "ogretmen.kendi.baglanti"]),
   ogrenci: new Set(["randevu.kendi.goruntule", "randevu.kendi.olustur", "randevu.kendi.iptal", "hak.kendi.goruntule", "odeme.kendi.goruntule", "odeme.kendi.dekont", "iade.kendi.talep"]),
-  veli: new Set(["cocuk.goruntule", "cocuk.randevu.goruntule", "odeme.cocuk.goruntule", "odeme.cocuk.yap"]),
+  veli: new Set(["cocuk.goruntule", "cocuk.randevu.goruntule", "cocuk.randevu.olustur", "cocuk.randevu.iptal", "odeme.cocuk.goruntule", "odeme.cocuk.yap"]),
 };
 
 /** Hesap türünün sabit izinleri (migrasyon tohumu hizalaması ve testler için). */

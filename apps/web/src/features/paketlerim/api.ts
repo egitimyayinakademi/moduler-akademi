@@ -11,6 +11,32 @@ const dizi = <T,>(y: unknown, alan: string): T[] => {
   return v as T[];
 };
 
+/** Kart ödeme sayfasının adresi (yalnız https). Öğrenci ve veli uçları aynı yanıtı verir. */
+export async function kartSayfasiAl(yol: string): Promise<string> {
+  const y = await apiPost<Partial<KartOdemeBaslatYaniti>>(yol, {});
+  if (typeof y?.odemeSayfasiUrl !== "string" || !y.odemeSayfasiUrl.startsWith("https://")) throw new ApiHata("BILINMEYEN");
+  return y.odemeSayfasiUrl;
+}
+
+/** Dekont ham dosya gövdesidir (JSON değil); tür içerik imzasıyla sunucuda doğrulanır. Idempotent değil: aynı dosya sunucuda tek kayda iner. */
+export async function dekontGonder(yol: string, dosya: File): Promise<void> {
+  let y: Response;
+  try {
+    y = await fetch(yol, {
+      method: "POST", credentials: "include", body: dosya,
+      headers: { Accept: "application/json", "X-Istemci": "web", "Content-Type": dosya.type },
+    });
+  } catch {
+    throw new ApiHata("BAGLANTI_YOK");
+  }
+  if (y.ok) return;
+  let g: { kod?: unknown; parametreler?: unknown } = {};
+  try { g = (await y.json()) as typeof g; } catch { /* gövdesiz hata */ }
+  if (typeof g.kod !== "string") throw new ApiHata([502, 503, 504].includes(y.status) ? "BAGLANTI_YOK" : "BILINMEYEN");
+  const p = g.parametreler && typeof g.parametreler === "object" ? (g.parametreler as Record<string, string>) : {};
+  throw new ApiHata(g.kod, p);
+}
+
 /** Sözleşme: apps/api/src/rota/paket.ts (/odemelerim) ve iade.ts (/paketlerim, /iade-taleplerim). Tutar ve iade hesabı sunucudandır. */
 export const paketlerimApi = {
   paketler: async (s: AbortSignal) => dizi<OgrenciPaketGorunumu>(await apiGet("/paketlerim", s), "paketler"),
@@ -30,28 +56,7 @@ export const paketlerimApi = {
     return y.iade;
   },
   /** iyzico ödeme sayfası adresi (https). Tarayıcı oraya yönlenir; dönüşte sunucu /odemelerim?kart=... adresine geri gönderir. */
-  kartBaslat: async (odemeId: string): Promise<string> => {
-    const y = await apiPost<Partial<KartOdemeBaslatYaniti>>(`/odemelerim/${encodeURIComponent(odemeId)}/kart`, {});
-    if (typeof y?.odemeSayfasiUrl !== "string" || !y.odemeSayfasiUrl.startsWith("https://")) throw new ApiHata("BILINMEYEN");
-    return y.odemeSayfasiUrl;
-  },
+  kartBaslat: (odemeId: string): Promise<string> => kartSayfasiAl(`/odemelerim/${encodeURIComponent(odemeId)}/kart`),
   iadeIptal: async (id: string, basliklar: Record<string, string>) => { await apiPost(`/iade-taleplerim/${encodeURIComponent(id)}/iptal`, {}, basliklar); },
-  /** Dekont ham dosya gövdesidir (JSON değil); tür içerik imzasıyla sunucuda doğrulanır. Idempotent değil: aynı dosya sunucuda tek kayda iner. */
-  dekontYukle: async (odemeId: string, dosya: File): Promise<void> => {
-    let y: Response;
-    try {
-      y = await fetch(`/odemelerim/${encodeURIComponent(odemeId)}/dekont`, {
-        method: "POST", credentials: "include", body: dosya,
-        headers: { Accept: "application/json", "X-Istemci": "web", "Content-Type": dosya.type },
-      });
-    } catch {
-      throw new ApiHata("BAGLANTI_YOK");
-    }
-    if (y.ok) return;
-    let g: { kod?: unknown; parametreler?: unknown } = {};
-    try { g = (await y.json()) as typeof g; } catch { /* gövdesiz hata */ }
-    if (typeof g.kod !== "string") throw new ApiHata([502, 503, 504].includes(y.status) ? "BAGLANTI_YOK" : "BILINMEYEN");
-    const p = g.parametreler && typeof g.parametreler === "object" ? (g.parametreler as Record<string, string>) : {};
-    throw new ApiHata(g.kod, p);
-  },
+  dekontYukle: (odemeId: string, dosya: File): Promise<void> => dekontGonder(`/odemelerim/${encodeURIComponent(odemeId)}/dekont`, dosya),
 };

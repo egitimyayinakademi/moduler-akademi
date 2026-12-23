@@ -97,6 +97,8 @@ export async function sahteAyarUclari(page: Page) {
     return r.fulfill({ status: 204 });
   });
   await page.route(`${WEB_KOKU}/ayarlar`, (r) => (r.request().resourceType() === "fetch" ? r.fulfill(json({ ayarlar })) : r.fallback()));
+  // Aynı ekrandaki Yasal metinler bölümü: taklitsiz istek 401 alıp oturumu düşürür.
+  await page.route(`${WEB_KOKU}/yasal-metinler/yonetim`, (r) => r.fulfill(json({ metinler: { aydinlatma: null, ders_kaydi_rizasi: null } })));
   await page.route(`${WEB_KOKU}/ayarlar/*`, (r) => {
     const yol = decodeURIComponent(new URL(r.request().url()).pathname);
     const govde = r.request().postDataJSON() as Record<string, unknown>;

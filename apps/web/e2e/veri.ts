@@ -362,3 +362,46 @@ export async function acilisTohumu(): Promise<AcilisTohumu> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface VeliTohumu { veli: string; ogretmen: string; bulKurs: string; kayitKurs: string; kayitDersId: string; kod: string }
+
+/**
+ * Kararlar/17 senaryosu: 13 yaş altı "Ada" (veli bağlı, 5 haklı grup paketi), ~8 saat sonra alınabilir bir ders, az önce biten ve Ada'nın katıldığı bir ders, ödeme bekleyen havale satışı.
+ */
+export async function veliTohumu(): Promise<VeliTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const t = await acilisTohumu();
+    const x = t.ek;
+    const [c] = await sql`SELECT vo.ogrenci_id AS id FROM kisi.veli_ogrenci vo JOIN kisi.veli v ON v.id = vo.veli_id JOIN kimlik.kullanici k ON k.id = v.kullanici_id WHERE k.eposta = ${t.veli}`;
+    const [og] = await sql`SELECT p.id, p.kullanici_id FROM kisi.ogretmen_profili p JOIN kimlik.kullanici k ON k.id = p.kullanici_id WHERE k.eposta = ${t.ogretmen}`;
+    // Açılış tohumundaki yaklaşan dersten yalnız bu senaryo için çıkılır: ekranda tek ders kalsın.
+    await sql`UPDATE ders.randevu SET durum = 'iptal', iptal_at = now() WHERE ogrenci_id = ${c.id}`;
+    const [brans] = await sql`INSERT INTO ders.brans (ad) VALUES (${`Veli Branş ${x}`}) RETURNING id`;
+    await sql`INSERT INTO ders.ogretmen_brans (ogretmen_id, brans_id) VALUES (${og.id}, ${brans.id})`;
+    const [tanim] = await sql`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${`E2E-V-${x}`}, ${`Veli paketi ${x}`}, 'grup', 5, 90, 400000) RETURNING id`;
+    const [paket] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu)
+      VALUES (${c.id}, ${tanim.id}, 5, 400000, now(), now() + interval '60 days', 'grup') RETURNING id`;
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paket.id}, 'acilis', 5, 'e2e acilis')`;
+    const ders = async (ad: string, bas: number) => {
+      const [k] = await sql`INSERT INTO ders.kurs (brans_id, ad, varsayilan_tur, varsayilan_sure_dk, varsayilan_min, varsayilan_max) VALUES (${brans.id}, ${ad}, 'grup', 60, 1, 5) RETURNING id`;
+      const [o] = await sql`INSERT INTO ders.ders_oturumu (kurs_id, ogretmen_id, baslangic_at, sure_dk, bitis_at, tur, min_kontenjan, max_kontenjan, rezervasyon_kapanis_at, durum, yayinlanma_at)
+        VALUES (${k.id}, ${og.id}, ${isoDk(bas)}, 60, ${isoDk(bas + SAAT)}, 'grup', 1, 5, ${isoDk(bas - DAKIKA)}, 'yayinda', now()) RETURNING id`;
+      return o.id as string;
+    };
+    const bulKurs = `Veli Bul ${x}`;
+    const kayitKurs = `Veli Kayıt ${x}`;
+    await ders(bulKurs, Date.now() + 8 * SAAT + randomInt(0, 30) * DAKIKA);
+    const kayitDersId = await ders(kayitKurs, Date.now() + 3 * SAAT);
+    await sql`INSERT INTO ders.randevu (oturum_id, ogrenci_id, durum, iptal_sonu_at) VALUES (${kayitDersId}, ${c.id}, 'onaylandi', now() - interval '1 hour')`;
+    await sql`UPDATE ders.ders_oturumu SET baslangic_at = now() - interval '70 minutes', bitis_at = now() - interval '10 minutes', rezervasyon_kapanis_at = now() - interval '75 minutes' WHERE id = ${kayitDersId}`;
+    const kod = `AKD-${randomBytes(8).toString("hex").toUpperCase().replace(/[01]/g, "2").slice(0, 8)}`;
+    const [s] = await sql`INSERT INTO paket.satis (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, gecerlilik_gun_anlik, ders_turu, brans_id, liste_kurus, olusturan_id)
+      VALUES (${c.id}, ${tanim.id}, 5, 90, 'grup', ${brans.id}, 400000, ${og.kullanici_id}) RETURNING id`;
+    await sql`INSERT INTO paket.odeme (satis_id, ogrenci_id, yontem, tutar_kurus, eslestirme_kodu, olusturan_id) VALUES (${s.id}, ${c.id}, 'havale', 400000, ${kod}, ${og.kullanici_id})`;
+    await sql`UPDATE ders.brans SET aktif = false WHERE id = ${brans.id}`;
+    return { veli: t.veli, ogretmen: t.ogretmen, bulKurs, kayitKurs, kayitDersId, kod };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

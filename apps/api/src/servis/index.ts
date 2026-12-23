@@ -17,5 +17,7 @@ export * from "./paket";
 export * from "./personel";
 export * from "./parola-baglantisi";
 export * from "./randevu";
+export * from "./yasal-metin";
+export * from "./ders-kaydi";
 export * from "./ogretmen-ders";
 export * from "./yer-tutma-supurucu";

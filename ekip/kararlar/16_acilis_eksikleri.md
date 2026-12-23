@@ -15,7 +15,7 @@ Dayanak: rapor 19 madde 1-4; G-16, karar 04/24, 04/35, 09, L-32. Migrasyon **003
 ## Banka bilgisi
 - `paket.banka_bilgisi`: tek satır, **boş başlar**. Hesap sahibi, banka, IBAN birlikte dolu ya da birlikte boş; IBAN TR ve mod 97 denetimli.
 - `GET/PUT /finans-ayarlari/banka`. Yazma: `ayar.duzenle`, yeniden doğrulama, gerekçe, sürüm. Denetimde yalnız IBAN'ın son dört hanesi.
-- Öğrenci, ödeme bekleyen havalesinde görür (`/odemelerim` yanıtında `banka`); personel satış sonunda görür. Girilmemişse "akademiden isteyin" yazar. Veli ekranında gösterilmez (veli ödeme yapamıyor, rapor 19 madde 6).
+- Öğrenci, ödeme bekleyen havalesinde görür (`/odemelerim` yanıtında `banka`); personel satış sonunda görür. Girilmemişse "akademiden isteyin" yazar. Velide gösterim 0032 ile açıldı (karar 17).
 - Ödeme, hak ve onay akışı değişmedi.
 
 ## Şifre

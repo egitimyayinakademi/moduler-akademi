@@ -33,3 +33,5 @@ Tarih: 2026-12-11. Onay: kullanıcı (2026-11-27): ödeme sağlayıcı iyzico; h
 `apps/api/test/kart-odeme-pg.test.ts` (9; gerçek PG, sahte iyzico), `apps/api/test/iyzico.test.ts` (10; imza, fiyat biçimi, doğrulama), web `paketlerim` ve `finans` testleri, `pnpm db:test` (up/down).
 
 Bağımsız gözden geçirme: `ekip/raporlar/18_kart_odeme_sure_sonu_inceleme.md`.
+
+**Güncelleme (23 Ara 2026, 0032):** kart ödemesini 18 yaş altı çocuğun velisi de başlatır; alıcı bilgisi velinindir, dönüş `/cocuk-odemeler`. Ayrıntı: `ekip/kararlar/17_veli_kvkk_kayit.md`.

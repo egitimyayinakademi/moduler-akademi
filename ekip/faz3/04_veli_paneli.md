@@ -21,3 +21,5 @@ Tarih: 2026-11-27. Onay: kullanıcı (2026-11-27): veli çocuğunun **ders progr
 
 ## Açık / sonra
 Veli ödeme yapma (iyzico dilimiyle), yoklama notu görünürlüğü (şimdilik kapalı), çocuğun kalan hak toplamı (karar: veliye gösterilmedi).
+
+**Güncelleme (23 Ara 2026):** veli artık 13 yaş altı çocuğu adına randevu alır ve ödeme yapar: `ekip/kararlar/17_veli_kvkk_kayit.md`.

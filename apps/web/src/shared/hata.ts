@@ -90,6 +90,11 @@ const KURAL_SABLONLARI: Record<string, string> = {
   BAGLANTI_ACILMADI: "Ders bağlantısı dersten {dakika} dakika önce açılır. O zaman tekrar deneyin.",
   BAGLANTI_KAPALI: "Bu dersin bağlantısı artık açık değil. Ders bitmiş ya da iptal edilmiş olabilir.",
   BAGLANTI_EKLENMEMIS: "Bu derse henüz bağlantı eklenmemiş. Akademiyle görüşün.",
+  // Yasal metinler ve ders kaydı (kararlar/17).
+  METIN_DEGISTI: "Metin bu arada güncellendi. Yeni metni okuyup tekrar deneyin.",
+  DERS_KAYDI_UYGUN_DEGIL: "Bu derse kayıt eklenemez. Kayıt, ders başladıktan sonra ve dersin bitiminden itibaren 30 gün içinde eklenir.",
+  DERS_KAYDI_IZIN_EKSIK: "Bütün katılımcıların izni olmadığı için kayıt eklenemez.",
+  DERS_KAYDI_YOK: "Bu dersin kaydı artık izlenemiyor. Süresi dolmuş ya da bir katılımcı iznini geri almış olabilir.",
   BAGLANTI_ALINDI: "Ders bağlantısını aldığınız için bu değişikliğe buradan itiraz edemezsiniz. Akademiyle görüşün.",
 };
 

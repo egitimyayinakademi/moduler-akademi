@@ -12,7 +12,7 @@ const ogrenci = (r: OgrenciSatiri): RandevuOgrencisi => ({ id: r.id, kullaniciId
 interface OzetSatiri {
   id: string; oturum_id: string; kurs_ad: string; ogretmen_ad: string; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: "bireysel" | "grup";
   durum: RandevuKaydi["durum"]; katilim: string | null; iptal_sonu_at: Date; iptal_edilebilir: boolean; olusma_at: Date;
-  telafi_durum: "bekliyor" | "kullanildi" | "suresi_doldu" | null; telafi_bitis: Date | null; plan_itiraz: boolean; baglanti_verilir: boolean;
+  telafi_durum: "bekliyor" | "kullanildi" | "suresi_doldu" | null; telafi_bitis: Date | null; plan_itiraz: boolean; baglanti_verilir: boolean; kayit_bitis: Date | null; kayit_alinabilir: boolean;
   ogrenci_id: string; ogrenci_ad: string; yas_sinifi: RandevuOgrencisi["yasSinifi"];
   yt_bitis: Date | null; yt_donuk: boolean | null; yt_odeme: string | null;
 }
@@ -21,6 +21,7 @@ const ozet = (r: OzetSatiri): RandevuOzetKaydi => ({
   tur: r.tur, durum: r.durum, katilim: r.katilim, iptalSonuAt: iso(r.iptal_sonu_at), iptalEdilebilir: r.iptal_edilebilir, olusmaAt: iso(r.olusma_at),
   telafi: r.telafi_durum && r.telafi_bitis ? { durum: r.telafi_durum, bitisAt: iso(r.telafi_bitis) } : null, planItirazEdilebilir: r.plan_itiraz,
   baglantiAcilisAt: r.baglanti_verilir ? baglantiAcilisAni(iso(r.baslangic_at)) : null,
+  kayitBitisAt: r.kayit_bitis ? iso(r.kayit_bitis) : null, kayitAlinabilir: r.kayit_alinabilir,
   ogrenciId: r.ogrenci_id, ogrenciAd: r.ogrenci_ad, yasSinifi: r.yas_sinifi,
   yerTutma: r.yt_odeme && r.yt_bitis ? { bitisAt: iso(r.yt_bitis), donuk: r.yt_donuk === true, odemeId: r.yt_odeme } : null,
 });
@@ -34,6 +35,8 @@ const OZET_SECIM = (tx: AktorTx) => tx`
   (r.durum = 'onaylandi' AND o.durum = 'yayinda' AND o.plan_degisti_at IS NOT NULL AND r.olusma_at < o.plan_degisti_at AND o.baslangic_at > clock_timestamp()
     AND r.baglanti_alindi_at IS NULL) AS plan_itiraz,
   (r.durum = 'onaylandi' AND o.durum = 'yayinda' AND o.bitis_at > clock_timestamp()) AS baglanti_verilir,
+  -- Ders kaydı (0033): yalnız öğrencinin kendisine ve velisine dolu; personel listesinde daima boş.
+  ders.ders_kaydi_bitisi(r.id) AS kayit_bitis, ders.kayit_alinabilir(r.id) AS kayit_alinabilir,
   r.ogrenci_id, btrim(op.ad || ' ' || op.soyad) AS ogrenci_ad, kisi.yas_sinifi(op.dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi,
   yt.bitis_at AS yt_bitis, yt.donuk AS yt_donuk, yt.odeme_id AS yt_odeme`;
 const OZET_KAYNAK = (tx: AktorTx) => tx`
@@ -73,6 +76,13 @@ export class PgRandevuDeposu implements RandevuDeposu {
     const [r] = await tx<OgrenciSatiri[]>`
       SELECT id, kullanici_id, hesap_durumu, kisi.yas_sinifi(dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi
       FROM kisi.ogrenci_profili WHERE kullanici_id = ${kullaniciId} AND silindi_at IS NULL`;
+    return r ? ogrenci(r) : null;
+  }
+
+  async ogrenciOku(ogrenciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null> {
+    const [r] = await tx<OgrenciSatiri[]>`
+      SELECT id, kullanici_id, hesap_durumu, kisi.yas_sinifi(dogum_tarihi, ${BUGUN_TR(tx)}) AS yas_sinifi
+      FROM kisi.ogrenci_profili WHERE id = ${ogrenciId} AND silindi_at IS NULL`;
     return r ? ogrenci(r) : null;
   }
 

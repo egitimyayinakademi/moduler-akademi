@@ -76,12 +76,19 @@ test('doluluk sayisi herkese gorunur (DEFINER): ogrenci iki satirlik derste sayi
   assert.equal((await olarak(s.B.kid, (t) => t`SELECT id FROM ders.randevu WHERE oturum_id = ${s.ra.oturumId}`)).length, 1);
 });
 
-test('veli yalniz 18 alti baglisini okur, yazamaz; ogrenci 18 olunca yetki kendiliginden biter', async () => {
+test('veli yalniz 18 alti baglisini okur; randevuyu yalniz 13 yas altinda ve randevu yetkisiyle yazar (0032); ogrenci 18 olunca yetki kendiliginden biter', async () => {
   const s = await sahne();
   const veliA = await veliBagla(s.A);
   assert.deepEqual(idler(await olarak(veliA, (t) => t`SELECT id FROM ders.randevu`)), [s.ra.randevuId]);
   assert.equal((await olarak(veliA, (t) => t`SELECT id FROM ders.yoklama WHERE id = ${s.yA}`)).length, 1);
-  assert.equal((await olarak(veliA, (t) => t`UPDATE ders.randevu SET guncelleme_at = now() WHERE id = ${s.ra.randevuId} RETURNING id`)).length, 0);
+  const yaz = async () => (await olarak(veliA, (t) => t`UPDATE ders.randevu SET guncelleme_at = now() WHERE id = ${s.ra.randevuId} RETURNING id`)).length;
+  assert.equal(await yaz(), 1, '13 yas alti');
+  assert.equal((await olarak(veliA, (t) => t`UPDATE ders.randevu SET guncelleme_at = now() WHERE id = ${s.rbId} RETURNING id`)).length, 0, 'baskasinin cocugu');
+  await mig`UPDATE kisi.veli_ogrenci SET randevu_yetkisi = false WHERE ogrenci_id = ${s.A.id}`;
+  assert.equal(await yaz(), 0, 'randevu yetkisi kapali');
+  await mig`UPDATE kisi.veli_ogrenci SET randevu_yetkisi = true WHERE ogrenci_id = ${s.A.id}`;
+  await mig`UPDATE kisi.ogrenci_profili SET dogum_tarihi = ${`${new Date().getFullYear() - 14}-01-01`}::date WHERE id = ${s.A.id}`;
+  assert.equal(await yaz(), 0, '13-17 yas');
   await mig`UPDATE kisi.ogrenci_profili SET dogum_tarihi = ${`${new Date().getFullYear() - 20}-01-01`}::date WHERE id = ${s.A.id}`;
   assert.equal((await olarak(veliA, (t) => t`SELECT id FROM ders.randevu`)).length, 0, '18 ustu: veli yetkisi yok');
   // baglanti kapaninca da yok

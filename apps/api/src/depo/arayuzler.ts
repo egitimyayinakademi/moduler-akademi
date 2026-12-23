@@ -1,4 +1,4 @@
-import type { BankaBilgisi, CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, OgretmenDersKaydi, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { BankaBilgisi, CocukOdemesi, CocukOzeti, DersRaporuGun, DersRaporuOgretmen, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgretmenDersKaydi, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -634,6 +634,8 @@ export interface RandevuOzetKaydi {
   planItirazEdilebilir: boolean;
   /** Bağlantının açılacağı an (dersten 30 dk önce); bağlantı verilemez randevuda null. */
   baglantiAcilisAt: string | null;
+  /** Ders kaydı (0033): izlenebiliyorsa son izleme anı; "bu ders kaydedilebilir" uyarısı. Yalnız öğrencinin kendisi ve velisi için dolu. */
+  kayitBitisAt: string | null; kayitAlinabilir: boolean;
   /** Açık yer tutma (ödeme beklenirken): bitiş hesaplanır, ödeme kontrol altındaysa donuk. */
   yerTutma: { bitisAt: string; donuk: boolean; odemeId: string } | null;
   /** Yalnız personel listesinde dolu. */
@@ -659,6 +661,8 @@ export interface RandevuDeposu {
   ogrenciKilitleKendi(kullaniciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null>;
   ogrenciKilitle(ogrenciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null>;
   ogrenciOkuKendi(kullaniciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null>;
+  /** Kilitsiz, kimlikle. Sahiplik çağıranda (veli ekranı). */
+  ogrenciOku(ogrenciId: string, tx: AktorTx): Promise<RandevuOgrencisi | null>;
   /** Öğrencinin bu derste yer tutan randevusu var mı. */
   yerTutanVarMi(ogrenciId: string, oturumId: string, tx: AktorTx): Promise<boolean>;
   /** Öğrencinin yer tutan randevularıyla kesişen ilk ders (ad ve saat; yalnız o öğrencinin kendi dersi). */
@@ -785,6 +789,7 @@ export interface Depolar {
   bildirim: BildirimDeposu;
   rapor: RaporDeposu;
   cocuk: CocukDeposu;
+  yasal: YasalDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -997,5 +1002,28 @@ export interface CocukDeposu {
   cocuklar(aktorId: string, tx: AktorTx): Promise<CocukOzeti[]>;
   /** Çocuk bu velinin aktif bağlısı ve 18 yaş altı mı. Hayır/yok: false (varlık sızmaz). */
   bagli(aktorId: string, ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  /** Aktör bu çocuk adına randevu alabilir mi (13 yaş altı ve bağlantının randevu yetkisi açık). DB işlevi: `ders.rls_veli_randevu`. */
+  randevuAlabilir(ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  /** Aktör bu çocuğun ödemesini yapabilir mi (`ders.rls_veli_odeme`). */
+  odemeYapabilir(ogrenciId: string, tx: AktorTx): Promise<boolean>;
   odemeler(ogrenciId: string, limit: number, tx: AktorTx): Promise<CocukOdemesi[]>;
+}
+
+export interface KayitDurumuKaydi {
+  katilimci: number; izinEksik: number; metinVar: boolean; kayitVar: boolean; bitisAt: string; basladi: boolean; sureGecti: boolean; uygunDurum: boolean;
+}
+
+/** Yasal metinler, okundu/izin kayıtları ve ders kaydı bağlantısı (0033). */
+export interface YasalDeposu {
+  metin(tur: YasalMetinTuru, tx?: AktorTx): Promise<YasalMetin | null>;
+  metinEkle(g: { tur: YasalMetinTuru; surum: number; metin: string; ekleyenId: string }, tx: AktorTx): Promise<YasalMetin>;
+  okundu(kullaniciId: string, surum: number, tx: AktorTx): Promise<boolean>;
+  izinKisileri(aktorId: string, surum: number, tx: AktorTx): Promise<KayitIzniKisisi[]>;
+  /** false: aynı karar zaten geçerli, satır yazılmadı. */
+  onayla(g: { tur: YasalMetinTuru; surum: number; ogrenciId: string | null; karar: "okudum" | "verildi" | "geri_alindi" }, tx: AktorTx): Promise<boolean>;
+  /** Yetkisiz ya da olmayan ders: null. */
+  kayitDurumu(oturumId: string, tx: AktorTx): Promise<KayitDurumuKaydi | null>;
+  kayitYaz(oturumId: string, baglanti: string, tx: AktorTx): Promise<void>;
+  kayitKaldir(oturumId: string, tx: AktorTx): Promise<boolean>;
+  kayitAc(randevuId: string, tx: AktorTx): Promise<string | null>;
 }

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
-import { DerseKatil } from "../../baglanti";
+import { DerseKatil, KaydiIzle } from "../../baglanti";
 import { useRandevularim } from "../hooks";
 import { GECMIS_BOS, YAKLASAN_BOS, gunlereBol, iptalEdilebilir, zamanMetni } from "../model";
 import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi } from "../ortak";
@@ -50,6 +50,8 @@ export function RandevularimMobil() {
               <h2>{secili.kursAd}</h2>
               <AyrintiSatirlari r={secili} />
               <SonucBildirimi />
+              {secili.kayitAlinabilir && <p className="soluk">Bu ders kaydedilebilir: bütün katılımcılar izin verdi. İzninizi Profilim ekranından yönetirsiniz.</p>}
+              {secili.kayitBitisAt && <KaydiIzle key={`kayit${secili.id}`} yol={`/randevularim/${encodeURIComponent(secili.id)}/kayit`} bitisAt={secili.kayitBitisAt} tam />}
               {secili.baglantiAcilisAt && <DerseKatil key={secili.id} yol={`/randevularim/${encodeURIComponent(secili.id)}/baglanti`} acilisAt={secili.baglantiAcilisAt} bitisAt={secili.bitisAt} gecersiz="randevularim" tam />}
               <div className="onay-eylem-mobil">
                 {iptalEdilebilir(secili) && <Dugme tur="metin" tam disabled={!o.cevrimici} onClick={() => o.adimAc("iptal")}>İptal et</Dugme>}

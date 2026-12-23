@@ -47,7 +47,7 @@ const AYAR_INDIRIM = "satis.indirim_tavan_yuzde";
  */
 export class PaketServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "paket" | "kurs" | "personel" | "denetim" | "dekontDosya">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "paket" | "cocuk" | "kurs" | "personel" | "denetim" | "dekontDosya">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -198,14 +198,20 @@ export class PaketServisi {
    * başka ödemede de varsa `tekrarUyarisi` döner (engel değil: aynı dekont iki öğrencinin ortak ödemesi olabilir; finans karar verir).
    * Dosya önce yazılır; işlem hata verirse (yeniden deneme dahil) silinir. Yalnız havale ve açık durumdaki ödeme dekont alır; ödeme "kontrol"e geçer.
    */
-  async dekontYukle(idHam: string, govde: unknown, b: IslemBaglami, kaynak: "personel" | "ogrenci"): Promise<{ odeme: OdemeGorunumu; tekrarUyarisi: boolean }> {
+  async dekontYukle(idHam: string, govde: unknown, b: IslemBaglami, kaynak: "personel" | "ogrenci" | "veli", cocukIdHam?: string): Promise<{ odeme: OdemeGorunumu; tekrarUyarisi: boolean }> {
     const id = kimlikCoz(idHam);
+    const cocukId = kaynak === "veli" ? kimlikCoz(cocukIdHam ?? "") : null;
     const { tur, icerik } = dekontIcerigiDogrula(govde);
     const ozet = createHash("sha256").update(icerik).digest("hex");
     const calis = async (tx: AktorTx) => {
       // Öğrencide satır RLS ile yalnız kendi ödemesidir: başkasınınki 404 (varlığı sızmaz).
       const once = await this.d.paket.satisBulOdemeden(id, tx);
       if (!once || !once.odeme) throw new UygulamaHatasi("BULUNAMADI", {});
+      if (cocukId !== null) {
+        // Veli: ödeme yoldaki çocuğun olmalı ve bağlantının ödeme yetkisi açık olmalı. DB politikası (`rls_veli_odeme`) yazmada aynı koşulu yeniden arar.
+        if (once.ogrenciId !== cocukId || !(await this.d.cocuk.bagli(b.aktorId, cocukId, tx))) throw new UygulamaHatasi("BULUNAMADI", {});
+        if (!(await this.d.cocuk.odemeYapabilir(cocukId, tx))) throw new UygulamaHatasi("YETKISIZ", {});
+      }
       const o = once.odeme;
       if (o.yontem !== "havale") throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: DEKONT_KURALLARI.yontemUygunDegil });
       if (!ODEME_ACIK_DURUMLARI.includes(o.durum as never)) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: PAKET_KURALLARI.odemeDurumuUygunDegil });

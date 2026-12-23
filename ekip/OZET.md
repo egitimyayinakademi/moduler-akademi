@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-12-22 (açılış eksikleri, migrasyon 0031; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-12-23 (veli işlemleri, KVKK metni, ders kaydı, migrasyon 0032-0033; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -17,7 +17,8 @@ Son güncelleme: 2026-12-22 (açılış eksikleri, migrasyon 0031; dal `yayin-fa
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
-- **22 Ara 2026: açılış eksikleri yapıldı ve canlıya alındı (migrasyon 0031).** Ders bağlantısı (öğrenci, veli, öğretmen), üç hesap türünün ilk sayfası, Ayarlar'da banka bilgisi (BOŞ; değeri kullanıcı girer), şifre değiştirme ve yenileme. Kararlar, sınırlar ve canlıya alma adımları: `ekip/kararlar/16_acilis_eksikleri.md`. Sırada: rapor 19 madde 5-8. Dalgalı test: `oturum-pg` "paralel doğru kodu kaybeden" (önceki sürümde de yarı yarıya düşüyor).
+- **23 Ara 2026: rapor 19 madde 5-8 yapıldı (migrasyon 0032, 0033; CANLIDA DEĞİL).** Veli 13 yaş altı çocuğu adına randevu alır/iptal eder, 18 yaş altı çocuğunun ödemesini yapar; KVKK aydınlatma metni; izinli ders kaydı bağlantısı. Kararlar ve canlı adımları: `ekip/kararlar/17_veli_kvkk_kayit.md`. Kullanıcıdan beklenen: iki yasal metin, IBAN, iyzico anahtarı, e-posta (SMTP), canlıya alma onayı.
+- **22 Ara 2026: açılış eksikleri yapıldı ve canlıya alındı (migrasyon 0031).** Ders bağlantısı (öğrenci, veli, öğretmen), üç hesap türünün ilk sayfası, Ayarlar'da banka bilgisi (BOŞ; değeri kullanıcı girer), şifre değiştirme ve yenileme. Kararlar, sınırlar ve canlıya alma adımları: `ekip/kararlar/16_acilis_eksikleri.md`.  Dalgalı test: `oturum-pg` "paralel doğru kodu kaybeden" (önceki sürümde de yarı yarıya düşüyor).
 - **22 Ara 2026: kalan eksikler (canlıda, migrasyon yok).** Profilim ekranı (`faz3/04`), tahsilat raporunda iade ve net (`faz3/03`), denetimde "kod adımı atlandı" metni, `tests/guvenlik` rota/vekil/kaynak listeleri güncel. Veli yaşı saat dilimi bulgusu yanlış çıktı. **Sırada ne var: `ekip/raporlar/19_plan_kod_karsilastirma.md`**.
 - **Canlı (22 Ara 2026):** kod b100fd0 (PR 13 ve 14), migrasyon 0031. Yedek sunucuda `/opt/akademi/yedek-once-0031/`; geri dönüş `bash /root/guncelle-0031.sh geri` (veritabanına dokunmaz). Oturum açılmış ekranlar canlıda denenmedi; banka bilgisi boş. Aşağıdaki satırın iyzico ve `GIRIS_KODU_KAPALI` notları geçerli.
 - **Canlı (14 Ara 2026):** kod 635731c (PR 12), migrasyon 0030, worker çalışıyor; iyzico anahtarı yok (kart kapalı), `GIRIS_KODU_KAPALI=1` geçici. Aşağıdaki "canlıya uygulanmadı" notları bu tarihten eskidir.

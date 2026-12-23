@@ -2,6 +2,7 @@ import { Component, Fragment, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { davetEkrani } from "../features/davet";
 import { girisEkrani } from "../features/giris";
+import { aydinlatmaEkrani } from "../features/yasal";
 import { sifreEkrani, sifreYenileEkrani, unuttumEkrani } from "../features/sifre";
 import { kayitliEkranlar, type EkranTanimi } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
@@ -107,6 +108,7 @@ export function Uygulama() {
   const { pathname } = useLocation();
   if (pathname === davetEkrani.yol) return <KabuksuzEkran ekran={davetEkrani} />;
   if (pathname === sifreYenileEkrani.yol) return <KabuksuzEkran ekran={sifreYenileEkrani} />;
+  if (pathname === aydinlatmaEkrani.yol) return <KabuksuzEkran ekran={aydinlatmaEkrani} />;
   switch (durum.durum) {
     case "yukleniyor":
       return (

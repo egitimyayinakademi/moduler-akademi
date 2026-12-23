@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useOturum } from "../../app/oturum";
 import { useCevrimici, useSorgu } from "../../shared/sorgu";
 import { Hata, Yukleniyor } from "../../ui";
+import { AydinlatmaBaglantisi, KayitIzinleri } from "../yasal/ortak";
 import { cocukApi } from "../cocuk/api";
 import { profilApi } from "./api";
 
@@ -28,7 +29,7 @@ function BagliOgrenciler() {
 }
 
 /** Ekranın gövdesi. Web ve mobil kendi çerçevesini ve yerleşimini çizer. */
-export function ProfilGovdesi() {
+export function ProfilGovdesi({ tam }: { tam?: boolean }) {
   const kullanici = useOturum();
   const cevrimici = useCevrimici();
   const s = useSorgu("profilim", profilApi.getir);
@@ -47,6 +48,8 @@ export function ProfilGovdesi() {
         <Link className="pf-sifre" to="/sifre">Şifremi değiştir</Link>
       </section>
       {kullanici.izinler.includes("cocuk.goruntule") && <BagliOgrenciler />}
+      {(kullanici.hesapTuru === "ogrenci" || kullanici.hesapTuru === "veli") && <KayitIzinleri tam={!!tam} />}
+      <AydinlatmaBaglantisi sinif="pf-sifre" />
     </div>
   );
 }

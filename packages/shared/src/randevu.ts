@@ -93,6 +93,10 @@ export const randevuGorunumuSemasi = z.object({
   planItirazEdilebilir: z.boolean(),
   /** Ders bağlantısının açılacağı an (dersten 30 dk önce); onaylı ve bitmemiş randevuda dolu, değilse null. Bağlantının kendisi burada YOK. */
   baglantiAcilisAt: z.string().nullable().optional(),
+  /** Ders kaydı (kararlar/17) izlenebiliyorsa son izleme anı, değilse null. Bağlantı burada YOK. */
+  kayitBitisAt: z.string().nullable().optional(),
+  /** Bütün katılımcıların izni var: ders kaydedilebilir (uyarı metni). */
+  kayitAlinabilir: z.boolean().optional(),
   /** Ödemeden önce yer tutma (karar 04/34): randevu `onay_bekliyor`, hak harcanmadı. `bitisAt` hesaplanır; ödeme kontrol altındaysa `donuk` (sayaç durur). Yoksa alan gelmez. */
   yerTutma: z.object({ bitisAt: z.string(), donuk: z.boolean() }).optional(),
 });

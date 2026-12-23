@@ -78,6 +78,13 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   odeme_kart_suruyor: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "KART_ODEME_SURUYOR" } },
   kart_odeme_uygun_degil: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "KART_ODEME_UYGUN_DEGIL" } },
   kart_odeme_sinir: { kod: "COK_ISTEK" },
+  // 0033 yasal metinler ve ders kaydı.
+  yasal_metin_pkey: { kod: "CAKISMA" },
+  metin_onayi_bulunamadi: { kod: "BULUNAMADI" },
+  metin_onayi_surum: { kod: "CAKISMA", parametreler: { kural: "METIN_DEGISTI" } },
+  ders_kaydi_bulunamadi: { kod: "BULUNAMADI" },
+  ders_kaydi_uygun_degil: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "DERS_KAYDI_UYGUN_DEGIL" } },
+  ders_kaydi_izin_eksik: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "DERS_KAYDI_IZIN_EKSIK" } },
 };
 
 /**

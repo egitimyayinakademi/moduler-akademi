@@ -12,4 +12,14 @@
 .cc-ozet { display: flex; gap: 32px; margin: 0; }
 .cc-ozet div { display: grid; gap: 2px; }
 .cc-ozet dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.1; }
+
+.cc-ders-bul { justify-self: start; }
+.cc-ders-bul.dugme-tam { justify-self: stretch; }
+.cc-eylem { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: flex-end; }
+.cc-liste .bg-katil { grid-column: 2 / -1; }
 .cc-tam .bg-katil { grid-column: 1 / -1; }
+.cc-ode { grid-column: 2 / -1; display: grid; gap: 8px; justify-items: start; margin: 0; overflow-wrap: anywhere; }
+.cc-ode p { margin: 0; }
+.cc-tam .cc-ode { grid-column: 1 / -1; justify-items: stretch; }
+.cc-ode-dugme { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-kod { font-variant-numeric: tabular-nums; white-space: nowrap; }

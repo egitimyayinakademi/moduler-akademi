@@ -33,7 +33,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ],
   veli: [
     { baslik: "Bugün", ogeler: [o("cocuk-genel", "Genel Bakış", "/cocuk-genel", "ev", "cocuk.goruntule")] },
-    { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule")] },
+    { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-ders-bul", "Ders Bul", "/cocuk-ders-bul", "arama", "cocuk.randevu.olustur"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule")] },
     { baslik: "Para", ogeler: [o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],

@@ -254,6 +254,7 @@ describe.skipIf(!SAHIP_URL)("zamanlanmış işler: min katılımcı iptali, hat�
       hakBitisUyarilariniUret: async () => { cagri.hak += 1; return 0; },
       minKatilimciKontrol: async () => { cagri.min += 1; return { aday: 0, iptal: 0, atlanan: 0 }; },
       sureSonuIsle: async () => { cagri.sure += 1; return 0; },
+      dersKayitlariniTemizle: async () => 0,
     } as unknown as OtomatikIsServisi;
     await boss.start();
     try {

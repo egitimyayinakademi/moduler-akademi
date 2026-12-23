@@ -3,6 +3,7 @@ import type { Depolar } from "./arayuzler";
 import { PgBildirimDeposu } from "./pg-bildirim";
 import { PgRaporDeposu } from "./pg-rapor";
 import { PgCocukDeposu } from "./pg-cocuk";
+import { PgYasalDeposu } from "./pg-yasal";
 import { PgAyarDeposu } from "./pg-ayar";
 import { PgDenetimDeposu } from "./pg-denetim";
 import { PgDersOturumuDeposu } from "./pg-ders-oturumu";
@@ -54,6 +55,7 @@ export function pgDepolari(sql: Sql, sec: DepoSecenekleri = {}): Depolar {
     bildirim: new PgBildirimDeposu(),
     rapor: new PgRaporDeposu(),
     cocuk: new PgCocukDeposu(),
+    yasal: new PgYasalDeposu(sql),
     dekontDosya: new YerelDekontDeposu(sec.dekontDizin),
   };
 }
