@@ -65,7 +65,7 @@ export function VeliAlani({ form, hatalar, tam }: { form: VeliFormu; hatalar: Fo
       )}
       {form.bulunamadi && (
         <>
-          <p className="soluk" role="status">Bu numarayla kayıtlı veli yok. Yeni veli olarak ekleyin; daveti üretilmez.</p>
+          <p className="soluk" role="status">Bu numarayla kayıtlı veli yok. Yeni veli olarak ekleyin. Giriş bağlantısını kayıttan sonra öğrencinin sayfasındaki “Davet et” ile oluşturursunuz.</p>
           <Girdi etiket="Velinin adı ve soyadı" autoComplete="off" autoCapitalize="words" value={form.adSoyad} hata={hatalar.veliAd} onChange={(e) => yaz({ adSoyad: e.target.value })} />
           <Girdi etiket="Velinin e-postası (isteğe bağlı)" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={form.eposta} hata={hatalar.veliEposta} onChange={(e) => yaz({ eposta: e.target.value })} />
         </>
@@ -95,6 +95,36 @@ export function KvkkAlani({ panel }: { panel: EklePaneli }) {
       </label>
       {panel.hatalar.kvkk && <p className="alan-hata" role="alert">{panel.hatalar.kvkk}</p>}
     </div>
+  );
+}
+
+/** Girişsiz öğrenciye hesap: 13'e giren ya da içe aktarılan. Kayıt formuyla aynı kurallar; KVKK burada alınır. */
+export function HesapAlanlari({ p }: { p: Extract<OgrenciPaneli, { tur: "hesap" }> }) {
+  const o = useOgrenciler();
+  const yetiskin = p.ogrenci.yasSinifi === "yas_18_ustu";
+  return (
+    <>
+      <p className="soluk">{p.ogrenci.adSoyad} kendi e-postasıyla giriş yapar. Paketleri ve randevuları olduğu gibi kalır.</p>
+      <Girdi data-ilk-odak="" etiket="E-posta" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={p.eposta} hata={p.hatalar.eposta} onChange={(e) => o.hesapYaz({ eposta: e.target.value })} />
+      <Girdi etiket={yetiskin ? "Telefon" : "Telefon (isteğe bağlı)"} type="tel" inputMode="tel" autoComplete="off" value={p.telefon} hata={p.hatalar.telefon}
+        aciklama={yetiskin ? undefined : "Kendi numarası yoksa boş bırakın."} onChange={(e) => o.hesapYaz({ telefon: e.target.value })} />
+      <div className="og-kvkk">
+        <label className="og-onay"><input type="checkbox" checked={p.kvkk} onChange={(e) => o.hesapYaz({ kvkk: e.target.checked })} /> KVKK aydınlatması yapıldı, onay alındı.</label>
+        {p.hatalar.kvkk && <p className="alan-hata" role="alert">{p.hatalar.kvkk}</p>}
+      </div>
+    </>
+  );
+}
+
+/** Kayıtlı e-postanın değeri gösterilmez; yalnız var mı yok mu (karar 19). */
+export function VeliDavetAlanlari({ p }: { p: Extract<OgrenciPaneli, { tur: "veliDavet" }> }) {
+  const o = useOgrenciler();
+  return (
+    <>
+      <p className="soluk">{p.veli.adSoyad} e-postasıyla giriş yapar ve çocuğunun programını, katılımını, ödemelerini görür.</p>
+      <Girdi data-ilk-odak="" etiket={p.epostaVar ? "Yeni e-posta (isteğe bağlı)" : "E-posta"} type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={p.eposta} hata={p.hatalar.eposta}
+        aciklama={p.epostaVar ? "Kayıtlı e-postası var. Yanlışsa doğrusunu yazın." : undefined} onChange={(e) => o.veliDavetYaz(e.target.value)} />
+    </>
   );
 }
 
@@ -131,13 +161,14 @@ export function VeliSatiri({ ogrenci, veli, tam }: { ogrenci: OgrenciSatiri; vel
   return (
     <li className="og-veli-satir">
       <div>
-        <strong>{veli.adSoyad}</strong> <span className="soluk">{iliskiMetni(veli.iliski)}</span> {veli.birincil && <Etiket ton="ok">Birincil</Etiket>}
+        <strong>{veli.adSoyad}</strong> <span className="soluk">{iliskiMetni(veli.iliski)}</span> {veli.birincil && <Etiket ton="ok">Birincil</Etiket>}{veli.davetBekliyor && <Etiket ton="uyari">Henüz giriş yapmadı</Etiket>}
       </div>
       {o.tam && (
         <div className="og-veli-eylem">
           {!veli.birincil && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "birincil", ogrenci, veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Birincil yap</Dugme>}
           <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.veliTelAc({ veliId: veli.veliId, adSoyad: veli.adSoyad })}>Numarasını düzelt</Dugme>
-          {o.sifreBaglantisi && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "veliSifre", veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Şifre yenileme bağlantısı</Dugme>}
+          {veli.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.veliDavetAc(veli)}>Davet et</Dugme>}
+          {o.sifreBaglantisi && !veli.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "veliSifre", veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Şifre yenileme bağlantısı</Dugme>}
           <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "kapat", ogrenci, veli: { veliId: veli.veliId, adSoyad: veli.adSoyad } })}>Bağı kapat</Dugme>
         </div>
       )}
@@ -156,6 +187,7 @@ export function OgrenciEylemleri({ ogrenci, a, tam }: { ogrenci: OgrenciSatiri; 
     <>
       {finansGorur && <Link to={`/finans/odemeler?ogrenci=${encodeURIComponent(ogrenci.id)}`} className={`dugme-metin${t ? " dugme-tam" : ""}`}>Ödeme geçmişi</Link>}
       {o.duzenlenebilir && hesapVar && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.iletisimAc(ogrenci)}>İletişimi düzelt</Dugme>}
+      {o.duzenlenebilir && !hesapVar && ogrenci.yasSinifi !== "yas_13_alti" && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.hesapAcAc(ogrenci)}>Giriş hesabı aç</Dugme>}
       {o.duzenlenebilir && hesapVar && a.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "davet", ogrenci })}>Daveti yenile</Dugme>}
       {o.sifreBaglantisi && ogrenci.hesapDurumu === "aktif" && !a.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "sifre", ogrenci })}>Şifre yenileme bağlantısı</Dugme>}
       {o.tam && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.dogumAc(ogrenci)}>Doğum tarihini düzelt</Dugme>}

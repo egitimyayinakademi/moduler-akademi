@@ -124,6 +124,10 @@ export interface OgrenciVelisi {
   adSoyad: string;
   iliski: VeliIliskisi;
   birincil: boolean;
+  /** Veli henüz şifre belirlemedi: "Davet et" yalnız bu durumda sunulur. */
+  davetBekliyor: boolean;
+  /** Giriş e-postası kayıtlı mı (değer burada dönmez, karar 19). Yoksa davette istenir. */
+  epostaVar: boolean;
 }
 
 export interface OgrenciRandevusu {
@@ -178,12 +182,26 @@ export const OGRENCI_DUZELTME_KURALLARI = {
   zatenBirincil: "ZATEN_BIRINCIL",
   /** 400: hedef hesap aynı zamanda personel; giriş kimliğine yalnız Süper yönetici dokunur. */
   personelHedefi: "PERSONEL_HEDEFI",
+  /** 400: veli e-postayla giriş yapar; kayıtlı e-postası yoksa davetle birlikte verilir. */
+  veliEpostaGerekli: "VELI_EPOSTA_GEREKLI",
+  /** 409: öğrencinin zaten giriş hesabı var. */
+  hesapVar: "HESAP_VAR",
 } as const;
 
 /** Tek bir bağı/veliyi hedefleyen yazmalar gerekçe ister (denetim). */
 export const bagKapatIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
 export const birincilIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi });
 export const veliTelefonIstegiSemasi = z.strictObject({ telefon: telefonSemasi, gerekce: gerekceSemasi });
+/** `POST /veliler/:id/davet`: e-posta yalnız davet bekleyen hesapta yazılır ya da düzeltilir. */
+export const veliDavetIstegiSemasi = z.strictObject({ eposta: epostaSemasi.optional(), gerekce: gerekceSemasi });
+/** `POST /ogrenciler/:id/hesap`: 13 yaşına giren ya da içe aktarımla gelen girişsiz öğrenciye hesap. KVKK içe aktarımda boştur, burada alınır. */
+export const ogrenciHesapIstegiSemasi = z.strictObject({
+  eposta: epostaSemasi,
+  telefon: telefonSemasi.optional(),
+  kvkkOnay: z.literal(true),
+  kvkkTarihi: kvkkTarihiSemasi,
+  gerekce: gerekceSemasi,
+});
 export const dogumTarihiDuzeltIstegiSemasi = z.strictObject({ dogumTarihi: dogumTarihiSemasi, gerekce: gerekceSemasi });
 /** Telefon yalnız DEĞİŞTİRİLİR: dolu numara boşaltılamaz (0011, DB kuralı). */
 export const iletisimIstegiSemasi = z.strictObject({

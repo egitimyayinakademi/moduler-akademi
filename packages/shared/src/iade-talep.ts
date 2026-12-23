@@ -59,10 +59,13 @@ export const hakDuzeltmeSuzgecSemasi = z.strictObject({
 });
 
 /** İade önizlemesi: formül sürümü sabit, tutarlar kuruş. Karar 21: istisna nedeniyle verilmiş hak iadeleri ve verenler (verenler yalnız personel önizlemesinde). */
+/* `kalanIadeDers` BU talepten SONRA kalandır: istenen ders boşken (tamamı) her zaman 0'dır. Paketin üst sınırı için `iadeEdilebilirDers` kullanın. */
 export interface IadeOnizlemeGorunumu {
   ogrenciPaketiId: string; odenenNetKurus: number; paketDersSayisi: number; kullanilmayanDers: number; iadeDers: number; iadeKurus: number;
   kalanIadeDers: number; kalanIadeKurus: number; formulSurumu: number; istisnaHakSayisi: number; istisnaVerenler?: string[];
 }
+/** Pakette şu an iade edilebilecek toplam ders; istenen sayıdan bağımsızdır. */
+export const iadeEdilebilirDers = (o: Pick<IadeOnizlemeGorunumu, "iadeDers" | "kalanIadeDers">): number => o.iadeDers + o.kalanIadeDers;
 export interface IadeTalebiGorunumu {
   id: string; ogrenciPaketiId: string; ogrenciId: string; istenenDers: number; hesapKurus: number; formulSurumu: number; durum: IadeDurumu; kaynak: "ogrenci" | "personel";
   gerekce: string | null; talepEdenId: string; onaylayanId: string | null; onayAt: string | null; karar: { veren: string; at: string; neden: string | null } | null;

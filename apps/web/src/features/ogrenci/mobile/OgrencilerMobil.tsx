@@ -4,9 +4,9 @@ import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
 import { AdimKabugu, AjandaListesi, AltSayfa, Bildirim, Bos, Dugme, Etiket, Fab, Girdi, Hata, Yukleniyor } from "../../../ui";
 import type { OgrenciSatiri } from "../api";
-import { useOgrenciler } from "../hooks";
+import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { dogumYaz, durumOzeti, islemOzeti, SINIF_METNI } from "../model";
-import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliSatiri } from "../ortak";
+import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
 /** Tam ekran iki adım: 1 Kişi, 2 Veli ve hesap (veli, KVKK, kayıt). Geri tuşu önceki adıma döner, form durur. */
 function EkleAdimlari() {
@@ -39,11 +39,13 @@ function FormSayfalari() {
   const o = useOgrenciler();
   const p = o.panel;
   if (!p || p.tur === "ekle" || o.akis.adim !== null) return null;
-  const baslik = { iletisim: "İletişimi düzelt", dogum: "Doğum tarihini düzelt", veli: "İkinci veli ekle", veliTel: "Veli numarasını düzelt" }[p.tur];
+  const baslik = PANEL_BASLIGI[p.tur];
   const gonder = () => {
     if (p.tur === "iletisim") o.iletisimDevam();
     else if (p.tur === "dogum") o.dogumDevam();
     else if (p.tur === "veli") void o.veliEkleGonder();
+    else if (p.tur === "hesap") o.hesapDevam();
+    else if (p.tur === "veliDavet") o.veliDavetDevam();
     else o.veliTelDevam();
   };
   return (
@@ -70,6 +72,8 @@ function FormSayfalari() {
             {p.hata && <Bildirim ton="hata">{p.hata}</Bildirim>}
           </>
         )}
+        {p.tur === "hesap" && <HesapAlanlari p={p} />}
+        {p.tur === "veliDavet" && <VeliDavetAlanlari p={p} />}
         {p.tur === "veliTel" && (
           <>
             <p className="soluk">{p.veli.adSoyad} için yeni numara. Mevcut numara gösterilmez.</p>

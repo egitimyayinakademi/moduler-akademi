@@ -268,6 +268,59 @@ describe("Öğrenciler web", () => {
   });
 });
 
+describe.each([["web", OgrencilerWeb], ["mobil", OgrencilerMobil]] as const)("giriş hesabı ve veli daveti %s", (_ad, G) => {
+  const bekleyen = (epostaVar: boolean) => ({ veliler: [{ veliId: "v1", adSoyad: "Ayşe Kaya", iliski: "anne", birincil: true, davetBekliyor: true, epostaVar }] });
+  const tikla = async (ad: string | RegExp) => userEvent.click(await screen.findByRole("button", { name: ad }));
+  const onayla = async (dugme: string) => {
+    await userEvent.type(await screen.findByLabelText(/Gerekçe/), "kendisi istedi");
+    await tikla(dugme);
+  };
+
+  it("veli daveti: kayıtlı e-postayla gider, bağlantı bir kez gösterilir; şifre yenileme düğmesi yok", async () => {
+    const s = sahteSunucu({ ayrinti: bekleyen(true), yazma: (yol) => (yol === "/veliler/v1/davet" ? { status: 201, govde: { davetBelirteci: BELIRTEC } } : null) });
+    ac(G, [...YONETICI, "hesap.parola_baglantisi"], "/ogrenciler/s1");
+    expect(await screen.findByText("Henüz giriş yapmadı")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /Şifre yenileme bağlantısı/ }).length).toBeLessThan(2);
+    await tikla("Davet et");
+    await tikla("Devam et");
+    await onayla("Davet bağlantısı oluştur");
+    await waitFor(() => expect(document.body.innerHTML).toContain(BELIRTEC));
+    expect(s.yazmalar).toEqual([{ yol: "/veliler/v1/davet", g: { gerekce: "kendisi istedi" } }]);
+    expect(location.href).not.toContain(BELIRTEC);
+  });
+
+  it("e-postası olmayan veliye önce e-posta yazdırır", async () => {
+    const s = sahteSunucu({ ayrinti: bekleyen(false) });
+    ac(G, YONETICI, "/ogrenciler/s1");
+    await tikla("Davet et");
+    await tikla("Devam et");
+    expect(screen.queryByLabelText(/Gerekçe/)).toBeNull();
+    expect(screen.getByLabelText("E-posta")).toHaveAttribute("aria-invalid", "true");
+    expect(s.yazmalar).toHaveLength(0);
+  });
+
+  it("Destek veli davetini görmez, girişsiz öğrenciye hesabı açar; 13 yaş altında düğme yok", async () => {
+    const s = sahteSunucu({ ayrinti: { ...bekleyen(true), hesapDurumu: "girissiz", eposta: null }, yazma: (yol) => (yol === "/ogrenciler/s1/hesap" ? { status: 201, govde: { davetBelirteci: BELIRTEC } } : null) });
+    const g = ac(G, DESTEK, "/ogrenciler/s1");
+    await tikla("Giriş hesabı aç");
+    expect(screen.queryByRole("button", { name: "Davet et" })).toBeNull();
+    await tikla("Devam et");
+    expect(screen.queryByLabelText(/Gerekçe/)).toBeNull();
+    await userEvent.type(screen.getByLabelText("E-posta"), "deniz@ornek.test");
+    await userEvent.click(screen.getByRole("checkbox", { name: /KVKK/ }));
+    await tikla("Devam et");
+    await onayla("Hesabı aç");
+    await waitFor(() => expect(document.body.innerHTML).toContain(BELIRTEC));
+    expect(s.yazmalar).toEqual([{ yol: "/ogrenciler/s1/hesap", g: { eposta: "deniz@ornek.test", kvkkOnay: true, kvkkTarihi: bugunTR(), gerekce: "kendisi istedi" } }]);
+    g.unmount();
+    onbellekTemizle();
+    sahteSunucu({ ayrinti: { yasSinifi: "yas_13_alti", hesapDurumu: "girissiz", eposta: null } });
+    ac(G, DESTEK, "/ogrenciler/s1");
+    await screen.findAllByText("Deniz Kaya");
+    expect(screen.queryByRole("button", { name: "Giriş hesabı aç" })).toBeNull();
+  });
+});
+
 describe("Öğrenciler mobil", () => {
   it("arama öne; Fab ile iki adımlı kayıt: önce kişi, sonra veli ve hesap", async () => {
     sahteSunucu();

@@ -3,7 +3,7 @@ import { Bildirim, Dugme, Etiket, GuvenlikOnayi, OnayOzeti, Pencere, AltSayfa } 
 import { useIceAktar } from "./hooks";
 import { GOSTERILEN_HATA, hatalilar, ozetMetni, SATIR_METNI, tarihYaz } from "./model";
 
-export const FORMAT_METNI = "Başlık satırı: ad, soyad, dogum_tarihi. İsteğe bağlı: veli_telefon, veli_eposta, veli_ad_soyad ve paket için üçü birden paket_kodu, kalan_hak, bitis_tarihi. Dosya UTF-8 CSV olmalı.";
+export const FORMAT_METNI = "Başlık satırı: ad, soyad, dogum_tarihi. İsteğe bağlı: veli_telefon, veli_eposta, veli_ad_soyad ve paket için üçü birden paket_kodu, kalan_hak, bitis_tarihi. Paket kodu, Paketler ekranında paketi düzenlerken görünür. Dosya UTF-8 CSV olmalı.";
 export const GIRISSIZ_METNI = "Öğrenciler girişsiz açılır ve KVKK onayı boş kalır; giriş ve davet sonradan tek tek açılır. Kalan haklar para değeri olmayan açılış hakkı olarak yazılır, para iadesine girmez.";
 
 export function Hatalar() {

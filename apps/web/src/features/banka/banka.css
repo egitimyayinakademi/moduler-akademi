@@ -8,3 +8,7 @@
 .bkw-bolum h2 { font-size: 17px; margin: 0; }
 .bk-form { display: grid; gap: 14px; }
 .bk-bilgi .dugme-metin { padding: 0; }
+/* Satış ve ödeme kuralları (web): kural, değer, düğme aynı satırda. */
+.faw-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; width: 100%; }
+.faw-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; }
+.faw-liste p { margin: 2px 0 0; }

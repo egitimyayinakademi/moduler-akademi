@@ -1,4 +1,4 @@
-import { IADE_KURALLARI } from "@akademi/shared";
+import { IADE_KURALLARI, iadeEdilebilirDers } from "@akademi/shared";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useHassasIslem, type IslemOzeti } from "../../app/hassasIslem";
 import { useOturum } from "../../app/oturum";
@@ -218,7 +218,7 @@ export function useYeniTalep(tur: "iade" | "duzeltme") {
 
   const paketler = useSorgu(ogrenciId ? `iade-paketler/${ogrenciId}` : null, (s) => iadeApi.paketler(ogrenciId, s));
   const tamOnizleme = useSorgu(paketId ? `${ONIZLEME_ANAHTARI}/${paketId}:tum` : null, (s) => iadeApi.onizle(paketId, null, s));
-  const enCok = tamOnizleme.veri?.kalanIadeDers ?? 0;
+  const enCok = tamOnizleme.veri ? iadeEdilebilirDers(tamOnizleme.veri) : 0;
   const istenen = istenenDersCoz(istenenHam, Math.max(1, enCok));
   const kismi = tur === "iade" && istenen.deger !== null && istenen.deger !== enCok;
   const kismiOnizleme = useSorgu(paketId && kismi ? `${ONIZLEME_ANAHTARI}/${paketId}:${istenen.deger}` : null, (s) => iadeApi.onizle(paketId, istenen.deger, s));
@@ -229,7 +229,7 @@ export function useYeniTalep(tur: "iade" | "duzeltme") {
 
   const iadeEngeli = !paketId ? "Önce paket seçin."
     : tamOnizleme.hata ? iadeHataMetni(tamOnizleme.hata)
-    : tamOnizleme.veri && tamOnizleme.veri.kalanIadeDers < 1 ? "Bu pakette iade edilebilecek ders kalmamış."
+    : tamOnizleme.veri && enCok < 1 ? "Bu pakette iade edilebilecek ders kalmamış."
     : null;
 
   function gonder() {

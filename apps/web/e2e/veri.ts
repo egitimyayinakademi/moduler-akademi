@@ -405,3 +405,24 @@ export async function veliTohumu(): Promise<VeliTohumu> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface SatisTohumu { ek: string; brans: string; ogrenci: string; veliEposta: string }
+
+/** Satış ve veli daveti senaryosu: etkin branş ve velisi hiç davet edilmemiş 13 yaş altı öğrenci. Paket, satış ve davet ekrandan yapılır. */
+export async function satisTohumu(): Promise<SatisTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const brans = `E2E Branş ${x}`;
+    const veliEposta = `e2e-davetli-${x}@e2e.test`;
+    await sql`INSERT INTO ders.brans (ad) VALUES (${brans})`;
+    const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad, durum) VALUES (${veliEposta}, ${`+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`}, 'Davetli', ${`Veli${x}`}, 'davet_bekliyor') RETURNING id`;
+    await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, 'veli')`;
+    const [v] = await sql`INSERT INTO kisi.veli (kullanici_id) VALUES (${k.id}) RETURNING id`;
+    const [o] = await sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi, hesap_durumu) VALUES ('Deren', ${`Satış${x}`}, DATE '2017-05-01', 'girissiz') RETURNING id`;
+    await sql`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id, birincil) VALUES (${v.id}, ${o.id}, true)`;
+    return { ek: x, brans, ogrenci: `Deren Satış${x}`, veliEposta };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}

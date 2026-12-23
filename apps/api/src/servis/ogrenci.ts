@@ -1,5 +1,5 @@
 import {
-  adMaskele, adSoyadAyir, bagKapatIstegiSemasi, birincilIstegiSemasi, dogumTarihiDuzeltIstegiSemasi, iletisimIstegiSemasi, OGRENCI_DUZELTME_KURALLARI, veliTelefonIstegiSemasi, VELI_ARAMA_SINIRI, VELI_NUMARA_SINIRI, kayitKurali, OGRENCI_KURALLARI, ogrenciKayitIstegiSemasi, ogrenciListeSorgusuSemasi, telefonNormalize, UygulamaHatasi, veliAraIstegiSemasi,
+  adMaskele, adSoyadAyir, bagKapatIstegiSemasi, birincilIstegiSemasi, dogumTarihiDuzeltIstegiSemasi, iletisimIstegiSemasi, OGRENCI_DUZELTME_KURALLARI, ogrenciHesapIstegiSemasi, veliDavetIstegiSemasi, veliTelefonIstegiSemasi, VELI_ARAMA_SINIRI, VELI_NUMARA_SINIRI, kayitKurali, OGRENCI_KURALLARI, ogrenciKayitIstegiSemasi, ogrenciListeSorgusuSemasi, telefonNormalize, UygulamaHatasi, veliAraIstegiSemasi,
   veliBaglaIstegiSemasi, veliGirdisiVarMi, veliKaydiniFiltrele, veliListeSorgusuSemasi, yasSinifi,
   type Kimlik, type OgrenciAyrintisi, type OgrenciIsKalemi, type OgrenciIsKalemiTuru, type OgrenciSatiri, type VeliAramaSonucu, type VeliGirdisi, type VeliGorunumu, type VeliIletisimi, type YasSinifi,
 } from "@akademi/shared";
@@ -60,7 +60,7 @@ export class OgrenciServisi {
         telefon: iletisimAcik ? k.telefon : null,
         kvkkOnayTarihi: k.kvkkOnayTarihi,
         davetBekliyor: k.davetBekliyor,
-        veliler: veliler.map((v) => ({ veliId: v.veliId, adSoyad: `${v.ad} ${v.soyad}`.trim(), iliski: v.iliski as OgrenciAyrintisi["veliler"][number]["iliski"], birincil: v.birincil })),
+        veliler: this.veliSatirlari(veliler),
         randevular: randevular.map((r) => ({ id: r.id, baslangic: r.baslangic, durum: r.durum, dersAd: r.dersAd })),
         kullanilabilirHak: hak,
       };
@@ -162,7 +162,7 @@ export class OgrenciServisi {
       const sayi = await this.d.ogrenci.aktifBagSayisi(id, tx);
       await this.veliBagla(id, [g.veli], sayi, b, tx);
       const veliler = await this.d.ogrenci.veliler(id, tx);
-      return { veliler: veliler.map((v) => ({ veliId: v.veliId, adSoyad: `${v.ad} ${v.soyad}`.trim(), iliski: v.iliski as OgrenciAyrintisi["veliler"][number]["iliski"], birincil: v.birincil })) };
+      return { veliler: this.veliSatirlari(veliler) };
     });
   }
 
@@ -201,7 +201,7 @@ export class OgrenciServisi {
   // ---- P6-3: kod hedefini değiştiren işlemler (K-P6-1: yalnız Süper/Yönetici = `ogrenci.tam`), iletişim ve doğum tarihi düzeltme ----------
 
   private veliSatirlari(veliler: Awaited<ReturnType<OgrenciDeposu["veliler"]>>): OgrenciAyrintisi["veliler"] {
-    return veliler.map((v) => ({ veliId: v.veliId, adSoyad: `${v.ad} ${v.soyad}`.trim(), iliski: v.iliski as OgrenciAyrintisi["veliler"][number]["iliski"], birincil: v.birincil }));
+    return veliler.map((v) => ({ veliId: v.veliId, adSoyad: `${v.ad} ${v.soyad}`.trim(), iliski: v.iliski as OgrenciAyrintisi["veliler"][number]["iliski"], birincil: v.birincil, davetBekliyor: v.davetBekliyor, epostaVar: v.epostaVar }));
   }
 
   /**
@@ -330,6 +330,59 @@ export class OgrenciServisi {
       if (!hesap || hesap.silindi || hesap.durum !== "davet_bekliyor") throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["ogrenci"], kural: OGRENCI_DUZELTME_KURALLARI.davetGerekmiyor });
       await this.d.personel.davetYaz({ kullaniciId: o.kullaniciId, olusturanId: b.aktorId, belirtecOzet: sha256(belirtec), sureSn: DAVET_SURESI_SN }, tx);
       await this.denetle("ogrenci.davet_yenilendi", "ogrenci", id, b, tx);
+    });
+    return { davetBelirteci: belirtec };
+  }
+
+  /**
+   * Veli daveti: kayıtta ve içe aktarımda veliye bağlantı üretilmez, hesap bu uçla açılır (yenileme de budur). Bağlantıyı alan çocuğun programını, ödemesini görür
+   * ve onun adına işlem yapar: bu yüzden öğrenci davetinden dar, yalnız `ogrenci.tam` (Süper/Yönetici) + yeniden doğrulama + gerekçe. Etkin hesaba üretilmez (karar 09).
+   */
+  async veliDavet(veliIdHam: string, govde: unknown, b: IslemBaglami): Promise<{ davetBelirteci: string }> {
+    const veliId = kimlikCoz(veliIdHam);
+    const g = veliDavetIstegiSemasi.parse(govde);
+    const belirtec = rastgeleBelirtec();
+    await this.islem(b, async (tx) => {
+      await this.izin(b, tx, "veli.baglanti", "ogrenci.tam");
+      const h = await this.d.ogrenci.veliHesabiKilitle(veliId, tx);
+      if (!h) throw new UygulamaHatasi("BULUNAMADI", {});
+      await this.personelHedefiKoru(h.kullaniciId, b, tx);
+      const hesap = await this.d.personel.hesapKilitle(h.kullaniciId, tx);
+      if (!hesap || hesap.silindi || hesap.durum !== "davet_bekliyor") throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["veli"], kural: OGRENCI_DUZELTME_KURALLARI.davetGerekmiyor });
+      // Veli hesabı yalnız 18 yaş altı içindir: etkin bağlı böyle bir çocuğu kalmamış veliye giriş açılmaz.
+      const i = await this.d.ogrenci.veliIletisim(veliId, tx);
+      if (!i?.uygun) throw new UygulamaHatasi("BULUNAMADI", {});
+      const yeni = g.eposta === undefined ? null : epostaNormalizeEt(g.eposta);
+      if (!yeni && !i.eposta) throw new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: ["eposta"], kural: OGRENCI_DUZELTME_KURALLARI.veliEpostaGerekli });
+      const epostaDegisti = yeni !== null && yeni !== epostaNormalizeEt(i.eposta ?? "");
+      if (epostaDegisti) await this.d.ogrenci.iletisimYaz(h.kullaniciId, { eposta: yeni }, tx);
+      await this.d.personel.davetYaz({ kullaniciId: h.kullaniciId, olusturanId: b.aktorId, belirtecOzet: sha256(belirtec), sureSn: DAVET_SURESI_SN }, tx);
+      await this.denetle("veli.davet_olusturuldu", "veli", veliId, b, tx, { sonra: { epostaDegisti }, gerekce: g.gerekce });
+    });
+    return { davetBelirteci: belirtec };
+  }
+
+  /** Girişsiz öğrenciye (13'e girdi ya da içe aktarıldı) hesap ve davet. Yaş kuralları kayıttakiyle aynı (`kayitKurali`); profil, randevu ve haklar yerinde kalır. */
+  async hesapAc(idHam: string, govde: unknown, b: IslemBaglami): Promise<{ davetBelirteci: string }> {
+    const id = kimlikCoz(idHam);
+    const g = ogrenciHesapIstegiSemasi.parse(govde);
+    const belirtec = rastgeleBelirtec();
+    const yanlis = (alan: string, kural: string) => new UygulamaHatasi("DOGRULAMA_HATASI", { alanlar: [alan], kural });
+    await this.islem(b, async (tx) => {
+      await this.izin(b, tx, "ogrenci.duzenle");
+      const o = await this.d.ogrenci.kilitle(id, tx);
+      if (!o) throw new UygulamaHatasi("BULUNAMADI", {});
+      if (o.kullaniciId) throw new UygulamaHatasi("CAKISMA", { kural: OGRENCI_DUZELTME_KURALLARI.hesapVar });
+      const kural = kayitKurali(o.dogumTarihi);
+      if (!kural.hesap) throw yanlis("eposta", OGRENCI_KURALLARI.girissizHesap);
+      if (kural.telefonZorunlu && g.telefon === undefined) throw yanlis("telefon", OGRENCI_KURALLARI.telefonGerekli);
+      if (kural.veliZorunlu && (await this.d.ogrenci.aktifBagSayisi(id, tx)) === 0) throw yanlis("veli", OGRENCI_KURALLARI.veliGerekli);
+      if (g.telefon === undefined && !(await this.d.ogrenci.veliHedefiVarMi(id, tx))) throw yanlis("telefon", OGRENCI_KURALLARI.telefonGerekli);
+      const p = (await this.d.ogrenci.ayrinti(id, tx))!;
+      const kullaniciId = await this.d.ogrenci.hesapAc({ ad: p.ad, soyad: p.soyad, eposta: epostaNormalizeEt(g.eposta), telefon: g.telefon ?? null, verenId: b.aktorId }, tx);
+      await this.d.ogrenci.hesapBagla(id, kullaniciId, g.kvkkTarihi, tx);
+      await this.d.personel.davetYaz({ kullaniciId, olusturanId: b.aktorId, belirtecOzet: sha256(belirtec), sureSn: DAVET_SURESI_SN }, tx);
+      await this.denetle("ogrenci.hesap_acildi", "ogrenci", id, b, tx, { sonra: { yasSinifi: kural.sinif, kvkkOnay: true }, gerekce: g.gerekce });
     });
     return { davetBelirteci: belirtec };
   }

@@ -5,10 +5,17 @@ import {
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import { withTransaction, type Sql } from "../db/baglanti";
+import { pgHataCevir } from "../db/pg-hata";
 import { epostaNormalizeEt, type Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { ogrenciCsvCoz, ogrenciCsvDogrula, type AktarimSatiri, type PaketBilgisi } from "./ogrenci-csv";
 import { kimlikCoz } from "./personel";
+
+/** Veli telefonu ya da e-postası başka hesaptaysa hangi satır olduğu eklenir (değer yazılmaz). Diğer hatalar olduğu gibi geçer: kilit hatasında işlem yeniden denenir. */
+function satirCakismasi(e: unknown, satir: number): unknown {
+  const c = pgHataCevir(e);
+  return c instanceof UygulamaHatasi && c.kod === "CAKISMA" ? new UygulamaHatasi("CAKISMA", { ...c.parametreler, satir }) : e;
+}
 
 export class IceAktarimServisi {
   private readonly islem: AktorIslemi;
@@ -76,7 +83,13 @@ export class IceAktarimServisi {
         }, tx);
         await this.d.iceAktarim.nesneEkle(kayitId, ogrenciId, tx);
         olusturulan++;
-        if (yasHesapla(r.dogum, bugun) < 18) await this.veliBagla(ogrenciId, r, b, tx);
+        if (yasHesapla(r.dogum, bugun) < 18) {
+          try {
+            await this.veliBagla(ogrenciId, r, b, tx);
+          } catch (e) {
+            throw satirCakismasi(e, r.satir);
+          }
+        }
         if (r.paket) {
           await this.d.iceAktarim.paketAc({ kayitId, ogrenciId, tanimId: r.paket.tanimId, kalan: r.paket.kalan, bitis: r.paket.bitis }, tx);
           paketAcilan++;

@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-12-23 (ödev, bekleme listesi, duyuru, hakediş, migrasyon 0034-0037; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-12-23 (uçtan uca deneme ve düzeltmeler, migrasyon 0038; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -17,6 +17,7 @@ Son güncelleme: 2026-12-23 (ödev, bekleme listesi, duyuru, hakediş, migrasyon
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
+- **23 Ara 2026: bütün roller gerçek API ile denendi, 14 hata düzeltildi (migrasyon 0038; CANLIDA DEĞİL).** Üçü canlıda da var ve pilotu engeller: Paketler ve Yeni satış ekranı açılmıyor, veli giriş yapamıyor, iade talebi açılamıyor. Kararlar ve canlı adımları: `ekip/kararlar/19_uctan_uca_deneme.md`; inceleme: `ekip/raporlar/22_uctan_uca_inceleme.md`.
 - **Canlı (23 Ara 2026):** kod 6e7e2dc (PR 16 ve 17), migrasyon 0037, kullanıcı onayıyla. Kesinti yaklaşık 18 sn, satır sayıları korundu. Yedek sunucuda `/opt/akademi/yedek-once-0037/`; geri dönüş `bash /root/guncelle-0037.sh geri` (veritabanına dokunmaz, denenmedi). Oturum açılmış ekranlar canlıda denenmedi; KVKK metni, ders kaydı izin metni ve banka bilgisi boş, iyzico anahtarı yok. Aşağıdaki eski "canlıda değil" notlarının yerine geçer.
 - **23 Ara 2026: benzer sistemlerle karşılaştırma ve tamamlama (migrasyon 0034-0037; CANLIDA DEĞİL).** Ödev, bekleme listesi, duyuru, öğretmen hakedişi, ödeme geçmişi ve öğrenci hesabı, takvimde Ay, takvime ekle, açık oturumlar, denetim adları. Kararlar, yapılmayanlar ve canlı adımları: `ekip/kararlar/18_tamamlama.md`; inceleme: `ekip/raporlar/21_tamamlama_inceleme.md`.
 - **23 Ara 2026: rapor 19 madde 5-8 yapıldı (migrasyon 0032, 0033; CANLIDA DEĞİL).** Veli 13 yaş altı çocuğu adına randevu alır/iptal eder, 18 yaş altı çocuğunun ödemesini yapar; KVKK aydınlatma metni; izinli ders kaydı bağlantısı. Kararlar ve canlı adımları: `ekip/kararlar/17_veli_kvkk_kayit.md`. Kullanıcıdan beklenen: iki yasal metin, IBAN, iyzico anahtarı, e-posta (SMTP), canlıya alma onayı.

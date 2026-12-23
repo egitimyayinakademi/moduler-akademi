@@ -4,6 +4,7 @@ import { useOturum } from "../../app/oturum";
 import { hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
+import { FINANS_AYAR_ANAHTARI, finansAyarApi } from "../finansayar/api";
 import { finansApi, type IncelemeDurumu, type SatisGorunumu } from "./api";
 import { INCELEME_METNI, kuyrukOzeti, onayEngeli, onaySonucuMetni, paraYaz } from "./model";
 
@@ -36,6 +37,8 @@ function useFinansCekirdek() {
   const cevrimici = useCevrimici();
   const kuyruk = useSorgu(BEKLEYEN_ANAHTARI, finansApi.bekleyenler);
   const adlar = useSorgu("finans-ogrenciler", finansApi.ogrenciAdlari);
+  // Ayar yüklenmeden ya da okunamadan kural açık sayılır; son söz veritabanında.
+  const ikinciKisi = useSorgu(FINANS_AYAR_ANAHTARI, finansAyarApi.getir).veri?.["odeme.dort_goz"].deger !== 0;
   const [seciliId, setSeciliId] = useState<string | null>(null);
   const [sonuc, setSonuc] = useState<{ tamam: boolean; mesaj: string } | null>(null);
   const [yazmaHatasi, setYazmaHatasi] = useState<string | null>(null);
@@ -85,7 +88,7 @@ function useFinansCekirdek() {
     setYazmaHatasi(null);
     setSonuc(null);
     // İstemci engeli yalnız kolaylık; dört göz ve durum denetimi API ve veritabanında da yapılır.
-    const engel = onayEngeli(s, kullanici.id);
+    const engel = onayEngeli(s, kullanici.id, ikinciKisi);
     if (engel) { setYazmaHatasi(engel); return; }
     try {
       await onayYaz.calistir({ odemeId: s.odeme.id });
@@ -117,7 +120,7 @@ function useFinansCekirdek() {
   }
 
   return {
-    kullaniciId: kullanici.id,
+    kullaniciId: kullanici.id, ikinciKisi,
     cevrimici,
     yukleniyor: kuyruk.yukleniyor,
     hata: (!kuyruk.veri && kuyruk.hata) || null,

@@ -29,7 +29,7 @@ const satisSemasi: Sema<SatisGorunumu> = {
 
 function onizlemeCoz(v: unknown): IadeOnizlemeGorunumu {
   const o = nesne(v) ? v.onizleme : null;
-  if (!nesne(o) || !sayi(o.odenenNetKurus) || !sayi(o.kullanilmayanDers) || !sayi(o.iadeDers) || !sayi(o.iadeKurus) || !sayi(o.kalanIadeKurus) || !sayi(o.paketDersSayisi)) {
+  if (!nesne(o) || !sayi(o.odenenNetKurus) || !sayi(o.kullanilmayanDers) || !sayi(o.iadeDers) || !sayi(o.iadeKurus) || !sayi(o.kalanIadeDers) || !sayi(o.kalanIadeKurus) || !sayi(o.paketDersSayisi)) {
     throw new Error("onizleme_bicimi");
   }
   return o as unknown as IadeOnizlemeGorunumu;

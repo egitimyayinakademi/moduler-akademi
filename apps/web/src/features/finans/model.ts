@@ -29,8 +29,9 @@ export const kendiSatisi = (s: SatisGorunumu, kullaniciId: string): boolean => s
 /** Havalede dekont yokken onay açılmaz (inceleme için kayıt yok); elden ödemede dekont istenmez. */
 export const dekontEksik = (s: SatisGorunumu): boolean => s.odeme?.yontem === "havale" && !s.odeme.dekont;
 
-export function onayEngeli(s: SatisGorunumu, kullaniciId: string): string | null {
-  if (kendiSatisi(s, kullaniciId)) return "Bu satışı siz kaydettiniz. Onayı başka bir Finans ya da yönetici verir.";
+/** `ikinciKisi`: Ayarlar'daki "Ödemeyi ikinci kişi onaylar" kuralı (karar 04/37). Ayar okunamadıysa açık sayılır. */
+export function onayEngeli(s: SatisGorunumu, kullaniciId: string, ikinciKisi = true): string | null {
+  if (ikinciKisi && kendiSatisi(s, kullaniciId)) return "Bu satışı siz kaydettiniz. Onayı başka bir Finans ya da yönetici verir.";
   if (s.odeme?.yontem === "kart") return "Kartla ödeme iyzico sonucuyla kendiliğinden onaylanır; elle onaylanmaz.";
   if (dekontEksik(s)) return "Havale için dekont yüklenmeden onaylanamaz.";
   return null;

@@ -30,7 +30,7 @@ export function PaketAlanlari({ tam }: { tam?: boolean }) {
           </div>
         </>
       ) : (
-        <p className="soluk">{bransAdi ?? "Branş"} · {t.tur === "grup" ? "Grup" : "Bireysel"}. Branş ve tür sonradan değişmez; farklıysa yeni paket tanımlayın.</p>
+        <p className="soluk">{bransAdi ?? "Branş"} · {t.tur === "grup" ? "Grup" : "Bireysel"}. Branş ve tür sonradan değişmez; farklıysa yeni paket tanımlayın.<br />Veri aktarımındaki paket kodu: <strong>{katman.kayit?.kod}</strong></p>
       )}
       <div className="p-cift">
         <Girdi etiket="Ders sayısı" inputMode="numeric" autoComplete="off" value={t.dersSayisi} hata={katman.hatalar.dersSayisi} onChange={(e) => k.alanYaz("dersSayisi", e.target.value)} />

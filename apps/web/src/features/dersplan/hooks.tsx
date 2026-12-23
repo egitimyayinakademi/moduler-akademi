@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiPost } from "../../shared/api";
-import { hataMetniDan } from "../../shared/hata";
+import { ApiHata, hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useSorgu } from "../../shared/sorgu";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
 import { kursApi, type Kurs } from "../kurs/api";
@@ -72,6 +72,7 @@ export function useSihirbaz({ onBitti }: SihirbazOnerisi, baslangic?: Partial<Si
   const [gonderildi, setGonderildi] = useState(false);
   const [mesgul, setMesgul] = useState(false);
   const [sunucuHata, setSunucuHata] = useState<string | null>(null);
+  const [baglantiEksik, setBaglantiEksik] = useState(false);
   const kurslar = useSorgu("kurslar", (s) => kursApi.kurslar(s));
   const ogretmenler = useSorgu("ogretmenler", (s) => ogretmenApi.listele(s));
   const kursListesi: Kurs[] = useMemo(() => (kurslar.veri ?? []).filter((k) => k.aktif), [kurslar.veri]);
@@ -155,6 +156,7 @@ export function useSihirbaz({ onBitti }: SihirbazOnerisi, baslangic?: Partial<Si
       onBitti(mesaj);
       return true;
     } catch (e) {
+      setBaglantiEksik(e instanceof ApiHata && e.parametreler.kural === "BAGLANTI_YOK");
       setSunucuHata(yazmaHataMetni(e));
       return false;
     } finally {
@@ -164,7 +166,7 @@ export function useSihirbaz({ onBitti }: SihirbazOnerisi, baslangic?: Partial<Si
 
   return {
     f, ayarla, hatalar, gonderildi, kurslar, ogretmenler, kursListesi, ogretmenListesi, kurs, yetkinYok,
-    kontrol, tarihler, cakisanlar, haftaSayisi, gonder, mesgul, sunucuHata, hatalariGoster: () => setGonderildi(true),
+    kontrol, tarihler, cakisanlar, haftaSayisi, gonder, mesgul, sunucuHata, baglantiEksik, hatalariGoster: () => setGonderildi(true),
   };
 }
 

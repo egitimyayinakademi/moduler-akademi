@@ -1,3 +1,4 @@
+import { iadeEdilebilirDers } from "@akademi/shared";
 import { useRef } from "react";
 import type { OgrenciIadeTalebiGorunumu, OgrenciOdemeGorunumu, OgrenciPaketGorunumu } from "./api";
 import { Bildirim, Bos, Dugme, Etiket, Hata, MetinAlani, Yukleniyor } from "../../ui";
@@ -144,7 +145,7 @@ export function IadeFormu({ tam }: { tam?: boolean }) {
   const { paket, onizleme, ders, gerekce } = k.iade;
   if (!paket) return null;
   const o = onizleme.veri;
-  const kalan = o?.kalanIadeDers ?? paket.bakiye;
+  const kalan = o ? iadeEdilebilirDers(o) : paket.bakiye;
   const secenekler = [...new Set([1, Math.ceil(kalan / 2), kalan].filter((n) => n >= 1 && n <= kalan))];
   return (
     <form className="pk-iade" noValidate onSubmit={(e) => { e.preventDefault(); void k.iadeGonder(); }}>

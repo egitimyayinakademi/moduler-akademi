@@ -79,7 +79,7 @@ function Dekont({ s }: { s: SatisGorunumu }) {
 export function Eylemler({ s, tam }: { s: SatisGorunumu; tam?: boolean }) {
   const k = useFinans();
   const o = s.odeme!;
-  const engel = onayEngeli(s, k.kullaniciId);
+  const engel = onayEngeli(s, k.kullaniciId, k.ikinciKisi);
   const ad = k.adDe(s);
   const incele = (durum: IncelemeDurumu) => k.hassas.baslat({ tur: "incele", odemeId: o.id, ad, tutarKurus: o.tutarKurus, durum });
   const kapali = !k.cevrimici;

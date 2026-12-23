@@ -170,3 +170,5 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 @media (max-width: 760px) { .sh-web { grid-template-columns: 1fr; } .sh-sag { border-radius: 0 0 var(--r) var(--r); } }
 .durum-sarma { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ajanda-satir .durum-sarma { align-items: flex-end; }
+.dr-iptal-onay { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dr-iptal-onay p { flex-basis: 100%; margin: 0; }

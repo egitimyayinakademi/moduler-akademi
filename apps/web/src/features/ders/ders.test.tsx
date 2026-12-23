@@ -102,6 +102,21 @@ describe("Dersler web", () => {
     await waitFor(() => expect(s.yazmalar.find((y) => y.yol.endsWith("/iptal"))?.g).toEqual({ gerekce: "Öğretmen rahatsız" }));
   });
 
+  it("tek randevu iptali: ilk tıklama yalnız sorar; Vazgeç yazmaz, onay iptal eder", async () => {
+    const s = sunucu();
+    ac(DerslerWeb);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    const iptal = () => screen.findByRole("button", { name: "İptal et: Deniz Kaya" });
+    await userEvent.click(await iptal());
+    const onay = screen.getByRole("group", { name: "Deniz Kaya randevusunun iptali" });
+    expect(onay).toHaveTextContent("1 ders hakkı geri verilir");
+    await userEvent.click(within(onay).getByRole("button", { name: "Vazgeç" }));
+    expect(s.yazmalar).toHaveLength(0);
+    await userEvent.click(await iptal());
+    await userEvent.click(screen.getByRole("button", { name: "Randevuyu iptal et" }));
+    await waitFor(() => expect(s.yazmalar.filter((y) => y.yol.startsWith("/randevular/") && y.yol.endsWith("/iptal"))).toHaveLength(1));
+  });
+
   it("öğrenci ekle: arama, seçim, idempotent randevu isteği", async () => {
     const s = sunucu();
     ac(DerslerWeb);

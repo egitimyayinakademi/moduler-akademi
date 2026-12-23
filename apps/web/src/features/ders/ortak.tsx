@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Bildirim, Dugme, Doluluk, DersDurumu, Girdi } from "../../ui";
 import { izinVarMi, useOturum } from "../../app/oturum";
 import { useSorgu } from "../../shared/sorgu";
@@ -59,6 +60,7 @@ function RandevuDurumu({ r }: { r: PersonelRandevuGorunumu }) {
 /** Öğrenci listesi: ad + yaş sınıfı + durum. Doğum tarihi, telefon, veli yok (personel görünümü). */
 export function Randevulari({ sinir }: { sinir?: number }) {
   const o = useDersler();
+  const [onayda, setOnayda] = useState<string | null>(null);
   const l = o.randevular.veri;
   if (o.randevular.yukleniyor) return <p className="soluk">Yükleniyor…</p>;
   if (!l) return o.randevular.hata ? <p role="alert">{o.randevular.hata}</p> : null;
@@ -72,8 +74,15 @@ export function Randevulari({ sinir }: { sinir?: number }) {
           <li key={r.id}>
             <span><strong>{r.ogrenciAd}</strong> <span className="soluk">{SINIF_METNI[r.yasSinifi]}</span></span>
             <RandevuDurumu r={r} />
-            {o.randevuYazabilir && r.durum === "onaylandi" && r.iptalEdilebilir && (
-              <Dugme tur="metin" disabled={!o.cevrimici || o.randevuIptalMesgul} onClick={() => void o.randevuIptal(r.id)}>İptal et</Dugme>
+            {onayda !== r.id && o.randevuYazabilir && r.durum === "onaylandi" && r.iptalEdilebilir && (
+              <Dugme tur="metin" disabled={!o.cevrimici || o.randevuIptalMesgul} aria-label={`İptal et: ${r.ogrenciAd}`} onClick={() => setOnayda(r.id)}>İptal et</Dugme>
+            )}
+            {onayda === r.id && (
+              <div className="dr-iptal-onay" role="group" aria-label={`${r.ogrenciAd} randevusunun iptali`}>
+                <p>Randevu iptal edilsin mi? 1 ders hakkı geri verilir; öğrenci ve öğretmen bildirim alır.</p>
+                <Dugme disabled={!o.cevrimici || o.randevuIptalMesgul} onClick={() => { setOnayda(null); void o.randevuIptal(r.id); }}>Randevuyu iptal et</Dugme>
+                <Dugme tur="metin" onClick={() => setOnayda(null)}>Vazgeç</Dugme>
+              </div>
             )}
           </li>
         ))}

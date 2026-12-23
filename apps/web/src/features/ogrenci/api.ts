@@ -45,6 +45,12 @@ function belirtecOku(y: { davetBelirteci?: unknown } | undefined): string | null
   return y.davetBelirteci;
 }
 
+function davetOku(y: { davetBelirteci?: unknown } | undefined): string {
+  const b = belirtecOku(y);
+  if (!b) throw new ApiHata("BILINMEYEN");
+  return b;
+}
+
 /** Sözleşme: ekip/faz1/04_p6_ogrenci_veli_kaydi.md bölüm 4 ve 11. Veli numarası hiçbir öğrenci yanıtında yok. */
 export const ogrenciApi = {
   listele: async (ara: string, signal: AbortSignal): Promise<OgrenciSatiri[]> => listeCoz<OgrenciSatiri>(satirSemasi, await apiGet(`/ogrenciler${sorgu(ara)}`, signal), "ogrenciler"),
@@ -60,11 +66,11 @@ export const ogrenciApi = {
   veliEkle: (id: string, veli: VeliGirdisi) => apiPost(yol(id, "/veliler"), { veli }),
   sifreBaglantisi: (id: string, gerekce: string) => parolaBaglantisiIste(yol(id), gerekce),
   veliSifreBaglantisi: (veliId: string, gerekce: string) => parolaBaglantisiIste(`/veliler/${encodeURIComponent(veliId)}`, gerekce),
-  davetYenile: async (id: string): Promise<string> => {
-    const b = belirtecOku(await apiPost<{ davetBelirteci?: unknown }>(yol(id, "/davet")));
-    if (!b) throw new ApiHata("BILINMEYEN");
-    return b;
-  },
+  davetYenile: async (id: string): Promise<string> => davetOku(await apiPost<{ davetBelirteci?: unknown }>(yol(id, "/davet"))),
+  hesapAc: async (id: string, g: { eposta: string; telefon?: string; kvkkOnay: true; kvkkTarihi: string; gerekce: string }): Promise<string> =>
+    davetOku(await apiPost<{ davetBelirteci?: unknown }>(yol(id, "/hesap"), g)),
+  veliDavet: async (veliId: string, g: { eposta?: string; gerekce: string }): Promise<string> =>
+    davetOku(await apiPost<{ davetBelirteci?: unknown }>(`/veliler/${encodeURIComponent(veliId)}/davet`, g)),
   iletisim: (id: string, g: { eposta?: string; telefon?: string; gerekce: string }) => apiPost(yol(id, "/iletisim"), g),
   dogumTarihi: (id: string, g: { dogumTarihi: string; gerekce: string }) => apiPost(yol(id, "/dogum-tarihi"), g),
   bagKapat: (id: string, veliId: string, gerekce: string) => apiPost(yol(id, `/veliler/${encodeURIComponent(veliId)}/kapat`), { gerekce }),
