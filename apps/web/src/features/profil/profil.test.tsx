@@ -4,7 +4,9 @@ import type { HesapTuru } from "../../app/oturum";
 import { WEB_MENU } from "../../app/navigasyon";
 import { onbellekTemizle } from "../../shared/sorgu";
 import { sahteKullanici, sar } from "../../test/yardimci";
-import { profilCoz } from "./api";
+import userEvent from "@testing-library/user-event";
+import { oturumlarCoz, profilCoz } from "./api";
+import { cihazAdi } from "./oturumlar";
 import { profilEkrani } from "./index";
 import { telefonYaz } from "./ortak";
 import { ProfilMobil } from "./mobile/ProfilMobil";
@@ -73,5 +75,30 @@ describe.each([["web", ProfilWeb], ["mobil", ProfilMobil]] as const)("Profilim %
     sahteSunucu(null);
     ac(G, "veli");
     expect(await screen.findByRole("alert")).toHaveTextContent("Bilgileriniz yüklenemedi");
+  });
+});
+
+describe.each([["web", ProfilWeb], ["mobil", ProfilMobil]] as const)("Açık oturumlar %s", (_ad, G) => {
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  it("cihazlar okunur adla; diğerleri kapatılınca liste yenilenir ve düğme kalkar", async () => {
+    let digerVar = true;
+    const o = (id: string, buOturum: boolean, cihaz: string | null) => ({ id, istemci: "web", cihaz, olusmaAt: "2031-03-01T10:00:00Z", sonKullanimAt: "2031-03-04T10:00:00Z", buOturum });
+    vi.stubGlobal("fetch", vi.fn(async (yol: string, s: RequestInit = {}) => {
+      if (s.method === "POST") { expect(yol).toBe("/oturum/oturumlar/digerlerini-kapat"); digerVar = false; return yanit({ kapatilan: 1 }); }
+      if (yol === "/oturum/oturumlar") return yanit({ oturumlar: [o("1", true, null), ...(digerVar ? [o("2", false, IPHONE)] : [])] });
+      return yol === "/oturum/profil" ? yanit({ profil: PROFIL }) : yanit({ kod: "BULUNAMADI", parametreler: {} }, 404);
+    }));
+    ac(G, "ogretmen");
+    expect(await screen.findByText("iPhone, Safari")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Diğer oturumları kapat" }));
+    expect(await screen.findByText(/Diğer oturumlar kapatıldı/)).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByText("iPhone, Safari")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Diğer oturumları kapat" })).toBeNull();
+    expect(screen.getByText("Bu cihaz")).toBeInTheDocument();
+  });
+  it("Edge, Chrome sanılmaz; biçim dışı yanıt hata", () => {
+    expect(cihazAdi("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0")).toBe("Windows, Edge");
+    expect(cihazAdi("curl/8")).toBe("Bilinmeyen cihaz");
+    expect(() => oturumlarCoz({ oturumlar: [{ id: "1" }] })).toThrow();
   });
 });

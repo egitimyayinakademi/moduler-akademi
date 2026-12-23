@@ -174,7 +174,7 @@ describe("izinli menü", () => {
       yol: "/genel",
     });
     const metinler = baglantilar("Ana menü");
-    expect(metinler).toEqual(["Genel Bakış", "Takvim ve Planlama", "Dersler", "Randevular", "Bildirimler", "Şifremi değiştir"]);
+    expect(metinler).toEqual(["Genel Bakış", "Takvim ve Planlama", "Dersler", "Randevular", "Bildirimler", "Duyurular", "Şifremi değiştir"]);
     const menu = screen.getByRole("navigation", { name: "Ana menü" });
     expect(within(menu).queryByRole("heading", { name: "Para" })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("heading", { name: "İnsanlar" })).not.toBeInTheDocument();

@@ -122,6 +122,25 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-gun[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
 .tk-gun[aria-current="date"] { border-color: var(--ink); }
 .tk-gun-baslik { position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.tk-ay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border-radius: var(--r); padding: 8px; }
+.tk-ay-ad { padding: 6px 8px; font-size: 13px; font-weight: 600; text-align: left; }
+.tk-ay-gun { min-height: 118px; min-width: 0; display: grid; gap: 3px; align-content: start; padding: 4px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.tk-ay-gun:nth-child(7n + 1) { border-left: 0; }
+.tk-ay-dis { opacity: 0.5; }
+.tk-ay-bugun { background: var(--today); }
+.tk-ay button { font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.tk-ay-no, .tk-ay-fazla { justify-self: start; min-width: 28px; min-height: 26px; padding: 2px 6px; border: 0; background: transparent; border-radius: 6px; }
+.tk-ay .tk-ay-no { font-weight: 600; }
+.tk-ay .tk-ay-fazla { font-size: 12px; color: var(--muted); }
+.tk-ay-no:hover, .tk-ay-fazla:hover { background: var(--soft); }
+.tk-ay .tk-ay-ders { font-size: 12px; min-width: 0; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-ay .tk-blok-taslak { border-style: dashed; background: var(--surface); }
+.tk-ay-ders[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.tk-aym { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.tk-aym .tk-ay-ad { text-align: center; padding: 4px 0; }
+.tk-aym-gun { display: grid; justify-items: center; align-content: center; gap: 0; min-height: 48px; padding: 4px 0; background: var(--surface); border: 1px solid transparent; border-radius: 10px; color: inherit; font: inherit; cursor: pointer; }
+.tk-aym-gun .soluk { font-size: 11px; min-height: 14px; }
+.tk-aym-gun[aria-current="date"] { border-color: var(--ink); }
 .tk-ayrinti { display: grid; gap: 10px; }
 
 /* Yeni ders sihirbazı (features/dersplan, G-04..G-06). Web: Pencere 860 px, sol form + sağ sabit Kontrol. Mobil: AdimKabugu içinde tek sütun. */

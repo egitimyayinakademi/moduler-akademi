@@ -1,0 +1,17 @@
+/* Finans > Ödemeler. */
+.fo-sayfa { max-width: 880px; display: grid; gap: 16px; align-content: start; }
+.fo-sayfa .pw-ust, .fo-sayfa .i-sekmeler { margin: 0; }
+.fo-ara { max-width: 360px; }
+.fo-ara.fo-tam { max-width: none; }
+.fo-adaylar, .fo-liste { list-style: none; margin: 0; padding: 0; }
+.fo-adaylar button { width: 100%; min-height: var(--tap); padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fo-adaylar button:hover { background: var(--soft); }
+.fo-secili { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.fo-secili h2 { margin: 0; font-size: 20px; }
+.fo-secili a { color: inherit; }
+.fo-ozet { display: flex; gap: 32px; margin: 0; }
+.fo-ozet div { display: grid; gap: 2px; }
+.fo-ozet dd { margin: 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fo-liste li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.fo-ad { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.fo-sag { display: grid; gap: 4px; justify-items: end; flex: none; font-variant-numeric: tabular-nums; }

@@ -1,8 +1,9 @@
 import { Bos, Girdi, Hata, Segment, Yukleniyor } from "../../ui";
+import { HakedisGovdesi } from "../hakedis";
 import { useRapor } from "./hooks";
 import { HAZIR_METNI, gunYazi, paraYaz, yontemMetni, type Hazir, type RaporTuru } from "./model";
 
-const TUR_METNI: Record<RaporTuru, string> = { ders: "Dersler", finans: "Tahsilat" };
+const TUR_METNI: Record<RaporTuru, string> = { ders: "Dersler", finans: "Tahsilat", hakedis: "Hakediş" };
 
 export function TurSecimi({ tam }: { tam?: boolean }) {
   const k = useRapor();
@@ -35,8 +36,9 @@ function Rakam({ ad, deger }: { ad: string; deger: string | number }) {
 export function RaporGovdesi({ tam }: { tam?: boolean }) {
   const k = useRapor();
   if (!k.tur) return <Bos baslik="Rapor yok">Bu hesabın görebileceği bir rapor tanımlı değil.</Bos>;
-  const s = k.tur === "ders" ? k.ders : k.finans;
   if (!k.gecerli) return null;
+  if (k.tur === "hakedis") return <HakedisGovdesi bas={k.aralik.bas} bit={k.aralik.bit} tam={!!tam} />;
+  const s = k.tur === "ders" ? k.ders : k.finans;
   if (s.yukleniyor) return <Yukleniyor />;
   if (s.hata && !s.veri) return <Hata tekrar={s.yenile}>{k.cevrimici ? "Rapor yüklenemedi." : "Bağlantı yok. Rapor bağlanınca görünür."}</Hata>;
   if (k.tur === "ders" && k.ders.veri) return <DersGovdesi tam={!!tam} />;

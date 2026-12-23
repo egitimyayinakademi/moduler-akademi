@@ -1,9 +1,11 @@
 import { Bildirim, Dugme, Doluluk, DersDurumu, Girdi } from "../../ui";
-import { gunYaz, saatYaz } from "../../shared/tarih";
+import { izinVarMi, useOturum } from "../../app/oturum";
+import { useSorgu } from "../../shared/sorgu";
+import { gunYaz, kisaTarihYaz, saatYaz } from "../../shared/tarih";
 import { durumBul, KATILIM_DURUMLARI, RANDEVU_DURUMLARI } from "../../shared/durumSozlugu";
 import { Etiket } from "../../ui";
 import type { IslemOzeti } from "../../app/hassasIslem";
-import type { OturumGorunumu, PersonelRandevuGorunumu } from "./api";
+import { dersApi, type OturumGorunumu, type PersonelRandevuGorunumu } from "./api";
 import { duzenlenebilirMi } from "../dersplan/duzenle";
 import { useDersler, type DersIslemi } from "./hooks";
 
@@ -78,6 +80,19 @@ export function Randevulari({ sinir }: { sinir?: number }) {
       </ul>
       {sinir && aktif.length > sinir && <p className="soluk">{aktif.length} öğrencinin tümü masaüstünde görünür.</p>}
     </>
+  );
+}
+
+/** Dolu derste yer açılınca haber isteyen öğrenciler; kimse yoksa bölüm çıkmaz (kararlar/18). Yer kendiliğinden verilmez. */
+export function Bekleyenler({ dersId }: { dersId: string }) {
+  const gorur = izinVarMi(useOturum(), "randevu.goruntule");
+  const l = useSorgu(gorur ? `ders-oturumlari/${dersId}/bekleyenler` : null, (s) => dersApi.bekleyenler(dersId, s)).veri;
+  if (!l || l.length === 0) return null;
+  return (
+    <section aria-label="Yer bekleyenler">
+      <h3>Yer bekleyenler</h3>
+      <ul className="dr-ogrenciler">{l.map((b) => <li key={b.ogrenciId}><strong>{b.ad}</strong><span className="soluk">{b.bildirildiAt ? "Haber verildi" : kisaTarihYaz(b.eklenmeAt)}</span></li>)}</ul>
+    </section>
   );
 }
 

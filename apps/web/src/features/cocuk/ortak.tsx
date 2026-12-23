@@ -1,9 +1,11 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 import { AltSayfa, Bildirim, Bos, Dugme, Etiket, Hata, Pencere, Segment, Yukleniyor } from "../../ui";
+import { takvimeEkle } from "../../shared/takvimDosyasi";
 import { gunYaz, saatYaz } from "../../shared/tarih";
 import { HavaleBilgisi } from "../banka";
 import { DerseKatil, KaydiIzle } from "../baglanti";
+import { OdevListesi } from "../odev/liste";
 import { DEKONT_UZANTI_METNI } from "../paketlerim/model";
 import { useCocuk, useCocukOdemeleri, useCocukProgrami } from "./hooks";
 import { BIRAKMA_METNI, birakilabilir, birakmaTuru, dekontYuklenebilir, gunlereBol, katilimGorunumu, katilimOzeti, odemeBasligi, odemeBekleniyor, odemeGorunumu, paraYaz, type CocukEkrani } from "./model";
@@ -99,6 +101,7 @@ function ProgramGovdesi({ tam }: { tam: boolean }) {
                 <span className="cc-ders"><strong>{d.kursAd}</strong><span className="soluk">{d.ogretmenAd}{d.kayitAlinabilir ? " · Bu ders kaydedilebilir" : ""}</span></span>
                 <span className="cc-eylem">
                   {odemeBekleniyor(d) && <Etiket ton="uyari">Ödeme bekleniyor</Etiket>}
+                  {d.durum === "onaylandi" && <Dugme tur="metin" onClick={() => takvimeEkle(d)} aria-label={`Takvime ekle: ${d.kursAd}, ${gunYaz(d.baslangicAt)}`}>Takvime ekle</Dugme>}
                   {cocuk && <BirakmaEylemi cocuk={cocuk} d={d} />}
                 </span>
                 {cocuk && <CocukDerseKatil cocukId={cocuk.id} d={d} tam={tam} yalnizAcikken />}
@@ -199,13 +202,18 @@ function OdemeGovdesi({ tam }: { tam: boolean }) {
   );
 }
 
+function OdevGovdesi({ tam }: { tam: boolean }) {
+  const { cocuk } = useCocuk();
+  return cocuk && <OdevListesi key={cocuk.id} cocukId={cocuk.id} tam={tam} />;
+}
+
 /** Ekranın gövdesi: çocuk seçimi + yükleme/boş durum + seçilen rapor. Web ve mobil kendi çerçevesini çizer. */
 export function CocukGovdesi({ ekran, tam }: { ekran: CocukEkrani; tam?: boolean }) {
   const durum = CocukDurumu();
   return (
     <>
       <CocukSecimi {...(tam ? { tam } : {})} />
-      {durum ?? (ekran === "program" ? <ProgramGovdesi tam={!!tam} /> : ekran === "katilim" ? <KatilimGovdesi tam={!!tam} /> : <OdemeGovdesi tam={!!tam} />)}
+      {durum ?? (ekran === "program" ? <ProgramGovdesi tam={!!tam} /> : ekran === "katilim" ? <KatilimGovdesi tam={!!tam} /> : ekran === "odevler" ? <OdevGovdesi tam={!!tam} /> : <OdemeGovdesi tam={!!tam} />)}
     </>
   );
 }

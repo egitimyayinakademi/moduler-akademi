@@ -54,9 +54,11 @@ export interface DersBulKaynagi {
   anahtar: string | null;
   getir: (s: AbortSignal) => Promise<DersBulSonucu>;
   al: (oturumId: string, basliklar: Record<string, string>) => Promise<unknown>;
+  /** Dolu derste yer açılınca haber isteği ya da vazgeçme. */
+  bekle: (oturumId: string, beklemede: boolean) => Promise<void>;
   gecersiz: readonly string[];
 }
-const KENDI: DersBulKaynagi = { kimin: "kendi", anahtar: "ders-bul", getir: (s) => randevuApi.dersBul({}, s), al: (id, b) => randevuApi.randevuAl(id, b), gecersiz: ["ders-bul", "randevularim"] };
+const KENDI: DersBulKaynagi = { kimin: "kendi", anahtar: "ders-bul", getir: (s) => randevuApi.dersBul({}, s), al: (id, b) => randevuApi.randevuAl(id, b), bekle: (id, b) => randevuApi.bekle(null, id, b), gecersiz: ["ders-bul", "randevularim"] };
 
 function useDersBulCekirdek(kaynak: DersBulKaynagi) {
   const cevrimici = useCevrimici();
@@ -79,6 +81,19 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
   }
 
   const al = useYazma((g: { kisi: string | null; oturumId: string }, ek) => kaynak.al(g.oturumId, ek.basliklar), { idempotent: true, gecersiz: kaynak.gecersiz });
+
+  const bekleYaz = useYazma((g: { oturumId: string; beklemede: boolean }) => kaynak.bekle(g.oturumId, g.beklemede), { gecersiz: kaynak.anahtar ? [kaynak.anahtar] : [] });
+  async function bekle(d: DersBulSatiri) {
+    setSonuc(null);
+    try {
+      await bekleYaz.calistir({ oturumId: d.oturumId, beklemede: !d.beklemede });
+      setSonuc({ tamam: true, mesaj: d.beklemede ? "Bu ders için artık haber verilmeyecek." : "Yer açılınca bildirim gönderilecek. Yer ayrılmaz, ilk alan kaydolur." });
+    } catch (e) {
+      if (e instanceof ApiHata && e.parametreler.kural === "BEKLEME_YER_VAR") setDoldu((s) => new Set([...s].filter((x) => x !== d.oturumId)));
+      if (kaynak.anahtar) gecersizKil(kaynak.anahtar);
+      setSonuc({ tamam: false, mesaj: hataMetniDan(e) });
+    }
+  }
 
   const tumu = liste.veri?.dersler ?? [];
   const kurslar = [...new Map(tumu.map((d) => [d.kursId, d.kursAd])).entries()].map(([id, ad]) => ({ id, ad })).sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
@@ -108,7 +123,7 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
     tumuSayisi: tumu.length, acik, dolu, doldu,
     secili, seciliId, sec: (id: string) => { setSeciliId(id); setSonuc(null); al.niyetiBitir(); }, kapat: () => setSeciliId(null),
     sonuc, sonucuKapat: () => setSonuc(null),
-    onayla, mesgul: al.mesgul, sunucuSaati: liste.veri?.sunucuSaati ?? new Date().toISOString(),
+    onayla, mesgul: al.mesgul, bekle, bekleMesgul: bekleYaz.mesgul, sunucuSaati: liste.veri?.sunucuSaati ?? new Date().toISOString(),
   };
 }
 

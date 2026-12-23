@@ -43,7 +43,7 @@ afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 describe("model", () => {
   it("izne göre raporlar; aralık sınırları; hazır aralık bitişi bugündür", () => {
     expect(gorunenRaporlar(["rapor.ders.goruntule"])).toEqual(["ders"]);
-    expect(gorunenRaporlar(["rapor.finans.goruntule", "rapor.ders.goruntule"])).toEqual(["ders", "finans"]);
+    expect(gorunenRaporlar(["rapor.finans.goruntule", "rapor.ders.goruntule"])).toEqual(["ders", "finans", "hakedis"]);
     expect(gorunenRaporlar([])).toEqual([]);
     expect(aralikGecerli("2031-01-01", "2031-01-31")).toBe(true);
     expect(aralikGecerli("2031-02-01", "2031-01-31")).toBe(false);

@@ -4,6 +4,7 @@ import { Bildirim, Bos, Dugme, Hata, Pencere, Segment, Yukleniyor } from "../../
 import { gunlereBol } from "../../randevu/model";
 import { DerseKatil } from "../../baglanti";
 import { DersKaydi } from "../../kayit";
+import { DersOdevi } from "../../odev/DersOdevi";
 import { useOgretmenGun, type Mod } from "../hooks";
 import { BAGLANTI_YOK, BOS_BUGUN, EylemEtiketi, SonucBildirimi, TamamlaOzeti, YoklamaKapali, YoklamaListesi, gun, islemOzeti, siradakiDers, zaman } from "../ortak";
 
@@ -39,6 +40,7 @@ function Detay() {
               {d.eylemler.derseGir && <DerseKatil yol={`/ogretmen/dersler/${encodeURIComponent(d.id)}/baglanti`} acilisAt={null} bitisAt={d.bitisAt} metin="Derse gir" />}
               {d.eylemler.yoklamaGirilebilir && <Dugme disabled={!o.cevrimici} onClick={o.tamamlaDevam}>Dersi tamamla</Dugme>}
               {d.eylemler.yapamadim && <Dugme tur="metin" disabled={!o.cevrimici} onClick={() => void o.yapamadimBaslat()}>Dersi yapamadım</Dugme>}
+              {d.durum !== "iptal" && <DersOdevi key={`odev-${d.id}`} sahip="ogretmen" dersId={d.id} yazabilir />}
               {d.durum !== "iptal" && <DersKaydi key={d.id} sahip="ogretmen" dersId={d.id} yazabilir />}
             </aside>
           </div>

@@ -3,10 +3,11 @@ import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
 import { DersKaydi } from "../../kayit";
+import { DersOdevi } from "../../odev/DersOdevi";
 import { useDersler } from "../hooks";
 import { SihirbazMobil } from "../../dersplan/mobile/SihirbazMobil";
 import { DuzenleMobil, EtkilenenSayfasi } from "../../dersplan/mobile/DuzenleMobil";
-import { AyrintiSatirlari, BAGLANTI_YOK, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni } from "../ortak";
+import { AyrintiSatirlari, BAGLANTI_YOK, Bekleyenler, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni } from "../ortak";
 
 /**
  * MOBİL: Segment + gün gruplu satırlar (saat, ders, öğretmen, durum). Ayrıntı `AltSayfa`: tek ana eylem tam genişlik, diğerleri metin düğme;
@@ -52,6 +53,8 @@ export function DerslerMobil() {
                 <SonucBildirimi />
                 <h3>Öğrenciler</h3>
                 <Randevulari sinir={5} />
+                {s.durum === "yayinda" && <Bekleyenler dersId={s.id} />}
+                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersOdevi key={`odev-${s.id}`} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} tam />}
                 {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersKaydi key={s.id} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} tam />}
                 <div className="onay-eylem-mobil">
                   <Eylemler o={s} tam />

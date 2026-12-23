@@ -22,7 +22,7 @@ const o = (id: string, baslik: string, yol: string, simge: SimgeAdi, izin: MenuO
 export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ogrenci: [
     { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev", "randevu.kendi.goruntule")] },
-    { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevularım", "/randevularim", "takvim", "randevu.kendi.goruntule")] },
+    { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevularım", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("odevlerim", "Ödevlerim", "/odevlerim", "liste", "randevu.kendi.goruntule")] },
     { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule"), o("odemelerim", "Ödemelerim", "/odemelerim", "cuzdan", "odeme.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
@@ -33,7 +33,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ],
   veli: [
     { baslik: "Bugün", ogeler: [o("cocuk-genel", "Genel Bakış", "/cocuk-genel", "ev", "cocuk.goruntule")] },
-    { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-ders-bul", "Ders Bul", "/cocuk-ders-bul", "arama", "cocuk.randevu.olustur"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule")] },
+    { baslik: "Program", ogeler: [o("cocuk-program", "Ders Programı", "/cocuk-program", "takvim", "cocuk.randevu.goruntule"), o("cocuk-ders-bul", "Ders Bul", "/cocuk-ders-bul", "arama", "cocuk.randevu.olustur"), o("cocuk-katilim", "Katılım ve Geçmiş", "/cocuk-katilim", "liste", "cocuk.randevu.goruntule"), o("cocuk-odevler", "Ödevler", "/cocuk-odevler", "liste", "cocuk.randevu.goruntule")] },
     { baslik: "Para", ogeler: [o("cocuk-odemeler", "Ödemeler", "/cocuk-odemeler", "cuzdan", "odeme.cocuk.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
@@ -42,7 +42,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
     { baslik: "Program", ogeler: [o("takvim", "Takvim ve Planlama", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
     { baslik: "İnsanlar", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "veli.goruntule")] },
     { baslik: "Para", ogeler: [o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("satis", "Yeni satış", "/satis/yeni", "cuzdan", "paket.duzenle"), o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("raporlar", "Raporlar", "/raporlar", "cizelge", ["rapor.ders.goruntule", "rapor.finans.goruntule"])] },
-    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("ice-aktar", "Veri içe aktar", "/ice-aktar", "liste", "ogrenci.duzenle"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku"), o("sifre", "Şifremi değiştir", "/sifre", "kisi")] },
+    { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("duyurular", "Duyurular", "/duyurular", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("ice-aktar", "Veri içe aktar", "/ice-aktar", "liste", "ogrenci.duzenle"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku"), o("sifre", "Şifremi değiştir", "/sifre", "kisi")] },
   ],
 };
 

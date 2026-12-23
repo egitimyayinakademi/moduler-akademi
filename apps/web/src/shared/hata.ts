@@ -49,6 +49,11 @@ const SABLONLAR = {
  */
 const KURAL_SABLONLARI: Record<string, string> = {
   ZATEN_RANDEVU: "Bu derste zaten randevunuz var. Randevularım sayfasından görebilirsiniz.",
+  ODEV_UYGUN_DEGIL: "Bu derse ödev verilemez. Ders iptal edilmiş ya da henüz yayınlanmamış.",
+  ODEV_SON_TARIH: "Son tarih ders gününden önce ya da bir yıldan uzak olamaz.",
+  BEKLEME_YER_VAR: "Bu derste yer açıldı. Beklemeden randevu alabilirsiniz.",
+  BEKLEME_SINIRI: "Aynı anda daha fazla ders için bekleyemezsiniz. Önce beklediğiniz derslerden birinden vazgeçin.",
+  DUYURU_ALICI_YOK: "Seçtiğiniz grupta duyuruyu alacak kimse yok.",
   RANDEVU_KAPALI: "Bu ders artık randevuya açık değil. Başka bir ders seçebilirsiniz.",
   OGRENCI_PASIF: "Öğrenci hesabı şu an pasif olduğu için randevu işlemi yapılamıyor. Akademiyle görüşün.",
   RANDEVU_DURUMU_UYGUN_DEGIL: "Bu randevu mevcut durumunda bu işleme uygun değil. Liste yenilendi, kontrol edip tekrar deneyin.",

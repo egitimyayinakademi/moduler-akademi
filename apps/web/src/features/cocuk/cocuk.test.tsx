@@ -125,7 +125,7 @@ describe.each([["web", CocukWeb], ["mobil", CocukMobil]] as const)("Veli paneli 
     ac(G, "/cocuk-program");
     await screen.findByText("Matematik");
     expect(screen.queryByRole("link", { name: "Ders bul" })).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(?!Takvime ekle)/ })).toBeNull();
   });
 
   it("ödeme: hesap bir kez, kod ve düğmeler açık ödemede; kart reddi okunur metinle", async () => {

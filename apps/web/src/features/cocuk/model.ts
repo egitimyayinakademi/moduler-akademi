@@ -7,8 +7,8 @@ import { KART_DONUS_METNI as OGRENCI_KART_DONUS } from "../paketlerim/model";
 
 export { paraYaz };
 
-export type CocukEkrani = "program" | "katilim" | "odemeler";
-export const EKRAN_BASLIGI: Record<CocukEkrani, string> = { program: "Ders programı", katilim: "Katılım ve geçmiş", odemeler: "Ödemeler" };
+export type CocukEkrani = "program" | "katilim" | "odevler" | "odemeler";
+export const EKRAN_BASLIGI: Record<CocukEkrani, string> = { program: "Ders programı", katilim: "Katılım ve geçmiş", odevler: "Ödevler", odemeler: "Ödemeler" };
 
 /** Yoklama/iptal sonucu. Yoklama girilmemiş ders (geçmiş ama katilim null) "Henüz girilmedi". Not ve gerekçe veliye gelmez. */
 export const KATILIM_METNI: Record<string, { metin: string; ton: EtiketTonu }> = {

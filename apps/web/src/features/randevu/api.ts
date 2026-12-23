@@ -1,5 +1,5 @@
 import type { DersBulSonucu, RandevuGorunumu, RandevuListesi } from "@akademi/shared";
-import { apiGet, apiPost } from "../../shared/api";
+import { apiGet, apiPost, apiPut } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
 
@@ -47,6 +47,10 @@ export const randevuApi = {
   },
   /** Velinin 13 yaş altı çocuğu adına (kararlar/17): aynı biçim, ayrı uç. */
   cocukDersBul: async (cocukId: string, signal: AbortSignal): Promise<DersBulSonucu> => dersBulCoz(await apiGet(`/cocuklarim/${encodeURIComponent(cocukId)}/ders-bul`, signal)),
+  /** Dolu derste yer açılınca haber isteği (kararlar/18). `cocukId` null: öğrencinin kendisi. */
+  bekle: async (cocukId: string | null, oturumId: string, beklemede: boolean): Promise<void> => {
+    await apiPut(`${cocukId ? `/cocuklarim/${encodeURIComponent(cocukId)}` : ""}/ders-bul/${encodeURIComponent(oturumId)}/bekleme`, { beklemede });
+  },
   cocukRandevuAl: async (cocukId: string, oturumId: string, b: Baslik): Promise<RandevuGorunumu> =>
     coz<RandevuGorunumu>(randevuSemasi, (await apiPost<{ randevu?: unknown }>(`/cocuklarim/${encodeURIComponent(cocukId)}/randevular`, { oturumId }, b))?.randevu),
   randevuAl: async (oturumId: string, b: Baslik): Promise<RandevuGorunumu> =>

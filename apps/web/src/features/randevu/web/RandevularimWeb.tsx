@@ -4,7 +4,7 @@ import { gunYaz, saatYaz } from "../../../shared/tarih";
 import { DerseKatil, KaydiIzle } from "../../baglanti";
 import { useRandevularim } from "../hooks";
 import { GECMIS_BOS, YAKLASAN_BOS, iptalEdilebilir, zamanMetni } from "../model";
-import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi } from "../ortak";
+import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi, TakvimeEkle } from "../ortak";
 
 /**
  * WEB: tablo solda, seçilen randevunun yan paneli sağda; üstte "Ders bul". Mobil görünümle bileşen paylaşmaz;
@@ -71,6 +71,7 @@ export function RandevularimWeb() {
               {secili.kayitBitisAt && <KaydiIzle key={`kayit${secili.id}`} yol={`/randevularim/${encodeURIComponent(secili.id)}/kayit`} bitisAt={secili.kayitBitisAt} />}
               {secili.baglantiAcilisAt && <DerseKatil key={secili.id} yol={`/randevularim/${encodeURIComponent(secili.id)}/baglanti`} acilisAt={secili.baglantiAcilisAt} bitisAt={secili.bitisAt} gecersiz="randevularim" />}
               <div className="eylemler">
+                <TakvimeEkle r={secili} />
                 {iptalEdilebilir(secili) && <Dugme tur="ikincil" disabled={!o.cevrimici} onClick={() => o.adimAc("iptal")}>Randevuyu iptal et</Dugme>}
                 {secili.planItirazEdilebilir && (
                   <>

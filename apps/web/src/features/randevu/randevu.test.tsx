@@ -194,6 +194,22 @@ describe("Ders Bul web", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /Dolu dersler \(1\)/ })).toBeInTheDocument());
   });
 
+  it.each([["web", DersBulWeb], ["mobil", DersBulMobil]] as const)("dolu derste haber istenir ve vazgeçilir; randevu düğmesi yok (%s)", async (_ad, G) => {
+    let beklemede = false;
+    const s = sunucu({ dersler: [], yazma: (_y, g) => { beklemede = (g as { beklemede: boolean }).beklemede; return { status: 200, govde: { beklemede } }; } });
+    const asil = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (yol: string, i?: RequestInit) => (yol.startsWith("/ders-bul") && (i?.method ?? "GET") === "GET" ? yanit(200, { dersler: [ders({ kalanYer: 0, beklemede })], baslangicAt: iso(0), bitisAt: iso(336), kesildi: false, sunucuSaati: iso(0) }) : asil(yol, i))));
+    acDersBul(G);
+    await userEvent.click(await screen.findByRole("button", { name: /Dolu dersler \(1\)/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Matematik/ }));
+    expect(screen.queryByRole("button", { name: "Randevuyu onayla" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Yer açılınca haber ver" }));
+    expect(await screen.findByText(/Yer açılınca bildirim gönderilecek/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Beklemekten vazgeç" }));
+    expect(await screen.findByRole("button", { name: "Yer açılınca haber ver" })).toBeInTheDocument();
+    expect(s.yazmalar.map((y) => [y.yol, y.g])).toEqual([["/ders-bul/o1/bekleme", { beklemede: true }], ["/ders-bul/o1/bekleme", { beklemede: false }]]);
+  });
+
   it("dolu dersler katlı; filtre sonucu boşsa 'Bu filtreye uyan ders yok.' ve temizle", async () => {
     sunucu({ dersler: [ders({ kalanYer: 0 }), ders({ oturumId: "o2", kursAd: "Fizik", kursId: "k2" })] });
     acDersBul(DersBulWeb);
