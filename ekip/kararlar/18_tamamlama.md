@@ -1,6 +1,6 @@
 # Benzer sistemlerle karşılaştırma ve tamamlama (23 Ara 2026)
 
-Dayanak: kullanıcı "proje bitmediyse araştır, benzer sistemde ne olmalıysa tamamla, bana sorma" dedi. Aşağıdaki seçimler geliştirmede yapıldı, kullanıcı onayından ayrıca geçmedi, hepsi geri alınabilir. Migrasyon **0034-0037** (gerekçeleri dosya başlarında) + `db/grants/akademi_app.sql`. **Canlıya alınmadı.**
+Dayanak: kullanıcı "proje bitmediyse araştır, benzer sistemde ne olmalıysa tamamla, bana sorma" dedi. Aşağıdaki seçimler geliştirmede yapıldı, kullanıcı onayından ayrıca geçmedi, hepsi geri alınabilir. Migrasyon **0034-0037** (gerekçeleri dosya başlarında) + `db/grants/akademi_app.sql`. **Canlıya 23 Ara 2026'da alındı (kod 6e7e2dc).**
 
 Bakılan sistemler: TutorCruncher, Teachworks, Hippotenus, Keys, KursMax, KursPro, okulyonetimi.net, Wise (tanıtım sayfalarından; ürünler denenmedi). Ortak olup bizde bulunmayanlar yapıldı, gerisi aşağıda gerekçesiyle dışarıda.
 
