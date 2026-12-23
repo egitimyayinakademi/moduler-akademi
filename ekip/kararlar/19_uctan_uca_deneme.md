@@ -1,8 +1,8 @@
 # Uçtan uca deneme ve düzeltmeler (23 Ara 2026)
 
-Dayanak: kullanıcı "devam et" dedi; bütün roller gerçek API ve tarayıcıyla denendi, bulunan hatalar düzeltildi. Aşağıdaki seçimler sorulmadan yapıldı, geri alınabilir. Migrasyon **0038**. **Canlıda değil.**
+Dayanak: kullanıcı "devam et" dedi; bütün roller gerçek API ve tarayıcıyla denendi, bulunan hatalar düzeltildi. Aşağıdaki seçimler sorulmadan yapıldı, geri alınabilir. Migrasyon **0038**. **Canlıya 23 Ara 2026'da alındı (kod 4da44dc).**
 
-## Canlıda (6e7e2dc) da olan üç ağır hata
+## Önceki canlı sürümde (6e7e2dc) de olan üç ağır hata
 1. **Paketler ve Yeni satış ekranı açılmıyordu.** Sunucu, sistemin branşsız telafi tanımlarını da listeye koyuyor, ekran yanıtı reddediyordu. Bu tanımlar artık listede yok.
 2. **Veli hiç giriş yapamıyordu.** Kayıtta veliye hesap açılıyor ama davet bağlantısı üretilmiyordu.
 3. **İade talebi açılamıyordu.** Ekran `kalanIadeDers` alanını (talepten SONRA kalan) paketin üst sınırı sanıyordu; tamamı seçiliyken 0 olur. Sınır artık `iadeEdilebilirDers`.
