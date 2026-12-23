@@ -1,0 +1,9 @@
+/* Duyurular. */
+.dy-sayfa { max-width: 1080px; }
+.dy-govde { display: grid; gap: 24px; align-items: start; max-width: 720px; }
+.dy-panelli { grid-template-columns: minmax(0, 1fr) 380px; max-width: none; }
+.dy-form { display: grid; gap: 14px; }
+.dy-liste { list-style: none; margin: 0; padding: 0; }
+.dy-liste li { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.dy-liste p { margin: 0; }
+@media (max-width: 1024px) { .dy-panelli { grid-template-columns: minmax(0, 1fr); } }

@@ -4,13 +4,16 @@ import { DersDurumu } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
 import { gosterimDurumu, SINIF_METNI, turMetni } from "../ders/ortak";
 import type { OturumGorunumu } from "../ders/api";
-import { useTakvim } from "./hooks";
+import { useTakvim, type Gorunum } from "./hooks";
 
+const ayBicimi = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" });
+export const GORUNUMLER: readonly { deger: Gorunum; metin: string }[] = [{ deger: "gun", metin: "Gün" }, { deger: "hafta", metin: "Hafta" }, { deger: "ay", metin: "Ay" }];
+export const BOS_AY = "Bu ay planlanmış ders yok.";
 export const BOS_HAFTA = "Bu hafta planlanmış ders yok.";
 export const BOS_GUN = "Bu gün ders yok.";
 export const FILTRE_YOK = "Bu filtreye uyan ders yok.";
-export const aralikBasligi = (odak: string, gorunum: "hafta" | "gun", gunler?: string[]) =>
-  gorunum === "gun" ? gunYaz(`${odak}T09:00:00+03:00`) : gunler && gunler.length > 0 ? `${gunYaz(`${gunler[0]}T09:00:00+03:00`)} - ${gunYaz(`${gunler.at(-1)}T09:00:00+03:00`)}` : odak;
+export const aralikBasligi = (odak: string, gorunum: Gorunum, gunler?: string[]) =>
+  gorunum === "ay" ? ayBicimi.format(new Date(`${odak}T12:00:00Z`)) : gorunum === "gun" ? gunYaz(`${odak}T09:00:00+03:00`) : gunler && gunler.length > 0 ? `${gunYaz(`${gunler[0]}T09:00:00+03:00`)} - ${gunYaz(`${gunler.at(-1)}T09:00:00+03:00`)}` : odak;
 
 export function Durum({ o }: { o: OturumGorunumu }) {
   return <DersDurumu durum={gosterimDurumu(o)} planDegisti={!!o.planDegistiAt && o.durum !== "iptal"} />;

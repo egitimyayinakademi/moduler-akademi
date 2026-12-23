@@ -26,3 +26,7 @@ export * from "./cocuk";
 export * from "./baglanti";
 export * from "./banka";
 export * from "./yasal-metin";
+export * from "./odev";
+export * from "./bekleme";
+export * from "./duyuru";
+export * from "./hakedis";

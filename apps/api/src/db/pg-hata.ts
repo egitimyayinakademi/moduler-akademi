@@ -85,6 +85,17 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   ders_kaydi_bulunamadi: { kod: "BULUNAMADI" },
   ders_kaydi_uygun_degil: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "DERS_KAYDI_UYGUN_DEGIL" } },
   ders_kaydi_izin_eksik: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "DERS_KAYDI_IZIN_EKSIK" } },
+  // 0034 ödev, 0035 bekleme listesi, 0036 duyuru.
+  odev_bulunamadi: { kod: "BULUNAMADI" },
+  odev_uygun_degil: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "ODEV_UYGUN_DEGIL" } },
+  odev_son_tarih: { kod: "DOGRULAMA_HATASI", parametreler: { alanlar: ["sonTarih"], kural: "ODEV_SON_TARIH" } },
+  bekleme_bulunamadi: { kod: "BULUNAMADI" },
+  bekleme_kapali: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "RANDEVU_KAPALI" } },
+  bekleme_randevu_var: { kod: "CAKISMA", parametreler: { kural: "ZATEN_RANDEVU" } },
+  bekleme_yer_var: { kod: "CAKISMA", parametreler: { kural: "BEKLEME_YER_VAR" } },
+  bekleme_sinir: { kod: "CAKISMA", parametreler: { kural: "BEKLEME_SINIRI" } },
+  duyuru_yetki: { kod: "YETKISIZ" },
+  duyuru_alici_yok: { kod: "DOGRULAMA_HATASI", parametreler: { kural: "DUYURU_ALICI_YOK" } },
 };
 
 /**

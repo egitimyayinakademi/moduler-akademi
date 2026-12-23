@@ -23,7 +23,11 @@ export interface IsSecenekleri {
 /** Kuyrukları kurar (yoksa), çizelgeleri yazar, çalışanları bağlar. Kapalı özelliğin eski çizelgesi kaldırılır. Dönüş: bağlanan kuyruk adları. */
 export async function isleriKur(boss: PgBoss, servis: OtomatikIsServisi, gunluk: IsGunlugu, sec: IsSecenekleri): Promise<string[]> {
   const tanim: { is: (typeof ISLER)[keyof typeof ISLER]; calis: () => Promise<unknown>; etkin: boolean }[] = [
-    { is: ISLER.hatirlatma, calis: () => servis.hatirlatmalariUret(), etkin: true },
+    { is: ISLER.hatirlatma, calis: async () => {
+      // Bekleme listesi aynı turda (yeni kuyruk ve sunucuda ek kurulum gerekmez). İkisi de idempotent.
+      const hatirlatma = await servis.hatirlatmalariUret();
+      return hatirlatma + (await servis.beklemeBildir());
+    }, etkin: true },
     { is: ISLER.hakBitis, calis: () => servis.hakBitisUyarilariniUret(), etkin: true },
     { is: ISLER.minKatilimci, calis: () => servis.minKatilimciKontrol(), etkin: sec.otomatikMinIptal },
     { is: ISLER.sureSonu, calis: async () => {

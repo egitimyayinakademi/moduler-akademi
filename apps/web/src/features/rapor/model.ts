@@ -3,7 +3,7 @@ import { paraYaz } from "../paket/model";
 
 export { paraYaz };
 
-export type RaporTuru = "ders" | "finans";
+export type RaporTuru = "ders" | "finans" | "hakedis";
 export type Hazir = "bugun" | "hafta" | "otuz";
 export const HAZIR_METNI: readonly { deger: Hazir; metin: string }[] = [
   { deger: "bugun", metin: "Bugün" },
@@ -32,6 +32,6 @@ export const yontemMetni = (y: string): string => (y === "elden" ? "Elden" : y =
 export function gorunenRaporlar(izinler: readonly string[]): RaporTuru[] {
   const t: RaporTuru[] = [];
   if (izinler.includes("rapor.ders.goruntule")) t.push("ders");
-  if (izinler.includes("rapor.finans.goruntule")) t.push("finans");
+  if (izinler.includes("rapor.finans.goruntule")) t.push("finans", "hakedis");
   return t;
 }

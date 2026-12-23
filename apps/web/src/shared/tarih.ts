@@ -3,11 +3,14 @@ const TZ = "Europe/Istanbul";
 const saatBicimi = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 const gunBicimi = new Intl.DateTimeFormat("tr-TR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
 const kisaBicim = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: TZ });
+const yilliBicim = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });
 const gunAnahtari = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }); // YYYY-AA-GG
 
 export const saatYaz = (iso: string) => saatBicimi.format(new Date(iso));
 export const gunYaz = (iso: string) => gunBicimi.format(new Date(iso));
 export const kisaTarihYaz = (iso: string) => kisaBicim.format(new Date(iso));
+/** Eski kayıtlar için yıl da yazılır. */
+export const yilliTarihYaz = (iso: string) => yilliBicim.format(new Date(iso));
 export const gunAnahtar = (iso: string | Date) => gunAnahtari.format(typeof iso === "string" ? new Date(iso) : iso);
 
 /** "Bugün", "Yarın" veya uzun gün adı. */

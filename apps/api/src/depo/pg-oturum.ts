@@ -82,6 +82,19 @@ export class PgOturumDeposu implements OturumDeposu {
     await (baglam ?? this.sql)`UPDATE kimlik.oturum SET iptal_at = now() WHERE id = ${oturumId} AND iptal_at IS NULL`;
   }
 
+  async acikOturumlar(kullaniciId: string) {
+    const rows = await this.sql<{ id: string; istemci: "web" | "mobil"; cihaz: string | null; olusma_at: Date; son_kullanim_at: Date }[]>`
+      SELECT id, istemci, cihaz, olusma_at, son_kullanim_at FROM kimlik.oturum
+       WHERE kullanici_id = ${kullaniciId} AND iptal_at IS NULL AND bitis_at > now() ORDER BY son_kullanim_at DESC, id LIMIT 50`;
+    return rows.map((r) => ({ id: r.id, istemci: r.istemci, cihaz: r.cihaz, olusmaAt: r.olusma_at.toISOString(), sonKullanimAt: r.son_kullanim_at.toISOString() }));
+  }
+
+  async digerOturumlariIptal(kullaniciId: string, haric: string, baglam: Baglam): Promise<number> {
+    const rows = await baglam<{ id: string }[]>`
+      UPDATE kimlik.oturum SET iptal_at = now() WHERE kullanici_id = ${kullaniciId} AND id <> ${haric} AND iptal_at IS NULL AND bitis_at > now() RETURNING id`;
+    return rows.length;
+  }
+
   async yenidenDogrulamaIsaretle(oturumId: string, baglam?: Baglam): Promise<void> {
     await (baglam ?? this.sql)`UPDATE kimlik.oturum SET yeniden_dogrulama_at = now() WHERE id = ${oturumId}`;
   }

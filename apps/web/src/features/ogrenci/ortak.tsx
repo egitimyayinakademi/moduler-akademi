@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { izinVarMi, useOturum } from "../../app/oturum";
 import type { OgrenciAyrintisi } from "@akademi/shared";
 import { Bildirim, Dugme, Etiket, Girdi, Secim } from "../../ui";
 import { useSorgu } from "../../shared/sorgu";
@@ -147,10 +149,12 @@ export function VeliSatiri({ ogrenci, veli, tam }: { ogrenci: OgrenciSatiri; vel
 export function OgrenciEylemleri({ ogrenci, a, tam }: { ogrenci: OgrenciSatiri; a: OgrenciAyrintisi; tam?: boolean }) {
   const o = useOgrenciler();
   const t = !!tam;
+  const finansGorur = izinVarMi(useOturum(), "finans.goruntule");
   const hesapVar = ogrenci.hesapDurumu !== "girissiz";
   const ikinciVeliYeri = a.veliler.length < 2 && ogrenci.yasSinifi !== "yas_18_ustu" && o.baglanti;
   return (
     <>
+      {finansGorur && <Link to={`/finans/odemeler?ogrenci=${encodeURIComponent(ogrenci.id)}`} className={`dugme-metin${t ? " dugme-tam" : ""}`}>Ödeme geçmişi</Link>}
       {o.duzenlenebilir && hesapVar && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.iletisimAc(ogrenci)}>İletişimi düzelt</Dugme>}
       {o.duzenlenebilir && hesapVar && a.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "davet", ogrenci })}>Daveti yenile</Dugme>}
       {o.sifreBaglantisi && ogrenci.hesapDurumu === "aktif" && !a.davetBekliyor && <Dugme tur="metin" tam={t} disabled={!o.cevrimici} onClick={() => o.akis.baslat({ tur: "sifre", ogrenci })}>Şifre yenileme bağlantısı</Dugme>}

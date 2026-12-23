@@ -6,8 +6,8 @@ import { saatYaz } from "../../../shared/tarih";
 import type { OturumGorunumu } from "../../ders/api";
 import { turMetni } from "../../ders/ortak";
 import { useTakvim } from "../hooks";
-import { gunAdi, gunNo, haftaGunleri, SAAT_BASI, SAAT_YUKSEKLIGI, saatler, sutunYerlesimi } from "../model";
-import { Ayrinti, BOS_GUN, BOS_HAFTA, Durum, FILTRE_YOK, Suzgec, Uyari, aralikBasligi } from "../ortak";
+import { ayGunleri, GUN_ADLARI, gunAdi, gunNo, haftaGunleri, SAAT_BASI, SAAT_YUKSEKLIGI, saatler, sutunYerlesimi } from "../model";
+import { Ayrinti, BOS_AY, BOS_GUN, BOS_HAFTA, GORUNUMLER,  FILTRE_YOK, Suzgec, Uyari, aralikBasligi } from "../ortak";
 
 function Sutun({ baslik, alt, oturumlar, vurgu }: { baslik: string; alt?: string; oturumlar: readonly OturumGorunumu[]; vurgu?: boolean }) {
   const t = useTakvim();
@@ -32,8 +32,32 @@ function Sutun({ baslik, alt, oturumlar, vurgu }: { baslik: string; alt?: string
   );
 }
 
+const AY_SATIR = 3;
+/** Ay: günde en çok üç ders satırı, fazlası "+n ders"; gün numarası o günün ayrıntılı görünümünü açar. */
+function AyIzgarasi() {
+  const t = useTakvim();
+  const ay = t.odak.slice(0, 7);
+  return (
+    <div className="tk-ay" role="group" aria-label="Ay">
+      {GUN_ADLARI.map((g) => <div key={g} className="tk-ay-ad" aria-hidden="true">{g}</div>)}
+      {ayGunleri(t.odak).map((g) => {
+        const dersler = t.gunOturumlari(g);
+        return (
+          <div key={g} className={`tk-ay-gun${g.slice(0, 7) === ay ? "" : " tk-ay-dis"}${t.bugunMu(g) ? " tk-ay-bugun" : ""}`}>
+            <button type="button" className="tk-ay-no" aria-label={`${aralikBasligi(g, "gun")}, ${dersler.length} ders`} onClick={() => t.gunSec(g)}>{gunNo(g)}</button>
+            {dersler.slice(0, AY_SATIR).map((o) => (
+              <button key={o.id} type="button" aria-pressed={o.id === t.seciliId} className={`tk-ay-ders tk-blok-${o.durum}`} onClick={() => t.sec(o.id)}>{saatYaz(o.baslangicAt)} {o.kursAd}</button>
+            ))}
+            {dersler.length > AY_SATIR && <button type="button" className="tk-ay-fazla" onClick={() => t.gunSec(g)}>+{dersler.length - AY_SATIR} ders</button>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
- * WEB: ‹ Bugün ›, tarih aralığı, Gün/Hafta; süzgeç satırı. Hafta: Pzt-Cmt sütun (Pazar'da ders varsa açılır), 08:00-24:00, süre kadar uzayan bloklar,
+ * WEB: ‹ Bugün ›, tarih aralığı, Gün/Hafta/Ay; süzgeç satırı. Hafta: Pzt-Cmt sütun (Pazar'da ders varsa açılır), 08:00-24:00, süre kadar uzayan bloklar,
  * kesişenler yan yana, aynı öğretmenin kesişeni "Çakışma". Gün: her öğretmen bir sütun. Bloğa tıkla: yan panel. Sürükle-bırak yok (L-20, kütüphane yok).
  */
 export function TakvimWeb() {
@@ -57,7 +81,7 @@ export function TakvimWeb() {
           </div>
         </div>
         {duzenleyebilir && <Dugme tur="ana" onClick={() => { setYeniMesaj(null); setYeniAcik(true); }}>Yeni ders</Dugme>}
-        <Segment etiket="Görünüm" deger={t.gorunum} secenekler={[{ deger: "gun", metin: "Gün" }, { deger: "hafta", metin: "Hafta" }]} degistir={t.gorunumYaz} />
+        <Segment etiket="Görünüm" deger={t.gorunum} secenekler={GORUNUMLER} degistir={t.gorunumYaz} />
       </header>
       {yeniMesaj && <Bildirim ton="ok" kapat={() => setYeniMesaj(null)}>{yeniMesaj}</Bildirim>}
       <Suzgec />
@@ -66,9 +90,10 @@ export function TakvimWeb() {
       {!t.liste.veri && t.liste.hata && <Hata tekrar={t.liste.yenile}>{t.liste.hata}</Hata>}
       {bos && (t.filtreli
         ? <div><p className="soluk">{FILTRE_YOK}</p><Dugme tur="ikincil" onClick={t.filtreTemizle}>Filtreleri temizle</Dugme></div>
-        : <Bos baslik={t.gorunum === "hafta" ? BOS_HAFTA : BOS_GUN}>{""}</Bos>)}
+        : <Bos baslik={t.gorunum === "ay" ? BOS_AY : t.gorunum === "hafta" ? BOS_HAFTA : BOS_GUN}>{""}</Bos>)}
       <div className={t.secili ? "tk-govde tk-govde-panelli" : "tk-govde"}>
-        {!!t.liste.veri && !bos && (
+        {!!t.liste.veri && !bos && t.gorunum === "ay" && <AyIzgarasi />}
+        {!!t.liste.veri && !bos && t.gorunum !== "ay" && (
           <div className="tk-izgara" style={{ ["--saat-yuksekligi" as string]: `${SAAT_YUKSEKLIGI}px` }}>
             <div className="tk-saatler" aria-hidden="true">
               <div className="tk-sutun-baslik" />

@@ -4,7 +4,7 @@ import { saatYaz } from "../../../shared/tarih";
 import { DerseKatil, KaydiIzle } from "../../baglanti";
 import { useRandevularim } from "../hooks";
 import { GECMIS_BOS, YAKLASAN_BOS, gunlereBol, iptalEdilebilir, zamanMetni } from "../model";
-import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi } from "../ortak";
+import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi, TakvimeEkle } from "../ortak";
 
 /**
  * MOBİL: günlere ayrılmış ajanda; ayrıntı ve iptal alttan açılan sayfada, her adımda tek ana eylem (tam genişlik).
@@ -54,6 +54,7 @@ export function RandevularimMobil() {
               {secili.kayitBitisAt && <KaydiIzle key={`kayit${secili.id}`} yol={`/randevularim/${encodeURIComponent(secili.id)}/kayit`} bitisAt={secili.kayitBitisAt} tam />}
               {secili.baglantiAcilisAt && <DerseKatil key={secili.id} yol={`/randevularim/${encodeURIComponent(secili.id)}/baglanti`} acilisAt={secili.baglantiAcilisAt} bitisAt={secili.bitisAt} gecersiz="randevularim" tam />}
               <div className="onay-eylem-mobil">
+                <TakvimeEkle r={secili} tam />
                 {iptalEdilebilir(secili) && <Dugme tur="metin" tam disabled={!o.cevrimici} onClick={() => o.adimAc("iptal")}>İptal et</Dugme>}
                 {secili.planItirazEdilebilir && <Dugme tur="metin" tam disabled={!o.cevrimici} onClick={() => o.adimAc("itiraz")}>Bu değişiklik bana uymuyor</Dugme>}
                 <IptalKapaliAciklama r={secili} />

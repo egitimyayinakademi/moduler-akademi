@@ -10,6 +10,8 @@ export function cocukRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
   app.get("/cocuklarim", { config: { izin: "cocuk.goruntule" } }, async (istek) => cocuk.cocuklar(islemBaglami(istek)));
   app.get<{ Params: { id: string } }>("/cocuklarim/:id/program", { config: { izin: "cocuk.randevu.goruntule" } }, async (istek) => cocuk.program(istek.params.id, istek.query, islemBaglami(istek)));
   app.get<{ Params: { id: string } }>("/cocuklarim/:id/ders-bul", { config: { izin: "cocuk.randevu.olustur" } }, async (istek) => randevu.dersBul(istek.query, islemBaglami(istek), istek.params.id));
+  app.put<{ Params: { id: string; oturumId: string } }>("/cocuklarim/:id/ders-bul/:oturumId/bekleme", { config: { izin: "cocuk.randevu.olustur" } }, async (istek) =>
+    randevu.bekle(istek.params.oturumId, istek.body, islemBaglami(istek), istek.params.id));
   // Hak etkisi var: anahtar zorunlu. Yanıt öğrenci görünümüdür (yalnız bu çocuğun randevusu).
   app.post<{ Params: { id: string } }>("/cocuklarim/:id/randevular", { config: { izin: "cocuk.randevu.olustur", idempotent: true } }, async (istek, cevap) =>
     cevap.status(201).send({ randevu: await randevu.kendiOlustur(istek.body, islemBaglami(istek), istek.params.id) }));

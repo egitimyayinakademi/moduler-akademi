@@ -48,6 +48,21 @@ export function sutunYerlesimi(oturumlar: readonly OturumGorunumu[]): Yerlesim[]
   return yerler;
 }
 
+/** Ay ızgarası: ayın ilk haftasının pazartesisinden, ayın son gününü içeren haftanın sonuna (4-6 hafta; API sınırı 42 gün). */
+export function ayGunleri(odak: string): string[] {
+  const ay = odak.slice(0, 7);
+  const bas = haftaBasi(`${ay}-01`);
+  const gunler: string[] = [];
+  for (let g = bas; g.slice(0, 7) <= ay; g = gunEkle(g, 7)) for (let i = 0; i < 7; i++) gunler.push(gunEkle(g, i));
+  return gunler;
+}
+/** Odağı ay ay kaydırır; hedef ayın ilk gününe iner (31 Ocak + 1 ay belirsiz olmasın). */
+export function ayKaydir(odak: string, fark: number): string {
+  const d = new Date(`${odak.slice(0, 7)}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + fark);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Haftanın günleri (Pzt-Cmt, Pazar'da ders varsa o da). */
 export function haftaGunleri(odak: string, oturumlar: readonly OturumGorunumu[]): string[] {
   const pzt = haftaBasi(odak);

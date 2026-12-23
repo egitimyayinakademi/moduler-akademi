@@ -112,3 +112,14 @@ GRANT SELECT, INSERT ON kimlik.yasal_metin TO akademi_app;
 GRANT SELECT ON kimlik.metin_onayi TO akademi_app;
 GRANT EXECUTE ON FUNCTION kimlik.yasal_metin_surumu(text), kimlik.kayit_izni_verebilir(uuid), kimlik.metin_onayla(text, integer, uuid, text), ders.kayit_durumu(uuid),
   ders.ders_kaydi_yaz(uuid, text), ders.ders_kaydi_kaldir(uuid), ders.ders_kaydi_ac(uuid), ders.ders_kaydi_bitisi(uuid), ders.kayit_alinabilir(uuid), ders.ders_kayitlarini_temizle() TO akademi_app;
+-- Odev (0034) ve bekleme listesi (0035): tablolara hic yetki yok, her sey sahipligi denetleyen DEFINER islevlerden gecer. bekleme_bildir argumansiz worker isi.
+REVOKE ALL ON ders.odev, ders.odev_durumu, ders.bekleme FROM akademi_app;
+GRANT EXECUTE ON FUNCTION ders.odev_yaz(uuid, text, date), ders.odev_kaldir(uuid), ders.odev_oku(uuid), ders.odev_yapanlar(uuid), ders.ogrenci_odevleri(uuid), ders.odev_isaretle(uuid, uuid, boolean),
+  ders.bekleme_gir(uuid, uuid), ders.bekleme_cik(uuid, uuid), ders.beklenen_dersler(uuid), ders.bekleyenler(uuid), bildirim.bekleme_bildir() TO akademi_app;
+-- Duyuru (0036): gecmis yalniz okunur (RLS); gonderim yalniz DEFINER islevden. duyuru_alicilari ic islevdir, kimlik listesi uygulama rolune acilmaz.
+REVOKE ALL ON bildirim.duyuru FROM akademi_app;
+GRANT SELECT ON bildirim.duyuru TO akademi_app;
+GRANT EXECUTE ON FUNCTION bildirim.duyuru_alici_sayisi(text, uuid), bildirim.duyuru_gonder(text, text, text, uuid) TO akademi_app;
+-- Ogretmen saat ucreti (0037): yalniz ekleme ve okuma (RLS: rapor.finans.goruntule / finans.duzenle).
+REVOKE ALL ON kisi.ogretmen_ucreti FROM akademi_app;
+GRANT SELECT, INSERT ON kisi.ogretmen_ucreti TO akademi_app;

@@ -1,4 +1,4 @@
-import type { OturumGorunumu, PersonelRandevuGorunumu } from "@akademi/shared";
+import type { Bekleyen, OturumGorunumu, PersonelRandevuGorunumu } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
@@ -12,6 +12,7 @@ function sema<T>(dogru: (v: Record<string, unknown>) => boolean): Sema<T> {
 }
 const oturumSemasi = sema<OturumGorunumu>((v) => metin(v.id) && metin(v.kursAd) && metin(v.baslangicAt) && metin(v.durum) && typeof v.surum === "number");
 const randevuSemasi = sema<PersonelRandevuGorunumu>((v) => metin(v.id) && metin(v.ogrenciAd) && metin(v.durum));
+const bekleyenSemasi = sema<Bekleyen>((v) => metin(v.ogrenciId) && metin(v.ad) && metin(v.eklenmeAt));
 
 export type Segment = "yaklasan" | "taslak" | "gecmis";
 type Baslik = Record<string, string>;
@@ -34,6 +35,7 @@ export const dersApi = {
   },
   randevular: async (oturumId: string, signal: AbortSignal): Promise<PersonelRandevuGorunumu[]> =>
     listeCoz<PersonelRandevuGorunumu>(randevuSemasi, await apiGet(`/randevular?oturumId=${encodeURIComponent(oturumId)}`, signal), "randevular"),
+  bekleyenler: async (oturumId: string, signal: AbortSignal): Promise<Bekleyen[]> => listeCoz<Bekleyen>(bekleyenSemasi, await apiGet(`/ders-oturumlari/${encodeURIComponent(oturumId)}/bekleyenler`, signal), "bekleyenler"),
   yayinla: async (id: string, surum: number): Promise<OturumGorunumu> => coz<OturumGorunumu>(oturumSemasi, (await apiPost<{ oturum?: unknown }>(`/ders-oturumlari/${encodeURIComponent(id)}/yayinla`, { surum }))?.oturum),
   yayindanAl: async (id: string, surum: number): Promise<OturumGorunumu> => coz<OturumGorunumu>(oturumSemasi, (await apiPost<{ oturum?: unknown }>(`/ders-oturumlari/${encodeURIComponent(id)}/yayindan-al`, { surum }))?.oturum),
   iptalOnizle: async (id: string): Promise<IptalOnizlemesi> => {

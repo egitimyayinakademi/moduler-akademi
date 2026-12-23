@@ -24,7 +24,7 @@ export function SatirAlti({ d }: { d: DersBulSatiri }) {
   const e = engel(d, o.doldu);
   return (
     <span className="soluk">
-      {turMetni(d.tur)} · {d.ogretmenAd} · {e?.tur === "doldu" ? "Doldu" : e?.tur === "benim" ? o.kimin === "kendi" ? "Randevunuz var" : "Randevusu var" : `${d.kalanYer} yer kaldı`}
+      {turMetni(d.tur)} · {d.ogretmenAd} · {e?.tur === "doldu" ? d.beklemede ? "Doldu, haber bekliyorsunuz" : "Doldu" : e?.tur === "benim" ? o.kimin === "kendi" ? "Randevunuz var" : "Randevusu var" : `${d.kalanYer} yer kaldı`}
     </span>
   );
 }
@@ -56,6 +56,12 @@ export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
       {e && (
         <>
           <p role="status"><strong>{engelMetni(e, o.kimin)}</strong></p>
+          {e.tur === "doldu" && (
+            <>
+              <p className="soluk">{d.beklemede ? "Yer açılınca bildirim alacaksınız." : "Yer açılırsa bildirim alabilirsiniz. Yer ayrılmaz, ilk alan kaydolur."}</p>
+              <Dugme tur="ikincil" tam={!!tam} disabled={!o.cevrimici} mesgul={o.bekleMesgul} mesgulMetni="Kaydediliyor…" onClick={() => void o.bekle(d)}>{d.beklemede ? "Beklemekten vazgeç" : "Yer açılınca haber ver"}</Dugme>
+            </>
+          )}
           {e.tur === "cakisma" && <Link to={PROGRAM[o.kimin].yol} className="dugme dugme-ikincil">{PROGRAM[o.kimin].metin}</Link>}
         </>
       )}

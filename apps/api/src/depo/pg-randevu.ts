@@ -303,7 +303,7 @@ export class PgRandevuDeposu implements RandevuDeposu {
   async dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]> {
     const rows = await tx<{
       oturum_id: string; kurs_id: string; kurs_ad: string; ogretmen_ad: string; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: "bireysel" | "grup";
-      min_kontenjan: number; max_kontenjan: number; kalan_yer: number; rezervasyon_kapanis_at: Date; benim: boolean; cakisiyor: boolean;
+      min_kontenjan: number; max_kontenjan: number; kalan_yer: number; rezervasyon_kapanis_at: Date; benim: boolean; cakisiyor: boolean; beklemede: boolean;
       hak_bitis: Date | null; hak_telafi: boolean | null; iptal_sonu: Date;
     }[]>`
       -- Öğrencinin yer tutan randevuları BİR kez okunur (RLS işlevi satır başına bir kez). Ders başına EXISTS ile okunursa her aday ders için
@@ -316,6 +316,7 @@ export class PgRandevuDeposu implements RandevuDeposu {
         o.min_kontenjan, o.max_kontenjan, greatest(0, o.max_kontenjan - sayi.n)::int AS kalan_yer, o.rezervasyon_kapanis_at,
         EXISTS (SELECT 1 FROM benim b WHERE b.oturum_id = o.id) AS benim,
         EXISTS (SELECT 1 FROM benim c WHERE c.oturum_id <> o.id AND c.zaman_araligi && o.zaman_araligi) AS cakisiyor,
+        o.id IN (SELECT ders.beklenen_dersler(${g.ogrenciId})) AS beklemede,
         h.bitis_at AS hak_bitis, h.telafi AS hak_telafi,
         o.baslangic_at - make_interval(hours => ${g.iptalSaat}::int) AS iptal_sonu
       FROM ders.ders_oturumu o
@@ -338,7 +339,7 @@ export class PgRandevuDeposu implements RandevuDeposu {
     return rows.map((r) => ({
       oturumId: r.oturum_id, kursId: r.kurs_id, kursAd: r.kurs_ad, ogretmenAd: r.ogretmen_ad, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), sureDk: r.sure_dk,
       tur: r.tur, min: r.min_kontenjan, max: r.max_kontenjan, kalanYer: r.kalan_yer, rezervasyonKapanisAt: iso(r.rezervasyon_kapanis_at), benimRandevum: r.benim,
-      cakisiyor: r.cakisiyor, hakBitisAt: r.hak_bitis ? iso(r.hak_bitis) : null, hakTelafi: r.hak_telafi === true, iptalSonuAt: iso(r.iptal_sonu),
+      cakisiyor: r.cakisiyor, beklemede: r.beklemede, hakBitisAt: r.hak_bitis ? iso(r.hak_bitis) : null, hakTelafi: r.hak_telafi === true, iptalSonuAt: iso(r.iptal_sonu),
     }));
   }
 }

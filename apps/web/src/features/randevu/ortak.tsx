@@ -1,6 +1,7 @@
-import { Bildirim, Etiket } from "../../ui";
+import { Bildirim, Dugme, Etiket } from "../../ui";
 import type { RandevuGorunumu } from "./api";
 import { iptalEdilebilir, iptalKapali, iptalSonuMetni, katilimDurumu, randevuDurumu, zamanMetni } from "./model";
+import { takvimeEkle } from "../../shared/takvimDosyasi";
 import { hataMetni } from "../../shared/hata";
 import { useRandevularim } from "./hooks";
 
@@ -41,6 +42,12 @@ export function IptalKapaliAciklama({ r }: { r: RandevuGorunumu }) {
       <p className="soluk">Derse katılmazsanız ders hakkınız geri verilmez.</p>
     </>
   );
+}
+
+/** Onaylı ve henüz bitmemiş ders telefon takvimine eklenebilir (kararlar/18). */
+export function TakvimeEkle({ r, tam }: { r: RandevuGorunumu; tam?: boolean }) {
+  if (r.durum !== "onaylandi" || Date.parse(r.bitisAt) <= Date.now()) return null;
+  return <Dugme tur="metin" tam={!!tam} onClick={() => takvimeEkle(r)}>Takvime ekle</Dugme>;
 }
 
 export { iptalEdilebilir };

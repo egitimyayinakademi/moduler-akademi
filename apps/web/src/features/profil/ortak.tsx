@@ -5,6 +5,7 @@ import { Hata, Yukleniyor } from "../../ui";
 import { AydinlatmaBaglantisi, KayitIzinleri } from "../yasal/ortak";
 import { cocukApi } from "../cocuk/api";
 import { profilApi } from "./api";
+import { AcikOturumlar } from "./oturumlar";
 
 const YOK = "Kayıtlı değil";
 
@@ -49,6 +50,7 @@ export function ProfilGovdesi({ tam }: { tam?: boolean }) {
       </section>
       {kullanici.izinler.includes("cocuk.goruntule") && <BagliOgrenciler />}
       {(kullanici.hesapTuru === "ogrenci" || kullanici.hesapTuru === "veli") && <KayitIzinleri tam={!!tam} />}
+      <AcikOturumlar tam={!!tam} />
       <AydinlatmaBaglantisi sinif="pf-sifre" />
     </div>
   );

@@ -4,6 +4,7 @@ import { AltSayfa, Bildirim, Bos, Dugme, Hata, SabitAltCubuk, Segment, Yukleniyo
 import { gunlereBol } from "../../randevu/model";
 import { DerseKatil } from "../../baglanti";
 import { DersKaydi } from "../../kayit";
+import { DersOdevi } from "../../odev/DersOdevi";
 import { useOgretmenGun, type Mod } from "../hooks";
 import { BAGLANTI_YOK, BOS_BUGUN, EksikBandi, EylemEtiketi, SonucBildirimi, TamamlaOzeti, YoklamaKapali, YoklamaListesi, gun, islemOzeti, siradakiDers, zaman } from "../ortak";
 
@@ -33,6 +34,7 @@ function Detay() {
           <YoklamaKapali d={d} sunucuSaati={o.detay.veri?.sunucuSaati ?? new Date().toISOString()} />
           <YoklamaListesi tam />
           {d.eylemler.yapamadim && <Dugme tur="metin" tam disabled={!o.cevrimici} onClick={() => void o.yapamadimBaslat()}>Dersi yapamadım</Dugme>}
+          {d.durum !== "iptal" && <DersOdevi key={`odev-${d.id}`} sahip="ogretmen" dersId={d.id} yazabilir tam />}
           {d.durum !== "iptal" && <DersKaydi key={d.id} sahip="ogretmen" dersId={d.id} yazabilir tam />}
           {d.eylemler.yoklamaGirilebilir && (
             <SabitAltCubuk>

@@ -133,6 +133,8 @@ export interface DersBulSatiri {
   benimRandevum: boolean;
   /** Öğrencinin başka bir yer tutan randevusuyla saat çakışması var. */
   cakisiyor: boolean;
+  /** Ders dolu ve öğrenci bekleme listesinde (0035). */
+  beklemede: boolean;
   /** Düşecek hak (L-15: salt okunur). Yoksa null, randevu `HAK_YOK` döner. */
   hak: { bitisAt: string; telafi: boolean } | null;
   /** Randevu anında hesaplanacak ücretsiz iptal süresinin sonu; geçmişteyse "Bu randevu iptal edilemez". */

@@ -9,7 +9,7 @@ import { GenelMobil } from "../genel/mobile/GenelMobil";
 import { GenelWeb } from "../genel/web/GenelWeb";
 import { TakvimSaglayici } from "./hooks";
 import { TakvimMobil } from "./mobile/TakvimMobil";
-import { haftaGunleri, sutunYerlesimi } from "./model";
+import { ayGunleri, ayKaydir, haftaGunleri, sutunYerlesimi } from "./model";
 import { TakvimWeb } from "./web/TakvimWeb";
 
 const yanit = (status: number, govde?: unknown) => new Response(govde === undefined ? null : JSON.stringify(govde), { status });
@@ -56,6 +56,39 @@ describe("Takvim model", () => {
   it("hafta: Pzt-Cmt; Pazar yalnız dersi varsa", () => {
     expect(haftaGunleri("2026-11-18", [])).toEqual(["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21"]);
     expect(haftaGunleri("2026-11-18", [oturum("p", { baslangicAt: "2026-11-22T10:00:00+03:00", bitisAt: "2026-11-22T11:00:00+03:00" }) as never])).toHaveLength(7);
+  });
+});
+
+describe("Takvim ay", () => {
+  it("ızgara tam haftalardan oluşur, API sınırı 42 günü aşmaz; ay kaydırma yıl sınırını geçer", () => {
+    for (let ay = 1; ay <= 12; ay++) {
+      const g = ayGunleri(`2027-${String(ay).padStart(2, "0")}-31`);
+      expect(g.length % 7).toBe(0);
+      expect(g.length).toBeLessThanOrEqual(42);
+      expect(g).toContain(`2027-${String(ay).padStart(2, "0")}-01`);
+    }
+    expect(ayGunleri("2026-02-10")[0]).toBe("2026-01-26");
+    expect(ayGunleri("2026-02-10").at(-1)).toBe("2026-03-01");
+    expect([ayKaydir("2026-12-31", 1), ayKaydir("2026-01-31", -1)]).toEqual(["2027-01-01", "2025-12-01"]);
+  });
+  it("web: günde üç ders, fazlası sayıyla; güne tıklayınca gün görünümü", async () => {
+    sunucu({ oturumlar: ["a", "b", "c", "d", "e"].map((x) => oturum(x)) });
+    acT(TakvimWeb);
+    await userEvent.click(await screen.findByRole("button", { name: "Ay" }));
+    const fazla = await screen.findByRole("button", { name: "+2 ders" });
+    expect(screen.getAllByRole("button", { name: /Ders [a-e]$/ })).toHaveLength(3);
+    const adresler = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
+    expect(adresler.some((u) => /baslangic=.*bitis=/.test(u))).toBe(true);
+    await userEvent.click(fazla);
+    expect(await screen.findByRole("group", { name: "Mert Aydın" })).toBeInTheDocument();
+  });
+  it("mobil: gün düğmesi ders sayısını söyler, dokununca ajanda", async () => {
+    sunucu();
+    acT(TakvimMobil);
+    await userEvent.click(await screen.findByRole("button", { name: "Ay" }));
+    const ay = await screen.findByRole("group", { name: "Ay" });
+    await userEvent.click(await within(ay).findByRole("button", { name: /, 1 ders$/ }));
+    expect(await screen.findByRole("button", { name: /Ders a/ })).toBeInTheDocument();
   });
 });
 

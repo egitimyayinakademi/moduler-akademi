@@ -33,6 +33,11 @@ export const finansApi = {
       .filter((s) => s.odeme && ODEME_ACIK_DURUMLARI.includes(s.odeme.durum as OdemeDurumu))
       .sort((a, b) => Date.parse(a.olusmaAt) - Date.parse(b.olusmaAt));
   },
+  /** Bütün satışlar, en yeni üstte (sunucu en çok 200 döner). */
+  gecmis: async (f: { durum: string; ogrenciId: string | null }, signal: AbortSignal): Promise<SatisGorunumu[]> => {
+    const q = new URLSearchParams({ ...(f.durum ? { durum: f.durum } : {}), ...(f.ogrenciId ? { ogrenciId: f.ogrenciId } : {}) }).toString();
+    return listeCoz<SatisGorunumu>(sema, await apiGet(`/satislar${q ? `?${q}` : ""}`, signal), "satislar");
+  },
   /** Öğrenci adları yalnız gösterim içindir; alınamazsa satır "Öğrenci" görünür, işlem engellenmez. */
   ogrenciAdlari: async (signal: AbortSignal): Promise<Record<string, string>> => {
     const satirlar = await ogrenciApi.listele("", signal);

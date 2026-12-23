@@ -1,16 +1,16 @@
-import { raporAralikSemasi, type DersRaporu, type FinansRaporu } from "@akademi/shared";
+import { ogretmenUcretiEkleSemasi, raporAralikSemasi, UygulamaHatasi, type DersRaporu, type FinansRaporu, type HakedisRaporu } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
-import type { Depolar, } from "../depo";
+import type { Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
 
 /**
- * Temel raporlar (Faz 3 dilim 3). Yetki rotada (`rapor.ders.goruntule` / `rapor.finans.goruntule`); satır görünürlüğü RLS'te. Yalnız okuma: denetim kaydı yazılmaz.
+ * Temel raporlar (Faz 3 dilim 3). Yetki rotada (`rapor.ders.goruntule` / `rapor.finans.goruntule`); satır görünürlüğü RLS'te. Okumalar denetime yazılmaz; saat ücreti eklemek yazılır.
  * Tek işlem = tutarlı anlık görüntü (aynı bakış açısıyla birden çok sorgu).
  */
 export class RaporServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "rapor">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "rapor" | "denetim">) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -40,6 +40,28 @@ export class RaporServisi {
       const tahsilat = { adet: t((g) => g.adet), kurus: t((g) => g.kurus) };
       const iade = { adet: t((g) => g.iadeAdet), kurus: t((g) => g.iadeKurus) };
       return { bas, bit, gunler, yontemler, bekleyen, tahsilat, iade, netKurus: tahsilat.kurus - iade.kurus };
+    });
+  }
+
+  /** Öğretmen hakedişi (0037): tamamlanan dersler x ders gününde geçerli saat ücreti. Ödeme kaydı değildir. */
+  async hakedis(sorgu: unknown, b: IslemBaglami): Promise<HakedisRaporu> {
+    return this.islem(b, async (tx) => {
+      const { bas, bit } = await this.aralik(sorgu, tx);
+      const ogretmenler = await this.d.rapor.hakedis(bas, bit, tx);
+      const t = (a: (o: (typeof ogretmenler)[number]) => number) => ogretmenler.reduce((n, o) => n + a(o), 0);
+      return { bas, bit, ogretmenler, toplam: { dersSayisi: t((o) => o.dersSayisi), dakika: t((o) => o.dakika), kurus: t((o) => o.kurus), ucretsizDers: t((o) => o.ucretsizDers) } };
+    });
+  }
+
+  /** Ücret yalnız eklenir; aynı tarihle yeni satır eskisinin yerine geçer, eskisi iz olarak kalır. */
+  async ucretEkle(govde: unknown, b: IslemBaglami): Promise<void> {
+    const g = ogretmenUcretiEkleSemasi.parse(govde);
+    await this.islem(b, async (tx) => {
+      if (!(await this.d.rapor.ucretEkle({ ...g, ekleyenId: b.aktorId }, tx))) throw new UygulamaHatasi("BULUNAMADI", {});
+      await this.d.denetim.ekle({
+        eylem: "ogretmen_ucreti.eklendi", aktorId: b.aktorId, aktorRol: b.aktorRol, nesneTur: "ogretmen", nesneId: g.ogretmenId,
+        sonra: { tur: g.tur, saatKurus: g.saatKurus, gecerliBas: g.gecerliBas }, gerekce: null, ip: b.ip, cihaz: b.cihaz, istekId: b.istekId,
+      }, tx);
     });
   }
 }

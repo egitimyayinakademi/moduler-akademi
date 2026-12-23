@@ -173,6 +173,26 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       expect(p.json()).toEqual({ profil: { adSoyad: "Ayşe Test", eposta: db!.eposta, telefon: db!.telefon } });
     });
 
+    it("açık oturumlar: yalnız kendi oturumları, belirteç/IP yok; diğerlerini kapat bu oturumu ve başka hesabı kapatmaz, denetime yazar", async () => {
+      expect((await app.inject({ method: "GET", url: "/oturum/oturumlar" })).statusCode).toBe(401);
+      const k = await kullanici("ogretmen"); const baska = await kullanici("ogretmen");
+      const a = await webOturumu(app, gonderici, k.eposta);
+      const b = await webOturumu(app, gonderici, k.eposta);
+      const c = await webOturumu(app, gonderici, baska.eposta);
+      const liste = async (h: Record<string, string>) => (await app.inject({ method: "GET", url: "/oturum/oturumlar", headers: h })).json().oturumlar as Record<string, unknown>[];
+      const l = await liste(a);
+      expect(l).toHaveLength(2);
+      expect(l.filter((o) => o.buOturum)).toHaveLength(1);
+      expect(Object.keys(l[0]!).sort()).toEqual(["buOturum", "cihaz", "id", "istemci", "olusmaAt", "sonKullanimAt"]);
+      const kapat = () => app.inject({ method: "POST", url: "/oturum/oturumlar/digerlerini-kapat", headers: a });
+      expect((await kapat()).json()).toEqual({ kapatilan: 1 });
+      expect((await kapat()).json()).toEqual({ kapatilan: 0 });
+      expect((await app.inject({ method: "GET", url: "/oturum/ben", headers: b })).statusCode).toBe(401);
+      expect(await liste(a)).toHaveLength(1);
+      expect(await liste(c)).toHaveLength(1);
+      expect(await sql`SELECT 1 FROM sistem.denetim_kaydi WHERE aktor_id = ${k.id} AND eylem = 'oturum.digerleri_kapatildi'`).toHaveLength(1);
+    });
+
     it("gerçek oturum yetki kancasından geçer: izin DB'den (finans evet, destek rota izni var, planlama yok)", async () => {
       const finans = await webOturumu(app, gonderici, (await kullanici("finans")).eposta);
       const planlama = await webOturumu(app, gonderici, (await kullanici("planlama")).eposta);

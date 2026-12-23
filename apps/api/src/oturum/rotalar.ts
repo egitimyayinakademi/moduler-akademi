@@ -96,6 +96,11 @@ export function oturumRotalariKaydet(app: FastifyInstance, servis: OturumServisi
     profil: await servis.profil(istek.kimlik as OturumKimligi),
   }));
 
+  app.get("/oturum/oturumlar", { config: { oturumGerekli: true } }, async (istek) => ({ oturumlar: await servis.acikOturumlar(istek.kimlik as OturumKimligi) }));
+  app.post("/oturum/oturumlar/digerlerini-kapat", { config: { oturumGerekli: true } }, async (istek) => ({
+    kapatilan: await servis.digerOturumlariKapat(istek.kimlik as OturumKimligi, baglam(istek)),
+  }));
+
   app.post("/oturum/cikis", { config: { oturumGerekli: true } }, async (istek, cevap) => {
     await servis.cikis(istek.kimlik as OturumKimligi, baglam(istek));
     cevap.header("Set-Cookie", oturumCereziSil(guvenliCerez));

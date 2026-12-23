@@ -123,6 +123,7 @@ test.describe("Açılış eksikleri (gerçek API)", () => {
     await p2.goto("/giris");
     await gorsel(p2, `${info.project.name}-giris`);
     await dokun(p2.getByRole("link", { name: "Şifremi unuttum" }));
+    await expect(p2.getByRole("heading", { name: "Şifremi unuttum" })).toBeVisible(); // giriş ekranında da "E-posta" kutusu var: yeni ekran beklenir
     await p2.getByLabel("E-posta").fill(t.ogrenci);
     const bas = gunlukBoyutu();
     await dokun(p2.getByRole("button", { name: "Kod gönder" }));

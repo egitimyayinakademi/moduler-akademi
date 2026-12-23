@@ -26,6 +26,10 @@ export function randevuRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
     randevu: await randevu.kendiIptal(istek.params.id, istek.body, islemBaglami(istek)),
   }));
 
+  // Bekleme listesi (0035): hak ve randevu etkisi yok, doğal olarak yinelenebilir.
+  app.put<{ Params: { id: string } }>("/ders-bul/:id/bekleme", { config: { izin: "randevu.kendi.olustur" } }, async (istek) => randevu.bekle(istek.params.id, istek.body, islemBaglami(istek)));
+  app.get<{ Params: { id: string } }>("/ders-oturumlari/:id/bekleyenler", personelOku, async (istek) => randevu.bekleyenler(istek.params.id, islemBaglami(istek)));
+
   // Ders bağlantısı (G-16): değer yanıtta olduğu için idempotency kaydına girmez; iz ve denetim yazdığı için POST.
   app.post<{ Params: { id: string } }>("/randevularim/:id/baglanti", kendiOku, async (istek) => randevu.baglanti(istek.params.id, islemBaglami(istek)));
 
