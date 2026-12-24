@@ -1,6 +1,6 @@
 # Planlama tek takvimde (24 Ara 2026)
 
-Dayanak: kullanıcı sesli görüşmede tarihli işlerin takvimde görünmesini ve eklemenin takvimden yapılmasını istedi, "Olur düzenle" dedi. Aşağıdaki ayrıntılar sorulmadan seçildi, geri alınabilir. **Yalnız web kodu: API, izin ve migrasyon değişmedi. Canlıda değil; canlıya alma ayrı onay ister.**
+Dayanak: kullanıcı sesli görüşmede tarihli işlerin takvimde görünmesini ve eklemenin takvimden yapılmasını istedi, "Olur düzenle" dedi. Aşağıdaki ayrıntılar sorulmadan seçildi, geri alınabilir. **Yalnız web kodu: API, izin ve migrasyon değişmedi. 24 Ara 2026 22:05'te kullanıcı onayıyla canlıya alındı (b6a24a8).**
 
 | Konu | Karar |
 |---|---|
