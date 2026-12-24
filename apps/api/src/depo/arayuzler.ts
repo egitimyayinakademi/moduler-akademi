@@ -1,4 +1,4 @@
-import type { AramaSonucu, Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { AramaSonucu, Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakKirilimi, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -828,7 +828,8 @@ export interface OgrenciDeposu {
   ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null>;
   veliler(ogrenciId: string, tx: AktorTx): Promise<OgrenciVeliKaydi[]>;
   randevular(ogrenciId: string, tx: AktorTx): Promise<OgrenciRandevuKaydi[]>;
-  kullanilabilirHak(ogrenciId: string, tx: AktorTx): Promise<number>;
+  /** Kullanılabilir haklar branş ve türe göre; toplamı kalan haktır. */
+  haklar(ogrenciId: string, tx: AktorTx): Promise<HakKirilimi[]>;
   /** Satırı kilitler (veli sayısı yarışı). Silinmiş ya da bilinmeyen: null. */
   kilitle(id: string, tx: AktorTx): Promise<OgrenciHedefi | null>;
   yinelenenVarMi(ad: string, soyad: string, dogumTarihi: string, tx: AktorTx): Promise<boolean>;
@@ -958,7 +959,7 @@ export interface HakDuzeltmeKaydi {
   kararVerenId: string | null; kararAt: Date | null; retNedeni: string | null; olusmaAt: Date;
 }
 export interface OgrenciPaketKaydi {
-  id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: Date; bitisAt: Date; durum: string; telafi: boolean;
+  id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: Date; bitisAt: Date; durum: string; telafi: boolean; bransAd: string | null;
   odemeDurumu: string | null; iadeEdilebilir: boolean; acikIadeTalebiId: string | null;
 }
 

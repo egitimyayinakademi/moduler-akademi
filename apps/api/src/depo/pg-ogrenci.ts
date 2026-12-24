@@ -1,4 +1,4 @@
-import { ODEME_ACIK_DURUMLARI, ON_SEKIZE_GIRIS_GUN } from "@akademi/shared";
+import { ODEME_ACIK_DURUMLARI, ON_SEKIZE_GIRIS_GUN, type HakKirilimi } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciListeKaydi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliIletisimKaydi, VeliListeKaydi } from "./arayuzler";
 
@@ -62,9 +62,12 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
     return rows.map((r) => ({ id: r.id, baslangic: r.baslangic, durum: r.durum, dersAd: r.ders_ad }));
   }
 
-  async kullanilabilirHak(ogrenciId: string, tx: AktorTx): Promise<number> {
-    const [r] = await tx<{ n: string }[]>`SELECT COALESCE(sum(bakiye), 0)::text AS n FROM paket.kullanilabilir_hak WHERE ogrenci_id = ${ogrenciId}`;
-    return Number(r?.n ?? 0);
+  async haklar(ogrenciId: string, tx: AktorTx): Promise<HakKirilimi[]> {
+    const rows = await tx<{ brans_ad: string | null; ders_turu: "bireysel" | "grup"; adet: number; bitis: Date }[]>`
+      SELECT b.ad AS brans_ad, h.ders_turu, sum(h.bakiye)::int AS adet, min(h.bitis_at) AS bitis
+        FROM paket.kullanilabilir_hak h LEFT JOIN ders.brans b ON b.id = h.brans_id
+       WHERE h.ogrenci_id = ${ogrenciId} GROUP BY h.brans_id, b.ad, h.ders_turu ORDER BY min(h.bitis_at), b.ad NULLS LAST, h.ders_turu`;
+    return rows.map((r) => ({ bransAd: r.brans_ad, dersTuru: r.ders_turu, adet: r.adet, bitisAt: r.bitis.toISOString() }));
   }
 
   async kilitle(id: string, tx: AktorTx): Promise<OgrenciHedefi | null> {

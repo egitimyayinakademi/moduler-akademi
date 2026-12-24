@@ -54,7 +54,7 @@ export class OgrenciServisi {
       if (!k) throw new UygulamaHatasi("BULUNAMADI", {});
       const iletisimAcik = await this.d.personel.aktorIzniVar(b.aktorId, "ogrenci.duzenle", tx);
       const dogumAcik = await this.d.personel.aktorIzniVar(b.aktorId, "ogrenci.tam", tx);
-      const [veliler, randevular, hak] = [await this.d.ogrenci.veliler(id, tx), await this.d.ogrenci.randevular(id, tx), await this.d.ogrenci.kullanilabilirHak(id, tx)];
+      const [veliler, randevular, haklar] = [await this.d.ogrenci.veliler(id, tx), await this.d.ogrenci.randevular(id, tx), await this.d.ogrenci.haklar(id, tx)];
       if (iletisimAcik) await this.denetle("ogrenci.ayrinti_goruntulendi", "ogrenci", id, b, tx, { sonra: { degisen: ["telefon", "eposta"] } });
       return {
         ...satirGorunumu(k),
@@ -65,7 +65,8 @@ export class OgrenciServisi {
         davetBekliyor: k.davetBekliyor,
         veliler: this.veliSatirlari(veliler),
         randevular: randevular.map((r) => ({ id: r.id, baslangic: r.baslangic, durum: r.durum, dersAd: r.dersAd })),
-        kullanilabilirHak: hak,
+        kullanilabilirHak: haklar.reduce((t, h) => t + h.adet, 0),
+        haklar,
       };
     });
   }

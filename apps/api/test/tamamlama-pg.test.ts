@@ -370,4 +370,27 @@ describe.skipIf(!SAHIP_URL)("ödev, bekleme listesi, duyuru, hakediş (gerçek P
       expect((await ogr()).eksikKisi).toBeNull();
     });
   });
+
+  describe("hakkın branş ve tür dökümü", () => {
+    it("öğrenci, velisi ve yönetim aynı dökümü görür; süresi dolan ve biten paket dökümde yoktur", async () => {
+      const a = await ergen(); const v = await veli(); await bagla(v, a);
+      const og = await ogretmen();
+      const [b] = await sahip<{ ad: string }[]>`SELECT ad FROM ders.brans WHERE id = ${og.bransId}`;
+      await hakVer(a.id, 4);
+      const p2 = await hakVer(a.id, 2);
+      await sahip`UPDATE paket.ogrenci_paketi SET brans_id = ${og.bransId}, ders_turu = 'bireysel', bitis_at = now() + interval '20 days' WHERE id = ${p2}`;
+      const p3 = await hakVer(a.id, 7);
+      await sahip`UPDATE paket.ogrenci_paketi SET baslangic_at = now() - interval '9 days', bitis_at = now() - interval '1 day' WHERE id = ${p3}`;
+      const beklenen = [{ bransAd: b!.ad, dersTuru: "bireysel", adet: 2, bitisAt: expect.any(String) }, { bransAd: null, dersTuru: "grup", adet: 4, bitisAt: expect.any(String) }];
+      const c = (await istek("GET", "/cocuklarim", v.kid)).json().cocuklar[0];
+      expect(c.haklar).toEqual(beklenen);
+      expect(c.kalanHak).toBe(6);
+      const y = (await istek("GET", `/ogrenciler/${a.id}`, r.yonetici!)).json().ogrenci;
+      expect(y.haklar).toEqual(beklenen);
+      expect(y.kullanilabilirHak).toBe(6);
+      const paketler = (await istek("GET", "/paketlerim", a.kid)).json().paketler as { id: string; bransAd: string | null }[];
+      expect(paketler.find((x) => x.id === p2)!.bransAd).toBe(b!.ad);
+      expect(paketler.filter((x) => x.id !== p2).every((x) => x.bransAd === null)).toBe(true);
+    });
+  });
 });

@@ -14,7 +14,10 @@ export class PgCocukDeposu implements CocukDeposu {
              (SELECT COALESCE(sum(h.bakiye), 0)::int FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id) AS "kalanHak",
              (SELECT to_char(min(h.bitis_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id) AS "hakBitisAt",
              (SELECT COALESCE(sum(h.bakiye), 0)::int FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id
-                AND (h.bitis_at AT TIME ZONE 'Europe/Istanbul')::date = (SELECT (min(x.bitis_at) AT TIME ZONE 'Europe/Istanbul')::date FROM paket.kullanilabilir_hak x WHERE x.ogrenci_id = op.id)) AS "bitenHak"
+                AND (h.bitis_at AT TIME ZONE 'Europe/Istanbul')::date = (SELECT (min(x.bitis_at) AT TIME ZONE 'Europe/Istanbul')::date FROM paket.kullanilabilir_hak x WHERE x.ogrenci_id = op.id)) AS "bitenHak",
+             (SELECT COALESCE(jsonb_agg(jsonb_build_object('bransAd', g.ad, 'dersTuru', g.ders_turu, 'adet', g.adet, 'bitisAt', to_char(g.bitis AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) ORDER BY g.bitis, g.ad, g.ders_turu), '[]'::jsonb)
+                FROM (SELECT b.ad, h.ders_turu, sum(h.bakiye)::int AS adet, min(h.bitis_at) AS bitis FROM paket.kullanilabilir_hak h LEFT JOIN ders.brans b ON b.id = h.brans_id
+                       WHERE h.ogrenci_id = op.id GROUP BY h.brans_id, b.ad, h.ders_turu) g) AS haklar
         FROM kisi.veli v
         JOIN kisi.veli_ogrenci vo ON vo.veli_id = v.id AND vo.bitis_at IS NULL
         JOIN kisi.ogrenci_profili op ON op.id = vo.ogrenci_id AND op.silindi_at IS NULL

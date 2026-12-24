@@ -47,7 +47,7 @@ export function AnaWeb() {
         <aside className="an-yan" aria-label="Haklarım ve ödevlerim">
           {a.paketler.yukleniyor && <Yukleniyor />}
           {!a.paketler.veri && a.paketler.hata && <Hata tekrar={a.paketler.yenile}>{a.paketler.hata}</Hata>}
-          {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} biten={a.hak.biten} iste={!a.odeme} />}
+          {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} biten={a.hak.biten} haklar={a.hak.haklar} iste={!a.odeme} />}
           {a.odeme && <Link to="/haklarim" className="an-odeme"><span>{a.odeme.metin}</span><span className="an-git">{a.odeme.eylem}</span></Link>}
           <OdevOzeti cocukId={null} yol="/odevlerim" />
         </aside>

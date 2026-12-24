@@ -27,7 +27,8 @@ describe("ana sayfa modeli", () => {
   });
   it("haklar: yalnız etkin paketler, telafi ayrı", () => {
     expect(hakOzeti([PAKET(), PAKET({ bakiye: 2, telafi: true, bitisAt: once(10) }), PAKET({ bakiye: 9, durum: "suresi_doldu" })] as never)).toMatchObject({ ders: 6, telafi: 2, biten: 2 });
-    expect(hakOzeti([])).toEqual({ ders: 0, telafi: 0, enYakinBitis: null, biten: 0 });
+    expect(hakOzeti([])).toEqual({ ders: 0, telafi: 0, enYakinBitis: null, biten: 0, haklar: [] });
+    expect(hakOzeti([PAKET({ bransAd: "Fizik", dersTuru: "grup", bakiye: 2 }), PAKET({ bransAd: "Fizik", dersTuru: "grup", bakiye: 1, telafi: true }), PAKET({ bransAd: null, dersTuru: "bireysel", bakiye: 3 })] as never).haklar.map((h) => [h.bransAd, h.dersTuru, h.adet])).toEqual([["Fizik", "grup", 3], [null, "bireysel", 3]]);
   });
 });
 

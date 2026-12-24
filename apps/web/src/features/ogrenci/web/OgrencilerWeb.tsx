@@ -6,6 +6,7 @@ import { Bildirim, Bos, Dugme, Girdi, Hata, Pencere, YanPanel, Yukleniyor } from
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { useArama } from "../../aranacak/hooks";
 import { AramaPenceresi } from "../../aranacak/web/Aranacaklar";
+import { HakDokumu } from "../../aranacak/HakBlogu";
 import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
 import type { OgrenciSatiri } from "../api";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
@@ -125,7 +126,7 @@ function Detay({ id }: { id: string }) {
               {a.dogumTarihi && (<><dt>Doğum tarihi</dt><dd>{dogumYaz(a.dogumTarihi)}</dd></>)}
               <dt>Durum</dt><dd><DurumRozeti kod={a.hesapDurumu} /></dd>
               {o.duzenlenebilir && (<><dt>E-posta</dt><dd className="o-kirilir">{a.eposta ?? "Kayıtlı değil"}</dd><dt>Telefon</dt><dd>{a.telefon ?? "Kayıtlı değil"}</dd></>)}
-              <dt>Kalan hak</dt><dd>{a.kullanilabilirHak}</dd>
+              <dt>Kalan hak</dt><dd>{a.kullanilabilirHak}<HakDokumu haklar={a.haklar ?? []} /></dd>
             </dl>
             <div className="ow-eylemler"><OgrenciEylemleri ogrenci={satir} a={a} /></div>
           </section>

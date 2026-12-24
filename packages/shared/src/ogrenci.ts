@@ -1,3 +1,4 @@
+import type { HakKirilimi } from "./hak";
 import { z } from "zod";
 import { adSoyadSemasi, epostaSemasi, telefonSemasi } from "./personel";
 import { gerekceSemasi } from "./ayar";
@@ -159,6 +160,8 @@ export interface OgrenciAyrintisi extends OgrenciSatiri {
   randevular: OgrenciRandevusu[];
   /** Salt okunur: kullanılabilir hak toplamı. */
   kullanilabilirHak: number;
+  /** Aynı toplamın branşa ve türe göre dökümü. */
+  haklar: HakKirilimi[];
 }
 
 export interface VeliAramaSonucu {

@@ -8,6 +8,7 @@ import type { OgrenciSatiri } from "../api";
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { useArama } from "../../aranacak/hooks";
 import { AramaSayfasi } from "../../aranacak/mobile/Aranacaklar";
+import { HakDokumu } from "../../aranacak/HakBlogu";
 import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
@@ -143,7 +144,7 @@ function Detay({ id }: { id: string }) {
         {a.dogumTarihi && <p><span className="soluk">Doğum tarihi</span><br />{dogumYaz(a.dogumTarihi)}</p>}
         {o.duzenlenebilir && <p className="o-kirilir"><span className="soluk">E-posta</span><br />{a.eposta ?? "Kayıtlı değil"}</p>}
         {o.duzenlenebilir && <p><span className="soluk">Telefon</span><br />{a.telefon ?? "Kayıtlı değil"}</p>}
-        <p><span className="soluk">Kalan hak</span><br />{a.kullanilabilirHak}</p>
+        <div><span className="soluk">Kalan hak</span><br />{a.kullanilabilirHak}<HakDokumu haklar={a.haklar ?? []} /></div>
       </section>
       <section className="om-bilgi" aria-label="Veliler">
         <h2>Veliler</h2>

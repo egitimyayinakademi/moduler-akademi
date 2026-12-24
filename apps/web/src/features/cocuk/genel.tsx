@@ -62,7 +62,7 @@ export function HakVeOdeme({ c, tam }: { c: CocukOzeti; tam: boolean }) {
   const acik = acikOdemeler(s.veri?.odemeler ?? []);
   return (
     <>
-      <HakBlogu kalan={c.kalanHak} bitisAt={c.hakBitisAt} biten={c.bitenHak} iste={odeyebilir && !!s.veri && acik.length === 0} cocukId={c.id} tam={tam} />
+      <HakBlogu kalan={c.kalanHak} bitisAt={c.hakBitisAt} biten={c.bitenHak} haklar={c.haklar} iste={odeyebilir && !!s.veri && acik.length === 0} cocukId={c.id} tam={tam} />
       {s.hata && !s.veri && <Hata tekrar={s.yenile}>Ödemeler yüklenemedi.</Hata>}
       {acik.map((o) => <Link key={o.id} to="/cocuk-odemeler" state={{ cocukId: c.id }} className="an-odeme"><span>{paraYaz(o.tutarKurus)} · {odemeGorunumu(o.durum).metin}</span><span aria-hidden="true">›</span></Link>)}
     </>

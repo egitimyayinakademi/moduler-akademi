@@ -166,7 +166,7 @@ export class IadeServisi {
 
   async ogrenciPaketleri(b: IslemBaglami): Promise<OgrenciPaketGorunumu[]> {
     return (await this.islem(b, (tx) => this.d.iade.ogrenciPaketleri(b.aktorId, tx))).map((p) => ({
-      id: p.id, dersTuru: p.dersTuru, dersSayisi: p.dersSayisi, bakiye: p.bakiye, baslangicAt: p.baslangicAt.toISOString(), bitisAt: p.bitisAt.toISOString(), durum: p.durum, telafi: p.telafi,
+      id: p.id, dersTuru: p.dersTuru, dersSayisi: p.dersSayisi, bakiye: p.bakiye, baslangicAt: p.baslangicAt.toISOString(), bitisAt: p.bitisAt.toISOString(), durum: p.durum, telafi: p.telafi, bransAd: p.bransAd,
       odemeDurumu: p.odemeDurumu, iadeEdilebilir: p.iadeEdilebilir, acikIadeTalebiId: p.acikIadeTalebiId,
     }));
   }
