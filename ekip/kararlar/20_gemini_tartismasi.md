@@ -1,6 +1,6 @@
 # Gemini ile tartışma ve ekranların doldurulması (24 Ara 2026)
 
-Dayanak: kullanıcı "Gemini ile uzun uzadıya tartışın, ekranları doldur, tasarımı düzenle, mantığında eklenmesi gereken bir şey varsa ekle" dedi. Aşağıdaki seçimler sorulmadan yapıldı, geri alınabilir. Migrasyon **0039**. **CANLIDA DEĞİL** (canlıya alma ayrı onay ister).
+Dayanak: kullanıcı "Gemini ile uzun uzadıya tartışın, ekranları doldur, tasarımı düzenle, mantığında eklenmesi gereken bir şey varsa ekle" dedi. Aşağıdaki seçimler sorulmadan yapıldı, geri alınabilir. Migrasyon **0039**. **Canlıya 24 Ara 2026'da alındı (kod 2a78083)**.
 
 ## Mantığa eklenen iki şey
 **1. Aranacaklar.** Yönetimin ana sayfasında, bugün aranması gereken öğrenciler. Üç neden, bu sırayla: hakkının süresi 10 gün içinde dolan; hakkı son 60 günde biten ve yeni paketi olmayan; hakkı durduğu hâlde 14 gündür derse girmeyen ve ileri randevusu olmayan.
