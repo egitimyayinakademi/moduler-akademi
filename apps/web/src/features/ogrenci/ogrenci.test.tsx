@@ -427,3 +427,23 @@ describe("Veliler", () => {
     expect(screen.queryByRole("link", { name: "Ara" })).toBeNull();
   });
 });
+
+describe("Öğrenci listesi süzgeci", () => {
+  it("web: sunucu süzer; ödeme süzgeci yalnız ödeme görebilene çıkar", async () => {
+    const s = sahteSunucu();
+    ac(OgrencilerWeb, [...DESTEK, "finans.goruntule"]);
+    const g = await screen.findByRole("group", { name: "Öğrenci süzgeci" });
+    await userEvent.click(within(g).getByRole("button", { name: "Ödeme bekleyen" }));
+    await waitFor(() => expect(s.okumalar.some((y) => y.startsWith("/ogrenciler?") && y.includes("suzgec=odeme"))).toBe(true));
+    await userEvent.click(within(g).getByRole("button", { name: "Hepsi" }));
+    expect(within(g).getByRole("button", { name: "Hepsi" })).toHaveAttribute("aria-pressed", "true");
+  });
+  it("mobil: seçim kutusu; finans yetkisi olmayana ödeme seçeneği yok", async () => {
+    const s = sahteSunucu();
+    ac(OgrencilerMobil, DESTEK);
+    const k = await screen.findByLabelText("Göster");
+    expect(within(k).getAllByRole("option").map((x) => x.textContent)).toEqual(["Hepsi", "Hakkı azalan", "Hakkı yok"]);
+    await userEvent.selectOptions(k, "azalan");
+    await waitFor(() => expect(s.okumalar.some((y) => y.includes("suzgec=azalan"))).toBe(true));
+  });
+});

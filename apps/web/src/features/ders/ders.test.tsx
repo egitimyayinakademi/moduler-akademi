@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onbellekTemizle } from "../../shared/sorgu";
 import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
-import { DersSaglayici } from "./hooks";
+import { DerslerSaglayici } from "./saglayici";
 import { DerslerMobil } from "./mobile/DerslerMobil";
 import { aralik } from "./api";
 import { DerslerWeb } from "./web/DerslerWeb";
@@ -46,7 +46,7 @@ function sunucu(o: { oturumlar?: unknown[]; randevular?: unknown[]; yazma?: (yol
 
 const IZINLER = ["takvim.goruntule", "takvim.duzenle", "randevu.goruntule", "randevu.duzenle", "ogrenci.goruntule"];
 function ac(G: () => React.JSX.Element, izinler = IZINLER) {
-  return sar(<DersSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DersSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler }), yol: "/dersler", api: sahteOturumApi({ yenidenDogrula: async () => {} }) });
+  return sar(<DerslerSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DerslerSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler }), yol: "/dersler", api: sahteOturumApi({ yenidenDogrula: async () => {} }) });
 }
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
@@ -196,5 +196,19 @@ describe("Yönetim yoklaması", () => {
     await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
     await screen.findByText("Deniz Kaya");
     expect(screen.queryByRole("button", { name: "Yoklama gir" })).toBeNull();
+  });
+});
+
+describe.each([["web", DerslerWeb], ["mobil", DerslerMobil]] as const)("Dersler ve öğrencinin randevuları tek sayfada (%s)", (_ad, G) => {
+  it("ders ayrıntısındaki öğrenci adı onun bütün randevularını açar; geri dönünce ders listesi durur", async () => {
+    sunucu({ oturumlar: [oturum()], randevular: [randevu({ ogrenciId: "s1", ogrenciAd: "Deniz Kaya", baslangicAt: iso(40), bitisAt: iso(41) })] });
+    ac(G);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    await userEvent.click(await screen.findByRole("link", { name: /Deniz Kaya/ }));
+    expect(await screen.findByRole("heading", { name: "Deniz Kaya" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Randevu listesi" })).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([y]) => String(y).startsWith("/randevular?ogrenciId="))).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: /Bütün derslere dön/ }));
+    expect(screen.getByRole("group", { name: "Ders listesi" })).toBeInTheDocument();
   });
 });

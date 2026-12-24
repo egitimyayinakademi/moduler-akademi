@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onbellekTemizle } from "../../shared/sorgu";
 import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
-import { DersSaglayici } from "../ders/hooks";
+import { DerslerSaglayici } from "../ders/saglayici";
 import { DerslerMobil } from "../ders/mobile/DerslerMobil";
 import { DerslerWeb } from "../ders/web/DerslerWeb";
 import { BOS_FORM, formHatalari, yerelAn } from "./hooks";
@@ -38,7 +38,7 @@ function sunucu(o: { onizleme?: (g: Record<string, unknown>) => { status: number
 }
 
 const IZ = ["takvim.goruntule", "takvim.duzenle"];
-const ac = (G: () => React.JSX.Element, izinler = IZ) => sar(<DersSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DersSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler }), yol: "/dersler", api: sahteOturumApi() });
+const ac = (G: () => React.JSX.Element, izinler = IZ) => sar(<DerslerSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DerslerSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler }), yol: "/dersler", api: sahteOturumApi() });
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
 async function doldur(k: ReturnType<typeof userEvent.setup>) {

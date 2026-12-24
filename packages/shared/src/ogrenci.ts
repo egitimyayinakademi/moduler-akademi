@@ -79,7 +79,11 @@ export type OgrenciKayitIstegi = z.infer<typeof ogrenciKayitIstegiSemasi>;
 export const veliBaglaIstegiSemasi = z.strictObject({ veli: veliGirdisiSemasi });
 export const veliAraIstegiSemasi = z.strictObject({ telefon: telefonSemasi });
 
+/** Öğrenci listesi süzgeci (kararlar/22). Pasif ve arşiv hesap süzgeçte çıkmaz; `odeme` yalnız ödeme görebilene. */
+export const OGRENCI_SUZGECLERI = ["azalan", "hakki_yok", "odeme"] as const;
+export type OgrenciSuzgeci = (typeof OGRENCI_SUZGECLERI)[number];
 export const ogrenciListeSorgusuSemasi = z.strictObject({
+  suzgec: z.enum(OGRENCI_SUZGECLERI).optional(),
   ara: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   sayfa: z.coerce.number().int().min(0).max(1000).default(0),

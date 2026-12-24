@@ -3,13 +3,14 @@ import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
-import { AdimKabugu, AltSayfa, Bildirim, Bos, Dugme, Fab, Girdi, Hata, Yukleniyor } from "../../../ui";
-import type { OgrenciSatiri } from "../api";
+import { AdimKabugu, AltSayfa, Bildirim, Bos, Dugme, Fab, Girdi, Hata, Secim, Yukleniyor } from "../../../ui";
+import type { OgrenciSuzgeci } from "@akademi/shared";
+import { OGRENCI_LISTE_SINIRI, type OgrenciSatiri } from "../api";
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { useArama } from "../../aranacak/hooks";
 import { AramaSayfasi } from "../../aranacak/mobile/Aranacaklar";
 import { HakDokumu } from "../../aranacak/HakBlogu";
-import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
+import { dogumYaz, hakOzeti, islemOzeti, listeBosMetni, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
 /** Tam ekran iki adım: 1 Kişi, 2 Veli ve hesap (veli, KVKK, kayıt). Geri tuşu önceki adıma döner, form durur. */
@@ -189,16 +190,18 @@ export function OgrencilerMobil() {
   }
 
   const simdi = new Date();
+  const bosMetni = listeBosMetni(o.arama, o.suzgec);
   return (
     <div className="mobil-sayfa o-sayfa om-liste" data-yerlesim="mobile" ref={baslik}>
       <header className="mobil-baslik"><h1>Öğrenciler</h1></header>
       <Durumlar />
       <Girdi etiket="Ara" type="search" autoComplete="off" enterKeyHint="search" placeholder="Öğrencinin adı" value={o.arama} onChange={(e) => o.aramaYaz(e.target.value)} />
+      <Secim etiket="Göster" value={o.suzgec ?? ""} secenekler={o.suzgecler} onChange={(e) => o.suzgecYaz((e.target.value || null) as OgrenciSuzgeci | null)} />
       <IsKalemleriBolumu git={(x) => git(`/ogrenciler/${x}`)} />
       {o.liste.yukleniyor && <Yukleniyor />}
       {!o.liste.veri && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
-      {o.liste.veri?.length === 0 && (o.arama.trim()
-        ? <p className="soluk">&lsquo;{o.arama.trim()}&rsquo; ile eşleşen öğrenci yok.</p>
+      {o.liste.veri?.length === 0 && (bosMetni
+        ? <p className="soluk">{bosMetni}</p>
         : <Bos baslik="Henüz öğrenci yok">İlk kaydı açın.</Bos>)}
       <ul className="om-satirlar">
         {listeSirasi(o.liste.veri ?? []).map((t) => {
@@ -217,6 +220,7 @@ export function OgrencilerMobil() {
           );
         })}
       </ul>
+      {o.liste.veri?.length === OGRENCI_LISTE_SINIRI && <p className="soluk">İlk {OGRENCI_LISTE_SINIRI} öğrenci gösteriliyor. Diğerleri için adını arayın.</p>}
       {o.duzenlenebilir && !adimAcik && <Fab disabled={!o.cevrimici} onClick={o.ekleAc}>Öğrenci ekle</Fab>}
       <AramaSayfasi a={arama} />
       <Katmanlar />

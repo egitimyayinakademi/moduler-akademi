@@ -1,25 +1,27 @@
 import { HassasAkis } from "../../../app/hassasIslem";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { useRandevular } from "../hooks";
-import { BOS_METNI, Durum, HaftaRandevulari, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
+import { BOS_METNI, Durum, IstisnaDugmesi, Sonuc, istisnaOzeti, zaman } from "../ortak";
 
-/** WEB: öğrenci ara, sonra Yaklaşan/Geçmiş tablosu (Ders, Zaman, Öğretmen, Durum); süre içi randevuda "Randevuyu iptal et". İstisna sonraki dilim. */
-export function RandevularWeb() {
+/** WEB, Dersler ekranının içinde: seçilen öğrencinin Yaklaşan/Geçmiş tablosu (Ders, Zaman, Öğretmen, Durum); süre içi randevuda "Randevuyu iptal et", süresi geçende istisna. */
+export function OgrenciRandevulariWeb() {
   const o = useRandevular();
   const liste = o.liste.veri;
+  if (!o.ogrenci) return null;
   return (
-    <div className="rw-sayfa" data-yerlesim="web">
-      <header className="rw-ust">
-        <div><h1>Randevular</h1><p className="soluk">{ILK_METIN}</p></div>
-        {o.ogrenci && <Segment etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />}
-      </header>
+    <>
+      <div className="rw-ust">
+        <h2>{o.ogrenci.adSoyad}</h2>
+        <div className="rw-ust-eylem">
+          <Segment etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />
+          <Dugme tur="metin" onClick={o.ogrenciTemizle}>Bütün derslere dön</Dugme>
+        </div>
+      </div>
       {o.baglantiYok && <Bildirim ton="hata">Bağlantı yok. Bağlanınca tekrar deneyin.</Bildirim>}
       <Sonuc />
       <section className="rw-liste" aria-label="Randevu listesi">
-        <OgrenciArama />
-        <HaftaRandevulari />
-        {o.ogrenci && o.liste.yukleniyor && <Yukleniyor />}
-        {o.ogrenci && !liste && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
+        {o.liste.yukleniyor && <Yukleniyor />}
+        {!liste && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
         {liste?.length === 0 && <Bos baslik={BOS_METNI}>{""}</Bos>}
         {!!liste?.length && (
           <table className="rw-tablo">
@@ -37,6 +39,6 @@ export function RandevularWeb() {
         )}
       </section>
       <HassasAkis akis={o.istisnaAkis} kabuk="pencere" ozetle={istisnaOzeti} />
-    </div>
+    </>
   );
 }

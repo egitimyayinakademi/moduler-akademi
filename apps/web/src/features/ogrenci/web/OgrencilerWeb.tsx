@@ -2,13 +2,13 @@ import { durumBul, RANDEVU_DURUMLARI } from "../../../shared/durumSozlugu";
 import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
-import { Bildirim, Bos, Dugme, Girdi, Hata, Pencere, YanPanel, Yukleniyor } from "../../../ui";
+import { Bildirim, Bos, Dugme, Girdi, Hata, Pencere, Segment, YanPanel, Yukleniyor } from "../../../ui";
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { useArama } from "../../aranacak/hooks";
 import { AramaPenceresi } from "../../aranacak/web/Aranacaklar";
 import { HakDokumu } from "../../aranacak/HakBlogu";
-import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
-import type { OgrenciSatiri } from "../api";
+import { dogumYaz, hakOzeti, islemOzeti, listeBosMetni, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
+import { OGRENCI_LISTE_SINIRI, type OgrenciSatiri } from "../api";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
 function FormPaneli() {
@@ -175,6 +175,7 @@ export function OgrencilerWeb() {
 
   const liste = o.liste.veri;
   const simdi = new Date();
+  const bosMetni = listeBosMetni(o.arama, o.suzgec);
   const odemeVar = !!liste?.some((t) => (t.bekleyenOdeme ?? 0) > 0);
   return (
     <div className="o-sayfa" data-yerlesim="web">
@@ -189,10 +190,11 @@ export function OgrencilerWeb() {
       <div className={o.panel ? "ow-govde ow-govde-panelli" : "ow-govde"}>
         <section className="ow-liste" aria-label="Öğrenci listesi">
           <Girdi etiket="Ara" type="search" autoComplete="off" placeholder="Öğrencinin adı" value={o.arama} onChange={(e) => o.aramaYaz(e.target.value)} />
+          <Segment etiket="Öğrenci süzgeci" deger={o.suzgec ?? ""} secenekler={o.suzgecler} degistir={(d) => o.suzgecYaz(d || null)} />
           {o.liste.yukleniyor && <Yukleniyor />}
           {!liste && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
-          {liste?.length === 0 && (o.arama.trim()
-            ? <p className="soluk">&lsquo;{o.arama.trim()}&rsquo; ile eşleşen öğrenci yok.</p>
+          {liste?.length === 0 && (bosMetni
+            ? <p className="soluk">{bosMetni}</p>
             : <Bos baslik="Henüz öğrenci yok">İlk kaydı açın.</Bos>)}
           {!!liste?.length && (
             <table className="o-tablo og-tablo">
@@ -216,6 +218,7 @@ export function OgrencilerWeb() {
               </tbody>
             </table>
           )}
+          {liste?.length === OGRENCI_LISTE_SINIRI && <p className="soluk">İlk {OGRENCI_LISTE_SINIRI} öğrenci gösteriliyor. Diğerleri için adını arayın.</p>}
         </section>
         <FormPaneli />
       </div>

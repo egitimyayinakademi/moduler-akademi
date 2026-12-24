@@ -6,7 +6,7 @@ export const derslerEkrani = defineScreen({
   baslik: "Dersler",
   yol: "/dersler",
   izin: "takvim.goruntule",
-  saglayici: tembel(() => import("./hooks"), "DersSaglayici"),
+  saglayici: tembel(() => import("./saglayici"), "DerslerSaglayici"),
   web: tembel(() => import("./web/DerslerWeb"), "DerslerWeb"),
   mobile: tembel(() => import("./mobile/DerslerMobil"), "DerslerMobil"),
 });

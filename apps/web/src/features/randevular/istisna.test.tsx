@@ -4,9 +4,10 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onbellekTemizle } from "../../shared/sorgu";
 import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
-import { RandevularSaglayici, istisnaTuru } from "./hooks";
-import { RandevularMobil } from "./mobile/RandevularMobil";
-import { RandevularWeb } from "./web/RandevularWeb";
+import { DerslerSaglayici } from "../ders/saglayici";
+import { DerslerMobil } from "../ders/mobile/DerslerMobil";
+import { DerslerWeb } from "../ders/web/DerslerWeb";
+import { istisnaTuru } from "./hooks";
 
 const yanit = (status: number, govde?: unknown) => new Response(govde === undefined ? null : JSON.stringify(govde), { status });
 const iso = (s: number) => new Date(Date.now() + s * 3_600_000).toISOString();
@@ -22,6 +23,7 @@ function sunucu(randevular: unknown[], o: { ilkYazma?: { status: number; govde?:
   vi.stubGlobal("fetch", vi.fn(async (yol: string, s: RequestInit = {}) => {
     if ((s.method ?? "GET") === "GET") {
       if (yol.startsWith("/ogrenciler")) return yanit(200, { ogrenciler: [{ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", hesapDurumu: "aktif", yaklasanDers: null }] });
+      if (yol.startsWith("/ders-oturumlari")) return yanit(200, { oturumlar: [], sunucuSaati: iso(0), kesildi: false });
       if (yol.startsWith("/randevular")) return yanit(200, { randevular, sunucuSaati: iso(0) });
       return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
     }
@@ -33,11 +35,11 @@ function sunucu(randevular: unknown[], o: { ilkYazma?: { status: number; govde?:
 }
 
 const IZ = ["randevu.goruntule", "randevu.duzenle", "randevu.istisna", "ogrenci.goruntule"];
-const ac = (G: () => React.JSX.Element, izinler = IZ) => sar(<RandevularSaglayici><Routes><Route path="/randevular" element={<G />} /></Routes></RandevularSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler }), yol: "/randevular", api: sahteOturumApi({ yenidenDogrula: async () => {} }) });
+const ac = (G: () => React.JSX.Element, izinler = IZ) => sar(<DerslerSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DerslerSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler }), yol: "/dersler", api: sahteOturumApi({ yenidenDogrula: async () => {} }) });
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
 async function ogrenciSec() {
-  await userEvent.type(screen.getByLabelText("Öğrenci ara"), "Den");
+  await userEvent.type(screen.getByLabelText("Öğrenciye göre bul"), "Den");
   await userEvent.click(await screen.findByRole("button", { name: /Deniz Kaya/ }));
 }
 
@@ -54,7 +56,7 @@ describe("İstisna türü", () => {
 describe("Randevu istisnası (G-15)", () => {
   it("web: özet metni, gerekçe zorunlu, şifre onayı sonrası aynı anahtar ve gerekçeyle gider; başarı mesajı", async () => {
     const y = sunucu([r()], { ilkYazma: { status: 403, govde: { kod: "YENIDEN_DOGRULAMA_GEREKLI", parametreler: {} } } });
-    ac(RandevularWeb);
+    ac(DerslerWeb);
     await ogrenciSec();
     const tablo = await screen.findByRole("table");
     await userEvent.click(within(tablo).getByRole("button", { name: "İstisna ile iptal et" }));
@@ -80,7 +82,7 @@ describe("Randevu istisnası (G-15)", () => {
 
   it("Katılmadı randevuda hakkı geri ver düğmesi ve metni", async () => {
     sunucu([r({ durum: "katilmadi", iptalEdilebilir: false })]);
-    ac(RandevularWeb);
+    ac(DerslerWeb);
     await ogrenciSec();
     const tablo = await screen.findByRole("table");
     await userEvent.click(within(tablo).getByRole("button", { name: "İstisna ile hakkı geri ver" }));
@@ -89,7 +91,7 @@ describe("Randevu istisnası (G-15)", () => {
 
   it("randevu.istisna izni yoksa düğme çizilmez", async () => {
     sunucu([r()]);
-    ac(RandevularWeb, ["randevu.goruntule", "randevu.duzenle", "ogrenci.goruntule"]);
+    ac(DerslerWeb, ["randevu.goruntule", "randevu.duzenle", "ogrenci.goruntule"]);
     await ogrenciSec();
     await screen.findByRole("table");
     expect(screen.queryByRole("button", { name: /İstisna/ })).toBeNull();
@@ -97,7 +99,7 @@ describe("Randevu istisnası (G-15)", () => {
 
   it("sunucu KENDI_KAYDI reddi metin olarak görünür", async () => {
     sunucu([r()], { ilkYazma: { status: 403, govde: { kod: "YETKISIZ", parametreler: { kural: "KENDI_KAYDI" } } } });
-    ac(RandevularWeb);
+    ac(DerslerWeb);
     await ogrenciSec();
     await userEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "İstisna ile iptal et" }));
     const onay = await screen.findByRole("dialog", { name: "İstisna ile iptal et" });
@@ -108,7 +110,7 @@ describe("Randevu istisnası (G-15)", () => {
 
   it("mobil: ayrıntı alt sayfasında metin düğme; özet ve gerekçe ikinci adım, ayrıntı sayfası gizlenir", async () => {
     sunucu([r()]);
-    ac(RandevularMobil);
+    ac(DerslerMobil);
     await ogrenciSec();
     await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
     const detay = await screen.findByRole("dialog", { name: "Randevu ayrıntısı" });

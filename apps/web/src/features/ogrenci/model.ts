@@ -1,4 +1,4 @@
-import { adSoyadSemasi, bugunTR, dogumTarihiSemasi, kayitKurali, telefonNormalize, yasSinifi, type KayitKurali, type OgrenciIsKalemi, type YasSinifi } from "@akademi/shared";
+import { adSoyadSemasi, bugunTR, dogumTarihiSemasi, kayitKurali, telefonNormalize, yasSinifi, type KayitKurali, type OgrenciIsKalemi, type OgrenciSuzgeci, type YasSinifi } from "@akademi/shared";
 import type { IslemOzeti } from "../../app/hassasIslem";
 import type { EtiketTonu } from "../../ui";
 import { sifreBaglantisiOzeti } from "../personel/katalog";
@@ -20,6 +20,13 @@ export const durumOzeti = (kod: string) => DURUMLAR[kod] ?? { metin: "Bilinmiyor
 export const listeDurumu = (kod: string) => (kod === "pasif" || kod === "arsiv" ? durumOzeti(kod).metin : null);
 /** Pasif ve arşiv en altta; aradaki sıra sunucunun (ada göre). */
 export const listeSirasi = (l: readonly OgrenciListeSatiri[]) => [...l].sort((a, b) => Number(!!listeDurumu(a.hesapDurumu)) - Number(!!listeDurumu(b.hesapDurumu)));
+
+/** Liste süzgeci (kararlar/22): sunucu süzer, liste sınırında öğrenci gözden kaçmaz. */
+export const SUZGECLER: readonly { deger: OgrenciSuzgeci | ""; metin: string }[] = [
+  { deger: "", metin: "Hepsi" }, { deger: "azalan", metin: "Hakkı azalan" }, { deger: "hakki_yok", metin: "Hakkı yok" }, { deger: "odeme", metin: "Ödeme bekleyen" },
+];
+export const listeBosMetni = (arama: string, suzgec: OgrenciSuzgeci | null): string | null =>
+  arama.trim() ? `‘${arama.trim()}’ ile eşleşen öğrenci yok.` : suzgec === "azalan" ? "Hakkı azalan öğrenci yok." : suzgec === "hakki_yok" ? "Hakkı biten öğrenci yok." : suzgec === "odeme" ? "Ödeme bekleyen öğrenci yok." : null;
 
 export function hakOzeti(o: Pick<OgrenciListeSatiri, "kalanHak" | "hakBitisAt" | "bitenHak">, simdi: Date): { metin: string; alt: string | null; ton: HakTonu } {
   const ton = hakTonu(o.kalanHak, o.hakBitisAt, simdi);

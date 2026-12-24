@@ -17,7 +17,7 @@ test.describe("Randevu istisnası (gerçek API)", () => {
     await girisYap(page, YONETICI);
     await s.yerlesimDogrula();
 
-    await page.getByLabel("Öğrenci ara").fill("Geliştirme");
+    await page.getByLabel("Öğrenciye göre bul").fill("Geliştirme");
     await s.dokun(page.getByRole("button", { name: /Öğrenci Geliştirme/ }).first());
     if (s.mobil) {
       await s.dokun(page.getByRole("button", { name: new RegExp(t.kurs) }));

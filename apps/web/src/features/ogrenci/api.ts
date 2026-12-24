@@ -1,4 +1,4 @@
-import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciListeSatiri, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi } from "@akademi/shared";
+import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciListeSatiri, OgrenciSatiri, OgrenciSuzgeci, VeliAramaSonucu, VeliGorunumu, VeliIletisimi } from "@akademi/shared";
 import { parolaBaglantisiIste } from "../personel/api";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
@@ -23,6 +23,8 @@ const kalemSemasi = sema<OgrenciIsKalemi>((v) => metin(v.tur) && metin(v.ogrenci
 const aramaSemasi = sema<VeliAramaSonucu>((v) => typeof v.bulundu === "boolean");
 
 const yol = (id: string, ek = "") => `/ogrenciler/${encodeURIComponent(id)}${ek}`;
+/** Ekran en çok bu kadar satır ister; dolarsa aramaya yönlendirir. */
+export const OGRENCI_LISTE_SINIRI = 100;
 const sorgu = (ara: string) => (ara.trim() ? `?ara=${encodeURIComponent(ara.trim())}` : "");
 
 export type VeliGirdisi =
@@ -58,7 +60,10 @@ export const ogrenciApi = {
   /** Ad arama ve seçme (satış, randevu, iade): yalnız kimlik alanları. */
   listele: async (ara: string, signal: AbortSignal): Promise<OgrenciSatiri[]> => listeCoz<OgrenciSatiri>(satirSemasi, await apiGet(`/ogrenciler${sorgu(ara)}`, signal), "ogrenciler"),
   /** Öğrenciler ekranı: kalan hak ve bitişle. */
-  hakListesi: async (ara: string, signal: AbortSignal): Promise<OgrenciListeSatiri[]> => listeCoz<OgrenciListeSatiri>(listeSemasi, await apiGet(`/ogrenciler${sorgu(ara)}`, signal), "ogrenciler"),
+  hakListesi: async (ara: string, suzgec: OgrenciSuzgeci | null, signal: AbortSignal): Promise<OgrenciListeSatiri[]> => {
+    const q = new URLSearchParams({ limit: String(OGRENCI_LISTE_SINIRI), ...(ara.trim() ? { ara: ara.trim() } : {}), ...(suzgec ? { suzgec } : {}) });
+    return listeCoz<OgrenciListeSatiri>(listeSemasi, await apiGet(`/ogrenciler?${q}`, signal), "ogrenciler");
+  },
   /** İletişim görüntüleme denetime yazılır (karar 30): yalnız kişi isteyince, yanıt önbelleğe girmez. */
   ayrinti: async (id: string, signal?: AbortSignal): Promise<OgrenciAyrintisi> =>
     coz<OgrenciAyrintisi>(ayrintiSemasi, (await apiGet<{ ogrenci?: unknown }>(yol(id), signal))?.ogrenci),

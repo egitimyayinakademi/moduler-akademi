@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onbellekTemizle } from "../../shared/sorgu";
 import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
-import { DersSaglayici } from "../ders/hooks";
+import { DerslerSaglayici } from "../ders/saglayici";
 import { DerslerMobil } from "../ders/mobile/DerslerMobil";
 import { DerslerWeb } from "../ders/web/DerslerWeb";
 import { duzenlenebilirMi } from "./duzenle";
@@ -52,7 +52,7 @@ function sunucu(o: { oturum?: Record<string, unknown>; onizleme?: Record<string,
 }
 
 const IZ = ["takvim.goruntule", "takvim.duzenle", "randevu.goruntule"];
-const ac = (G: () => React.JSX.Element) => sar(<DersSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DersSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler: IZ }), yol: "/dersler", api: sahteOturumApi() });
+const ac = (G: () => React.JSX.Element) => sar(<DerslerSaglayici><Routes><Route path="/dersler" element={<G />} /></Routes></DerslerSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "ben", izinler: IZ }), yol: "/dersler", api: sahteOturumApi() });
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
 async function duzenleAc(k: ReturnType<typeof userEvent.setup>, ad = /Fizik 9/) {

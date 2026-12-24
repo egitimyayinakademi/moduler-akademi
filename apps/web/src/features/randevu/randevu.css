@@ -216,20 +216,6 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .dr-iptal-onay { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dr-iptal-onay p { flex-basis: 100%; margin: 0; }
 
-/* Randevular: öğrenci seçilmeden önümüzdeki 7 günün dersleri, açılınca öğrenciler. */
-.rv-gun { display: grid; gap: 4px; }
-.rv-gun > h2 { font-size: 15px; margin: 12px 0 2px; }
-.rv-ders { border-bottom: 1px solid var(--line); }
-.rv-ders:last-child { border-bottom: 0; }
-.rv-ders summary { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; cursor: pointer; list-style: none; }
-.rv-ders summary::-webkit-details-marker { display: none; }
-.rv-ders summary > span:nth-child(2) { display: grid; min-width: 0; }
-.rv-ders time { font-weight: 700; font-variant-numeric: tabular-nums; }
-.rv-ders ul { list-style: none; margin: 0 0 10px; padding: 0 0 0 72px; display: grid; }
-.rv-ders ul li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); }
-.mobil-sayfa .rv-ders { background: var(--surface); border: 0; border-radius: var(--rs); padding: 0 14px; margin-bottom: 6px; }
-.mobil-sayfa .rv-ders ul { padding-left: 0; }
-
 /* Öğretmen Bugün: yoklama bloğu işlem bitene kadar durur. */
 .og-yoklama-bekliyor { background: var(--p2); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 6px; }
 .og-yoklama-bekliyor h2 { font-size: 17px; }
@@ -241,3 +227,4 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 
 .eksik-kisi { color: var(--warn); font-size: .875rem; }
 p.eksik-kisi { margin: .5rem 0; }
+.rm-ogrenci { font-size: 20px; margin: 0; }
