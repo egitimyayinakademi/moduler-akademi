@@ -1,4 +1,4 @@
-import type { BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -797,6 +797,7 @@ export interface Depolar {
   odev: OdevDeposu;
   bekleme: BeklemeDeposu;
   duyuru: DuyuruDeposu;
+  aranacaklar: AranacaklarDeposu;
 }
 
 // ---- P6-2: öğrenci ve veli kaydı (G-24..G-26) -------------------------------------------------------------------------------------------------
@@ -804,6 +805,7 @@ export interface Depolar {
 export interface OgrenciSatirKaydi {
   id: string; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; yaklasanDers: string | null;
 }
+export interface OgrenciListeKaydi extends OgrenciSatirKaydi { kalanHak: number; hakBitisAt: string | null; bekleyenOdeme: number | null }
 export interface OgrenciAyrintiKaydi extends OgrenciSatirKaydi {
   kullaniciId: string | null; eposta: string | null; telefon: string | null; kvkkOnayTarihi: string | null; davetBekliyor: boolean;
 }
@@ -819,7 +821,8 @@ export interface VeliListeKaydi {
 export interface VeliIletisimKaydi { telefon: string | null; eposta: string | null; uygun: boolean }
 
 export interface OgrenciDeposu {
-  listele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<OgrenciSatirKaydi[]>;
+  /** `odemeAcik` false ise ödeme tablosuna hiç bakılmaz, `bekleyenOdeme` null döner. */
+  listele(s: { ara?: string | undefined; limit: number; sayfa: number }, odemeAcik: boolean, tx: AktorTx): Promise<OgrenciListeKaydi[]>;
   ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null>;
   veliler(ogrenciId: string, tx: AktorTx): Promise<OgrenciVeliKaydi[]>;
   randevular(ogrenciId: string, tx: AktorTx): Promise<OgrenciRandevuKaydi[]>;
@@ -1063,4 +1066,17 @@ export interface DuyuruDeposu {
   aliciSayisi(hedef: DuyuruHedefi, kursId: string | null, tx: AktorTx): Promise<number>;
   gonder(g: DuyuruGonderIstegi, tx: AktorTx): Promise<string>;
   listele(limit: number, tx: AktorTx): Promise<DuyuruGorunumu[]>;
+}
+
+/** 0039 (kararlar/20). Tablolara doğrudan yetki yok: izin, sahiplik ve eşikler DB işlevlerinde. */
+export interface AranacaklarDeposu {
+  listele(tx: AktorTx): Promise<Aranacak[]>;
+  /** false: öğrenci yok. */
+  isaretle(ogrenciId: string, arandi: boolean, tx: AktorTx): Promise<boolean>;
+  istekler(tx: AktorTx): Promise<PaketIstegi[]>;
+  /** Açık isteğin zamanı; yoksa ya da yetki yoksa null. */
+  istekAcik(ogrenciId: string, tx: AktorTx): Promise<string | null>;
+  /** true: yeni istek; false: zaten açık istek var. */
+  istekGonder(ogrenciId: string, tx: AktorTx): Promise<boolean>;
+  istekKapat(ogrenciId: string, tx: AktorTx): Promise<boolean>;
 }

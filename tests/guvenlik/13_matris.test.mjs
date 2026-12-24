@@ -216,6 +216,15 @@ const UCLAR = [
   ['POST', '/duyurular', 'bildirim.duzenle', [S, Y, D]],
   ['GET', '/rapor/hakedis', 'rapor.finans.goruntule', [S, Y, F]],
   ['POST', '/rapor/hakedis/ucretler', 'finans.duzenle', [S, Y, F], { yeniden: true }],
+  // Aranacaklar ve paket istegi (0039, kararlar/20). Yeni izin yok; sahiplik DB islevlerinde (aranacaklar-pg.test.ts).
+  ['GET', '/ogrenciler/aranacaklar', 'ogrenci.duzenle', [S, Y, D]],
+  ['PUT', '/ogrenciler/:id/arandi', 'ogrenci.duzenle', [S, Y, D]],
+  ['GET', '/paketler/istekler', 'paket.duzenle', [S, Y]],
+  ['PUT', '/paketler/istekler/:id/kapat', 'paket.duzenle', [S, Y]],
+  ['GET', '/odemelerim/paket-istegi', 'hak.kendi.goruntule', ['ogrenci']],
+  ['PUT', '/odemelerim/paket-istegi', 'hak.kendi.goruntule', ['ogrenci']],
+  ['GET', '/cocuklarim/:id/paket-istegi', 'odeme.cocuk.yap', ['veli']],
+  ['PUT', '/cocuklarim/:id/paket-istegi', 'odeme.cocuk.yap', ['veli']],
   // Acik oturumlar: her oturum yalniz kendi hesabini gorur ve kapatir.
   ['GET', '/oturum/oturumlar', null, null, { oturumGerekli: true }],
   ['POST', '/oturum/oturumlar/digerlerini-kapat', null, null, { oturumGerekli: true }],

@@ -29,4 +29,5 @@ export * from "./yasal-metin";
 export * from "./odev";
 export * from "./bekleme";
 export * from "./duyuru";
+export * from "./aranacaklar";
 export * from "./hakedis";

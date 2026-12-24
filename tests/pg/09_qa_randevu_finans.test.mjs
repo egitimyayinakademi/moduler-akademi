@@ -190,7 +190,9 @@ test('QA-C1 ders semasindaki SECURITY DEFINER islevleri: yalniz TRIGGER, sabit s
     'rls_veli_randevu', 'rls_veli_odeme', 'kayit_izni_eksik', 'kayit_durumu', 'ders_kaydi_yaz', 'ders_kaydi_kaldir', 'ders_kaydi_ac', 'ders_kaydi_bitisi', 'kayit_alinabilir', 'ders_kayitlarini_temizle',
     'yasal_metin_surumu', 'kayit_izni_verebilir', 'metin_onayla', 'kayit_izni_gecerli',
     // 0034 odev, 0035 bekleme listesi (tamamlama-pg.test.ts)
-    'odev_yaz', 'odev_kaldir', 'odev_oku', 'odev_yapanlar', 'ogrenci_odevleri', 'odev_isaretle', 'bekleme_gir', 'bekleme_cik', 'beklenen_dersler', 'bekleyenler']);
+    'odev_yaz', 'odev_kaldir', 'odev_oku', 'odev_yapanlar', 'ogrenci_odevleri', 'odev_isaretle', 'bekleme_gir', 'bekleme_cik', 'beklenen_dersler', 'bekleyenler',
+    // 0039 aranacaklar ve paket istegi (aranacaklar-pg.test.ts)
+    'aranacaklar', 'arama_isaretle', 'istek_acik', 'istek_gonder', 'istekler', 'istek_kapat']);
   for (const x of f) {
     // 0021 (kararlar/04 madde 41): paket semasindaki iki DEFINER islev (odeme_onayla/odeme_reddet) trigger degildir; ozellikleri tests/pg/01_yetki allowlist'i
     // ve apps/api/test/paket-pg.test.ts (sabit search_path, PUBLIC'e kapali, sahip superuser/BYPASSRLS degil) tarafindan ayrica sinanir.

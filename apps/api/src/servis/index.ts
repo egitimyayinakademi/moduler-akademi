@@ -23,3 +23,4 @@ export * from "./ogretmen-ders";
 export * from "./yer-tutma-supurucu";
 export * from "./odev";
 export * from "./duyuru";
+export * from "./aranacaklar";

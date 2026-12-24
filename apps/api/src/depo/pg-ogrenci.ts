@@ -1,6 +1,6 @@
-import { ON_SEKIZE_GIRIS_GUN } from "@akademi/shared";
+import { ODEME_ACIK_DURUMLARI, ON_SEKIZE_GIRIS_GUN } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
-import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliIletisimKaydi, VeliListeKaydi } from "./arayuzler";
+import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciListeKaydi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliIletisimKaydi, VeliListeKaydi } from "./arayuzler";
 
 /** LIKE joker karakterlerini kaçırır: arama metni kalıp olarak yorumlanmasın. */
 const kalip = (ara: string | undefined): string | null => (ara ? `%${ara.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null);
@@ -13,17 +13,22 @@ const satir = (r: SatirR): OgrenciSatirKaydi => ({
 
 /** Zorunlu `AktorTx` (L-3). Parola özeti ve veli numarası hiçbir sorguda öğrenci görünümüne seçilmez. */
 export class PgOgrenciDeposu implements OgrenciDeposu {
-  async listele(s: { ara?: string | undefined; limit: number; sayfa: number }, tx: AktorTx): Promise<OgrenciSatirKaydi[]> {
+  async listele(s: { ara?: string | undefined; limit: number; sayfa: number }, odemeAcik: boolean, tx: AktorTx): Promise<OgrenciListeKaydi[]> {
     const k = kalip(s.ara);
-    const rows = await tx<SatirR[]>`
+    const odeme = odemeAcik
+      ? tx`(SELECT count(*)::int FROM paket.odeme od WHERE od.ogrenci_id = o.id AND od.durum IN ${tx([...ODEME_ACIK_DURUMLARI])})`
+      : tx`NULL::int`;
+    const rows = await tx<(SatirR & { kalan_hak: number; hak_bitis: Date | null; bekleyen_odeme: number | null })[]>`
       SELECT o.id, o.ad, o.soyad, o.dogum_tarihi::text AS dogum_tarihi, o.hesap_durumu,
              (SELECT min(lower(r.zaman_araligi)) FROM ders.randevu r
-               WHERE r.ogrenci_id = o.id AND r.durum = 'onaylandi' AND lower(r.zaman_araligi) > now())::text AS yaklasan
+               WHERE r.ogrenci_id = o.id AND r.durum = 'onaylandi' AND lower(r.zaman_araligi) > now())::text AS yaklasan,
+             COALESCE(h.kalan, 0)::int AS kalan_hak, h.bitis AS hak_bitis, ${odeme} AS bekleyen_odeme
       FROM kisi.ogrenci_profili o
+      LEFT JOIN LATERAL (SELECT sum(k.bakiye) AS kalan, min(k.bitis_at) AS bitis FROM paket.kullanilabilir_hak k WHERE k.ogrenci_id = o.id) h ON true
       WHERE o.silindi_at IS NULL AND (${k}::text IS NULL OR (o.ad || ' ' || o.soyad) ILIKE ${k}::text)
       ORDER BY o.ad, o.soyad, o.id
       LIMIT ${s.limit} OFFSET ${s.sayfa * s.limit}`;
-    return rows.map(satir);
+    return rows.map((r) => ({ ...satir(r), kalanHak: r.kalan_hak, hakBitisAt: r.hak_bitis?.toISOString() ?? null, bekleyenOdeme: r.bekleyen_odeme }));
   }
 
   async ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null> {

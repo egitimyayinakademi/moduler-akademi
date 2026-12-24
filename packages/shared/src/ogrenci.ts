@@ -119,6 +119,13 @@ export interface OgrenciSatiri {
   yaklasanDers: string | null;
 }
 
+/** `GET /ogrenciler` satırı: kalan hak ve en yakın bitiş (kararlar/20). Ödeme sayısı yalnız `finans.goruntule`; yoksa null. */
+export interface OgrenciListeSatiri extends OgrenciSatiri {
+  kalanHak: number;
+  hakBitisAt: string | null;
+  bekleyenOdeme: number | null;
+}
+
 export interface OgrenciVelisi {
   veliId: string;
   adSoyad: string;
