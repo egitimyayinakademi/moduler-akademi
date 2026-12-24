@@ -256,3 +256,64 @@ describe("dersin açılması için eksik kişi", () => {
     expect(await screen.findByText(/Dersin açılması için 2 kişi daha gerekiyor/)).toBeInTheDocument();
   });
 });
+
+describe.each([["web", DersBulWeb], ["mobil", DersBulMobil]] as const)("Birkaç haftayı birlikte al (%s)", (_ad, G) => {
+  const hafta = (n: number, ek: object = {}) => ders({ oturumId: `h${n}`, baslangicAt: iso(48 + n * 168), bitisAt: iso(49 + n * 168), haftalik: true, ...ek });
+  function kur(dersler: object[], haklar: object[], yazma?: Parameters<typeof sunucu>[0] extends infer S ? (S extends { yazma?: infer Y } ? Y : never) : never) {
+    const s = sunucu({ dersler: [hafta(0)], ...(yazma ? { yazma } : {}) });
+    const asil = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (yol: string, i?: RequestInit) => (/^\/ders-bul\/h0\/haftalar$/.test(yol) ? yanit(200, { dersler, haklar, sunucuSaati: iso(0) }) : asil(yol, i))));
+    acDersBul(G);
+    return s;
+  }
+  const ac = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Birkaç haftayı birlikte al" }));
+    return within(await screen.findByRole("list", { name: "Haftalar" })).getAllByRole("checkbox") as HTMLInputElement[];
+  };
+
+  it("başta yalnız seçilen ders işaretli; dolu, alınmış, hakkı yetmeyen ve paketi biten hafta seçilemez ve nedeni yazar", async () => {
+    const s = kur([hafta(0), hafta(1, { kalanYer: 0 }), hafta(2, { benimRandevum: true }), hafta(3), hafta(4), hafta(9)], [{ bitisAt: iso(48 + 5 * 168), kalan: 2 }]);
+    const k = await ac();
+    expect(k.map((x) => x.checked)).toEqual([true, false, false, false, false, false]);
+    expect(k.map((x) => x.disabled)).toEqual([false, true, true, false, false, true]);
+    const satir = screen.getAllByRole("listitem").filter((x) => within(x).queryByRole("checkbox"));
+    expect(satir[1]).toHaveTextContent("Doldu");
+    expect(satir[2]).toHaveTextContent("Randevunuz var");
+    expect(satir[5]).toHaveTextContent("Paket bu tarihten önce bitiyor");
+    await userEvent.click(k[3]!);
+    expect(k[4]).toBeDisabled();
+    expect(satir[4]).toHaveTextContent("Hak yetmiyor");
+    expect(screen.getByText("2 hak kullanılır, 0 hak kalır.")).toBeInTheDocument();
+    await userEvent.click(k[0]!);
+    expect(k[4]).toBeEnabled();
+    expect(s.yazmalar).toHaveLength(0);
+  });
+
+  it("tümünü seç; her hafta ayrı istek ve ayrı anahtarla sırayla alınır; dolan hafta diğerlerini etkilemez", async () => {
+    const s = kur([hafta(0), hafta(1), hafta(2)], [{ bitisAt: iso(5000), kalan: 5 }], (_y: string, g: unknown) =>
+      (g as { oturumId: string }).oturumId === "h1" ? { status: 409, govde: { kod: "KONTENJAN_DOLU", parametreler: {} } } : null);
+    await ac();
+    await userEvent.click(screen.getByRole("button", { name: "Uygun olanların tümünü seç" }));
+    await userEvent.click(screen.getByRole("button", { name: "3 randevuyu onayla" }));
+    expect(await screen.findByText(/2 randevu alındı\. 1 hafta alınamadı\./)).toBeInTheDocument();
+    expect(s.yazmalar.map((y) => (y.g as { oturumId: string }).oturumId)).toEqual(["h0", "h1", "h2"]);
+    expect(new Set(s.yazmalar.map((y) => y.baslik.get("Idempotency-Key"))).size).toBe(3);
+    expect(screen.getByText(/kontenjanı doldu/)).toBeInTheDocument();
+  });
+
+  it("bağlantı koparsa durur; yeniden denemede kalan ilk hafta aynı anahtarla gider", async () => {
+    let kop = true;
+    const s = kur([hafta(0), hafta(1)], [{ bitisAt: iso(5000), kalan: 5 }], (_y: string, _g: unknown) => (kop ? { status: 500, govde: { kod: "SUNUCU_HATASI", parametreler: {} } } : null));
+    await ac();
+    await userEvent.click(screen.getByRole("button", { name: "Uygun olanların tümünü seç" }));
+    await userEvent.click(screen.getByRole("button", { name: "2 randevuyu onayla" }));
+    expect(await screen.findByText(/Randevu alınamadı\..*sorun oluştu/)).toBeInTheDocument();
+    expect(s.yazmalar).toHaveLength(1);
+    kop = false;
+    await userEvent.click(screen.getByRole("button", { name: "2 randevuyu onayla" }));
+    expect(await screen.findByText(/2 randevu alındı\./)).toBeInTheDocument();
+    expect(s.yazmalar.map((y) => (y.g as { oturumId: string }).oturumId)).toEqual(["h0", "h0", "h1"]);
+    expect(s.yazmalar[1]!.baslik.get("Idempotency-Key")).toBe(s.yazmalar[0]!.baslik.get("Idempotency-Key"));
+  });
+});

@@ -132,6 +132,19 @@ export class PgRandevuDeposu implements RandevuDeposu {
     return s ? { ogrenciPaketiId: s.id, bitisAt: iso(s.bitis_at), telafi: s.telafi } : null;
   }
 
+  async kullanilabilirHaklar(g: { ogrenciId: string; oturumId: string }, tx: AktorTx): Promise<{ bitisAt: string; kalan: number }[]> {
+    const rows = await tx<{ bitis_at: Date; kalan: number }[]>`
+      SELECT p.bitis_at, b.kalan::int AS kalan
+      FROM ders.ders_oturumu o JOIN ders.kurs k ON k.id = o.kurs_id
+      JOIN paket.ogrenci_paketi p ON p.ogrenci_id = ${g.ogrenciId} AND p.durum = 'aktif' AND p.baslangic_at <= clock_timestamp() AND p.bitis_at > clock_timestamp()
+        AND (p.brans_id IS NULL OR p.brans_id = k.brans_id)
+      JOIN paket.paket_tanimi t ON t.id = p.paket_tanimi_id AND COALESCE(p.ders_turu, t.tur) = o.tur
+      CROSS JOIN LATERAL (SELECT COALESCE(sum(x.adet), 0) AS kalan FROM paket.hak_defteri x WHERE x.ogrenci_paketi_id = p.id) b
+      WHERE o.id = ${g.oturumId} AND b.kalan >= 1
+      ORDER BY p.bitis_at, p.id`;
+    return rows.map((r) => ({ bitisAt: iso(r.bitis_at), kalan: r.kalan }));
+  }
+
   async ekle(g: { oturumId: string; ogrenciId: string; dersBaslangicAt: string; iptalSaat: number; olusturanId: string }, tx: AktorTx): Promise<string> {
     // zaman_araligi yer tutucu: BEFORE INSERT tetikleyicisi oturumdan kopyalar. iptal_sonu_at randevu anında yazılır (G-14): ayar sonradan değişse de eskisi etkilenmez.
     const [r] = await tx<{ id: string }[]>`
@@ -303,10 +316,10 @@ export class PgRandevuDeposu implements RandevuDeposu {
     return r!.n;
   }
 
-  async dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]> {
+  async dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; seriden?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]> {
     const rows = await tx<{
       oturum_id: string; kurs_id: string; kurs_ad: string; ogretmen_ad: string; baslangic_at: Date; bitis_at: Date; sure_dk: number; tur: "bireysel" | "grup";
-      min_kontenjan: number; max_kontenjan: number; kalan_yer: number; rezervasyon_kapanis_at: Date; benim: boolean; cakisiyor: boolean; beklemede: boolean;
+      min_kontenjan: number; max_kontenjan: number; kalan_yer: number; rezervasyon_kapanis_at: Date; benim: boolean; cakisiyor: boolean; beklemede: boolean; haftalik: boolean;
       hak_bitis: Date | null; hak_telafi: boolean | null; iptal_sonu: Date;
     }[]>`
       -- Öğrencinin yer tutan randevuları BİR kez okunur (RLS işlevi satır başına bir kez). Ders başına EXISTS ile okunursa her aday ders için
@@ -320,6 +333,7 @@ export class PgRandevuDeposu implements RandevuDeposu {
         EXISTS (SELECT 1 FROM benim b WHERE b.oturum_id = o.id) AS benim,
         EXISTS (SELECT 1 FROM benim c WHERE c.oturum_id <> o.id AND c.zaman_araligi && o.zaman_araligi) AS cakisiyor,
         o.id IN (SELECT ders.beklenen_dersler(${g.ogrenciId})) AS beklemede,
+        EXISTS (SELECT 1 FROM ders.ders_oturumu s WHERE s.seri_id = o.seri_id AND s.baslangic_at > o.baslangic_at AND s.durum = 'yayinda') AS haftalik,
         h.bitis_at AS hak_bitis, h.telafi AS hak_telafi,
         o.baslangic_at - make_interval(hours => ${g.iptalSaat}::int) AS iptal_sonu
       FROM ders.ders_oturumu o
@@ -338,11 +352,12 @@ export class PgRandevuDeposu implements RandevuDeposu {
       WHERE o.durum = 'yayinda' AND o.baslangic_at > clock_timestamp() AND o.rezervasyon_kapanis_at > clock_timestamp()
         AND o.baslangic_at >= ${g.bas}::timestamptz AND o.baslangic_at < ${g.bit}::timestamptz
         AND (${g.kursId ?? null}::uuid IS NULL OR o.kurs_id = ${g.kursId ?? null}::uuid)
+        AND (${g.seriden ?? null}::uuid IS NULL OR o.id = ${g.seriden ?? null}::uuid OR o.seri_id = (SELECT s.seri_id FROM ders.ders_oturumu s WHERE s.id = ${g.seriden ?? null}::uuid))
       ORDER BY o.baslangic_at, o.id LIMIT ${limit}`;
     return rows.map((r) => ({
       oturumId: r.oturum_id, kursId: r.kurs_id, kursAd: r.kurs_ad, ogretmenAd: r.ogretmen_ad, baslangicAt: iso(r.baslangic_at), bitisAt: iso(r.bitis_at), sureDk: r.sure_dk,
       tur: r.tur, min: r.min_kontenjan, max: r.max_kontenjan, kalanYer: r.kalan_yer, rezervasyonKapanisAt: iso(r.rezervasyon_kapanis_at), benimRandevum: r.benim,
-      cakisiyor: r.cakisiyor, beklemede: r.beklemede, hakBitisAt: r.hak_bitis ? iso(r.hak_bitis) : null, hakTelafi: r.hak_telafi === true, iptalSonuAt: iso(r.iptal_sonu),
+      cakisiyor: r.cakisiyor, beklemede: r.beklemede, haftalik: r.haftalik, hakBitisAt: r.hak_bitis ? iso(r.hak_bitis) : null, hakTelafi: r.hak_telafi === true, iptalSonuAt: iso(r.iptal_sonu),
     }));
   }
 }

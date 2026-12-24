@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { Bildirim, Dugme, Doluluk } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
 import { PaketIste } from "../aranacak/ortak";
 import type { DersBulSatiri } from "../randevu/api";
+import { Haftalar } from "./Haftalar";
 import { PROGRAM, engel, engelMetni, hakMetni, iptalBilgisi, minEksikMetni, useDersBul } from "./hooks";
 
 export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
@@ -33,9 +35,11 @@ export function SatirAlti({ d }: { d: DersBulSatiri }) {
 /** Seçili dersin özeti ve onay: iki görünümde aynı içerik; kabuk (panel / alt sayfa) ve düğme genişliği görünümde. */
 export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
   const o = useDersBul();
+  const [haftalarAcik, setHaftalarAcik] = useState<string | null>(null);
   const e = engel(d, o.doldu);
   const hak = hakMetni(d);
   const eksik = minEksikMetni(d);
+  if (haftalarAcik === d.oturumId) return <Haftalar key={d.oturumId} d={d} {...(tam ? { tam } : {})} geri={() => setHaftalarAcik(null)} />;
   return (
     <div className="db-ozet">
       <h2>{d.kursAd}</h2>
@@ -52,6 +56,7 @@ export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
           <p className="db-hak">{hak}</p>
           <p className="soluk">{iptalBilgisi(d, o.sunucuSaati, o.kimin)}</p>
           <Dugme tam={!!tam} disabled={!o.cevrimici || o.mesgul} mesgul={o.mesgul} mesgulMetni="Onaylanıyor…" onClick={() => void o.onayla()}>Randevuyu onayla</Dugme>
+          {d.haftalik && <Dugme tur="ikincil" tam={!!tam} disabled={!o.cevrimici || o.mesgul} onClick={() => setHaftalarAcik(d.oturumId)}>Birkaç haftayı birlikte al</Dugme>}
         </>
       )}
       {e && (

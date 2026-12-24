@@ -649,6 +649,7 @@ export interface RandevuOzetKaydi {
 }
 
 export interface DersBulKaydi {
+  haftalik: boolean;
   oturumId: string; kursId: string; kursAd: string; ogretmenAd: string; baslangicAt: string; bitisAt: string; sureDk: number; tur: "bireysel" | "grup";
   min: number; max: number; kalanYer: number; rezervasyonKapanisAt: string; benimRandevum: boolean; cakisiyor: boolean; beklemede: boolean;
   hakBitisAt: string | null; hakTelafi: boolean; iptalSonuAt: string;
@@ -678,6 +679,8 @@ export interface RandevuDeposu {
    * Hak seçimi (karar 04/23, L-15): öğrencinin aktif paketleri `id` sırasıyla FOR UPDATE kilitlenir (02/6, 4. adım); branş ve tür uyar, ders başlangıcı
    * paket bitişinden önce, bakiye >= 1; bitişi en yakın, eşitlikte `id`. Yoksa null.
    */
+  /** Bu derse uyan, bakiyesi olan paketler (kilitsiz, yalnız önizleme). */
+  kullanilabilirHaklar(g: { ogrenciId: string; oturumId: string }, tx: AktorTx): Promise<{ bitisAt: string; kalan: number }[]>;
   hakSec(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string; dersBaslangicAt: string }, tx: AktorTx): Promise<SecilenHak | null>;
   /** Randevu satırı (onaylandı). `iptalSonuAt = baslangic - saat`. Kontenjan ve çakışma tetikleyici/EXCLUDE ile. */
   ekle(g: { oturumId: string; ogrenciId: string; dersBaslangicAt: string; iptalSaat: number; olusturanId: string }, tx: AktorTx): Promise<string>;
@@ -711,7 +714,8 @@ export interface RandevuDeposu {
   oku(id: string, tx: AktorTx): Promise<RandevuOzetKaydi | null>;
   ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
-  dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
+  /** `seriden`: yalnız bu dersin kendisi ve aynı serinin sonraki tarihleri. */
+  dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; seriden?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
   /** Yer tutma (Faz 2 dilim 3): ders türü + branşla eşleşen, kapasitesi olan en eski açık ödeme; yoksa null. */
   yerTutmaOdemesi(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string }, tx: AktorTx): Promise<string | null>;
   acikYerTutmaSayisi(ogrenciId: string, tx: AktorTx): Promise<number>;

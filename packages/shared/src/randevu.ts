@@ -63,6 +63,8 @@ export const randevuListeSuzgecSemasi = z.strictObject({
 export const DERS_BUL_VARSAYILAN_GUN = 14;
 export const DERS_BUL_EN_COK_GUN = 42;
 export const DERS_BUL_EN_COK_SATIR = 200;
+/** Haftalık dersin birlikte alınabilecek en çok tarihi (kararlar/22). */
+export const HAFTALIK_EN_COK = 12;
 export const dersBulSuzgecSemasi = z.strictObject({
   baslangic: z.preprocess(bosIseYok, anSemasi.optional()),
   bitis: z.preprocess(bosIseYok, anSemasi.optional()),
@@ -137,6 +139,8 @@ export interface DersBulSatiri {
   cakisiyor: boolean;
   /** Ders dolu ve öğrenci bekleme listesinde (0035). */
   beklemede: boolean;
+  /** Aynı haftalık dersin daha sonraki yayınlanmış tarihleri var: birkaç hafta birlikte alınabilir. */
+  haftalik: boolean;
   /** Düşecek hak (L-15: salt okunur). Yoksa null, randevu `HAK_YOK` döner. */
   hak: { bitisAt: string; telafi: boolean } | null;
   /** Randevu anında hesaplanacak ücretsiz iptal süresinin sonu; geçmişteyse "Bu randevu iptal edilemez". */
@@ -149,4 +153,32 @@ export interface DersBulSonucu {
   bitisAt: string;
   kesildi: boolean;
   sunucuSaati: string;
+}
+
+/** Haftalık derste kullanılabilecek haklar: paket kimliği yok, yalnız son kullanım ve kalan sayı. */
+export interface KullanilabilirHak {
+  bitisAt: string;
+  kalan: number;
+}
+
+/** GET /ders-bul/:id/haftalar: seçilen ders ve aynı serinin sonraki tarihleri. Yalnız önizleme; her tarih ayrı randevu olarak alınır ve sunucu her birinde yeniden denetler. */
+export interface HaftalarSonucu {
+  dersler: DersBulSatiri[];
+  haklar: KullanilabilirHak[];
+  sunucuSaati: string;
+}
+
+/**
+ * Seçilen dersler tarih sırasıyla alınırsa hangisine hak yeter. `hakSec` ile aynı kural: ders başlangıcında geçerli paketlerden bitişi en yakın olan.
+ * Dönen küme hak YETMEYEN derslerdir.
+ */
+export function hakYetmeyenler(secilen: readonly { oturumId: string; baslangicAt: string }[], haklar: readonly KullanilabilirHak[]): Set<string> {
+  const kalan = haklar.map((h) => ({ bitis: Date.parse(h.bitisAt), n: h.kalan })).sort((a, b) => a.bitis - b.bitis);
+  const yok = new Set<string>();
+  for (const d of [...secilen].sort((a, b) => Date.parse(a.baslangicAt) - Date.parse(b.baslangicAt))) {
+    const h = kalan.find((x) => x.n > 0 && Date.parse(d.baslangicAt) < x.bitis);
+    if (h) h.n -= 1;
+    else yok.add(d.oturumId);
+  }
+  return yok;
 }

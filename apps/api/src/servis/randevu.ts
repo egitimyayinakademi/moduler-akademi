@@ -1,12 +1,12 @@
 import {
-  AYAR_TANIMLARI, DERS_BUL_EN_COK_GUN, DERS_BUL_EN_COK_SATIR, DERS_BUL_VARSAYILAN_GUN, DUZELTME_KURALLARI, HAK_NEDENLERI, OTURUM_KURALLARI, PLAN_ITIRAZI_GEREKCESI, RANDEVU_KURALLARI,
+  AYAR_TANIMLARI, DERS_BUL_EN_COK_GUN, DERS_BUL_EN_COK_SATIR, DERS_BUL_VARSAYILAN_GUN, DUZELTME_KURALLARI, HAFTALIK_EN_COK, HAK_NEDENLERI, OTURUM_KURALLARI, PLAN_ITIRAZI_GEREKCESI, RANDEVU_KURALLARI,
   beklemeIstegiSemasi, dersBulSuzgecSemasi, randevuAlIstegiSemasi, randevuIstisnaIstegiSemasi, randevuKendiIptalIstegiSemasi, randevuListeSuzgecSemasi,
   randevuPersonelAlIstegiSemasi, randevuPersonelIptalIstegiSemasi, randevularimSuzgecSemasi, UygulamaHatasi,
-  type AyarAnahtari, type Bekleyen, type DersBulSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi, type DersBaglantisi,
+  type AyarAnahtari, type Bekleyen, type DersBulSatiri, type DersBulSonucu, type HaftalarSonucu, type PersonelRandevuGorunumu, type RandevuGorunumu, type RandevuListesi, type DersBaglantisi,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
-import type { Depolar, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi } from "../depo";
+import type { Depolar, DersBulKaydi, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { kimlikCoz } from "./personel";
 import { randevuBaglantisi } from "./baglanti";
@@ -43,6 +43,11 @@ export function ogrenciGorunumu(k: RandevuOzetKaydi): RandevuGorunumu {
     ...(k.yerTutma ? { yerTutma: { bitisAt: k.yerTutma.bitisAt, donuk: k.yerTutma.donuk } } : {}),
   };
 }
+const dersBulSatiri = (r: DersBulKaydi): DersBulSatiri => ({
+  oturumId: r.oturumId, kursId: r.kursId, kursAd: r.kursAd, ogretmenAd: r.ogretmenAd, baslangicAt: r.baslangicAt, bitisAt: r.bitisAt, sureDk: r.sureDk, tur: r.tur,
+  min: r.min, max: r.max, kalanYer: r.kalanYer, rezervasyonKapanisAt: r.rezervasyonKapanisAt, benimRandevum: r.benimRandevum, cakisiyor: r.cakisiyor, beklemede: r.beklemede,
+  haftalik: r.haftalik, hak: r.hakBitisAt ? { bitisAt: r.hakBitisAt, telafi: r.hakTelafi } : null, iptalSonuAt: r.iptalSonuAt,
+});
 const personelGorunumu = (k: RandevuOzetKaydi): PersonelRandevuGorunumu => ({ ...ogrenciGorunumu(k), ogrenciId: k.ogrenciId, ogrenciAd: k.ogrenciAd, yasSinifi: k.yasSinifi });
 
 /**
@@ -359,12 +364,30 @@ export class RandevuServisi {
       const iptalSaat = await this.ayarSayi("iptal.ucretsiz_sure_saat", tx);
       const rows = await this.d.randevu.dersBul({ ogrenciId: og.id, bas, bit, kursId: s.kursId, iptalSaat }, DERS_BUL_EN_COK_SATIR + 1, tx);
       return {
-        dersler: rows.slice(0, DERS_BUL_EN_COK_SATIR).map((r) => ({
-          oturumId: r.oturumId, kursId: r.kursId, kursAd: r.kursAd, ogretmenAd: r.ogretmenAd, baslangicAt: r.baslangicAt, bitisAt: r.bitisAt, sureDk: r.sureDk, tur: r.tur,
-          min: r.min, max: r.max, kalanYer: r.kalanYer, rezervasyonKapanisAt: r.rezervasyonKapanisAt, benimRandevum: r.benimRandevum, cakisiyor: r.cakisiyor, beklemede: r.beklemede,
-          hak: r.hakBitisAt ? { bitisAt: r.hakBitisAt, telafi: r.hakTelafi } : null, iptalSonuAt: r.iptalSonuAt,
-        })),
+        dersler: rows.slice(0, DERS_BUL_EN_COK_SATIR).map(dersBulSatiri),
         baslangicAt: bas, bitisAt: bit, kesildi: rows.length > DERS_BUL_EN_COK_SATIR, sunucuSaati: simdi.toISOString(),
+      };
+    });
+  }
+
+  /**
+   * Haftalık dersin birlikte alınabilecek tarihleri (kararlar/22): seçilen ders ve aynı serinin sonraki tarihleri, kullanılabilir haklarla. Yalnız okur;
+   * her tarih `kendiOlustur` ile ayrı randevu olarak alınır (kilit, kontenjan, çakışma ve hak orada yeniden denetlenir). Kapalı, taslak ya da olmayan ders 404.
+   */
+  async haftalar(oturumIdHam: string, b: IslemBaglami, cocukId?: string): Promise<HaftalarSonucu> {
+    const id = kimlikCoz(oturumIdHam);
+    return this.islem(b, async (tx) => {
+      const { og } = await this.hedef(b, cocukId, { kendi: IZIN.kendiOlustur, veli: IZIN.veliOlustur }, false, tx);
+      const simdi = await this.d.dersOturumu.simdi(tx);
+      const iptalSaat = await this.ayarSayi("iptal.ucretsiz_sure_saat", tx);
+      const rows = await this.d.randevu.dersBul({
+        ogrenciId: og.id, bas: simdi.toISOString(), bit: new Date(simdi.getTime() + 366 * GUN_MS).toISOString(), seriden: id, iptalSaat,
+      }, DERS_BUL_EN_COK_SATIR, tx);
+      const bas = rows.findIndex((r) => r.oturumId === id);
+      if (bas < 0) throw new UygulamaHatasi("BULUNAMADI", {});
+      return {
+        dersler: rows.slice(bas, bas + HAFTALIK_EN_COK).map(dersBulSatiri),
+        haklar: await this.d.randevu.kullanilabilirHaklar({ ogrenciId: og.id, oturumId: id }, tx), sunucuSaati: simdi.toISOString(),
       };
     });
   }

@@ -14,6 +14,7 @@ function Kaynak({ children }: { children: ReactNode }) {
     anahtar: id ? `cocuk-ders-bul?id=${id}` : null,
     getir: (s) => randevuApi.cocukDersBul(id!, s),
     al: (oturumId, basliklar) => randevuApi.cocukRandevuAl(id!, oturumId, basliklar),
+    haftalar: (oturumId, s) => randevuApi.haftalar(id, oturumId, s),
     bekle: (oturumId, beklemede) => randevuApi.bekle(id, oturumId, beklemede),
     gecersiz: ["cocuk-ders-bul", "cocuk-program"],
   };
