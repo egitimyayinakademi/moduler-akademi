@@ -4,7 +4,7 @@ import { izinVarMi, useOturum } from "../../app/oturum";
 import { apiGet } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { useCevrimici, useSorgu } from "../../shared/sorgu";
-import { gunYaz, saatYaz } from "../../shared/tarih";
+import { gunAnahtar, gunYaz, saatYaz } from "../../shared/tarih";
 import { listeCoz, type Sema } from "../../shared/sozlesme";
 import { useAranacaklar, usePaketIstekleri } from "../aranacak/hooks";
 import type { OturumGorunumu } from "../ders/api";
@@ -27,7 +27,7 @@ const zaman = (k: Pick<IsKalemi, "baslangicAt">) => `${gunYaz(k.baslangicAt)} ${
 
 /** Kalem metinleri sunucunun verdiği sayılardan kurulur; kişi adı yok (öğrenci kalemleri yalnız ad, sunucunun `ogrenci.duzenle` kapısından). */
 export function dersKalemi(k: IsKalemi): Kalem {
-  const ortak = { id: `${k.tur}-${k.oturumId}`, eylem: "Dersi aç", yol: "/dersler" };
+  const ortak = { id: `${k.tur}-${k.oturumId}`, eylem: "Dersi aç", yol: `/takvim?gun=${gunAnahtar(k.baslangicAt)}&ders=${encodeURIComponent(k.oturumId)}` };
   switch (k.tur) {
     case "yoklama_eksik": return { ...ortak, grup: "yoklama", ton: k.sureGecti ? "sorun" : "normal", metin: `${k.kursAd} · ${zaman(k)}, yoklama girilmedi (${k.sayi} öğrenci).${k.sureGecti ? " Öğretmenin süresi doldu." : ""}` };
     case "yapamadi": return { ...ortak, grup: "yapamadi", ton: "normal", metin: `${k.ogretmenAd} dersi yapamadı: ${k.kursAd}, ${zaman(k)}. ${k.sayi} öğrenci telafiye alındı.` };

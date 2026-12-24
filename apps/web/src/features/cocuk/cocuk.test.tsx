@@ -201,3 +201,17 @@ describe.each([["web", CocukDersBulWeb], ["mobil", CocukDersBulMobil]] as const)
     expect(f.mock.calls.every(([y]) => y === "/cocuklarim")).toBe(true);
   });
 });
+
+describe("eksik kişi ve elenen çocuk", () => {
+  it("programda eksik kişi yazar, eksik yoksa yazmaz", async () => {
+    sahteSunucu(undefined, [DERS({ eksikKisi: 2 }), DERS({ id: "r2", kursAd: "Fizik", eksikKisi: null })]);
+    ac(CocukWeb, "/cocuk-program");
+    expect(await screen.findByText("2 kişi eksik")).toBeInTheDocument();
+    expect(screen.getAllByText(/kişi eksik/)).toHaveLength(1);
+  });
+  it("Ders bul: listede olmayan 13 yaş üstü çocuk nedeniyle yazılır", async () => {
+    sahteSunucu([KUCUK, { ...KUCUK, id: "c2", ad: "Deniz", randevuAlabilir: false }]);
+    sar(<CocukDersBulSaglayici><Routes><Route path="*" element={<CocukDersBulWeb />} /></Routes></CocukDersBulSaglayici>, { kullanici: sahteKullanici("veli"), yol: "/cocuk-ders-bul" });
+    expect(await screen.findByText("Deniz 13 yaşını doldurduğu için randevusunu kendi hesabından alır.")).toBeInTheDocument();
+  });
+});

@@ -317,3 +317,17 @@ describe("Genel Bakış iş listesi", () => {
     expect(within(bolum).getAllByRole("link")).toHaveLength(5);
   });
 });
+
+describe("adresteki ders", () => {
+  it.each([["web", TakvimWeb], ["mobil", TakvimMobil]] as const)("%s: /takvim?gun&ders o günü ve dersi açar; bozuk gün bugüne düşer", async (_ad, G) => {
+    sunucu({ oturumlar: [oturum("a", { baslangicAt: "2026-11-10T10:00:00+03:00", bitisAt: "2026-11-10T11:00:00+03:00" })] });
+    const git = (yol: string) => sar(<TakvimSaglayici><Routes><Route path="/takvim" element={<G />} /></Routes></TakvimSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "b", izinler: IZ }), yol });
+    const e = git("/takvim?gun=2026-11-10&ders=a");
+    expect(await screen.findByText("Deniz Kaya")).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.some((c) => String(c[0]).includes("hafta=2026-11-09"))).toBe(true);
+    e.unmount(); onbellekTemizle(); vi.mocked(fetch).mockClear();
+    git("/takvim?gun=2026-99-99");
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some((c) => String(c[0]).startsWith("/ders-oturumlari"))).toBe(true));
+    expect(vi.mocked(fetch).mock.calls.some((c) => String(c[0]).includes("99"))).toBe(false);
+  });
+});

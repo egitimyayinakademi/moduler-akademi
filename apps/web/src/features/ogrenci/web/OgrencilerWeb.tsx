@@ -1,3 +1,4 @@
+import { durumBul, RANDEVU_DURUMLARI } from "../../../shared/durumSozlugu";
 import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
@@ -140,7 +141,7 @@ function Detay({ id }: { id: string }) {
               <table className="o-tablo">
                 <caption className="sr-only">Öğrencinin randevuları</caption>
                 <thead><tr><th scope="col">Tarih</th><th scope="col">Ders</th><th scope="col">Durum</th></tr></thead>
-                <tbody>{a.randevular.map((r) => <tr key={r.id}><td>{kisaTarihYaz(r.baslangic)}</td><td>{r.dersAd}</td><td>{r.durum}</td></tr>)}</tbody>
+                <tbody>{a.randevular.map((r) => <tr key={r.id}><td>{kisaTarihYaz(r.baslangic)}</td><td>{r.dersAd}</td><td>{durumBul(RANDEVU_DURUMLARI, r.durum).metin}</td></tr>)}</tbody>
               </table>
             )}
           </section>

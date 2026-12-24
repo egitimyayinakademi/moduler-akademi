@@ -39,6 +39,8 @@ export interface CocukDersi {
   kayitBitisAt?: string | null;
   /** Bütün katılımcıların izni var: ders kaydedilebilir. */
   kayitAlinabilir?: boolean;
+  /** Yaklaşan grup dersinin açılması için eksik kişi sayısı; eksik yoksa null. */
+  eksikKisi?: number | null;
   /** Yalnız velinin randevuyu yönettiği çocukta (13 yaş altı) dolu; diğerlerinde false/null. */
   iptalEdilebilir: boolean;
   iptalSonuAt: string | null;

@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Hata, Yukleniyor } from "../../../ui";
 import { gunBasligi, saatYaz } from "../../../shared/tarih";
+import { EksikKisi } from "../../randevu/EksikKisi";
 import { useAna } from "../hooks";
 import { HakBlogu } from "../../aranacak/HakBlogu";
 import { OdevOzeti } from "../../odev/OdevOzeti";
@@ -41,7 +42,7 @@ export function AnaMobil() {
               <li key={r.id}>
                 <Link to="/randevularim" className="ajanda-satir">
                   <span className="saat">{saatYaz(r.baslangicAt)}</span>
-                  <span className="ders"><strong>{r.kursAd}</strong><span className="soluk">{gunBasligi(r.baslangicAt, a.bugun)}</span></span>
+                  <span className="ders"><strong>{r.kursAd}</strong><span className="soluk">{gunBasligi(r.baslangicAt, a.bugun)}</span><EksikKisi n={r.eksikKisi} kisa /></span>
                 </Link>
               </li>
             ))}

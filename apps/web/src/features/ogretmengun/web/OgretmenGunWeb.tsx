@@ -84,7 +84,7 @@ export function OgretmenGunWeb() {
               <span>{siradaki.kayitSayisi} öğrenci</span>
               <SiradakiAdlar />
               {siradaki.eylemler.derseGir && <DerseKatil key={siradaki.id} yol={`/ogretmen/dersler/${encodeURIComponent(siradaki.id)}/baglanti`} acilisAt={null} bitisAt={siradaki.bitisAt} metin="Derse gir" />}
-              {EylemEtiketi({ d: siradaki }) && <Link className="dugme dugme-birincil" to={`/bugun/${siradaki.id}`}>Yoklama gir</Link>}
+              {siradaki.eylemler.yoklamaGirilebilir && <Link className="dugme dugme-birincil" to={`/bugun/${siradaki.id}`}>Yoklama gir</Link>}
             </div>
           )}
           {gruplar.map((g) => (

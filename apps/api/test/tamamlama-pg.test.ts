@@ -353,4 +353,21 @@ describe.skipIf(!SAHIP_URL)("ödev, bekleme listesi, duyuru, hakediş (gerçek P
       await expect(sahip`UPDATE kisi.ogretmen_ucreti SET saat_kurus = 1 WHERE ogretmen_id = ${og.id}`).rejects.toThrow();
     });
   });
+
+  describe("dersin açılması için eksik kişi", () => {
+    it("öğrenci ve velisi kendi grup dersinde yalnız eksik sayıyı görür; sayı tamamlanınca, birebir derste ve geçmiş derste boş", async () => {
+      const o = await dersKur({ min: 3, max: 5 });
+      const a = await ergen(); const v = await veli(); await bagla(v, a);
+      await randevuYaz(o.id, a.id);
+      const ogr = async () => (await istek("GET", "/randevularim", a.kid)).json().randevular.find((x: { oturumId: string }) => x.oturumId === o.id);
+      const vel = async () => (await istek("GET", `/cocuklarim/${a.id}/program?kapsam=yaklasan`, v.kid)).json().dersler[0];
+      expect((await ogr()).eksikKisi).toBe(2);
+      expect((await vel()).eksikKisi).toBe(2);
+      for (let i = 0; i < 2; i++) await randevuYaz(o.id, (await ogrenci()).id);
+      expect((await ogr()).eksikKisi).toBeNull();
+      expect((await vel()).eksikKisi).toBeNull();
+      await zamanla(o.id, -10);
+      expect((await ogr()).eksikKisi).toBeNull();
+    });
+  });
 });

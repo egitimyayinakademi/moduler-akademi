@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { gunYaz, saatYaz } from "../../../shared/tarih";
 import { DerseKatil, KaydiIzle } from "../../baglanti";
+import { EksikKisi } from "../EksikKisi";
 import { useRandevularim } from "../hooks";
 import { GECMIS_BOS, YAKLASAN_BOS, iptalEdilebilir, zamanMetni } from "../model";
 import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi, TakvimeEkle } from "../ortak";
@@ -52,7 +53,7 @@ export function RandevularimWeb() {
                     </td>
                     <td>{x.kursAd}</td>
                     <td>{x.ogretmenAd}</td>
-                    <td><DurumRozeti r={x} /></td>
+                    <td><DurumRozeti r={x} /> <EksikKisi n={x.eksikKisi} kisa /></td>
                   </tr>
                 ))}
               </tbody>

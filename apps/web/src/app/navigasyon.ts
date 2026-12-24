@@ -23,7 +23,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ogrenci: [
     { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev", "randevu.kendi.goruntule")] },
     { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevularım", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("odevlerim", "Ödevlerim", "/odevlerim", "liste", "randevu.kendi.goruntule")] },
-    { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule"), o("odemelerim", "Ödemelerim", "/odemelerim", "cuzdan", "odeme.kendi.goruntule")] },
+    { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Ödemelerim", "/haklarim", "cuzdan", "hak.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   ogretmen: [

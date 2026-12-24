@@ -640,6 +640,8 @@ export interface RandevuOzetKaydi {
   baglantiAcilisAt: string | null;
   /** Ders kaydı (0033): izlenebiliyorsa son izleme anı; "bu ders kaydedilebilir" uyarısı. Yalnız öğrencinin kendisi ve velisi için dolu. */
   kayitBitisAt: string | null; kayitAlinabilir: boolean;
+  /** Yaklaşan grup dersinde asgari sayıya eksik kişi; eksik yoksa null. */
+  eksikKisi: number | null;
   /** Açık yer tutma (ödeme beklenirken): bitiş hesaplanır, ödeme kontrol altındaysa donuk. */
   yerTutma: { bitisAt: string; donuk: boolean; odemeId: string } | null;
   /** Yalnız personel listesinde dolu. */

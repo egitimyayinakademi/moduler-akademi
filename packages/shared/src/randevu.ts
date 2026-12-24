@@ -97,6 +97,8 @@ export const randevuGorunumuSemasi = z.object({
   kayitBitisAt: z.string().nullable().optional(),
   /** Bütün katılımcıların izni var: ders kaydedilebilir (uyarı metni). */
   kayitAlinabilir: z.boolean().optional(),
+  /** Yaklaşan grup dersi: asgari sayıya kaç kişi eksik; tamamsa, bireyselse ya da ders başladıysa null. Yalnız sayı, başka öğrenci verisi yok. */
+  eksikKisi: z.number().nullable().optional(),
   /** Ödemeden önce yer tutma (karar 04/34): randevu `onay_bekliyor`, hak harcanmadı. `bitisAt` hesaplanır; ödeme kontrol altındaysa `donuk` (sayaç durur). Yoksa alan gelmez. */
   yerTutma: z.object({ bitisAt: z.string(), donuk: z.boolean() }).optional(),
 });

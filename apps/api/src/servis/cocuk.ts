@@ -37,7 +37,7 @@ export class CocukServisi {
       const liste = await this.d.randevu.ogrenciListesi(id, s.kapsam, LISTE_SINIRI, tx);
       return {
         dersler: liste.map((k) => ({
-          id: k.id, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur, durum: k.durum, katilim: k.katilim, baglantiAcilisAt: k.baglantiAcilisAt, kayitBitisAt: k.kayitBitisAt, kayitAlinabilir: k.kayitAlinabilir,
+          id: k.id, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur, durum: k.durum, katilim: k.katilim, baglantiAcilisAt: k.baglantiAcilisAt, kayitBitisAt: k.kayitBitisAt, kayitAlinabilir: k.kayitAlinabilir, eksikKisi: k.eksikKisi,
           // Yer tutmada (onay_bekliyor) hak harcanmamıştır: süre sınırı olmadan vazgeçilir.
           iptalEdilebilir: yonetir && (k.iptalEdilebilir || k.yerTutma !== null), iptalSonuAt: yonetir && k.durum === "onaylandi" ? k.iptalSonuAt : null,
           planItirazEdilebilir: yonetir && k.planItirazEdilebilir,

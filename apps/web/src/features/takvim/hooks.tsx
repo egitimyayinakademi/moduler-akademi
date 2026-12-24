@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { bugunTR, gunEkle, haftaBasi } from "@akademi/shared";
 import { apiGet } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
@@ -31,13 +32,16 @@ export interface TakvimOgretmeni { id: string; ad: string; branslar: readonly { 
 
 function useTakvimCekirdek() {
   const kullanici = useOturum();
+  const { search } = useLocation();
   const duzenleyebilir = izinVarMi(kullanici, "takvim.duzenle");
   const cevrimici = useCevrimici();
   const bugun = bugunTR();
-  const [odak, setOdak] = useState(bugun);
+  // Genel Bakış'taki iş "Dersi aç" ile gününe ve kendisine gelir: /takvim?gun=…&ders=…
+  const [istenen] = useState(() => { const q = new URLSearchParams(search); const g = q.get("gun"); return { gun: g && /^\d{4}-\d{2}-\d{2}$/.test(g) && !Number.isNaN(Date.parse(g)) ? g : null, ders: q.get("ders") }; });
+  const [odak, setOdak] = useState(istenen.gun ?? bugun);
   const [gorunum, setGorunum] = useState<Gorunum>("hafta");
   const [filtre, setFiltre] = useState<Filtre>(FILTRE_BOS);
-  const [seciliId, setSeciliId] = useState<string | null>(null);
+  const [seciliId, setSeciliId] = useState<string | null>(istenen.ders);
 
   // Gün de haftasıyla istenir: telefondaki gün şeridi öbür günlerin ders sayısını doğru yazar, gün değişince yeniden yüklenmez.
   const sorgu = gorunum === "ay" ? aySorgusu(odak) : `hafta=${haftaBasi(odak)}`;

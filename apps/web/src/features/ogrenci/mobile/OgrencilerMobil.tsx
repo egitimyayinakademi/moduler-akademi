@@ -1,3 +1,4 @@
+import { durumBul, RANDEVU_DURUMLARI } from "../../../shared/durumSozlugu";
 import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
@@ -153,7 +154,7 @@ function Detay({ id }: { id: string }) {
       <section className="om-bilgi" aria-label="Randevular">
         <h2>Randevular</h2>
         {a.randevular.length === 0 ? <p className="soluk">Randevu yok.</p> : a.randevular.map((r) => (
-          <p key={r.id}>{r.dersAd}<br /><span className="soluk">{kisaTarihYaz(r.baslangic)} · {r.durum}</span></p>
+          <p key={r.id}>{r.dersAd}<br /><span className="soluk">{kisaTarihYaz(r.baslangic)} · {durumBul(RANDEVU_DURUMLARI, r.durum).metin}</span></p>
         ))}
       </section>
       <div className="om-eylemler"><OgrenciEylemleri ogrenci={satir} a={a} tam /></div>

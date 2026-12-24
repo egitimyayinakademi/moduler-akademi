@@ -100,7 +100,7 @@ function useDersCekirdek(kaynak?: DersKaynagi) {
     cevrimici, duzenlenebilir, randevuYazabilir, liste, baglantiYok: liste.baglantiYok || !cevrimici,
     segment, segmentDegistir: (s: Segment) => { setSegment(s); setSeciliId(null); setSonuc(null); },
     secili, seciliId, sec: (id: string) => { setSeciliId(id); setSonuc(null); setEkleAcik(false); }, kapat: () => { setSeciliId(null); setEkleAcik(false); },
-    randevular, sonuc, sonucuKapat: () => setSonuc(null),
+    randevular, sonuc, sonucuKapat: () => setSonuc(null), bildir: (s: Sonuc) => setSonuc(s),
     durumDegistir, durumMesgul: durumYaz.mesgul, iptalBaslat, akis,
     ekleAcik, ekleAc: () => { setEkleAcik(true); setOgrenciId(null); setAra(""); randevuYaz.niyetiBitir(); }, ekleKapat: () => setEkleAcik(false),
     ara, araYaz: (a: string) => { setAra(a); setOgrenciId(null); }, adaylar, ogrenciId, ogrenciSec: setOgrenciId, randevuOlustur, randevuMesgul: randevuYaz.mesgul,

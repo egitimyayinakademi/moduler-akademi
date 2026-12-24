@@ -39,7 +39,7 @@ export function ogrenciGorunumu(k: RandevuOzetKaydi): RandevuGorunumu {
   return {
     id: k.id, oturumId: k.oturumId, kursAd: k.kursAd, ogretmenAd: k.ogretmenAd, baslangicAt: k.baslangicAt, bitisAt: k.bitisAt, sureDk: k.sureDk, tur: k.tur,
     durum: k.durum, katilim: k.katilim, iptalSonuAt: k.iptalSonuAt, iptalEdilebilir: k.iptalEdilebilir, telafi: k.telafi, olusmaAt: k.olusmaAt,
-    planItirazEdilebilir: k.planItirazEdilebilir, baglantiAcilisAt: k.baglantiAcilisAt, kayitBitisAt: k.kayitBitisAt, kayitAlinabilir: k.kayitAlinabilir,
+    planItirazEdilebilir: k.planItirazEdilebilir, baglantiAcilisAt: k.baglantiAcilisAt, kayitBitisAt: k.kayitBitisAt, kayitAlinabilir: k.kayitAlinabilir, eksikKisi: k.eksikKisi,
     ...(k.yerTutma ? { yerTutma: { bitisAt: k.yerTutma.bitisAt, donuk: k.yerTutma.donuk } } : {}),
   };
 }

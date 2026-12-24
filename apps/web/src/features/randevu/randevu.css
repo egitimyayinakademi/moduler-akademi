@@ -52,6 +52,10 @@
 @media (max-width: 1024px) { .dr-govde-panelli { grid-template-columns: minmax(0, 1fr); } }
 .dr-ogrenciler, .dr-adaylar { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dr-ogrenciler li { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.dr-yoklama { display: grid; gap: 10px; }
+.dr-yoklama ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.dr-yoklama li { display: grid; gap: 6px; }
+.dr-yoklama .og-radyo { padding: 0 6px; font-size: 14px; }
 .dr-eylemler { display: grid; gap: 8px; }
 .dr-ekle { display: grid; gap: 12px; }
 .dr-aday { display: block; width: 100%; text-align: left; min-height: var(--tap); padding: 8px 12px; background: transparent; border: 1px solid var(--line); border-radius: var(--rs); color: inherit; cursor: pointer; }
@@ -103,6 +107,8 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-suzgec-tam { display: grid; }
 .tk-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .tk-govde-panelli { grid-template-columns: minmax(0, 1fr) 360px; }
+/* Ders seçilince hafta daralır ama tam görünür: tıklanan gün panelin altında kalmaz. */
+.tk-govde-panelli .tk-sutun { flex-basis: 80px; min-width: 80px; }
 @media (max-width: 1024px) { .tk-govde-panelli { grid-template-columns: minmax(0, 1fr); } }
 .tk-izgara { display: flex; overflow-x: auto; background: var(--surface); border-radius: var(--r); padding: 8px; }
 .tk-saatler { width: 52px; flex: none; }
@@ -228,3 +234,6 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .og-yoklama-bekliyor a > span:last-child { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .og-adlar { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 2px 0 6px; padding: 0; font-weight: 600; }
 .og-bugun-web { display: grid; gap: 16px; max-width: 860px; }
+
+.eksik-kisi { color: var(--warn); font-size: .875rem; }
+p.eksik-kisi { margin: .5rem 0; }

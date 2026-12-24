@@ -148,3 +148,53 @@ describe("Dersler mobil", () => {
     expect(within(sayfa).getByRole("button", { name: "Öğrenci ekle" })).toBeInTheDocument();
   });
 });
+
+describe("Yönetim yoklaması", () => {
+  const IZ = [...IZINLER, "yoklama.duzenle"];
+  const gecmis = (ek: Record<string, unknown> = {}) => oturum({ baslangicAt: iso(-30), bitisAt: iso(-29), rezervasyonKapanisAt: iso(-40), ...ek });
+  const IKI = [randevu(), randevu({ id: "r2", ogrenciId: "s2", ogrenciAd: "Ece Yıldız" })];
+  it("web: bitmiş derste yoklama girilir; eksik kişi varken gönderilmez; gerekçe ve tekrar anahtarı gider", async () => {
+    const s = sunucu({ oturumlar: [gecmis()], randevular: IKI });
+    ac(DerslerWeb, IZ);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    await userEvent.click(await screen.findByRole("button", { name: "Yoklama gir" }));
+    const bolum = screen.getByRole("region", { name: "Yoklama" });
+    await userEvent.click(within(within(bolum).getByRole("radiogroup", { name: /Deniz/ })).getByRole("radio", { name: "Katıldı" }));
+    await userEvent.click(within(bolum).getByRole("button", { name: "Yoklamayı kaydet" }));
+    expect(s.yazmalar).toHaveLength(0);
+    await userEvent.click(within(within(bolum).getByRole("radiogroup", { name: /Ece/ })).getByRole("radio", { name: "Katılmadı" }));
+    await userEvent.click(within(bolum).getByRole("button", { name: "Yoklamayı kaydet" }));
+    await waitFor(() => expect(s.yazmalar).toHaveLength(1));
+    const y = s.yazmalar[0]!;
+    expect(y.yol).toBe("/ders-oturumlari/o1/yoklama-duzelt");
+    expect(y.g).toEqual({ yoklama: [{ randevuId: "r1", durum: "katildi" }, { randevuId: "r2", durum: "katilmadi" }], gerekce: "Öğretmen süresinde girmedi." });
+    expect(y.baslik.get("Idempotency-Key")).toBeTruthy();
+    expect(await screen.findByText("Yoklama girildi, ders tamamlandı.")).toBeInTheDocument();
+  });
+  it("mobil: girilmiş yoklamada yalnız değişen gider, gerekçe zorunlu", async () => {
+    const s = sunucu({ oturumlar: [gecmis({ durum: "tamamlandi" })], randevular: [randevu({ durum: "tamamlandi", katilim: "katildi" }), randevu({ id: "r2", ogrenciAd: "Ece Yıldız", durum: "tamamlandi", katilim: "katildi" })] });
+    ac(DerslerMobil, IZ);
+    await userEvent.click(await screen.findByRole("button", { name: /Matematik/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Yoklamayı düzelt" }));
+    expect(screen.getByRole("button", { name: "Düzeltmeyi kaydet" })).toBeDisabled();
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: /Ece/ })).getByRole("radio", { name: "Katılmadı" }));
+    await userEvent.click(screen.getByRole("button", { name: "Düzeltmeyi kaydet" }));
+    expect(s.yazmalar).toHaveLength(0);
+    await userEvent.type(screen.getByRole("textbox", { name: "Neden düzeltiyorsunuz?" }), "Öğretmen yanlış işaretledi");
+    await userEvent.click(screen.getByRole("button", { name: "Düzeltmeyi kaydet" }));
+    await waitFor(() => expect(s.yazmalar[0]?.g).toEqual({ yoklama: [{ randevuId: "r2", durum: "katilmadi" }], gerekce: "Öğretmen yanlış işaretledi" }));
+  });
+  it("yetki yoksa ya da ders başlamadıysa düğme yok", async () => {
+    sunucu({ oturumlar: [gecmis()] });
+    const e = ac(DerslerWeb);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    await screen.findByText("Deniz Kaya");
+    expect(screen.queryByRole("button", { name: "Yoklama gir" })).toBeNull();
+    e.unmount(); onbellekTemizle();
+    sunucu();
+    ac(DerslerWeb, IZ);
+    await userEvent.click(within(await screen.findByRole("table")).getAllByRole("button")[0]!);
+    await screen.findByText("Deniz Kaya");
+    expect(screen.queryByRole("button", { name: "Yoklama gir" })).toBeNull();
+  });
+});

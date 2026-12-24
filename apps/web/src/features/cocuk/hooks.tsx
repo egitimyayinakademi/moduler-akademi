@@ -20,6 +20,7 @@ function useCocukCekirdek(yalniz?: (c: CocukOzeti) => boolean) {
   const liste = useSorgu("cocuklarim", cocukApi.cocuklar);
   const tumu = liste.veri?.cocuklar ?? [];
   const cocuklar = yalniz ? tumu.filter(yalniz) : tumu;
+  const elenenler = yalniz ? tumu.filter((c) => !yalniz(c)) : [];
   // Bir ekrandan diğerine seçili çocukla geçilir (Program > Ders bul).
   const [secili, setSecili] = useState<string | null>(() => (state as { cocukId?: string } | null)?.cocukId ?? null);
   const cocuk = cocuklar.find((c) => c.id === secili) ?? cocuklar[0] ?? null;
@@ -75,7 +76,7 @@ function useCocukCekirdek(yalniz?: (c: CocukOzeti) => boolean) {
   }
 
   return {
-    cevrimici, liste, cocuklar, cocuk, hepsiElendi: !cocuk && tumu.length > 0,
+    cevrimici, liste, cocuklar, elenenler, cocuk, hepsiElendi: !cocuk && tumu.length > 0,
     cocukSec: (id: string) => { setSecili(id); setSonuc(null); },
     sonuc, sonucuKapat: () => setSonuc(null),
     birakma: birakma?.ders ?? null, birakmaAc: (cocukId: string, ders: CocukDersi) => { setSonuc(null); birakYaz.niyetiBitir(); setBirakma({ cocukId, ders }); },

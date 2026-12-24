@@ -9,10 +9,21 @@ import { OdevListesi } from "../odev/liste";
 import { DEKONT_UZANTI_METNI } from "../paketlerim/model";
 import { useCocuk, useCocukOdemeleri, useCocukProgrami } from "./hooks";
 import { BIRAKMA_METNI, birakilabilir, birakmaTuru, dekontYuklenebilir, gunlereBol, katilimGorunumu, katilimOzeti, odemeBasligi, odemeBekleniyor, odemeGorunumu, paraYaz, type CocukEkrani } from "./model";
+import { EksikKisi } from "../randevu/EksikKisi";
 import type { CocukDersi, CocukOdemesi, CocukOzeti } from "./api";
 
 /** Birden çok çocuk varsa ad seçimi; tek çocukta yalnız ad satırı. */
 export function CocukSecimi({ tam, onek }: { tam?: boolean; onek?: string }) {
+  const { cocuk, elenenler } = useCocuk();
+  return (
+    <>
+      <Secimi {...(tam ? { tam } : {})} {...(onek ? { onek } : {})} />
+      {cocuk && elenenler.length > 0 && <p className="soluk cc-ad">{elenenler.map((c) => c.ad).join(", ")} 13 yaşını doldurduğu için randevusunu kendi hesabından alır.</p>}
+    </>
+  );
+}
+
+function Secimi({ tam, onek }: { tam?: boolean; onek?: string }) {
   const k = useCocuk();
   if (k.cocuklar.length < 2 || !k.cocuk) return k.cocuk ? <p className="soluk cc-ad">{onek ? `${onek}: ` : ""}{k.cocuk.ad}</p> : null;
   return <Segment etiket="Çocuk" secenekler={k.cocuklar.map((c) => ({ deger: c.id, metin: c.ad }))} deger={k.cocuk.id} degistir={k.cocukSec} {...(tam ? { tam } : {})} />;
@@ -98,7 +109,7 @@ function ProgramGovdesi({ tam }: { tam: boolean }) {
             {g.dersler.map((d) => (
               <li key={d.id}>
                 <span className="cc-saat">{saatAraligi(d.baslangicAt, d.bitisAt)}</span>
-                <span className="cc-ders"><strong>{d.kursAd}</strong><span className="soluk">{d.ogretmenAd}{d.kayitAlinabilir ? " · Bu ders kaydedilebilir" : ""}</span></span>
+                <span className="cc-ders"><strong>{d.kursAd}</strong><span className="soluk">{d.ogretmenAd}{d.kayitAlinabilir ? " · Bu ders kaydedilebilir" : ""}</span><EksikKisi n={d.eksikKisi} kisa /></span>
                 <span className="cc-eylem">
                   {odemeBekleniyor(d) && <Etiket ton="uyari">Ödeme bekleniyor</Etiket>}
                   {d.durum === "onaylandi" && <Dugme tur="metin" onClick={() => takvimeEkle(d)} aria-label={`Takvime ekle: ${d.kursAd}, ${gunYaz(d.baslangicAt)}`}>Takvime ekle</Dugme>}

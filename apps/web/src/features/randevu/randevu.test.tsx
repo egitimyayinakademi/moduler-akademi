@@ -246,3 +246,13 @@ describe("Ders Bul mobil", () => {
     expect(await screen.findByRole("dialog", { name: "Filtre" })).toBeInTheDocument();
   });
 });
+
+describe("dersin açılması için eksik kişi", () => {
+  it.each([["web", RandevularimWeb], ["mobil", RandevularimMobil]] as const)("%s: listede kısa, ayrıntıda açıklamalı", async (_ad, G) => {
+    sunucu({ randevular: [randevu({ tur: "grup", eksikKisi: 2 })] });
+    sar(<RandevularimSaglayici><Routes><Route path="*" element={<G />} /></Routes></RandevularimSaglayici>, { kullanici: sahteKullanici("ogrenci"), yol: "/randevularim", api: sahteOturumApi() });
+    const kisa = await screen.findByText("2 kişi eksik");
+    await userEvent.click(within(kisa.closest("tr") ?? kisa.closest("li")!).getByRole("button"));
+    expect(await screen.findByText(/Dersin açılması için 2 kişi daha gerekiyor/)).toBeInTheDocument();
+  });
+});

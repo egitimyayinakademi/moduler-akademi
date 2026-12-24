@@ -26,7 +26,7 @@ export function programCoz(y: unknown): CocukProgrami {
       baslangicAt: metin(d.baslangicAt) ? d.baslangicAt : hata(), bitisAt: metin(d.bitisAt) ? d.bitisAt : hata(), sureDk: sayi(d.sureDk) ? d.sureDk : hata(),
       tur: d.tur === "grup" ? "grup" : d.tur === "bireysel" ? "bireysel" : hata(),
       durum: metin(d.durum) ? (d.durum as CocukDersi["durum"]) : hata(), katilim: metin(d.katilim) ? d.katilim : null, baglantiAcilisAt: metin(d.baglantiAcilisAt) ? d.baglantiAcilisAt : null,
-      kayitBitisAt: metin(d.kayitBitisAt) ? d.kayitBitisAt : null, kayitAlinabilir: d.kayitAlinabilir === true,
+      kayitBitisAt: metin(d.kayitBitisAt) ? d.kayitBitisAt : null, kayitAlinabilir: d.kayitAlinabilir === true, eksikKisi: sayi(d.eksikKisi) ? d.eksikKisi : null,
       iptalEdilebilir: d.iptalEdilebilir === true, iptalSonuAt: metin(d.iptalSonuAt) ? d.iptalSonuAt : null, planItirazEdilebilir: d.planItirazEdilebilir === true,
     })),
   };

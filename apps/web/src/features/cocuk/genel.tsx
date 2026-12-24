@@ -5,6 +5,7 @@ import { useSorgu } from "../../shared/sorgu";
 import { gunBasligi, kisaTarihYaz, saatYaz } from "../../shared/tarih";
 import { Etiket, Hata, Yukleniyor } from "../../ui";
 import { HakBlogu } from "../aranacak/HakBlogu";
+import { EksikKisi } from "../randevu/EksikKisi";
 import { OdevOzeti } from "../odev/OdevOzeti";
 import { cocukApi, type CocukDersi, type CocukOdemesi, type CocukOzeti } from "./api";
 import { katilimGorunumu, odemeAcik, odemeGorunumu, paraYaz } from "./model";
@@ -28,6 +29,7 @@ export function SiradakiDers({ c, tam }: { c: CocukOzeti; tam: boolean }) {
       <span className="soluk">Sıradaki ders</span>
       <strong className="an-ders">{gunBasligi(d.baslangicAt, new Date(sunucuSimdi()))}, {saatYaz(d.baslangicAt)}</strong>
       <span>{d.kursAd} · {d.ogretmenAd}</span>
+      <EksikKisi n={d.eksikKisi} />
       <CocukDerseKatil key={d.id} cocukId={c.id} d={d} tam={tam} />
       {dersBul}
     </div>
