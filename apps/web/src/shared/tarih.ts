@@ -15,7 +15,7 @@ export const gunAnahtar = (iso: string | Date) => gunAnahtari.format(typeof iso 
 
 /** "Bugün", "Yarın" veya uzun gün adı. */
 export function gunBasligi(iso: string, simdi: Date): string {
-  const fark = Math.round((Date.parse(gunAnahtar(iso)) - Date.parse(gunAnahtar(simdi))) / 86_400_000);
+  const fark = gunFarki(iso, simdi);
   if (fark === 0) return "Bugün";
   if (fark === 1) return "Yarın";
   return gunYaz(iso);
@@ -36,3 +36,6 @@ export function kalanSure(hedefIso: string, simdi: Date): string {
   if (saat > 0) return `${saat} sa ${dk % 60} dk`;
   return `${dk} dk`;
 }
+
+/** Takvim günü farkı (Türkiye): bugün 0, yarın 1. */
+export const gunFarki = (iso: string, simdi: Date): number => Math.round((Date.parse(gunAnahtar(iso)) - Date.parse(gunAnahtar(simdi))) / 86_400_000);

@@ -14,6 +14,10 @@ export interface CocukOzeti {
   /** 13 yaş altı: randevuyu veli alır ve iptal eder. 13-17 yaşta öğrenci kendi hesabıyla yapar, veli izler. */
   randevuAlabilir: boolean;
   odemeYapabilir: boolean;
+  /** Kullanılabilir hak toplamı ve en yakın bitişi (kararlar/20); hak yoksa 0 ve null. `bitenHak`: o gün süresi dolacak ders sayısı. */
+  kalanHak: number;
+  hakBitisAt: string | null;
+  bitenHak: number;
 }
 export interface CocukListesi { cocuklar: CocukOzeti[] }
 

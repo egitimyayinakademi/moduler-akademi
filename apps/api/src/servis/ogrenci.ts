@@ -1,7 +1,7 @@
 import {
   adMaskele, adSoyadAyir, bagKapatIstegiSemasi, birincilIstegiSemasi, dogumTarihiDuzeltIstegiSemasi, iletisimIstegiSemasi, OGRENCI_DUZELTME_KURALLARI, ogrenciHesapIstegiSemasi, veliDavetIstegiSemasi, veliTelefonIstegiSemasi, VELI_ARAMA_SINIRI, VELI_NUMARA_SINIRI, kayitKurali, OGRENCI_KURALLARI, ogrenciKayitIstegiSemasi, ogrenciListeSorgusuSemasi, telefonNormalize, UygulamaHatasi, veliAraIstegiSemasi,
   veliBaglaIstegiSemasi, veliGirdisiVarMi, veliKaydiniFiltrele, veliListeSorgusuSemasi, yasSinifi,
-  type Kimlik, type OgrenciAyrintisi, type OgrenciIsKalemi, type OgrenciIsKalemiTuru, type OgrenciSatiri, type VeliAramaSonucu, type VeliGirdisi, type VeliGorunumu, type VeliIletisimi, type YasSinifi,
+  type Kimlik, type OgrenciAyrintisi, type OgrenciIsKalemi, type OgrenciIsKalemiTuru, type OgrenciListeSatiri, type OgrenciSatiri, type VeliAramaSonucu, type VeliGirdisi, type VeliGorunumu, type VeliIletisimi, type YasSinifi,
 } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
@@ -38,9 +38,12 @@ export class OgrenciServisi {
     }, tx);
   }
 
-  async listele(sorgu: unknown, b: IslemBaglami): Promise<OgrenciSatiri[]> {
+  async listele(sorgu: unknown, b: IslemBaglami): Promise<OgrenciListeSatiri[]> {
     const s = ogrenciListeSorgusuSemasi.parse(sorgu);
-    return (await this.islem(b, (tx) => this.d.ogrenci.listele(s, tx))).map(satirGorunumu);
+    return this.islem(b, async (tx) => {
+      const odemeAcik = await this.d.personel.aktorIzniVar(b.aktorId, "finans.goruntule", tx);
+      return (await this.d.ogrenci.listele(s, odemeAcik, tx)).map((r) => ({ ...satirGorunumu(r), kalanHak: r.kalanHak, hakBitisAt: r.hakBitisAt, bitenHak: r.bitenHak, bekleyenOdeme: r.bekleyenOdeme }));
+    });
   }
 
   /** İletişim görüntülemesi denetime yazılır, değer yazılmaz (karar 30). Denetim yazılamazsa veri dönmez. */

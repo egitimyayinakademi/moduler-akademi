@@ -2,9 +2,11 @@ import { Link } from "react-router";
 import { Hata, Yukleniyor } from "../../../ui";
 import { gunBasligi, saatYaz } from "../../../shared/tarih";
 import { useAna } from "../hooks";
-import { HakMetni, SiradakiKatil } from "../ortak";
+import { HakBlogu } from "../../aranacak/HakBlogu";
+import { OdevOzeti } from "../../odev/OdevOzeti";
+import { SiradakiKatil } from "../ortak";
 
-/** MOBİL: tek sütun. Önce sıradaki ders (tam genişlik "Derse katıl"), sonra bekleyen ödeme, haklar ve sonraki dersler. Web görünümüyle düzen paylaşmaz. */
+/** MOBİL: tek sütun. Önce sıradaki ders (tam genişlik "Derse katıl"), sonra bekleyen ödeme, ödev, ders sayacı ve sonraki dersler. Web görünümüyle düzen paylaşmaz. */
 export function AnaMobil() {
   const a = useAna();
   const s = a.siradaki;
@@ -29,7 +31,8 @@ export function AnaMobil() {
       )}
       {a.odeme && <Link to="/haklarim" className="an-odeme"><span>{a.odeme.metin}</span><span aria-hidden="true">›</span></Link>}
       {!a.paketler.veri && a.paketler.hata && <Hata tekrar={a.paketler.yenile}>{a.paketler.hata}</Hata>}
-      {a.hak && <HakMetni hak={a.hak} />}
+      <OdevOzeti cocukId={null} yol="/odevlerim" />
+      {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} biten={a.hak.biten} iste={!a.odeme} tam />}
       {a.sonraki.length > 0 && (
         <section className="ajanda-gun" aria-label="Sonraki dersler">
           <h2>Sonraki dersler</h2>

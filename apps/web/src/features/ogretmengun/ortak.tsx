@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router";
 import type { IslemOzeti } from "../../app/hassasIslem";
 import { Bildirim, Dugme, Etiket } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
@@ -15,10 +16,6 @@ export const ADLAR: Record<YoklamaDurumu, { metin: string; simge: string }> = {
 };
 export const zaman = (d: Pick<OgretmenDersGorunumu, "baslangicAt" | "bitisAt">) => `${saatYaz(d.baslangicAt)}-${saatYaz(d.bitisAt)}`;
 export const gun = (d: Pick<OgretmenDersGorunumu, "baslangicAt">) => gunYaz(d.baslangicAt);
-
-/** Bugünün bitmemiş ilk dersi: süren ders de "sıradaki"dir. */
-export const siradakiDers = (dersler: readonly OgretmenDersGorunumu[], sunucuSaati: string | undefined) =>
-  dersler.find((d) => d.durum === "yayinda" && Date.parse(d.bitisAt) > Date.parse(sunucuSaati ?? new Date().toISOString()));
 
 export function islemOzeti(i: DersIslemi): IslemOzeti {
   return {
@@ -45,10 +42,24 @@ export function SonucBildirimi() {
   return s ? <Bildirim ton={s.tamam ? "ok" : "hata"} kapat={o.sonucuKapat}>{s.mesaj}</Bildirim> : null;
 }
 
-/** "N dersin yoklaması eksik." Sayfa başında amber satır (mobil) / sağ sütun (web). */
-export function EksikBandi({ dersler }: { dersler: readonly OgretmenDersGorunumu[] }) {
-  const n = dersler.filter((d) => d.yoklamaEksik > 0).length;
-  return n > 0 ? <p className="og-eksik" role="status">{n} dersin yoklaması eksik.</p> : null;
+/** Yoklaması bekleyen dersler: girilene ya da süresi dolana kadar ekranda kalır, kapatma düğmesi yok (kararlar/20). */
+export function YoklamaBekleyenler() {
+  const o = useOgretmenGun();
+  const l = o.yoklamaBekleyen;
+  if (l.length === 0) return null;
+  return (
+    <section className="og-yoklama-bekliyor" aria-label="Yoklaması bekleyen dersler">
+      <h2>{l.length === 1 ? "1 dersin yoklaması bekliyor" : `${l.length} dersin yoklaması bekliyor`}</h2>
+      <ul>{l.map((d) => <li key={d.id}><Link to={`/bugun/${d.id}`}><span><strong>{d.kursAd}</strong><br />{gun(d)}, {zaman(d)}</span><span>Yoklama gir</span></Link></li>)}</ul>
+    </section>
+  );
+}
+
+/** Sıradaki derste kimler var: öğretmen derse girmeden görür. */
+export function SiradakiAdlar() {
+  const { siradakiKayitlar } = useOgretmenGun();
+  if (siradakiKayitlar.length === 0) return null;
+  return <ul className="og-adlar" aria-label="Öğrenciler">{siradakiKayitlar.map((k) => <li key={k.randevuId}>{k.ogrenciAd}</li>)}</ul>;
 }
 
 /** Yoklama kapısı: ders başlamadıysa ya da süre dolduysa sunucu saatine göre açıklama (karar için `yoklamaGirilebilir` esastır). */

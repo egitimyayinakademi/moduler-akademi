@@ -15,7 +15,7 @@ import { ProfilWeb } from "./web/ProfilWeb";
 const yanit = (govde: unknown, status = 200) => new Response(JSON.stringify(govde), { status });
 const PROFIL = { adSoyad: "Selin Aydın", eposta: "selin@ornek.test", telefon: "+905332220001" };
 
-function sahteSunucu(profil: unknown = PROFIL, cocuklar: unknown = [{ id: "c1", ad: "Ada" }, { id: "c2", ad: "Bora" }]) {
+function sahteSunucu(profil: unknown = PROFIL, cocuklar: unknown = [{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null, bitenHak: 0 }, { id: "c2", ad: "Bora", kalanHak: 4, hakBitisAt: null, bitenHak: 0 }]) {
   const f = vi.fn(async (yol: string) => {
     if (yol === "/oturum/profil") return profil ? yanit({ profil }) : yanit({ kod: "SUNUCU_HATASI", parametreler: {} }, 500);
     if (yol === "/cocuklarim") return yanit({ cocuklar });

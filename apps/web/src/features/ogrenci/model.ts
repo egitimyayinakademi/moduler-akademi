@@ -2,7 +2,9 @@ import { adSoyadSemasi, bugunTR, dogumTarihiSemasi, kayitKurali, telefonNormaliz
 import type { IslemOzeti } from "../../app/hassasIslem";
 import type { EtiketTonu } from "../../ui";
 import { sifreBaglantisiOzeti } from "../personel/katalog";
-import type { KayitGovdesi, OgrenciSatiri, VeliGirdisi } from "./api";
+import { hakTonu, type HakTonu } from "../../shared/hak";
+import { kisaTarihYaz } from "../../shared/tarih";
+import type { KayitGovdesi, OgrenciListeSatiri, OgrenciSatiri, VeliGirdisi } from "./api";
 
 export const SINIF_METNI: Record<YasSinifi, string> = { yas_13_alti: "13 yaş altı", yas_13_17: "13-17 yaş", yas_18_ustu: "18 yaş ve üstü" };
 
@@ -13,6 +15,17 @@ const DURUMLAR: Record<string, { metin: string; ton: EtiketTonu }> = {
   arsiv: { metin: "Arşiv", ton: "notr" },
 };
 export const durumOzeti = (kod: string) => DURUMLAR[kod] ?? { metin: "Bilinmiyor", ton: "notr" as EtiketTonu };
+
+/** Listede yalnız istisna yazılır: "Aktif" ve "Girişsiz" olağandır, etiketi yok. */
+export const listeDurumu = (kod: string) => (kod === "pasif" || kod === "arsiv" ? durumOzeti(kod).metin : null);
+/** Pasif ve arşiv en altta; aradaki sıra sunucunun (ada göre). */
+export const listeSirasi = (l: readonly OgrenciListeSatiri[]) => [...l].sort((a, b) => Number(!!listeDurumu(a.hesapDurumu)) - Number(!!listeDurumu(b.hesapDurumu)));
+
+export function hakOzeti(o: Pick<OgrenciListeSatiri, "kalanHak" | "hakBitisAt" | "bitenHak">, simdi: Date): { metin: string; alt: string | null; ton: HakTonu } {
+  const ton = hakTonu(o.kalanHak, o.hakBitisAt, simdi);
+  if (o.kalanHak <= 0) return { metin: "Hak yok", alt: null, ton };
+  return { metin: `${o.kalanHak} ders`, alt: o.hakBitisAt ? o.bitenHak >= o.kalanHak ? `${kisaTarihYaz(o.hakBitisAt)} günü doluyor` : `${o.bitenHak} tanesi ${kisaTarihYaz(o.hakBitisAt)} günü doluyor` : null, ton };
+}
 
 export const ILISKILER = [
   { deger: "anne", metin: "Anne" },

@@ -55,7 +55,7 @@
 .dr-eylemler { display: grid; gap: 8px; }
 .dr-ekle { display: grid; gap: 12px; }
 .dr-aday { display: block; width: 100%; text-align: left; min-height: var(--tap); padding: 8px 12px; background: transparent; border: 1px solid var(--line); border-radius: var(--rs); color: inherit; cursor: pointer; }
-.dr-aday[aria-pressed="true"] { background: var(--today); border-color: var(--accent); }
+.dr-aday[aria-pressed="true"] { background: var(--today); border-color: var(--ink); }
 
 /* ---- Öğretmen: Bugün, Program, Yoklama ---- */
 .og-sayfa { display: grid; gap: 16px; }
@@ -81,7 +81,7 @@ a.og-satir { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; ga
 .og-grup { display: inline-flex; gap: 4px; }
 .og-grup-tam { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
 .og-radyo { min-height: 52px; min-width: 52px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--rs); background: transparent; color: inherit; cursor: pointer; font: inherit; }
-.og-radyo[aria-checked="true"] { background: var(--accent); color: var(--ink); border-color: var(--accent); font-weight: 700; }
+.og-radyo[aria-checked="true"] { background: var(--fill); color: var(--on-fill); border-color: var(--fill); font-weight: 700; }
 a.ajanda-satir, a.og-satir { color: inherit; text-decoration: none; }
 a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .og-panel a, .og-siradaki a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -112,15 +112,29 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-bugun .tk-sutun-baslik { background: var(--today); border-radius: var(--rs); }
 .tk-sutun-govde { position: relative; background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% var(--saat-yuksekligi, 48px); }
 .tk-blok { position: absolute; box-sizing: border-box; display: grid; align-content: start; gap: 2px; padding: 4px 6px; text-align: left; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
-.tk-blok[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.tk-blok[aria-pressed="true"] { outline: 2px solid var(--ink); }
+/* Renk durumu söyler: kontenjan eksik sarı, kesinleşti yeşil, süren koyu, biten soluk. Metin (n/max) rengi tekrar eder. */
+.tk-blok > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-r-min_eksik, .tk-ay .tk-r-min_eksik { background: var(--p2); }
+.tk-r-kesinlesti, .tk-r-kontenjan_doldu, .tk-ay .tk-r-kesinlesti, .tk-ay .tk-r-kontenjan_doldu { background: var(--p1); }
+.tk-r-devam_ediyor, .tk-ay .tk-r-devam_ediyor { background: var(--fill); color: var(--on-fill); }
+.tk-r-iptal, .tk-ay .tk-r-iptal { background: var(--surface); }
+.tk-lejant { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--mi); }
+.tk-lejant li { display: inline-flex; align-items: center; gap: 7px; }
+.tk-lejant i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); }
 .tk-blok-taslak { border-style: dashed; background: var(--surface); }
 .tk-blok-iptal { text-decoration: line-through; opacity: 0.6; }
 .tk-blok-tamamlandi { opacity: 0.75; }
 .tk-cakisma { outline: 2px solid var(--bad, currentColor); }
 .tk-seritler { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; }
 .tk-gun { display: grid; justify-items: center; gap: 2px; min-height: var(--tap); padding: 6px 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rs); color: inherit; cursor: pointer; font: inherit; font-size: 12px; }
-.tk-gun[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
+.tk-gun[aria-pressed="true"] { background: var(--fill); color: var(--on-fill); }
+.tk-gun[aria-pressed="true"] .soluk { color: inherit; opacity: 0.8; }
 .tk-gun[aria-current="date"] { border-color: var(--ink); }
+.mobil-sayfa .tk-gezin { flex-wrap: nowrap; }
+.mobil-sayfa .tk-gezin strong { flex: 1; min-width: 0; text-align: center; font-size: 14px; }
+.mobil-sayfa .tk-gezin .dugme-ikincil { padding: 0; width: 44px; flex: none; }
+.mobil-sayfa .tk-gezin .dugme-metin { padding: 0 6px; }
 .tk-gun-baslik { position: sticky; top: 0; background: var(--bg); z-index: 1; }
 .tk-ay { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border-radius: var(--r); padding: 8px; }
 .tk-ay-ad { padding: 6px 8px; font-size: 13px; font-weight: 600; text-align: left; }
@@ -135,7 +149,7 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-ay-no:hover, .tk-ay-fazla:hover { background: var(--soft); }
 .tk-ay .tk-ay-ders { font-size: 12px; min-width: 0; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-ay .tk-blok-taslak { border-style: dashed; background: var(--surface); }
-.tk-ay-ders[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.tk-ay-ders[aria-pressed="true"] { outline: 2px solid var(--ink); }
 .tk-aym { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .tk-aym .tk-ay-ad { text-align: center; padding: 4px 0; }
 .tk-aym-gun { display: grid; justify-items: center; align-content: center; gap: 0; min-height: 48px; padding: 4px 0; background: var(--surface); border: 1px solid transparent; border-radius: 10px; color: inherit; font: inherit; cursor: pointer; }
@@ -172,3 +186,26 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .ajanda-satir .durum-sarma { align-items: flex-end; }
 .dr-iptal-onay { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dr-iptal-onay p { flex-basis: 100%; margin: 0; }
+
+/* Randevular: öğrenci seçilmeden önümüzdeki 7 günün dersleri, açılınca öğrenciler. */
+.rv-gun { display: grid; gap: 4px; }
+.rv-gun > h2 { font-size: 15px; margin: 12px 0 2px; }
+.rv-ders { border-bottom: 1px solid var(--line); }
+.rv-ders:last-child { border-bottom: 0; }
+.rv-ders summary { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; cursor: pointer; list-style: none; }
+.rv-ders summary::-webkit-details-marker { display: none; }
+.rv-ders summary > span:nth-child(2) { display: grid; min-width: 0; }
+.rv-ders time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-ders ul { list-style: none; margin: 0 0 10px; padding: 0 0 0 72px; display: grid; }
+.rv-ders ul li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); }
+.mobil-sayfa .rv-ders { background: var(--surface); border: 0; border-radius: var(--rs); padding: 0 14px; margin-bottom: 6px; }
+.mobil-sayfa .rv-ders ul { padding-left: 0; }
+
+/* Öğretmen Bugün: yoklama bloğu işlem bitene kadar durur. */
+.og-yoklama-bekliyor { background: var(--p2); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 6px; }
+.og-yoklama-bekliyor h2 { font-size: 17px; }
+.og-yoklama-bekliyor ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.og-yoklama-bekliyor a { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 48px; color: var(--ink); text-decoration: none; }
+.og-yoklama-bekliyor a > span:last-child { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.og-adlar { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 2px 0 6px; padding: 0; font-weight: 600; }
+.og-bugun-web { display: grid; gap: 16px; max-width: 860px; }

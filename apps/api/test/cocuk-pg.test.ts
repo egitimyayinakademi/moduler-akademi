@@ -113,10 +113,10 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     await sahip`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE veli_id = ${v.id} AND ogrenci_id = ${biten}`;
     const y = await istek("GET", "/cocuklarim", v.u);
     expect(y.statusCode, y.body).toBe(200);
-    expect(y.json().cocuklar).toEqual([{ id: a, ad: "Ada", randevuAlabilir: true, odemeYapabilir: true }, { id: b, ad: "Bora", randevuAlabilir: false, odemeYapabilir: true }]);
+    expect(y.json().cocuklar).toEqual([{ id: a, ad: "Ada", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0 }, { id: b, ad: "Bora", randevuAlabilir: false, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0 }]);
     expect(y.body).not.toContain("GizliSoyad");
     expect(y.body).not.toContain("dogum");
-    expect((await istek("GET", "/cocuklarim", baska.u)).json().cocuklar).toEqual([{ id: yabanci, ad: "Yabanci", randevuAlabilir: true, odemeYapabilir: true }]);
+    expect((await istek("GET", "/cocuklarim", baska.u)).json().cocuklar).toEqual([{ id: yabanci, ad: "Yabanci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0 }]);
   });
 
   it("program: kendi çocuğunun dersleri (yaklaşan/geçmiş), sabit alan kümesi; başkasının, yetişkin, biten bağlantı ve biçimsiz kimlik 404", async () => {

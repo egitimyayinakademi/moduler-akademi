@@ -8,7 +8,12 @@
 .menu-grup-baslik { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--chrome-muted); padding: 0 10px 4px; font-weight: 600; }
 .menu-baglanti { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 0 12px; border-radius: 999px; color: var(--on-chrome); text-decoration: none; }
 .menu-baglanti:hover { background: var(--chrome-raise); }
-.menu-baglanti[aria-current="page"] { background: var(--fill); color: var(--on-fill); font-weight: 600; }
+/* Açık temada --fill menü zemininin aynısıdır; seçili kalem ters renkle görünür. */
+.menu-baglanti[aria-current="page"], .menu-baglanti[aria-current="page"]:hover { background: var(--on-chrome); color: var(--chrome); font-weight: 600; }
+.menu-basliklar { display: grid; gap: 4px; }
+.menu-hesap { display: grid; }
+.menu-hesap a { display: flex; align-items: center; min-height: 36px; padding: 0 4px; border-radius: 999px; color: var(--chrome-muted); text-decoration: none; font-size: 13px; }
+.menu-hesap a:hover, .menu-hesap a[aria-current="page"] { color: var(--on-chrome); text-decoration: underline; text-underline-offset: 4px; }
 .web-menu :focus-visible { outline-color: var(--on-chrome); }
 .menu-alt { margin-top: auto; display: grid; gap: 10px; padding: 0 6px; }
 .menu-alt .kisi { display: grid; }
@@ -22,6 +27,12 @@
 .menu-cikis:disabled { opacity: 0.6; cursor: progress; }
 .web-icerik { padding: 28px 32px 48px; min-width: 0; }
 .web-icerik:focus { outline: none; }
+
+/* Yönetim bölüm sekmeleri: düz metin, etkin olanın altı çizili; kart ya da hap yok. */
+.bolum-sekmeleri { display: flex; flex-wrap: wrap; gap: 0 24px; margin: -8px 0 22px; border-bottom: 1px solid var(--line); }
+.bolum-sekmeleri a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.bolum-sekmeleri a:hover { color: var(--ink); }
+.bolum-sekmeleri a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
 
 @media (max-width: 1024px) {
   .web-kabuk { grid-template-columns: 200px minmax(0, 1fr); }

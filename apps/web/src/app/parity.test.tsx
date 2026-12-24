@@ -74,11 +74,12 @@ describe("web/mobil parity", () => {
     expect(() => defineScreen({ id: "x-ayni", baslik: "X", yol: "/x", izin: "p", web: Ayni, mobile: Ayni })).toThrow(/ayrı tasarım/);
   });
 
-  it("her rolün mobil gezinmesi 4 sekme (Menü ayrıca eklenir), web menüsü 5 grup adından biri", () => {
-    const gruplar = ["Bugün", "Program", "İnsanlar", "Para", "Sistem"];
+  it("her rolün mobil gezinmesi 4 sekme (Menü ayrıca eklenir), web menüsü bilinen grup adlarından biri", () => {
+    const kisisel = ["Bugün", "Program", "Para", "Sistem"];
+    const yonetim = ["Genel Bakış", "Takvim", "Öğrenciler", "Öğretmenler", "Finans", "Yönetim", "Hesap"];
     for (const rol of ["ogrenci", "ogretmen", "veli", "yonetici"] as const) {
       expect(MOBIL_SEKMELER[rol]).toHaveLength(4);
-      for (const g of WEB_MENU[rol]) expect(gruplar).toContain(g.baslik);
+      for (const g of WEB_MENU[rol]) expect(rol === "yonetici" ? yonetim : kisisel).toContain(g.baslik);
     }
   });
 });

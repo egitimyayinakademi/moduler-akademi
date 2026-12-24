@@ -12,6 +12,14 @@ export type DersIslemi = { tur: "yapamadim"; ders: OgretmenDersGorunumu; etkilen
 export const AKTIF = ["onay_bekliyor", "onaylandi"] as const;
 export const aktifMi = (k: OgretmenDersKaydi) => (AKTIF as readonly string[]).includes(k.durum);
 
+/** Bugünün bitmemiş ilk dersi: süren ders de "sıradaki"dir. */
+export const siradakiDers = (dersler: readonly OgretmenDersGorunumu[], sunucuSaati: string | undefined) =>
+  dersler.find((d) => d.durum === "yayinda" && Date.parse(d.bitisAt) > Date.parse(sunucuSaati ?? new Date().toISOString()));
+
+/** Yoklaması eksik ve hâlâ girilebilen dersler, en eski üstte; aynı ders iki listeden gelse de bir kez. */
+export const yoklamaBekleyenler = (dersler: readonly OgretmenDersGorunumu[]) =>
+  [...new Map(dersler.map((d) => [d.id, d])).values()].filter((d) => d.yoklamaEksik > 0 && d.eylemler.yoklamaGirilebilir).sort((a, b) => a.baslangicAt.localeCompare(b.baslangicAt));
+
 /**
  * Görünümlerin üstünde yaşar: yerleşim değişince yoklama işaretleri korunur. İşaretler yalnız bellekte ve yalnız `randevuId -> durum`
  * (ad yok, depolamaya yazılmaz); sunucuya yalnız "Dersi tamamla" ile tek idempotent istek gider (L-13). Eylem kararı sunucudandır (L-18).
@@ -28,6 +36,15 @@ function useOgretmenGunCekirdek() {
   const sorgu = mod === "bugun" ? "" : mod === "program" ? (aralik === "gun" ? `gun=${bugun}` : `hafta=${bugun}`) : `hafta=${gunEkle(bugun, -7)}`;
   const liste = useSorgu(`ogretmen/dersler?${sorgu}`, (s) => ogretmenGunApi.program(sorgu, s));
   const detay = useSorgu(dersId ? `ogretmen/dersler/${dersId}` : null, (s) => ogretmenGunApi.ayrinti(dersId!, s));
+
+  // Bugün: yoklaması bekleyen dersler bu haftadan ve geçen haftadan; ders kapanınca ya da süresi geçince düşer.
+  const acilis = mod === "bugun" && !dersId;
+  const buHafta = useSorgu(acilis ? `ogretmen/dersler?hafta=${bugun}` : null, (s) => ogretmenGunApi.program(`hafta=${bugun}`, s));
+  const gecenHafta = useSorgu(acilis ? `ogretmen/dersler?hafta=${gunEkle(bugun, -7)}` : null, (s) => ogretmenGunApi.program(`hafta=${gunEkle(bugun, -7)}`, s));
+  const siradakiId = acilis ? siradakiDers(liste.veri?.dersler ?? [], liste.veri?.sunucuSaati)?.id : undefined;
+  // Süren dersin yoklaması kendi bloğunda; burada yalnız bitmiş dersler.
+  const yoklamaBekleyen = acilis ? yoklamaBekleyenler([...(gecenHafta.veri?.dersler ?? []), ...(buHafta.veri?.dersler ?? []), ...(liste.veri?.dersler ?? [])]).filter((d) => d.id !== siradakiId) : [];
+  const siradakiKayitlar = useSorgu(siradakiId ? `ogretmen/dersler/${siradakiId}` : null, (s) => ogretmenGunApi.ayrinti(siradakiId!, s)).veri?.kayitlar.filter(aktifMi) ?? [];
 
   const [taslak, setTaslak] = useState<Record<string, YoklamaDurumu>>({});
   const [eksikGoster, setEksikGoster] = useState(false);
@@ -80,7 +97,7 @@ function useOgretmenGunCekirdek() {
   }
 
   return {
-    mod, dersId, bugun, cevrimici, aralik, aralikYaz: setAralik,
+    yoklamaBekleyen, siradakiKayitlar, mod, dersId, bugun, cevrimici, aralik, aralikYaz: setAralik,
     liste, baglantiYok: liste.baglantiYok || !cevrimici, detay, ders: detay.veri?.ders, kayitlar, aktif, eksik,
     deger, isaretle: (id: string, d: YoklamaDurumu) => { setTaslak((t) => ({ ...t, [id]: d })); setEksikGoster(false); },
     hepsiKatildi: () => { setTaslak((t) => { const y = { ...t }; for (const k of aktif) if (y[k.randevuId] === undefined && k.yoklama === null) y[k.randevuId] = "katildi"; return y; }); setEksikGoster(false); },

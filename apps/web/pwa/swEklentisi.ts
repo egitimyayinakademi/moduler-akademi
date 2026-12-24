@@ -17,7 +17,7 @@ function ortakDosyalar(dizin: string): string[] {
 
 /** Önbellek listesi yalnız derleme çıktısıdır; API yolu ya da harita dosyası giremez. Girerse derleme durur. */
 export function varlikListesi(dosyalar: readonly string[]): string[] {
-  const liste = [...new Set(dosyalar.filter((d) => !d.endsWith(".map") && d !== "/sw.js"))].sort();
+  const liste = [...new Set(dosyalar.filter((d) => !/\.(map|txt)$/.test(d) && d !== "/sw.js"))].sort();
   for (const d of liste) {
     if (API_YOLLARI.some((a) => d === a || d.startsWith(`${a}/`))) throw new Error(`Service worker listesine API yolu giremez: ${d}`);
   }

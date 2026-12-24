@@ -3,7 +3,9 @@ import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
 import { Bildirim, Bos, Dugme, Girdi, Hata, Pencere, YanPanel, Yukleniyor } from "../../../ui";
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
-import { dogumYaz, islemOzeti, SINIF_METNI } from "../model";
+import { useArama } from "../../aranacak/hooks";
+import { AramaPenceresi } from "../../aranacak/web/Aranacaklar";
+import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
 import type { OgrenciSatiri } from "../api";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
@@ -157,6 +159,7 @@ export function OgrencilerWeb() {
   const o = useOgrenciler();
   const { id } = useParams();
   const git = useNavigate();
+  const arama = useArama();
 
   if (id) {
     return (
@@ -169,12 +172,13 @@ export function OgrencilerWeb() {
   }
 
   const liste = o.liste.veri;
+  const simdi = new Date();
+  const odemeVar = !!liste?.some((t) => (t.bekleyenOdeme ?? 0) > 0);
   return (
     <div className="o-sayfa" data-yerlesim="web">
       <header className="ow-ust">
         <div>
           <h1>Öğrenciler</h1>
-          <p className="soluk">Kayıt randevu ya da ödeme demek değildir.</p>
         </div>
         {o.duzenlenebilir && <Dugme disabled={!o.cevrimici} onClick={o.ekleAc}>Öğrenci ekle</Dugme>}
       </header>
@@ -189,26 +193,31 @@ export function OgrencilerWeb() {
             ? <p className="soluk">&lsquo;{o.arama.trim()}&rsquo; ile eşleşen öğrenci yok.</p>
             : <Bos baslik="Henüz öğrenci yok">İlk kaydı açın.</Bos>)}
           {!!liste?.length && (
-            <table className="o-tablo">
-              <caption className="sr-only">Öğrenciler, yaş sınıfları ve durumları</caption>
+            <table className="o-tablo og-tablo">
+              <caption className="sr-only">Öğrenciler, kalan ders hakları ve bekleyen ödemeleri</caption>
               <thead>
-                <tr><th scope="col">Ad</th><th scope="col">Yaş sınıfı</th><th scope="col">Yaklaşan ders</th><th scope="col">Durum</th></tr>
+                <tr><th scope="col">Ad</th><th scope="col">Kalan hak</th>{odemeVar && <th scope="col">Bekleyen ödeme</th>}{o.duzenlenebilir && <th scope="col"><span className="sr-only">İletişim</span></th>}</tr>
               </thead>
               <tbody>
-                {liste.map((t) => (
-                  <tr key={t.id}>
-                    <td><Link to={`/ogrenciler/${t.id}`} className="satir-dugme o-satir">{t.adSoyad}</Link></td>
-                    <td>{SINIF_METNI[t.yasSinifi]}</td>
-                    <td>{t.yaklasanDers ? kisaTarihYaz(t.yaklasanDers) : "—"}</td>
-                    <td><DurumRozeti kod={t.hesapDurumu} /></td>
-                  </tr>
-                ))}
+                {listeSirasi(liste).map((t) => {
+                  const durum = listeDurumu(t.hesapDurumu);
+                  const hak = hakOzeti(t, simdi);
+                  return (
+                    <tr key={t.id}>
+                      <td><Link to={`/ogrenciler/${t.id}`} className="satir-dugme o-satir">{t.adSoyad}</Link>{durum && <span className="soluk og-durum">{durum}</span>}</td>
+                      <td>{durum ? <span className="soluk">{hak.metin}</span> : <><span className={`og-hak og-hak-${hak.ton}`}>{hak.metin}</span>{hak.alt && <span className="soluk og-son">{hak.alt}</span>}</>}</td>
+                      {odemeVar && <td>{t.bekleyenOdeme ? <Link to="/finans" className="gn-eylem">{t.bekleyenOdeme} ödeme</Link> : ""}</td>}
+                      {o.duzenlenebilir && <td className="og-ara-hucre"><Dugme tur="metin" onClick={() => void arama.ac({ ogrenciId: t.id, ad: t.adSoyad })}>Ara<span className="sr-only">: {t.adSoyad}</span></Dugme></td>}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
         </section>
         <FormPaneli />
       </div>
+      <AramaPenceresi a={arama} />
       <Katmanlar />
     </div>
   );

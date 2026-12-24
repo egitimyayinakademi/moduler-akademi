@@ -1,0 +1,22 @@
+/* Aranacaklar ve paket isteği. Yalnız tokens.css jetonları. */
+.ar-numara { font-size: 24px; font-variant-numeric: tabular-nums; }
+.ar-baglar { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-baglar-tam { display: grid; }
+.ar-neden { justify-self: start; }
+.ar-hak_bitti::before, .ar-sure_doluyor::before, .ar-derse_gelmiyor::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 9px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.ar-hak_bitti::before { background: var(--p3); }
+.ar-sure_doluyor::before { background: var(--p2); }
+.ar-derse_gelmiyor::before { background: var(--p4); }
+.ar-geri { background: var(--soft); border-radius: var(--rs); padding: 8px 14px; }
+.ar-geri button { background: transparent; border: 0; min-height: 32px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ar-iste { display: grid; gap: 8px; justify-items: start; }
+.ar-iste > .dugme-tam { justify-self: stretch; }
+.ar-istendi { background: var(--p1); border-radius: var(--rs); padding: 10px 14px; margin: 0; }
+.hb-blok { border-radius: var(--r); padding: 18px 20px; display: grid; gap: 8px; align-content: start; }
+.hb-ok { background: var(--p1); }
+.hb-uyari { background: var(--p2); }
+.hb-sorun { background: var(--p3); }
+.hb-blok p { margin: 0; }
+.hb-sayi strong { font-size: 44px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hb-sayi span { margin-left: 6px; font-size: 17px; font-weight: 600; }
+.hb-blok .ar-istendi { background: transparent; padding: 0; font-weight: 600; }

@@ -1,0 +1,50 @@
+/* Genel Bakış. Üç blok, iç çerçeve yok; renk anlam taşır: koyu = gün, sarı = bekleyen iş, beyaz = aranacaklar. */
+.gb-sayfa { display: grid; gap: 18px; max-width: 1240px; }
+.gb-izgara { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.gb-blok { border-radius: var(--r); padding: 20px 22px; background: var(--surface); display: grid; gap: 12px; align-content: start; min-width: 0; }
+.gb-blok > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gb-blok h2 { font-size: 18px; }
+.gb-blok ul, .gb-blok ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.gb-bugun { background: var(--chrome); color: var(--on-chrome); }
+.gb-bugun a { color: inherit; text-underline-offset: 3px; }
+.gb-bugun :focus-visible { outline-color: var(--on-chrome); }
+.gb-bugun li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 9px 12px; margin: 0 -12px; border-radius: var(--rs); }
+.gb-bugun li > span:nth-child(2) { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.gb-bugun li > span:nth-child(2) > span, .gb-dolu { color: var(--chrome-muted); font-size: 13px; }
+.gb-bugun time { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gb-dolu { font-variant-numeric: tabular-nums; }
+.gb-bugun .gb-siradaki { background: var(--chrome-raise); }
+.gb-bugun .gb-bitti time, .gb-bugun .gb-bitti strong { color: var(--chrome-muted); font-weight: 500; }
+.gb-is { background: var(--p2); }
+.gb-is-yok { background: var(--p1); }
+.gb-is li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--tap); padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.gb-is li:last-child { border-bottom: 0; }
+.gb-is .soluk { color: var(--mi); }
+.gb-is button.gn-eylem { background: transparent; border: 0; padding: 0; cursor: pointer; min-height: var(--tap); }
+.gb-iki { display: flex; gap: 14px; align-items: center; }
+.gb-sorun > span:first-child { font-weight: 600; color: var(--bad); }
+.gb-aranacak { grid-column: 1 / -1; }
+.gb-aranacak li { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr) auto auto; gap: 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.gb-aranacak li:last-child { border-bottom: 0; }
+.gb-aranacak li > a { font-weight: 600; color: var(--ink); text-decoration: none; }
+.gb-aranacak li > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1024px) {
+  .gb-izgara { grid-template-columns: minmax(0, 1fr); }
+  .gb-aranacak li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .gb-aranacak .ar-neden { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Mobil */
+.gnm-sayfa section { display: grid; gap: 8px; }
+.gnm-sayfa section h2 { font-size: 17px; margin-top: 6px; }
+.gnm-sayfa ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gnm-bugun { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 18px; border-radius: var(--rs); background: var(--chrome); color: var(--on-chrome); text-decoration: none; }
+.gnm-bugun > span:first-child { display: grid; }
+.gnm-bugun span > span { color: var(--chrome-muted); }
+.gnm-isler li > a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: var(--rs); background: var(--p2); color: var(--ink); text-decoration: none; }
+.gnm-isler .gnm-istek { display: grid; grid-template-columns: minmax(0, 1fr) auto; background: var(--p2); border-radius: var(--rs); }
+.gnm-istek button { min-height: 56px; min-width: 64px; padding: 0 14px; border: 0; background: transparent; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gnm-isler .gnm-sorun > a { background: var(--p3); }
+.gnm-aranacak li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px 10px 16px; border: 0; border-radius: var(--rs); background: var(--surface); text-align: left; cursor: pointer; }
+.gnm-aranacak li button > span:first-child { display: grid; min-width: 0; }
+.gnm-ara { flex: none; display: inline-flex; align-items: center; min-height: 34px; padding: 0 16px; border-radius: 999px; background: var(--fill); color: var(--on-fill); font-weight: 600; }

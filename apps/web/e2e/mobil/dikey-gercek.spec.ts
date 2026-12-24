@@ -74,11 +74,11 @@ test.describe("mobil: dikey dilim (gerçek API)", () => {
 
   });
 
-  test("öğretmen: Bugün'de eksik yoklama satırı, ad altında 3 düğme, sabit çubuk, tamamla", async ({ browser }, info) => {
+  test("öğretmen: Bugün'de süren dersten yoklama, ad altında 3 düğme, sabit çubuk, tamamla", async ({ browser }, info) => {
     const t = await dikeyTohum();
     const ogrt = await oturumAc(browser, info, t.ogretmen, "/bugun");
-    await expect(ogrt.getByText("1 dersin yoklaması eksik.")).toBeVisible();
-    await ogrt.getByRole("link", { name: new RegExp(t.kursY) }).tap();
+    const blok = ogrt.locator("section, article").filter({ hasText: t.kursY }).filter({ has: ogrt.getByRole("link", { name: "Yoklama gir" }) }).last();
+    await blok.getByRole("link", { name: "Yoklama gir" }).tap();
     for (const ad of t.yoklamaOgrencileri) await expect(ogrt.getByText(ad)).toBeVisible();
     await expect(ogrt.getByRole("button", { name: /Dersi tamamla · 2 kaldı/ })).toBeVisible();
 

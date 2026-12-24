@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -146,15 +146,14 @@ describe("Genel Bakış iş listesi", () => {
     { tur: "min_alti", oturumId: "d2", kursAd: "Matematik", ogretmenAd: "Mert", ...at(2000), durum: "yayinda", sayi: 3, min: 5, sureGecti: null, olayAt: null },
     { tur: "yapamadi", oturumId: "d3", kursAd: "Kimya", ogretmenAd: "Ayşe Hoca", ...at(-1500), durum: "iptal", sayi: 4, min: null, sureGecti: null, olayAt: iso(-20) },
   ];
-  it("web: türe göre başlıklı gruplar, metin ve tek eylem; hesap kalemi; kişi verisi yok", async () => {
+  it("web: bekleyen işler tek blokta, metin ve tek eylem; hesap kalemi; iletişim verisi yok", async () => {
     sunucu({ isler, hesaplar: [{ tur: "on_sekize_giriyor", ogrenciId: "s1", adSoyad: "Can Bal", kalanGun: 10 }] });
     acG(GenelWeb);
-    const yoklama = await screen.findByRole("region", { name: "Yoklaması eksik" });
-    expect(yoklama).toHaveTextContent("Fizik");
-    expect(yoklama).toHaveTextContent("Öğretmenin süresi doldu.");
-    expect(screen.getByRole("region", { name: "Min altı" })).toHaveTextContent("Min 5, 3 kayıt.");
-    expect(screen.getByRole("region", { name: "Öğretmen dersi yapamadı" })).toHaveTextContent("Ayşe Hoca dersi yapamadı");
-    const hesap = screen.getByRole("region", { name: "Hesap" });
+    const isler_ = await screen.findByRole("region", { name: "Bekleyen işler" });
+    expect(await within(isler_).findByText(/Fizik/)).toHaveTextContent("Öğretmenin süresi doldu.");
+    expect(isler_).toHaveTextContent("Min 5, 3 kayıt.");
+    expect(isler_).toHaveTextContent("Ayşe Hoca dersi yapamadı");
+    const hesap = (await within(isler_).findByText(/Can Bal/)).closest("li")!;
     expect(hesap).toHaveTextContent("Can Bal: 10 gün sonra 18 yaşına giriyor");
     expect(within(hesap).getByRole("link", { name: "Kaydı aç" })).toHaveAttribute("href", "/ogrenciler/s1");
     expect(document.body.textContent).not.toMatch(/@|\+90/);
@@ -166,13 +165,13 @@ describe("Genel Bakış iş listesi", () => {
     expect(await screen.findByText("Bekleyen iş yok.")).toBeInTheDocument();
   });
 
-  it("mobil: kartlar, aynı türden çok kart varsa ilk 3 + Tümü (N)", async () => {
+  it("mobil: satırlar, aynı türden çok kart varsa ilk 3 + Tümü (N)", async () => {
     const cok = Array.from({ length: 5 }, (_, i) => ({ tur: "min_alti", oturumId: `m${i}`, kursAd: `K${i}`, ogretmenAd: "x", ...at(2000 + i), durum: "yayinda", sayi: 1, min: 3, sureGecti: null, olayAt: null }));
     sunucu({ isler: cok });
     acG(GenelMobil);
-    const bolum = await screen.findByRole("region", { name: "Min altı" });
-    expect(within(bolum).getAllByRole("link")).toHaveLength(3);
-    await userEvent.click(within(bolum).getByRole("button", { name: "Tümü (5)" }));
+    const bolum = await screen.findByRole("region", { name: "Bekleyen işler" });
+    await waitFor(() => expect(within(bolum).getAllByRole("link")).toHaveLength(3));
+    await userEvent.click(within(bolum).getByRole("button", { name: "Min altı: tümü (5)" }));
     expect(within(bolum).getAllByRole("link")).toHaveLength(5);
   });
 });

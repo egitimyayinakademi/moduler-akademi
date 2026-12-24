@@ -2,10 +2,12 @@ import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
-import { AdimKabugu, AjandaListesi, AltSayfa, Bildirim, Bos, Dugme, Etiket, Fab, Girdi, Hata, Yukleniyor } from "../../../ui";
+import { AdimKabugu, AltSayfa, Bildirim, Bos, Dugme, Fab, Girdi, Hata, Yukleniyor } from "../../../ui";
 import type { OgrenciSatiri } from "../api";
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
-import { dogumYaz, durumOzeti, islemOzeti, SINIF_METNI } from "../model";
+import { useArama } from "../../aranacak/hooks";
+import { AramaSayfasi } from "../../aranacak/mobile/Aranacaklar";
+import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
 /** Tam ekran iki adım: 1 Kişi, 2 Veli ve hesap (veli, KVKK, kayıt). Geri tuşu önceki adıma döner, form durur. */
@@ -159,21 +161,16 @@ function Detay({ id }: { id: string }) {
   );
 }
 
-const GRUPLAR = [
-  { baslik: "Aktif", durumlar: ["aktif"] },
-  { baslik: "Girişsiz profil", durumlar: ["girissiz"] },
-  { baslik: "Pasif ve arşiv", durumlar: ["pasif", "arsiv"] },
-] as const;
-
 /**
- * MOBİL: arama öne; satır: ad, yaş sınıfı, durum. Satır tam ekran ayrıntıya gider. Ekleme `Fab` → `AdimKabugu` 2 adım.
+ * MOBİL: arama öne; satır: ad, kalan hak ve son gün, varsa bekleyen ödeme; sağda "Ara". Satır tam ekran ayrıntıya gider. Ekleme `Fab` → `AdimKabugu` 2 adım.
  * Web görünümüyle düzen paylaşmaz; `useOgrenciler` çekirdeğini paylaşır.
  */
 export function OgrencilerMobil() {
   const o = useOgrenciler();
   const { id } = useParams();
   const git = useNavigate();
-  const adimAcik = o.panel !== null || o.akis.adim !== null || !!o.davet.davet;
+  const arama = useArama();
+  const adimAcik = o.panel !== null || o.akis.adim !== null || !!o.davet.davet || !!arama.kisi;
   const baslik = useRef<HTMLDivElement>(null);
   useEffect(() => {
     baslik.current?.scrollIntoView?.({ block: "start" });
@@ -189,18 +186,7 @@ export function OgrencilerMobil() {
     );
   }
 
-  const liste = o.liste.veri ?? [];
-  const gruplar = GRUPLAR.map((g) => ({
-    baslik: g.baslik,
-    ogeler: liste.filter((t) => (g.durumlar as readonly string[]).includes(t.hesapDurumu)).map((t) => ({
-      id: t.id,
-      baslik: t.adSoyad,
-      alt: SINIF_METNI[t.yasSinifi],
-      yol: `/ogrenciler/${t.id}`,
-      sag: <Etiket ton={durumOzeti(t.hesapDurumu).ton}>{durumOzeti(t.hesapDurumu).metin}</Etiket>,
-    })),
-  }));
-
+  const simdi = new Date();
   return (
     <div className="mobil-sayfa o-sayfa om-liste" data-yerlesim="mobile" ref={baslik}>
       <header className="mobil-baslik"><h1>Öğrenciler</h1></header>
@@ -212,8 +198,25 @@ export function OgrencilerMobil() {
       {o.liste.veri?.length === 0 && (o.arama.trim()
         ? <p className="soluk">&lsquo;{o.arama.trim()}&rsquo; ile eşleşen öğrenci yok.</p>
         : <Bos baslik="Henüz öğrenci yok">İlk kaydı açın.</Bos>)}
-      <AjandaListesi gruplar={gruplar} />
+      <ul className="om-satirlar">
+        {listeSirasi(o.liste.veri ?? []).map((t) => {
+          const durum = listeDurumu(t.hesapDurumu);
+          const hak = hakOzeti(t, simdi);
+          const odeme = t.bekleyenOdeme ? `${t.bekleyenOdeme} ödeme bekliyor` : null;
+          return (
+            <li key={t.id}>
+              <Link to={`/ogrenciler/${t.id}`}>
+                <strong>{t.adSoyad}</strong>
+                <span className="om-hak">{durum ? <span className="soluk">{durum}</span> : <><span className={`og-hak og-hak-${hak.ton}`}>{hak.metin}</span>{hak.alt && <span className="soluk">{hak.alt}</span>}</>}</span>
+                {odeme && <span className="soluk">{odeme}</span>}
+              </Link>
+              {o.duzenlenebilir && <button type="button" onClick={() => void arama.ac({ ogrenciId: t.id, ad: t.adSoyad })}>Ara<span className="sr-only">: {t.adSoyad}</span></button>}
+            </li>
+          );
+        })}
+      </ul>
       {o.duzenlenebilir && !adimAcik && <Fab disabled={!o.cevrimici} onClick={o.ekleAc}>Öğrenci ekle</Fab>}
+      <AramaSayfasi a={arama} />
       <Katmanlar />
     </div>
   );

@@ -15,6 +15,10 @@ export const FILTRE_YOK = "Bu filtreye uyan ders yok.";
 export const aralikBasligi = (odak: string, gorunum: Gorunum, gunler?: string[]) =>
   gorunum === "ay" ? ayBicimi.format(new Date(`${odak}T12:00:00Z`)) : gorunum === "gun" ? gunYaz(`${odak}T09:00:00+03:00`) : gunler && gunler.length > 0 ? `${gunYaz(`${gunler[0]}T09:00:00+03:00`)} - ${gunYaz(`${gunler.at(-1)}T09:00:00+03:00`)}` : odak;
 
+/** Blok rengi: bitmiş ama tamamlanmamış ders yoklama bekler, yeşil kalmaz. */
+export const renkDurumu = (o: OturumGorunumu, simdi = Date.now()) =>
+  o.durum === "yayinda" && Date.parse(o.bitisAt) <= simdi && o.randevuSayisi > 0 ? "min_eksik" : gosterimDurumu(o, simdi);
+
 export function Durum({ o }: { o: OturumGorunumu }) {
   return <DersDurumu durum={gosterimDurumu(o)} planDegisti={!!o.planDegistiAt && o.durum !== "iptal"} />;
 }

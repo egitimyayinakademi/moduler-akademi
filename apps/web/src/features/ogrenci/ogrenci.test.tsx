@@ -19,7 +19,7 @@ const yanit = (status: number, govde?: unknown) => new Response(govde === undefi
 const yil = Number(bugunTR().slice(0, 4));
 const dogumYas = (yas: number) => `${yil - yas}-01-01`;
 
-const satir = (ek: Record<string, unknown> = {}) => ({ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", hesapDurumu: "aktif", yaklasanDers: null, ...ek });
+const satir = (ek: Record<string, unknown> = {}) => ({ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", hesapDurumu: "aktif", yaklasanDers: null, kalanHak: 6, hakBitisAt: null, bitenHak: 0, bekleyenOdeme: null, ...ek });
 const ayrinti = (ek: Record<string, unknown> = {}) => ({
   ...satir(), dogumTarihi: null, eposta: "deniz@ornek.test", telefon: null, kvkkOnayTarihi: "2026-11-01", davetBekliyor: false,
   veliler: [{ veliId: "v1", adSoyad: "Ayşe Kaya", iliski: "anne", birincil: true }, { veliId: "v2", adSoyad: "Ali Kaya", iliski: "baba", birincil: false }],
@@ -27,7 +27,7 @@ const ayrinti = (ek: Record<string, unknown> = {}) => ({
 });
 
 function sahteSunucu(ek: { isKalemleri?: unknown[]; yazma?: (yol: string, g: Record<string, unknown>) => { status: number; govde?: unknown } | null; ayrinti?: Record<string, unknown>; numaraAcilabilir?: boolean; telefonYok?: boolean } = {}) {
-  const liste = [satir(), satir({ id: "s2", adSoyad: "Mert Çelik", yasSinifi: "yas_18_ustu" })];
+  const liste = [satir({ id: "s0", adSoyad: "Ahmet Pasif", hesapDurumu: "pasif", kalanHak: 0 }), satir(), satir({ id: "s2", adSoyad: "Mert Çelik", yasSinifi: "yas_18_ustu", kalanHak: 0, bekleyenOdeme: 1 })];
   const yazmalar: Array<{ yol: string; g: Record<string, unknown> }> = [];
   const okumalar: string[] = [];
   const f = vi.fn(async (yol: string, s: RequestInit = {}) => {
@@ -119,12 +119,16 @@ describe("öğrenci kayıt modeli (yaş sınıfına göre, karar 19)", () => {
 });
 
 describe("Öğrenciler web", () => {
-  it("liste: ad, yaş sınıfı, yaklaşan ders, durum; telefon ve e-posta listede yok", async () => {
+  it("liste: ad, kalan hak, bekleyen ödeme; yalnız istisna durum yazılır, pasif en altta; telefon ve e-posta listede yok", async () => {
     sahteSunucu();
     ac(OgrencilerWeb, DESTEK);
     const tablo = await screen.findByRole("table");
     expect(within(tablo).getByText("Deniz Kaya")).toBeInTheDocument();
-    expect(within(tablo).getByText("13-17 yaş")).toBeInTheDocument();
+    const satirlar = within(tablo).getAllByRole("row").slice(1).map((r) => r.textContent);
+    expect(satirlar[0]).toContain("6 ders");
+    expect(satirlar[1]).toMatch(/Mert Çelik.*Hak yok.*1 ödeme/);
+    expect(satirlar[2]).toMatch(/Ahmet Pasif.*Pasif/);
+    expect(tablo.textContent).not.toContain("Aktif");
     expect(tablo.textContent).not.toMatch(/@|\+90/);
   });
 

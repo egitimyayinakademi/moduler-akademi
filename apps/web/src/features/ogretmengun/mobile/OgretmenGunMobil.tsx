@@ -5,8 +5,8 @@ import { gunlereBol } from "../../randevu/model";
 import { DerseKatil } from "../../baglanti";
 import { DersKaydi } from "../../kayit";
 import { DersOdevi } from "../../odev/DersOdevi";
-import { useOgretmenGun, type Mod } from "../hooks";
-import { BAGLANTI_YOK, BOS_BUGUN, EksikBandi, EylemEtiketi, SonucBildirimi, TamamlaOzeti, YoklamaKapali, YoklamaListesi, gun, islemOzeti, siradakiDers, zaman } from "../ortak";
+import { siradakiDers, useOgretmenGun, type Mod } from "../hooks";
+import { BAGLANTI_YOK, BOS_BUGUN, EylemEtiketi, SonucBildirimi, TamamlaOzeti, SiradakiAdlar, YoklamaBekleyenler, YoklamaKapali, YoklamaListesi, gun, islemOzeti, zaman } from "../ortak";
 
 const BASLIK: Record<Mod, string> = { bugun: "Bugün", program: "Program", gecmis: "Geçmiş dersler" };
 
@@ -50,7 +50,7 @@ function Detay() {
 }
 
 /**
- * MOBİL: Bugün açılışta: eksik yoklama amber satır, sıradaki ders ve satırlar (satırda tek eylem). Program: Gün/Hafta ajanda. Yoklama: ad altında 3 eşit düğme,
+ * MOBİL: Bugün açılışta: yoklaması bekleyenler sarı blok, sıradaki ders ve satırlar (satırda tek eylem). Program: Gün/Hafta ajanda. Yoklama: ad altında 3 eşit düğme,
  * `SabitAltCubuk` "Dersi tamamla" + kalan. Web görünümüyle düzen paylaşmaz; `useOgretmenGun` çekirdeğini paylaşır.
  */
 export function OgretmenGunMobil() {
@@ -58,7 +58,8 @@ export function OgretmenGunMobil() {
   if (o.dersId) return <Detay />;
   const dersler = o.liste.veri?.dersler ?? [];
   const siradaki = o.mod === "bugun" ? siradakiDers(dersler, o.liste.veri?.sunucuSaati) : undefined;
-  const gruplar = gunlereBol(dersler, (d) => d.baslangicAt, new Date(o.liste.veri?.sunucuSaati ?? Date.now()));
+  // Sıradaki ders blokta; aşağıda bir daha yazılmaz.
+  const gruplar = gunlereBol(dersler.filter((d) => d.id !== siradaki?.id), (d) => d.baslangicAt, new Date(o.liste.veri?.sunucuSaati ?? Date.now()));
   return (
     <div className="mobil-sayfa og-sayfa" data-yerlesim="mobile">
       <header className="mobil-baslik"><h1>{BASLIK[o.mod]}</h1></header>
@@ -66,20 +67,23 @@ export function OgretmenGunMobil() {
       {o.mod === "program" && <p className="soluk">Saatlerinizi yönetim planlar. Değişiklik için akademiyle görüşün.</p>}
       {o.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
       <SonucBildirimi />
-      {o.mod === "bugun" && <EksikBandi dersler={dersler} />}
+      {o.mod === "bugun" && <YoklamaBekleyenler />}
       {o.liste.yukleniyor && <Yukleniyor />}
       {!o.liste.veri && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
       {o.liste.veri && dersler.length === 0 && <Bos baslik={o.mod === "bugun" ? BOS_BUGUN : "Bu aralıkta dersiniz yok."}>{o.mod === "bugun" ? <Link to="/program">Programıma git</Link> : ""}</Bos>}
-      {siradaki?.eylemler.derseGir && (
+      {siradaki && (
         <section className="og-siradaki" aria-label="Sıradaki ders">
           <span className="soluk">Sıradaki ders</span>
-          <strong>{zaman(siradaki)} · {siradaki.kursAd}</strong>
-          <DerseKatil key={siradaki.id} yol={`/ogretmen/dersler/${encodeURIComponent(siradaki.id)}/baglanti`} acilisAt={null} bitisAt={siradaki.bitisAt} metin="Derse gir" tam />
+          <strong className="an-saat">{zaman(siradaki)}</strong>
+          <span><strong>{siradaki.kursAd}</strong> · {siradaki.kayitSayisi} öğrenci</span>
+          <SiradakiAdlar />
+          {EylemEtiketi({ d: siradaki }) && <Link className="dugme dugme-tam" to={`/bugun/${siradaki.id}`}>Yoklama gir</Link>}
+          {siradaki.eylemler.derseGir && <DerseKatil key={siradaki.id} yol={`/ogretmen/dersler/${encodeURIComponent(siradaki.id)}/baglanti`} acilisAt={null} bitisAt={siradaki.bitisAt} metin="Derse gir" tam />}
         </section>
       )}
       {gruplar.map((g) => (
         <section key={g.anahtar} className="ajanda-gun" aria-label={g.baslik}>
-          {o.mod !== "bugun" && <h2>{g.baslik}</h2>}
+          <h2>{o.mod === "bugun" ? "Günün diğer dersleri" : g.baslik}</h2>
           <ul>
             {g.ogeler.map((d) => (
               <li key={d.id}>

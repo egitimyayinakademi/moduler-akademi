@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { AydinlatmaBildirimi } from "../features/yasal/ortak";
-import { MENU_YOLU, mobilSekmeleri, webMenusu, yolEslesir, type MenuOgesi } from "./navigasyon";
+import { basliklar, bolumSekmeleri, MENU_YOLU, mobilSekmeleri, webMenusu, yolEslesir, type MenuOgesi } from "./navigasyon";
 import { HESAP_TURU_ADI, useCikis, useOturum } from "./oturum";
 import { Simge } from "./Simge";
 import { TemaSecici } from "./tema";
@@ -20,6 +20,7 @@ export function Kabuk() {
       {web && <WebMenu />}
       <main id="icerik" className={web ? "web-icerik" : "mobil-icerik"} tabIndex={-1}>
         {(hesapTuru === "ogrenci" || hesapTuru === "veli") && <AydinlatmaBildirimi tam={!web} />}
+        {web && <BolumSekmeleri />}
         <Outlet />
       </main>
       {!web && <MobilGezinme />}
@@ -27,13 +28,50 @@ export function Kabuk() {
   );
 }
 
+/** Yönetim: bölümün diğer ekranları. Web'e özgü; telefonda aynı bölümler Menü sayfasında listelenir. */
+function BolumSekmeleri() {
+  const kullanici = useOturum();
+  const { pathname } = useLocation();
+  const bolum = bolumSekmeleri(kullanici, pathname);
+  if (!bolum) return null;
+  return (
+    <nav className="bolum-sekmeleri" aria-label={`${bolum.baslik} bölümü`}>
+      {bolum.ogeler.map((oge) => <NavLink key={oge.id} to={oge.yol}>{oge.baslik}</NavLink>)}
+    </nav>
+  );
+}
+
+/** Yönetim: altı başlık; bağlantı, bölümün kişiye açık ilk ekranına gider. Tek ekran açıksa onun adı yazar. */
+function YonetimBasliklari() {
+  const kullanici = useOturum();
+  const { pathname } = useLocation();
+  return (
+    <ul className="menu-basliklar">
+      {basliklar(kullanici).map((g) => {
+        const ilk = g.ogeler[0]!;
+        const etkin = g.ogeler.some((oge) => yolEslesir(pathname, oge.yol));
+        return (
+          <li key={g.baslik}>
+            <Link to={ilk.yol} className="menu-baglanti" aria-current={etkin ? "page" : undefined}>
+              <Simge ad={ilk.simge} />
+              <span>{g.ogeler.length === 1 ? ilk.baslik : g.baslik}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function WebMenu() {
   const kullanici = useOturum();
+  const yonetim = kullanici.hesapTuru === "yonetici";
+  const hesap = yonetim ? webMenusu(kullanici).find((g) => g.baslik === "Hesap")?.ogeler ?? [] : [];
   const { cikisYap, mesgul, hata } = useCikis();
   return (
     <nav className="web-menu" aria-label="Ana menü">
       <div className="marka">Akademi</div>
-      {webMenusu(kullanici).map((grup) => (
+      {yonetim ? <YonetimBasliklari /> : webMenusu(kullanici).map((grup) => (
         <div className="menu-grubu" key={grup.baslik}>
           <h2 className="menu-grup-baslik">{grup.baslik}</h2>
           <ul>
@@ -49,6 +87,7 @@ function WebMenu() {
         </div>
       ))}
       <div className="menu-alt">
+        {hesap.length > 0 && <ul className="menu-hesap">{hesap.map((oge) => <li key={oge.id}><NavLink to={oge.yol}>{oge.baslik}</NavLink></li>)}</ul>}
         <div className="kisi">
           <strong>{kullanici.adSoyad}</strong>
           <span>{HESAP_TURU_ADI[kullanici.hesapTuru]}</span>

@@ -5,6 +5,7 @@ import { PgRaporDeposu } from "./pg-rapor";
 import { PgCocukDeposu } from "./pg-cocuk";
 import { PgYasalDeposu } from "./pg-yasal";
 import { PgOdevDeposu } from "./pg-odev";
+import { PgAranacaklarDeposu } from "./pg-aranacaklar";
 import { PgBeklemeDeposu } from "./pg-bekleme";
 import { PgDuyuruDeposu } from "./pg-duyuru";
 import { PgAyarDeposu } from "./pg-ayar";
@@ -62,6 +63,7 @@ export function pgDepolari(sql: Sql, sec: DepoSecenekleri = {}): Depolar {
     odev: new PgOdevDeposu(),
     bekleme: new PgBeklemeDeposu(),
     duyuru: new PgDuyuruDeposu(),
+    aranacaklar: new PgAranacaklarDeposu(),
     dekontDosya: new YerelDekontDeposu(sec.dekontDizin),
   };
 }

@@ -1,7 +1,7 @@
 import { HassasAkis } from "../../../app/hassasIslem";
 import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { useRandevular } from "../hooks";
-import { BOS_METNI, Durum, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
+import { BOS_METNI, Durum, HaftaRandevulari, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
 
 /** WEB: öğrenci ara, sonra Yaklaşan/Geçmiş tablosu (Ders, Zaman, Öğretmen, Durum); süre içi randevuda "Randevuyu iptal et". İstisna sonraki dilim. */
 export function RandevularWeb() {
@@ -17,6 +17,7 @@ export function RandevularWeb() {
       <Sonuc />
       <section className="rw-liste" aria-label="Randevu listesi">
         <OgrenciArama />
+        <HaftaRandevulari />
         {o.ogrenci && o.liste.yukleniyor && <Yukleniyor />}
         {o.ogrenci && !liste && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
         {liste?.length === 0 && <Bos baslik={BOS_METNI}>{""}</Bos>}

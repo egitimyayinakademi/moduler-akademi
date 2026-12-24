@@ -14,7 +14,7 @@ const hata = (): never => { throw new ApiHata("BILINMEYEN"); };
 
 /** Biçim dışı yanıt hata sayılır (yanlış çocuğun ya da yanlış tutarın gösterilmesinden iyidir). Sözleşme: apps/api/src/rota/cocuk.ts. */
 export function cocuklarCoz(y: unknown): CocukListesi {
-  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata(), randevuAlabilir: c.randevuAlabilir === true, odemeYapabilir: c.odemeYapabilir === true })) };
+  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata(), randevuAlabilir: c.randevuAlabilir === true, odemeYapabilir: c.odemeYapabilir === true, kalanHak: sayi(c.kalanHak) ? c.kalanHak : hata(), hakBitisAt: metin(c.hakBitisAt) ? c.hakBitisAt : null, bitenHak: sayi(c.bitenHak) ? c.bitenHak : hata() })) };
 }
 
 export function programCoz(y: unknown): CocukProgrami {
