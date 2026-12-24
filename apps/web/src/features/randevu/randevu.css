@@ -114,7 +114,7 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-blok { position: absolute; box-sizing: border-box; display: grid; align-content: start; gap: 2px; padding: 4px 6px; text-align: left; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
 .tk-blok[aria-pressed="true"] { outline: 2px solid var(--ink); }
 /* Renk durumu söyler: kontenjan eksik sarı, kesinleşti yeşil, süren koyu, biten soluk. Metin (n/max) rengi tekrar eder. */
-.tk-blok > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-blok > strong, .tk-blok > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-r-min_eksik, .tk-ay .tk-r-min_eksik { background: var(--p2); }
 .tk-r-kesinlesti, .tk-r-kontenjan_doldu, .tk-ay .tk-r-kesinlesti, .tk-ay .tk-r-kontenjan_doldu { background: var(--p1); }
 .tk-r-devam_ediyor, .tk-ay .tk-r-devam_ediyor { background: var(--fill); color: var(--on-fill); }
@@ -155,7 +155,26 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .tk-aym-gun { display: grid; justify-items: center; align-content: center; gap: 0; min-height: 48px; padding: 4px 0; background: var(--surface); border: 1px solid transparent; border-radius: 10px; color: inherit; font: inherit; cursor: pointer; }
 .tk-aym-gun .soluk { font-size: 11px; min-height: 14px; }
 .tk-aym-gun[aria-current="date"] { border-color: var(--ink); }
-.tk-ayrinti { display: grid; gap: 10px; }
+/* Boş yere dokunup ders ekleme (kararlar/21) */
+.tk-sutun-baslik { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.tk-sutun-ad { display: grid; min-width: 0; }
+.tk-sutun-ad > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-arti { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 17px; line-height: 1; cursor: pointer; }
+.tk-arti:hover { background: var(--fill); color: var(--on-fill); }
+.sh-ogretmen-ekle { justify-self: start; }
+.adim-govde .sh-ogretmen-ekle { padding-left: 0; }
+.tk-bosluk { cursor: pointer; }
+.tk-hayalet { position: absolute; left: 0; right: 0; height: calc(var(--saat-yuksekligi, 48px) / 2); box-sizing: border-box; padding: 2px 6px; border: 1px dashed var(--ink); border-radius: 6px; background: var(--soft); font-size: 12px; font-weight: 600; pointer-events: none; }
+.tk-ay-gun { position: relative; }
+.tk-ay-gun.tk-bosluk:hover { background: var(--soft); }
+.tk-ay .tk-ay-arti { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; text-align: center; opacity: 0; }
+.tk-ay-gun:hover .tk-ay-arti, .tk-ay .tk-ay-arti:focus-visible { opacity: 1; }
+.tk-gun-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mobil-sayfa .tk-arti { width: 44px; height: 44px; border-radius: 12px; }
+.tk-bosta summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.tk-bosta ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tk-bosta button { width: 100%; min-height: var(--tap); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; font: inherit; color: inherit; background: var(--surface); border: 0; border-radius: var(--rs); cursor: pointer; }
+.tk-bosta button > span:first-child { display: grid; }
 
 /* Yeni ders sihirbazı (features/dersplan, G-04..G-06). Web: Pencere 860 px, sol form + sağ sabit Kontrol. Mobil: AdimKabugu içinde tek sütun. */
 .pencere.sh-pencere { width: min(860px, calc(100vw - 48px)); padding: 0; gap: 0; }

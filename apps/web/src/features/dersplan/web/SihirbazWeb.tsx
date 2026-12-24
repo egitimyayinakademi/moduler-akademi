@@ -1,4 +1,5 @@
 import { Dugme, Pencere } from "../../../ui";
+import { YeniOgretmenWeb } from "../../ogretmen/web/YeniOgretmenWeb";
 import { useSihirbaz, type SihirbazOnerisi } from "../hooks";
 import { DersAlanlari, KatilimAlanlari, KontrolKarti, SunucuHatasi, ZamanAlanlari, yayinMetni } from "../ortak";
 
@@ -8,6 +9,7 @@ import { DersAlanlari, KatilimAlanlari, KontrolKarti, SunucuHatasi, ZamanAlanlar
  */
 export function SihirbazWeb({ onBitti, kapat, baslangic }: SihirbazOnerisi & { kapat: () => void; baslangic?: Parameters<typeof useSihirbaz>[1] }) {
   const c = useSihirbaz({ onBitti }, baslangic);
+  if (c.ogretmenEkle) return <YeniOgretmenWeb branslar={c.kurs ? [c.kurs.bransId] : []} onEklendi={c.ogretmenEklendi} kapat={c.ogretmenEkleKapat} />;
   return (
     <Pencere etiket="Yeni ders" kapat={kapat} sinif="sh-pencere">
       <form className="sh-web" onSubmit={(e) => { e.preventDefault(); void c.gonder("yayinda"); }} noValidate>

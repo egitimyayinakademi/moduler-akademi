@@ -10,16 +10,21 @@ import { dersApi, type OturumGorunumu, type Segment } from "./api";
 export type DersIslemi = { tur: "iptal"; oturum: OturumGorunumu; etkilenen: number; telafi: number };
 export interface Sonuc { tamam: boolean; mesaj: string }
 
+/** Seçim başka bir ekranın listesinden geliyorsa (Takvim) verilir: kendi listesi istenmez, ders işlemleri aynı çekirdekten yürür. */
+export interface DersKaynagi { secili: OturumGorunumu | undefined; seciliId: string | null; sec: (id: string | null) => void }
+
 /** Görünümlerin üstünde yaşar: yerleşim değişince seçim, arama ve açık form korunur. Veri yalnız bellekte (L-17). */
-function useDersCekirdek() {
+function useDersCekirdek(kaynak?: DersKaynagi) {
   const kullanici = useOturum();
   const cevrimici = useCevrimici();
   const duzenlenebilir = izinVarMi(kullanici, "takvim.duzenle");
   const randevuYazabilir = izinVarMi(kullanici, "randevu.duzenle") && izinVarMi(kullanici, "ogrenci.goruntule");
   const [segment, setSegment] = useState<Segment>("yaklasan");
-  const liste = useSorgu(`ders-oturumlari?segment=${segment}`, (s) => dersApi.oturumlar(segment, s));
-  const [seciliId, setSeciliId] = useState<string | null>(null);
-  const secili = liste.veri?.oturumlar.find((o) => o.id === seciliId);
+  const liste = useSorgu(kaynak ? null : `ders-oturumlari?segment=${segment}`, (s) => dersApi.oturumlar(segment, s));
+  const [kendiId, setKendiId] = useState<string | null>(null);
+  const seciliId = kaynak ? kaynak.seciliId : kendiId;
+  const setSeciliId = kaynak ? kaynak.sec : setKendiId;
+  const secili = kaynak ? kaynak.secili : liste.veri?.oturumlar.find((o) => o.id === seciliId);
   const randevular = useSorgu(seciliId ? `ders-oturumlari/${seciliId}/randevular` : null, (s) => dersApi.randevular(seciliId!, s));
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
   const [ekleAcik, setEkleAcik] = useState(false);
@@ -113,8 +118,8 @@ function useDersCekirdek() {
 export type DersCekirdek = ReturnType<typeof useDersCekirdek>;
 const Baglam = createContext<DersCekirdek | null>(null);
 
-export function DersSaglayici({ children }: { children: ReactNode }) {
-  return <Baglam.Provider value={useDersCekirdek()}>{children}</Baglam.Provider>;
+export function DersSaglayici({ children, kaynak }: { children: ReactNode; kaynak?: DersKaynagi }) {
+  return <Baglam.Provider value={useDersCekirdek(kaynak)}>{children}</Baglam.Provider>;
 }
 
 export function useDersler(): DersCekirdek {

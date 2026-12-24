@@ -1,8 +1,7 @@
-import { Link } from "react-router";
-import { Bildirim, Doluluk, Dugme, Secim } from "../../ui";
+import { Bildirim, Dugme, Secim } from "../../ui";
 import { DersDurumu } from "../../ui";
-import { gunYaz, saatYaz } from "../../shared/tarih";
-import { gosterimDurumu, SINIF_METNI, turMetni } from "../ders/ortak";
+import { gunYaz } from "../../shared/tarih";
+import { gosterimDurumu } from "../ders/ortak";
 import type { OturumGorunumu } from "../ders/api";
 import { useTakvim, type Gorunum } from "./hooks";
 
@@ -23,11 +22,15 @@ export function Durum({ o }: { o: OturumGorunumu }) {
   return <DersDurumu durum={gosterimDurumu(o)} planDegisti={!!o.planDegistiAt && o.durum !== "iptal"} />;
 }
 
-/** Süzgeç: öğretmen, tür, durum. İstemcide uygulanır (liste zaten haftalık ve sunucuda süzülmüş izinle). */
+/** Süzgeç: branş ve kurs (tek liste), öğretmen, tür, durum. İstemcide uygulanır (liste zaten haftalık ve sunucuda süzülmüş izinle). */
 export function Suzgec({ tam }: { tam?: boolean }) {
   const t = useTakvim();
   return (
     <div className={tam ? "tk-suzgec tk-suzgec-tam" : "tk-suzgec"}>
+      <Secim
+        etiket="Kurs" value={t.filtre.kurs} onChange={(e) => t.filtreYaz({ kurs: e.target.value })}
+        secenekler={[{ deger: "", metin: "Tüm kurslar" }, ...t.kursSecenekleri.flatMap((x) => [{ deger: `b:${x.brans.id}`, metin: `${x.brans.ad} (tüm branş)` }, ...x.kurslar.map((k) => ({ deger: `k:${k.id}`, metin: `\u2003${k.ad}` }))])]}
+      />
       <Secim etiket="Öğretmen" value={t.filtre.ogretmenId} secenekler={[{ deger: "", metin: "Tüm öğretmenler" }, ...t.ogretmenler.map((o) => ({ deger: o.id, metin: o.ad }))]} onChange={(e) => t.filtreYaz({ ogretmenId: e.target.value })} />
       <Secim etiket="Tür" value={t.filtre.tur} secenekler={[{ deger: "", metin: "Hepsi" }, { deger: "bireysel", metin: "Bireysel" }, { deger: "grup", metin: "Grup" }]} onChange={(e) => t.filtreYaz({ tur: e.target.value as "" | "bireysel" | "grup" })} />
       <Secim etiket="Durum" value={t.filtre.durum} secenekler={[{ deger: "", metin: "Hepsi" }, { deger: "taslak", metin: "Taslak" }, { deger: "yayinda", metin: "Yayında" }, { deger: "tamamlandi", metin: "Tamamlandı" }, { deger: "iptal", metin: "İptal" }]} onChange={(e) => t.filtreYaz({ durum: e.target.value })} />
@@ -43,28 +46,5 @@ export function Uyari() {
       {t.baglantiYok && <Bildirim ton="hata">Bağlantı yok. Bağlanınca tekrar deneyin.</Bildirim>}
       {t.liste.veri?.kesildi && <p className="soluk">Liste kısaltıldı: aralığı daraltın.</p>}
     </>
-  );
-}
-
-/** Ders ayrıntısı: zaman, öğretmen, doluluk, öğrenci adları (yaş sınıfıyla). Yönetim eylemleri Dersler ekranında. */
-export function Ayrinti({ o }: { o: OturumGorunumu }) {
-  const t = useTakvim();
-  const l = t.randevular.veri;
-  const aktif = (l ?? []).filter((r) => r.durum !== "iptal");
-  return (
-    <div className="tk-ayrinti">
-      <dl className="ayrinti">
-        <dt>Zaman</dt><dd>{gunYaz(o.baslangicAt)}, {saatYaz(o.baslangicAt)}-{saatYaz(o.bitisAt)}</dd>
-        <dt>Öğretmen</dt><dd>{o.ogretmenAd}</dd>
-        <dt>Tür</dt><dd>{turMetni(o.tur)} · {o.sureDk} dk</dd>
-        <dt>Doluluk</dt><dd><Doluluk dolu={o.randevuSayisi} max={o.max} min={o.min} /></dd>
-        <dt>Durum</dt><dd><Durum o={o} /></dd>
-      </dl>
-      <h3>Öğrenciler</h3>
-      {t.randevular.yukleniyor && <p className="soluk">Yükleniyor…</p>}
-      {l && aktif.length === 0 && <p className="soluk">Randevusu olan öğrenci yok.</p>}
-      <ul className="dr-ogrenciler">{aktif.map((r) => <li key={r.id}><span><strong>{r.ogrenciAd}</strong> <span className="soluk">{SINIF_METNI[r.yasSinifi]}</span></span></li>)}</ul>
-      <Link to="/dersler" className="dugme dugme-ikincil">Dersler'de yönet</Link>
-    </div>
   );
 }

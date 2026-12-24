@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { AdimKabugu, Dugme } from "../../../ui";
-import { useSihirbaz, type SihirbazOnerisi } from "../hooks";
+import { gunYaz } from "../../../shared/tarih";
+import { YeniOgretmenMobil } from "../../ogretmen/mobile/YeniOgretmenMobil";
+import { useSihirbaz, yerelAn, type SihirbazOnerisi } from "../hooks";
 import { DersAlanlari, KatilimAlanlari, KontrolKarti, SunucuHatasi, ZamanAlanlari, yayinMetni } from "../ortak";
 
 const BASLIK = "Yeni ders";
@@ -20,6 +22,7 @@ export function SihirbazMobil({ onBitti, kapat, baslangic }: SihirbazOnerisi & {
   }
   const geri = () => (adim > 1 ? setAdim(adim - 1) : kapat());
 
+  if (c.ogretmenEkle) return <YeniOgretmenMobil branslar={c.kurs ? [c.kurs.bransId] : []} onEklendi={c.ogretmenEklendi} kapat={c.ogretmenEkleKapat} />;
   return (
     <AdimKabugu
       baslik={BASLIK} adim={adim} toplam={3} geri={geri}
@@ -32,6 +35,7 @@ export function SihirbazMobil({ onBitti, kapat, baslangic }: SihirbazOnerisi & {
           </>
         )}
     >
+      {adim === 1 && c.f.gun && <p className="soluk">{gunYaz(yerelAn(c.f.gun, c.f.saat || "12:00"))}{c.f.saat ? `, ${c.f.saat}` : ""}</p>}
       {adim === 1 && <DersAlanlari c={c} />}
       {adim === 2 && (<><ZamanAlanlari c={c} /><KontrolKarti c={c} /></>)}
       {adim === 3 && (<><KatilimAlanlari c={c} /><KontrolKarti c={c} /><SunucuHatasi c={c} /></>)}

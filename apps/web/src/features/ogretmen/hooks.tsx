@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useHassasIslem } from "../../app/hassasIslem";
 import { izinVarMi, useOturum } from "../../app/oturum";
 import { ApiHata, hataMetniDan } from "../../shared/hata";
@@ -65,8 +65,11 @@ export function useDavet() {
   };
 }
 
+/** Takvimdeki ders formundan açılınca: ekleme formu branşı seçili gelir, eklenen öğretmen çağırana bildirilir. */
+export interface OgretmenSaglayiciOnerisi { ilkForm?: Partial<EkleFormu>; onEklendi?: (id: string | null) => void }
+
 /** Görünümlerin üstünde yaşar: yerleşim değişince form ve tek seferlik bağlantı kaybolmaz. Liste adresten bağımsızdır, detay listeden okur (denetime yazmaz). */
-function useOgretmenCekirdek() {
+function useOgretmenCekirdek({ ilkForm, onEklendi }: OgretmenSaglayiciOnerisi) {
   const kullanici = useOturum();
   const cevrimici = useCevrimici();
   const liste = useSorgu("ogretmenler", ogretmenApi.listele);
@@ -74,7 +77,7 @@ function useOgretmenCekirdek() {
   const duzenlenebilir = izinVarMi(kullanici, "ogretmen.duzenle");
   const personelSecilebilir = izinVarMi(kullanici, "personel.duzenle");
 
-  const [panel, setPanel] = useState<OgretmenPaneli | null>(null);
+  const [panel, setPanel] = useState<OgretmenPaneli | null>(ilkForm ? { tur: "ekle", adim: 1, form: { ...BOS_FORM, ...ilkForm }, hatalar: {} } : null);
   const [okuHatasi, setOkuHatasi] = useState<string | null>(null);
   const [iletisim, setIletisim] = useState<OgretmenAyrintisi | null>(null);
   const davet = useDavet();
@@ -88,10 +91,11 @@ function useOgretmenCekirdek() {
     yurut: async (i, gerekce) => {
       switch (i.tur) {
         case "ekle": {
-          const belirtec = await ogretmenApi.ekle(ekleGovdesi(i.form, gerekce));
+          const { belirtec, id } = await ogretmenApi.ekle(ekleGovdesi(i.form, gerekce));
           setPanel(null);
           gecersizKil("ogretmenler");
           if (belirtec) davet.goster(i.ad, belirtec);
+          onEklendi?.(id);
           return `${i.ad} eklendi.`;
         }
         case "bilgi":
@@ -289,9 +293,18 @@ export type OgretmenCekirdek = ReturnType<typeof useOgretmenCekirdek>;
 
 const Baglam = createContext<OgretmenCekirdek | null>(null);
 
-export function OgretmenSaglayici({ children }: { children: ReactNode }) {
-  const deger = useOgretmenCekirdek();
+export function OgretmenSaglayici({ children, ...oneri }: OgretmenSaglayiciOnerisi & { children: ReactNode }) {
+  const deger = useOgretmenCekirdek(oneri);
   return <Baglam.Provider value={deger}>{children}</Baglam.Provider>;
+}
+
+/** Ders formunun içinden açılan ekleme: form, onay ve tek seferlik davet bağlantısı kapanınca biter. Bağlantı görülmeden ders formuna dönülmez. */
+export function useEklemeBitince(kapat: () => void) {
+  const o = useOgretmenler();
+  const bitti = !o.panel && !o.akis.adim && !o.davet.davet;
+  const son = useRef(kapat);
+  useEffect(() => { son.current = kapat; });
+  useEffect(() => { if (bitti) son.current(); }, [bitti]);
 }
 
 export function useOgretmenler(): OgretmenCekirdek {

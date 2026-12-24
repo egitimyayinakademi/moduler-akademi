@@ -1,4 +1,4 @@
-import { Bildirim, Girdi, Secim } from "../../ui";
+import { Bildirim, Dugme, Girdi, Secim } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
 import { turMetni } from "../ders/ortak";
 import { yerelAn, type SihirbazCekirdegi } from "./hooks";
@@ -20,11 +20,12 @@ export function DersAlanlari({ c }: { c: C }) {
         secenekler={[{ deger: "", metin: c.kurslar.yukleniyor ? "Yükleniyor…" : "Kurs seçin" }, ...c.kursListesi.map((k) => ({ deger: k.id, metin: k.ad }))]}
       />
       <Secim
-        etiket="Öğretmen" value={c.f.ogretmenId} onChange={(e) => c.ayarla("ogretmenId", e.target.value)} hata={c.hatalar.ogretmenId}
-        disabled={!c.kurs}
-        secenekler={[{ deger: "", metin: c.kurs ? "Öğretmen seçin" : "Önce kurs seçin" }, ...c.ogretmenListesi.map((o) => ({ deger: o.id, metin: o.adSoyad }))]}
+        etiket="Öğretmen" value={c.f.ogretmenId} onChange={(e) => c.ayarla("ogretmenId", e.target.value)} hata={c.ogretmenUygunDegil ? "Bu öğretmen kursun branşında yetkin değil." : c.hatalar.ogretmenId}
+        disabled={!c.kurs && !c.f.ogretmenId}
+        secenekler={[{ deger: "", metin: c.kurs || c.f.ogretmenId ? "Öğretmen seçin" : "Önce kurs seçin" }, ...c.ogretmenListesi.map((o) => ({ deger: o.id, metin: o.adSoyad }))]}
       />
-      {c.yetkinYok && <p role="alert" className="alan-hata">Bu kursta yetkin öğretmen yok. Kurslar ve Branşlar&apos;dan atayın.</p>}
+      {c.yetkinYok && <p role="alert" className="alan-hata">Bu kursta yetkin öğretmen yok. Kurslar ve Branşlar&apos;dan atayın{c.ogretmenEklenebilir ? " ya da yeni öğretmen ekleyin" : ""}.</p>}
+      {c.ogretmenEklenebilir && <div className="sh-ogretmen-ekle"><Dugme type="button" tur="metin" onClick={c.ogretmenEkleAc}>Yeni öğretmen ekle</Dugme></div>}
     </>
   );
 }

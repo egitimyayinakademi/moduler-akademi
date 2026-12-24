@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-12-24 (Gemini tartışması, dolu ekranlar, Aranacaklar ve paket isteği, migrasyon 0039; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-12-24 (planlama tek takvimde, `kararlar/21`; önceki: Gemini tartışması, dolu ekranlar, Aranacaklar ve paket isteği, migrasyon 0039; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -17,6 +17,7 @@ Son güncelleme: 2026-12-24 (Gemini tartışması, dolu ekranlar, Aranacaklar ve
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
+- **24 Ara 2026: planlama tek takvimde toplandı (yalnız web kodu, migrasyon yok; CANLIDA DEĞİL).** Boş güne ya da saate dokununca ders eklenir, ders takvimde yönetilir, boş öğretmenler görünür. Kararlar ve testler: `ekip/kararlar/21_tek_takvim.md`.
 - **24 Ara 2026: ekranlar Gemini ile tartışılıp yeniden düzenlendi (migrasyon 0039; canlıda).** Altı başlıklı yönetim menüsü, dolu ana sayfalar, Aranacaklar listesi, "Yeni paket iste", takvimde durum renkleri. Kararlar ve canlı adımları: `ekip/kararlar/20_gemini_tartismasi.md`; inceleme: `ekip/raporlar/23_gemini_ekranlar_inceleme.md`. Bulutta test veritabanları ICU `en-US` ile kurulmalı.
 - **23 Ara 2026: bütün roller gerçek API ile denendi, 14 hata düzeltildi (migrasyon 0038; canlıda).** Üçü pilotu engelliyordu: Paketler ve Yeni satış ekranı açılmıyor, veli giriş yapamıyor, iade talebi açılamıyordu. Kararlar ve canlı adımları: `ekip/kararlar/19_uctan_uca_deneme.md`; inceleme: `ekip/raporlar/22_uctan_uca_inceleme.md`.
 - **Canlı (24 Ara 2026, 12:13):** kod 2a78083 (PR 21), migrasyon 0039, kullanıcı onayıyla. Kesinti yaklaşık 18 sn, satır sayıları korundu. Yedek sunucuda `/opt/akademi/yedek-once-0039/`; geri dönüş `bash /root/guncelle-0039.sh geri` (veritabanına dokunmaz, denenmedi). Oturum açılmış ekranlar canlıda denenmedi. Sunucuda 7,8 GB boş; eski imajlar birikiyor. Aşağıdaki canlı notlarının yerine geçer.
