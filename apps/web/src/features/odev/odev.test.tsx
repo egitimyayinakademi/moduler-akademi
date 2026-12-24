@@ -82,7 +82,7 @@ describe("Ödevlerim", () => {
     });
   }
   it("veli 13 yaş üstü çocuğun ödevini görür, işaretleyemez", async () => {
-    sunucu({ "/cocuklarim": { cocuklar: [{ id: "c1", ad: "Can" }] }, "/cocuklarim/c1/odevler": { bugun: "2031-03-05", odevler: [ODEV({ isaretlenebilir: false })] } });
+    sunucu({ "/cocuklarim": { cocuklar: [{ id: "c1", ad: "Can", kalanHak: 4, hakBitisAt: null }] }, "/cocuklarim/c1/odevler": { bugun: "2031-03-05", odevler: [ODEV({ isaretlenebilir: false })] } });
     sar(<Uygulama />, { rol: "veli", yol: "/cocuk-odevler" });
     const l = await screen.findByRole("list", { name: "Yapılacak ödevler" });
     expect(within(l).getByText("Gam çalış")).toBeInTheDocument();

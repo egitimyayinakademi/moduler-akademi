@@ -1,10 +1,10 @@
-import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi } from "@akademi/shared";
+import type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciListeSatiri, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi } from "@akademi/shared";
 import { parolaBaglantisiIste } from "../personel/api";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
 
-export type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi };
+export type { OgrenciAyrintisi, OgrenciIsKalemi, OgrenciListeSatiri, OgrenciSatiri, VeliAramaSonucu, VeliGorunumu, VeliIletisimi };
 
 const nesne = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const metin = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -15,6 +15,8 @@ function sema<T>(dogru: (v: Record<string, unknown>) => boolean): Sema<T> {
 }
 
 const satirSemasi = sema<OgrenciSatiri>((v) => metin(v.id) && metin(v.adSoyad) && metin(v.yasSinifi) && metin(v.hesapDurumu));
+/** Bakiye okunamadıysa 0 uydurulmaz: sayı yoksa satır biçim dışıdır. */
+const listeSemasi = sema<OgrenciListeSatiri>((v) => satirSemasi.safeParse(v).success && typeof v.kalanHak === "number");
 const ayrintiSemasi = sema<OgrenciAyrintisi>((v) => metin(v.id) && metin(v.adSoyad) && Array.isArray(v.veliler) && Array.isArray(v.randevular));
 const veliSemasi = sema<VeliGorunumu>((v) => metin(v.id) && metin(v.adSoyad) && Array.isArray(v.cocuklar));
 const kalemSemasi = sema<OgrenciIsKalemi>((v) => metin(v.tur) && metin(v.ogrenciId) && metin(v.adSoyad));
@@ -53,7 +55,10 @@ function davetOku(y: { davetBelirteci?: unknown } | undefined): string {
 
 /** Sözleşme: ekip/faz1/04_p6_ogrenci_veli_kaydi.md bölüm 4 ve 11. Veli numarası hiçbir öğrenci yanıtında yok. */
 export const ogrenciApi = {
+  /** Ad arama ve seçme (satış, randevu, iade): yalnız kimlik alanları. */
   listele: async (ara: string, signal: AbortSignal): Promise<OgrenciSatiri[]> => listeCoz<OgrenciSatiri>(satirSemasi, await apiGet(`/ogrenciler${sorgu(ara)}`, signal), "ogrenciler"),
+  /** Öğrenciler ekranı: kalan hak ve bitişle. */
+  hakListesi: async (ara: string, signal: AbortSignal): Promise<OgrenciListeSatiri[]> => listeCoz<OgrenciListeSatiri>(listeSemasi, await apiGet(`/ogrenciler${sorgu(ara)}`, signal), "ogrenciler"),
   /** İletişim görüntüleme denetime yazılır (karar 30): yalnız kişi isteyince, yanıt önbelleğe girmez. */
   ayrinti: async (id: string, signal?: AbortSignal): Promise<OgrenciAyrintisi> =>
     coz<OgrenciAyrintisi>(ayrintiSemasi, (await apiGet<{ ogrenci?: unknown }>(yol(id), signal))?.ogrenci),

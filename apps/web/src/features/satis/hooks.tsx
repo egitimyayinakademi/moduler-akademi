@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import { useHassasIslem, type IslemOzeti } from "../../app/hassasIslem";
 import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
@@ -28,6 +29,15 @@ function useSatisCekirdek() {
   const [kayitAdi, setKayitAdi] = useState("");
 
   const paketler = useSorgu("paketler", satisApi.paketler);
+  // Genel Bakış, Aranacaklar ve öğrenci kaydından gelen satış öğrencisi seçili açılır; ad sunucudan okunur, adresteki kimliğe güvenilmez.
+  const [adres, adresYaz] = useSearchParams();
+  const istenen = adres.get("ogrenci");
+  const hazir = useSorgu(istenen ? "satis-ogrenci:" : null, (s) => satisApi.ogrenciAra("", s)).veri?.find((o) => o.id === istenen);
+  useEffect(() => {
+    if (!hazir) return;
+    setTaslak((t) => (t.ogrenciId ? t : { ...t, ogrenciId: hazir.id, ogrenciAd: hazir.adSoyad }));
+    adresYaz({}, { replace: true });
+  }, [hazir, adresYaz]);
   const arama = ara.trim();
   const ogrenciler = useSorgu(arama.length >= ARAMA_EN_AZ ? `satis-ogrenci:${arama}` : null, (s) => satisApi.ogrenciAra(arama, s));
   const aktifPaketler = useMemo(() => (paketler.veri ?? []).filter((p) => p.aktif && p.fiyatKurus > 0), [paketler.veri]);

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AltSayfa, Segment } from "../../../ui";
+import { PaketIste } from "../../aranacak/ortak";
 import { usePaketlerim } from "../hooks";
 import { IadeFormu, IadeTalepleri, OdemeListesi, PaketListesi, SonucBildirimi, YapilacakSatiri } from "../ortak";
 
@@ -15,7 +16,7 @@ export function PaketlerimMobil() {
       <YapilacakSatiri tam />
       <SonucBildirimi />
       <Segment tam etiket="Bölüm" deger={sekme} secenekler={[{ deger: "paketler", metin: "Paketler" }, { deger: "odemeler", metin: "Ödemeler" }]} degistir={setSekme} />
-      {sekme === "paketler" ? (<><PaketListesi /><IadeTalepleri /></>) : <OdemeListesi tam />}
+      {sekme === "paketler" ? (<><PaketListesi />{!k.yap && <PaketIste tam />}<IadeTalepleri /></>) : <OdemeListesi tam />}
       {k.iade.paketId && <AltSayfa etiket="İade talebi" kapat={k.iadeKapat}><IadeFormu tam /></AltSayfa>}
     </div>
   );

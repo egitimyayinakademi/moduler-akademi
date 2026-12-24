@@ -53,13 +53,13 @@ test.describe("web: giriş ve oturum", () => {
     await expect(page.getByRole("navigation")).toHaveCount(0);
   });
 
-  test("Süper yönetici menüsünde Personel, Ayarlar ve Denetim Kaydı ayrı kalemler (kararlar 10, 12)", async ({ page }) => {
+  test("Süper yönetici: Yönetim başlığında Personel, Ayarlar ve Denetim Kaydı ayrı sekmeler (kararlar 10, 12, 20)", async ({ page }) => {
     await page.goto("/");
     await girisYap(page, YONETICI);
     const menu = page.getByRole("navigation", { name: "Ana menü" });
-    await expect(menu.getByRole("link", { name: "Ayarlar" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Personel" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Denetim Kaydı" })).toBeVisible();
+    await menu.getByRole("link", { name: "Yönetim" }).click();
+    const sekmeler = page.getByRole("navigation", { name: "Yönetim bölümü" });
+    for (const ad of ["Ayarlar", "Personel", "Denetim Kaydı"]) await expect(sekmeler.getByRole("link", { name: ad })).toBeVisible();
     await page.getByRole("button", { name: "Çıkış yap" }).click();
     await expect(page.getByRole("heading", { name: "Giriş yap" })).toBeVisible();
   });

@@ -10,6 +10,7 @@ function Kaynak({ children }: { children: ReactNode }) {
   const id = useCocuk().cocuk?.id ?? null;
   const kaynak: DersBulKaynagi = {
     kimin: "cocuk",
+    ...(id ? { cocukId: id } : {}),
     anahtar: id ? `cocuk-ders-bul?id=${id}` : null,
     getir: (s) => randevuApi.cocukDersBul(id!, s),
     al: (oturumId, basliklar) => randevuApi.cocukRandevuAl(id!, oturumId, basliklar),

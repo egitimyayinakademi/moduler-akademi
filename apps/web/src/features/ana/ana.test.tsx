@@ -39,14 +39,16 @@ describe.each([["web", 1280], ["mobil", 390]] as const)("Öğrenci açılışı 
     sar(<Uygulama />, { yol: "/giris" });
     expect(await screen.findByText("Matematik")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Derse katıl" })).toBeInTheDocument();
-    expect((await screen.findByText(/ders hakkınız/)).textContent).toMatch(/^6 ders hakkınız var\./);
+    const sayac = await screen.findByRole("region", { name: "Kalan ders hakkı" });
+    expect(sayac).toHaveTextContent("6 ders hakkı");
+    expect(within(sayac).queryByRole("button", { name: "Yeni paket iste" })).toBeNull();
   });
 
   it("ders ve paket yoksa boş durum; ödeme yüklenemese de sayfa durur", async () => {
     sahteSunucu({ randevular: [], paketler: [], odemeHata: true });
     sar(<Uygulama />, { yol: "/ana" });
     expect(await screen.findByText(/Yaklaşan onaylı dersiniz yok/)).toBeInTheDocument();
-    expect(await screen.findByText(/Kullanılabilir ders hakkınız yok/)).toBeInTheDocument();
+    expect(await screen.findByText(/Kullanılabilir ders hakkı yok/)).toBeInTheDocument();
   });
 });
 
@@ -55,7 +57,7 @@ describe.each([["web", 1280], ["mobil", 390]] as const)("Veli ve öğretmen aç�
 
   it.each(["/", "/genel", "/ana"])("veli %s adresinden çocuk özetine gelir; çocuk başına sıradaki ders ve bekleyen ödeme", async (yol) => {
     vi.stubGlobal("fetch", vi.fn(async (y: string) => {
-      if (y === "/cocuklarim") return yanit({ cocuklar: [{ id: "c1", ad: "Ada" }, { id: "c2", ad: "Can" }] });
+      if (y === "/cocuklarim") return yanit({ cocuklar: [{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null }, { id: "c2", ad: "Can", kalanHak: 4, hakBitisAt: null }] });
       if (y.includes("/program")) return yanit({ sunucuSaati: new Date().toISOString(), dersler: y.includes("c1") ? [{ id: "r1", kursAd: "Matematik", ogretmenAd: "Fatma Demir", baslangicAt: once(20), bitisAt: once(80), sureDk: 60, tur: "grup", durum: "onaylandi", katilim: null, baglantiAcilisAt: once(-10) }] : [] });
       if (y.includes("/odemeler")) return yanit({ odemeler: y.includes("c2") ? [{ id: "o1", dersSayisi: 8, dersTuru: "grup", tutarKurus: 800_000, yontem: "havale", durum: "kontrol", olusmaAt: once(-900) }] : [] });
       return yanit({ kod: "BULUNAMADI", parametreler: {} }, 404);

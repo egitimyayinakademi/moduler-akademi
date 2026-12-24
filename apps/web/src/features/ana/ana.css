@@ -7,15 +7,26 @@
 .an-satir { display: grid; grid-template-columns: 12rem minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: var(--tap); padding: 8px 12px; background: var(--surface); border-radius: var(--rs); }
 .an-satir .ders { display: grid; min-width: 0; }
 .og-gun > .gn-eylem { display: inline-flex; align-items: center; min-height: var(--tap); }
-.an-hak { margin: 0; }
+.an-yan { display: grid; gap: 14px; align-content: start; }
+.an-git { text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .an-dugme { text-decoration: none; display: flex; align-items: center; justify-content: center; }
 .an-odeme { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; background: var(--warnbg); color: var(--ink); border-radius: var(--rs); font-weight: 600; text-decoration: none; }
 .an-odeme:visited { color: var(--ink); }
 
-/* Veli: çocuk başına bir bölüm */
-.cg-cocuk { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.cg-cocuk h2 { margin: 0; font-size: 18px; }
+/* Veli: çocuk başına bölüm. Web: solda sıradaki ders ve son dersler, sağda sayaç ve ödev; mobil tek sütun. */
+.cg-cocuklar { display: grid; gap: 34px; }
+.cg-cocuk { display: grid; gap: 14px; }
+.cg-cocuk > h2 { margin: 0; font-size: 20px; }
 .cg-cocuk p { margin: 0; }
-.cg-web { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-.cg-ders { display: grid; gap: 6px; }
-@media (max-width: 900px) { .cg-web { grid-template-columns: minmax(0, 1fr); } }
+.cg-web .cg-cocuk { grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 14px 18px; align-items: start; }
+.cg-web .cg-cocuk > h2 { grid-column: 1 / -1; }
+.cg-yigin { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.cg-cocuk .og-siradaki { margin-bottom: 0; }
+.cg-bos { background: var(--surface); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 10px; justify-items: start; }
+.cg-son { background: var(--surface); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 8px; }
+.cg-son header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cg-son header a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+.cg-son ol { list-style: none; margin: 0; padding: 0; }
+.cg-son li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--line); }
+.cg-son li:last-child { border-bottom: 0; }
+@media (max-width: 900px) { .cg-web .cg-cocuk { grid-template-columns: minmax(0, 1fr); } }

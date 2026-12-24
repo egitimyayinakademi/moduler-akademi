@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { menuOgesiBul, webMenusu, WEB_MENU, yolEslesir } from "./navigasyon";
+import { basliklar, bolumSekmeleri, menuOgesiBul, webMenusu, WEB_MENU, yolEslesir } from "./navigasyon";
 import type { Kullanici } from "./oturumApi";
 
 type Rol = "super_yonetici" | "yonetici" | "finans" | "planlama" | "destek";
@@ -57,13 +57,25 @@ describe("menü izinleri, kararlarla birebir", () => {
     expect(kalemler(["finans.goruntule"])).not.toContain("raporlar");
   });
 
-  it("Personel ve Ayarlar ayrı kalem, kendi izinleriyle; ikisi ve Denetim Sistem grubunda", () => {
-    const sistem = WEB_MENU.yonetici.find((g) => g.baslik === "Sistem")!.ogeler;
+  it("Personel ve Ayarlar ayrı kalem, kendi izinleriyle; ikisi ve Denetim Yönetim başlığında", () => {
+    const sistem = WEB_MENU.yonetici.find((g) => g.baslik === "Yönetim")!.ogeler;
     expect(sistem.find((o) => o.id === "personel")?.izin).toBe("personel.goruntule");
     expect(sistem.find((o) => o.id === "ayarlar")?.izin).toBe("ayar.goruntule");
     expect(sistem.find((o) => o.id === "denetim")?.izin).toBe("denetim.oku");
     expect(kalemler(["ayar.goruntule"])).not.toContain("personel");
     expect(kalemler(["personel.goruntule"])).not.toContain("ayarlar");
+  });
+
+  it("yönetim menüsü en çok altı başlık; tam yetkili hesap da altıyı aşmaz", () => {
+    const hepsi = WEB_MENU.yonetici.flatMap((g) => g.ogeler).flatMap((o) => o.izin ?? []) as string[];
+    expect(basliklar(kullanici(hepsi)).map((g) => g.baslik)).toEqual(["Genel Bakış", "Takvim", "Öğrenciler", "Öğretmenler", "Finans", "Yönetim"]);
+  });
+
+  it("bölüm sekmeleri yalnız izinli kalemleri taşır; tek kalemde sekme yok, yönetim dışı hesapta hiç yok", () => {
+    const k = kullanici(["ogrenci.goruntule", "veli.goruntule"]);
+    expect(bolumSekmeleri(k, "/ogrenciler/5")?.ogeler.map((o) => o.id)).toEqual(["ogrenciler", "veliler"]);
+    expect(bolumSekmeleri(kullanici(["ogrenci.goruntule"]), "/ogrenciler")).toBeNull();
+    expect(bolumSekmeleri({ ...k, hesapTuru: "ogrenci" }, "/ana")).toBeNull();
   });
 
   it("Öğretmenler ve Veliler artık öğrenci izniyle açılmaz", () => {

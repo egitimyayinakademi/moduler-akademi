@@ -17,9 +17,9 @@ const yanit = (govde: unknown, status = 200) => new Response(JSON.stringify(govd
 const DERS = (ek = {}) => ({ id: "r1", kursAd: "Matematik", ogretmenAd: "Fatma Demir", baslangicAt: "2031-02-02T10:00:00Z", bitisAt: "2031-02-02T11:00:00Z", sureDk: 60, tur: "grup", durum: "onaylandi", katilim: null, ...ek });
 const ODEME = (ek = {}) => ({ id: "o1", dersSayisi: 8, dersTuru: "grup", tutarKurus: 800_000, yontem: "havale", durum: "kontrol", olusmaAt: "2031-01-30T10:00:00Z", eslestirmeKodu: null, araNot: null, dekontVar: false, kartlaOdenebilir: false, ...ek });
 const BANKA = { hesapSahibi: "Örnek Akademi", bankaAdi: "Deneme Bankası", iban: "TR330006100519786457841326" };
-const KUCUK = { id: "c1", ad: "Ada", randevuAlabilir: true, odemeYapabilir: true };
+const KUCUK = { id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null, randevuAlabilir: true, odemeYapabilir: true };
 
-function sahteSunucu(cocuklar: unknown[] = [{ id: "c1", ad: "Ada" }], dersler: unknown[] = [DERS()], odemeler: unknown[] = [ODEME()], yazma?: (yol: string) => Response, dersBul: unknown[] = []) {
+function sahteSunucu(cocuklar: unknown[] = [{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null }], dersler: unknown[] = [DERS()], odemeler: unknown[] = [ODEME()], yazma?: (yol: string) => Response, dersBul: unknown[] = []) {
   const f = vi.fn(async (yol: string, s?: RequestInit) => {
     if (s?.method === "POST") return yazma?.(yol) ?? yanit({ randevu: { id: "r1", oturumId: "s1", baslangicAt: "2031-02-02T10:00:00Z", durum: "iptal", iptalEdilebilir: false } });
     if (yol.includes("/ders-bul")) return yanit({ dersler: dersBul, baslangicAt: "", bitisAt: "", kesildi: false, sunucuSaati: "2031-01-31T10:00:00Z" });
@@ -48,7 +48,7 @@ describe("model", () => {
     expect(odemeGorunumu("yeni_bir_durum").metin).toBe("Beklemede");
   });
   it("biçim dışı yanıt hata sayılır", () => {
-    expect(cocuklarCoz({ cocuklar: [{ id: "c1", ad: "Ada" }] }).cocuklar).toHaveLength(1);
+    expect(cocuklarCoz({ cocuklar: [{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null }] }).cocuklar).toHaveLength(1);
     expect(programCoz({ dersler: [DERS()], sunucuSaati: "x" }).dersler[0]!.kursAd).toBe("Matematik");
     expect(odemelerCoz({ odemeler: [ODEME()] }).odemeler[0]!.tutarKurus).toBe(800_000);
     expect(() => cocuklarCoz({ cocuklar: [{ id: 1 }] })).toThrow();
@@ -88,7 +88,7 @@ describe.each([["web", CocukWeb], ["mobil", CocukMobil]] as const)("Veli paneli 
   });
 
   it("iki çocuk: seçim değişince diğer çocuğun programı istenir", async () => {
-    const f = sahteSunucu([{ id: "c1", ad: "Ada" }, { id: "c2", ad: "Bora" }]);
+    const f = sahteSunucu([{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null }, { id: "c2", ad: "Bora", kalanHak: 4, hakBitisAt: null }]);
     ac(G, "/cocuk-program");
     await screen.findByText("Matematik");
     await userEvent.click(screen.getByRole("button", { name: "Bora" }));
@@ -180,7 +180,7 @@ const acBul = (G: React.ComponentType) => sar(<CocukDersBulSaglayici><G /></Cocu
 
 describe.each([["web", CocukDersBulWeb], ["mobil", CocukDersBulMobil]] as const)("Veli ders bul %s", (_ad, G) => {
   it("randevu seçili çocuk adına alınır; yalnız randevusu yönetilen çocuklar listelenir", async () => {
-    const f = sahteSunucu([KUCUK, { id: "c2", ad: "Bora", randevuAlabilir: true }, { id: "c3", ad: "Cem", randevuAlabilir: false }], undefined, undefined, undefined, [BUL()]);
+    const f = sahteSunucu([KUCUK, { id: "c2", ad: "Bora", kalanHak: 4, hakBitisAt: null, randevuAlabilir: true }, { id: "c3", ad: "Cem", kalanHak: 4, hakBitisAt: null, randevuAlabilir: false }], undefined, undefined, undefined, [BUL()]);
     acBul(G);
     await userEvent.click(await screen.findByRole("button", { name: "Bora" }));
     expect(screen.queryByRole("button", { name: "Cem" })).toBeNull();

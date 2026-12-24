@@ -42,15 +42,17 @@ export const minEksikMetni = (d: DersBulSatiri): string | null => {
 
 export const engelMetni = (e: NonNullable<Engel>, kimin: Kimin = "kendi"): string => {
   if (e.tur === "doldu") return hataMetni("KONTENJAN_DOLU");
-  if (kimin === "cocuk") return e.tur === "benim" ? "Çocuğunuzun bu derste zaten randevusu var." : e.tur === "cakisma" ? "Çocuğunuzun bu saatte başka dersi var." : "Çocuğunuzun bu ders için geçerli hakkı yok. Akademiyle görüşün.";
+  if (kimin === "cocuk") return e.tur === "benim" ? "Çocuğunuzun bu derste zaten randevusu var." : e.tur === "cakisma" ? "Çocuğunuzun bu saatte başka dersi var." : "Çocuğunuzun bu ders için geçerli hakkı yok.";
   if (e.tur === "benim") return "Bu derste zaten randevunuz var.";
   if (e.tur === "cakisma") return "Bu saatte başka dersiniz var.";
-  return hataMetni("HAK_YOK");
+  return "Bu ders için geçerli hakkınız yok.";
 };
 
 /** Derslerin nereden geldiği ve randevunun nereye yazıldığı. `anahtar` null: kişi henüz belli değil, istek atılmaz. */
 export interface DersBulKaynagi {
   kimin: Kimin;
+  /** Veli ekranında seçili çocuk: hak bitmişse paket isteği onun adına gider. */
+  cocukId?: string;
   anahtar: string | null;
   getir: (s: AbortSignal) => Promise<DersBulSonucu>;
   al: (oturumId: string, basliklar: Record<string, string>) => Promise<unknown>;
@@ -116,7 +118,7 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
   }
 
   return {
-    kimin: kaynak.kimin, cevrimici, liste, baglantiYok: liste.baglantiYok || !cevrimici,
+    kimin: kaynak.kimin, cocukId: kaynak.cocukId, cevrimici, liste, baglantiYok: liste.baglantiYok || !cevrimici,
     tur, turYaz: setTur, kursId, kursYaz: setKursId, kurslar,
     filtreTemizle: () => { setTur("hepsi"); setKursId(""); },
     filtreli: tur !== "hepsi" || kursId !== "",

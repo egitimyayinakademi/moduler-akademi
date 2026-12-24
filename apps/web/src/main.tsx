@@ -35,6 +35,8 @@ import "./features/odev/odev.css";
 import "./features/duyuru/duyuru.css";
 import "./features/odemeler/odemeler.css";
 import "./features/ogretmen/ogretmen.css";
+import "./features/genel/genel.css";
+import "./features/aranacak/aranacak.css";
 import "./features/ogrenci/ogrenci.css";
 
 klavyeIzle();

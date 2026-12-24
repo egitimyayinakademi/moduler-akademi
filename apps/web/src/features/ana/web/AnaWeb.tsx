@@ -3,9 +3,11 @@ import { Hata, Yukleniyor } from "../../../ui";
 import { gunBasligi, saatYaz } from "../../../shared/tarih";
 import { DurumRozeti } from "../../randevu/ortak";
 import { useAna } from "../hooks";
-import { HakMetni, SiradakiKatil } from "../ortak";
+import { HakBlogu } from "../../aranacak/HakBlogu";
+import { OdevOzeti } from "../../odev/OdevOzeti";
+import { SiradakiKatil } from "../ortak";
 
-/** WEB: solda sıradaki ders ve sonraki dersler, sağda haklar ve ödeme. Mobil görünümle düzen paylaşmaz; `useAna` çekirdeğini paylaşır. */
+/** WEB: solda sıradaki ders ve sonraki dersler, sağda ders sayacı, varsa ödeme ve ödev. Mobil görünümle düzen paylaşmaz; `useAna` çekirdeğini paylaşır. */
 export function AnaWeb() {
   const a = useAna();
   const s = a.siradaki;
@@ -41,13 +43,12 @@ export function AnaWeb() {
             </div>
           )}
         </section>
-        <aside className="og-panel" aria-label="Haklarım ve ödemem">
-          <h2>Ders hakkım</h2>
+        <aside className="an-yan" aria-label="Haklarım ve ödevlerim">
           {a.paketler.yukleniyor && <Yukleniyor />}
           {!a.paketler.veri && a.paketler.hata && <Hata tekrar={a.paketler.yenile}>{a.paketler.hata}</Hata>}
-          {a.hak && <HakMetni hak={a.hak} />}
-          {a.odeme && <><h2>Ödeme</h2><p>{a.odeme.metin}</p></>}
-          <Link to="/haklarim">{a.odeme ? a.odeme.eylem : "Paketlerim ve ödemelerim"}</Link>
+          {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} iste={!a.odeme} />}
+          {a.odeme && <Link to="/haklarim" className="an-odeme"><span>{a.odeme.metin}</span><span className="an-git">{a.odeme.eylem}</span></Link>}
+          <OdevOzeti cocukId={null} yol="/odevlerim" />
         </aside>
       </div>
     </div>

@@ -26,7 +26,7 @@ const SABLONLAR = {
   BULUNAMADI: "Aradığınız kayıt bulunamadı. Liste değişmiş olabilir; yenileyip tekrar deneyin.",
   KONTENJAN_DOLU: "Bu dersin kontenjanı doldu. Başka bir ders seçebilirsiniz.",
   CAKISMA: "Bu kayıt başka bir işlemle çakışıyor. Yenileyip tekrar deneyin.",
-  HAK_YOK: "Bu ders için geçerli hakkınız yok. Akademiyle görüşün.",
+  HAK_YOK: "Bu ders için geçerli hakkınız yok. Paketlerim sayfasından yeni paket isteyebilirsiniz.",
   OGRENCI_CAKISMA: "Bu saatte başka dersiniz var.",
   OGRETMEN_CAKISMA: "Bu öğretmenin bu saatte başka dersi var. Başka bir saat ya da öğretmen seçin.",
   OGRETMEN_YETKIN_DEGIL: "Bu öğretmen bu dersin branşında henüz yetkin görünmüyor. Başka bir öğretmen seçin ya da akademiyle görüşün.",
@@ -48,6 +48,7 @@ const SABLONLAR = {
  * Başka kişinin verisi (ad, saat) yok; `mevcut` yalnız sayı.
  */
 const KURAL_SABLONLARI: Record<string, string> = {
+  PAKET_ISTEGI_ODEME_VAR: "Bekleyen bir ödeme var. Önce onu tamamlayın; onaylanınca ders hakkı açılır.",
   ZATEN_RANDEVU: "Bu derste zaten randevunuz var. Randevularım sayfasından görebilirsiniz.",
   ODEV_UYGUN_DEGIL: "Bu derse ödev verilemez. Ders iptal edilmiş ya da henüz yayınlanmamış.",
   ODEV_SON_TARIH: "Son tarih ders gününden önce ya da bir yıldan uzak olamaz.",

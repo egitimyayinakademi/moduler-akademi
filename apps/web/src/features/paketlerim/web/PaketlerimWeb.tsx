@@ -1,4 +1,5 @@
 import { Pencere } from "../../../ui";
+import { PaketIste } from "../../aranacak/ortak";
 import { usePaketlerim } from "../hooks";
 import { IadeFormu, IadeTalepleri, OdemeListesi, PaketListesi, SonucBildirimi, YapilacakSatiri } from "../ortak";
 
@@ -14,7 +15,7 @@ export function PaketlerimWeb() {
       <SonucBildirimi />
       <div className="pk-iki">
         <div className="pk-yigin">
-          <section className="pk-bolum" aria-label="Paketlerim"><h2>Paketlerim</h2><PaketListesi /></section>
+          <section className="pk-bolum" aria-label="Paketlerim"><h2>Paketlerim</h2><PaketListesi />{!k.yap && <PaketIste />}</section>
           <IadeTalepleri />
         </div>
         <section className="pk-bolum" aria-label="Ödemelerim"><h2>Ödemelerim</h2><OdemeListesi /></section>

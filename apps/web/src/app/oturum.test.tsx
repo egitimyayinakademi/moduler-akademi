@@ -174,10 +174,10 @@ describe("izinli menü", () => {
       yol: "/genel",
     });
     const metinler = baglantilar("Ana menü");
-    expect(metinler).toEqual(["Genel Bakış", "Takvim ve Planlama", "Dersler", "Randevular", "Bildirimler", "Duyurular", "Şifremi değiştir"]);
+    expect(metinler).toEqual(["Genel Bakış", "Takvim", "Duyurular", "Bildirimler", "Şifremi değiştir"]);
     const menu = screen.getByRole("navigation", { name: "Ana menü" });
-    expect(within(menu).queryByRole("heading", { name: "Para" })).not.toBeInTheDocument();
-    expect(within(menu).queryByRole("heading", { name: "İnsanlar" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("link", { name: "Finans" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("link", { name: "Öğrenciler" })).not.toBeInTheDocument();
   });
 
   it("mobil: izni olmayan sekme düşer, Menü her zaman kalır; Menü ekranı da süzülür", () => {
@@ -186,7 +186,7 @@ describe("izinli menü", () => {
       kullanici: sahteKullanici("yonetici", { izinler: ["takvim.goruntule"] }),
       yol: "/menu",
     });
-    expect(baglantilar("Alt gezinme")).toEqual(["Genel", "Takvim", "Menü"]);
+    expect(baglantilar("Alt gezinme")).toEqual(["Bugün", "Takvim", "Menü"]);
     expect(screen.queryByRole("link", { name: "Finans" })).not.toBeInTheDocument();
   });
 

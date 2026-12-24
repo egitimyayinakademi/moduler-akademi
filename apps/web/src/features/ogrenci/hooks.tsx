@@ -42,7 +42,7 @@ function useOgrenciCekirdek() {
     const t = setTimeout(() => setUygulanan(arama.trim()), 250);
     return () => clearTimeout(t);
   }, [arama]);
-  const liste = useSorgu(`ogrenciler?ara=${uygulanan}`, (s) => ogrenciApi.listele(uygulanan, s));
+  const liste = useSorgu(`ogrenciler?ara=${uygulanan}`, (s) => ogrenciApi.hakListesi(uygulanan, s));
   const isKalemleri = useSorgu(duzenlenebilir ? "ogrenciler/is-kalemleri" : null, (s) => ogrenciApi.isKalemleri(s));
 
   const [panel, setPanel] = useState<OgrenciPaneli | null>(null);

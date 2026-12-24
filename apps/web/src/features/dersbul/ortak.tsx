@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Bildirim, Dugme, Doluluk } from "../../ui";
 import { gunYaz, saatYaz } from "../../shared/tarih";
+import { PaketIste } from "../aranacak/ortak";
 import type { DersBulSatiri } from "../randevu/api";
 import { PROGRAM, engel, engelMetni, hakMetni, iptalBilgisi, minEksikMetni, useDersBul } from "./hooks";
 
@@ -62,6 +63,7 @@ export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
               <Dugme tur="ikincil" tam={!!tam} disabled={!o.cevrimici} mesgul={o.bekleMesgul} mesgulMetni="Kaydediliyor…" onClick={() => void o.bekle(d)}>{d.beklemede ? "Beklemekten vazgeç" : "Yer açılınca haber ver"}</Dugme>
             </>
           )}
+          {e.tur === "hak_yok" && <PaketIste {...(o.cocukId ? { cocukId: o.cocukId } : {})} {...(tam ? { tam } : {})} />}
           {e.tur === "cakisma" && <Link to={PROGRAM[o.kimin].yol} className="dugme dugme-ikincil">{PROGRAM[o.kimin].metin}</Link>}
         </>
       )}

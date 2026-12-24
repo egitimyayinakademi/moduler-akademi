@@ -3,7 +3,7 @@ import { AltSayfa, Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../..
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
 import { useRandevular } from "../hooks";
-import { BOS_METNI, Durum, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
+import { BOS_METNI, Durum, HaftaRandevulari, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
 
 /** MOBİL: arama öne; öğrenci seçilince gün gruplu satırlar (saat, ders, öğretmen, durum); satıra dokun: alt sayfa, tek ana eylem "Randevuyu iptal et". */
 export function RandevularMobil() {
@@ -16,6 +16,7 @@ export function RandevularMobil() {
       <header className="mobil-baslik"><h1>Randevular</h1></header>
       {!o.ogrenci && <p className="soluk">{ILK_METIN}</p>}
       <OgrenciArama tam />
+      <HaftaRandevulari />
       {o.ogrenci && <Segment tam etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />}
       {o.baglantiYok && <Bildirim ton="hata">Bağlantı yok. Bağlanınca tekrar deneyin.</Bildirim>}
       <Sonuc />

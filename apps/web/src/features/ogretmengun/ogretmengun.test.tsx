@@ -50,12 +50,13 @@ function ac(G: () => React.JSX.Element, yol = "/bugun") {
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
 describe("Öğretmen Bugün web", () => {
-  it("sıradaki ders bloğu, satır eylemi sunucudan, sağda yoklaması eksik", async () => {
-    sunucu();
+  it("sıradaki ders bir kez ve öğrenci adlarıyla; bitmiş dersin yoklaması sarı blokta", async () => {
+    sunucu({ dersler: [ders({ id: "d0", kursAd: "Fizik", baslangicAt: iso(-3), bitisAt: iso(-2) }), ders()] });
     ac(OgretmenGunWeb);
     expect(await screen.findByText("Sıradaki ders")).toBeInTheDocument();
-    expect(screen.getAllByText(/Matematik/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("complementary", { name: "Yoklaması eksik" })).toHaveTextContent("Matematik");
+    expect(await screen.findByText("Ece Aydın")).toBeInTheDocument();
+    expect(screen.getAllByText(/Matematik/)).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Yoklaması bekleyen dersler" })).toHaveTextContent(/1 dersin.*Fizik/);
     expect(document.body.textContent).not.toMatch(/@|\+90|doğum/i);
   });
 
@@ -153,11 +154,11 @@ describe("Yoklama", () => {
 });
 
 describe("Öğretmen mobil", () => {
-  it("Bugün: eksik yoklama amber satır; satırda tek eylem", async () => {
-    sunucu();
+  it("Bugün: yoklaması bekleyen ders sarı blokta, doğrudan yoklamaya gider", async () => {
+    sunucu({ dersler: [ders({ baslangicAt: iso(-3), bitisAt: iso(-2) })] });
     ac(OgretmenGunMobil);
-    expect(await screen.findByText("1 dersin yoklaması eksik.")).toBeInTheDocument();
-    expect(screen.getAllByText("Yoklama gir").length).toBeGreaterThan(0);
+    const blok = await screen.findByRole("region", { name: "Yoklaması bekleyen dersler" });
+    expect(within(blok).getByRole("link")).toHaveAttribute("href", "/bugun/d1");
   });
 
   it("yoklama: ad altında 3 düğme, sabit çubukta 'Dersi tamamla · N kaldı'", async () => {

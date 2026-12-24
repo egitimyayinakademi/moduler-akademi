@@ -17,8 +17,8 @@ test.describe("Genel Bakış ve Takvim (gerçek API)", () => {
     await girisYap(page, YONETICI);
 
     // Genel Bakış
-    await expect(page.getByRole("heading", { name: "Genel Bakış", level: 1 })).toBeVisible();
-    const grup = page.getByRole("region", { name: "Yoklaması eksik" });
+    await expect(page.getByRole("heading", { name: mobil ? "Bugün" : "Genel Bakış", level: 1 })).toBeVisible();
+    const grup = page.getByRole("region", { name: "Bekleyen işler" });
     await expect(grup).toBeVisible();
     const satir = grup.getByRole("listitem").filter({ hasText: t.kurs });
     await expect(satir).toContainText("yoklama girilmedi (2 öğrenci)");
@@ -26,12 +26,12 @@ test.describe("Genel Bakış ve Takvim (gerçek API)", () => {
     await tasmaYok(page);
     const genelMavi = await temalarda(page, async () => { await expect(satir).toBeVisible(); });
     expect(genelMavi, "Genel Bakış mavi").toEqual({ light: [], dark: [] });
-    await satir.getByRole("link", { name: "Dersi aç" }).click();
+    await satir.getByRole("link", { name: /Dersi aç/ }).click();
     await expect(page).toHaveURL(/\/dersler/);
 
     // Takvim
     await page.goto("/takvim");
-    await expect(page.getByRole("heading", { name: mobil ? "Takvim" : "Takvim ve Planlama", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Takvim", level: 1 })).toBeVisible();
     const blok = page.getByRole("button", { name: new RegExp(t.kurs) });
     if (mobil || t.saatBaslangicTR >= 8) {
       await expect(blok.first()).toBeVisible();

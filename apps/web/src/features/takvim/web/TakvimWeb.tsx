@@ -7,7 +7,7 @@ import type { OturumGorunumu } from "../../ders/api";
 import { turMetni } from "../../ders/ortak";
 import { useTakvim } from "../hooks";
 import { ayGunleri, GUN_ADLARI, gunAdi, gunNo, haftaGunleri, SAAT_BASI, SAAT_YUKSEKLIGI, saatler, sutunYerlesimi } from "../model";
-import { Ayrinti, BOS_AY, BOS_GUN, BOS_HAFTA, GORUNUMLER,  FILTRE_YOK, Suzgec, Uyari, aralikBasligi } from "../ortak";
+import { Ayrinti, BOS_AY, BOS_GUN, BOS_HAFTA, GORUNUMLER,  FILTRE_YOK, Suzgec, Uyari, aralikBasligi, renkDurumu } from "../ortak";
 
 function Sutun({ baslik, alt, oturumlar, vurgu }: { baslik: string; alt?: string; oturumlar: readonly OturumGorunumu[]; vurgu?: boolean }) {
   const t = useTakvim();
@@ -19,7 +19,7 @@ function Sutun({ baslik, alt, oturumlar, vurgu }: { baslik: string; alt?: string
         {yer.map((y) => (
           <button
             key={y.oturum.id} type="button" aria-pressed={y.oturum.id === t.seciliId}
-            className={`tk-blok tk-blok-${y.oturum.durum}${y.cakisma ? " tk-cakisma" : ""}`}
+            className={`tk-blok tk-r-${renkDurumu(y.oturum)} tk-blok-${y.oturum.durum}${y.cakisma ? " tk-cakisma" : ""}`}
             style={{ top: y.ust, height: y.yukseklik, left: `${(y.serit / y.seritSayisi) * 100}%`, width: `${100 / y.seritSayisi}%` }}
             onClick={() => t.sec(y.oturum.id)}
           >
@@ -46,7 +46,7 @@ function AyIzgarasi() {
           <div key={g} className={`tk-ay-gun${g.slice(0, 7) === ay ? "" : " tk-ay-dis"}${t.bugunMu(g) ? " tk-ay-bugun" : ""}`}>
             <button type="button" className="tk-ay-no" aria-label={`${aralikBasligi(g, "gun")}, ${dersler.length} ders`} onClick={() => t.gunSec(g)}>{gunNo(g)}</button>
             {dersler.slice(0, AY_SATIR).map((o) => (
-              <button key={o.id} type="button" aria-pressed={o.id === t.seciliId} className={`tk-ay-ders tk-blok-${o.durum}`} onClick={() => t.sec(o.id)}>{saatYaz(o.baslangicAt)} {o.kursAd}</button>
+              <button key={o.id} type="button" aria-pressed={o.id === t.seciliId} className={`tk-ay-ders tk-r-${renkDurumu(o)} tk-blok-${o.durum}`} onClick={() => t.sec(o.id)}>{saatYaz(o.baslangicAt)} {o.kursAd}</button>
             ))}
             {dersler.length > AY_SATIR && <button type="button" className="tk-ay-fazla" onClick={() => t.gunSec(g)}>+{dersler.length - AY_SATIR} ders</button>}
           </div>
@@ -72,7 +72,7 @@ export function TakvimWeb() {
     <div className="tk-sayfa" data-yerlesim="web">
       <header className="rw-ust">
         <div>
-          <h1>Takvim ve Planlama</h1>
+          <h1>Takvim</h1>
           <div className="tk-gezin">
             <Dugme tur="ikincil" aria-label="Önceki" onClick={t.onceki}>‹</Dugme>
             <Dugme tur="ikincil" onClick={t.bugunGit}>Bugün</Dugme>
@@ -85,6 +85,9 @@ export function TakvimWeb() {
       </header>
       {yeniMesaj && <Bildirim ton="ok" kapat={() => setYeniMesaj(null)}>{yeniMesaj}</Bildirim>}
       <Suzgec />
+      <ul className="tk-lejant" aria-label="Renklerin anlamı">
+        <li><i className="tk-r-min_eksik" />Kayıt az ya da yoklama eksik</li><li><i className="tk-r-kesinlesti" />Kesinleşti</li><li><i className="tk-r-devam_ediyor" />Şu an sürüyor</li><li><i />Kayıt yok ya da bitti</li>
+      </ul>
       <Uyari />
       {t.liste.yukleniyor && <Yukleniyor />}
       {!t.liste.veri && t.liste.hata && <Hata tekrar={t.liste.yenile}>{t.liste.hata}</Hata>}

@@ -42,10 +42,10 @@ describe("Randevular (yönetim)", () => {
     expect(s.yazmalar[0]!.baslik.get("Idempotency-Key")).toBeTruthy();
   });
 
-  it("yazma izni olmayan iptal görmez; başlangıç metni derse göre görünümü Dersler'e yönlendirir", async () => {
+  it("yazma izni olmayan iptal görmez; başlangıç metni önümüzdeki 7 günü söyler", async () => {
     sunucu();
     ac(RandevularWeb, ["randevu.goruntule", "ogrenci.goruntule"]);
-    expect(screen.getByText(/Dersler ekranındadır/)).toBeInTheDocument();
+    expect(screen.getByText(/Önümüzdeki 7 günün randevuları/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Öğrenci ara"), "Den");
     await userEvent.click(await screen.findByRole("button", { name: /Deniz Kaya/ }));
     await screen.findByRole("table");
