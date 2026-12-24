@@ -91,7 +91,7 @@ for (const tur of ['web', 'mobil']) {
       const liste = await onbellekListesi(page);
       assert.ok(liste.length > 0, 'statik onbellek bos');
       assert.deepEqual(liste.filter((y) => /^\/(oturum|ayarlar|denetim|ice-aktarim)(\/|\?|$)/.test(y)), []);
-      assert.ok(liste.every((y) => /\.(js|css|html|svg|png|webmanifest)$/.test(y)), `statik disi: ${liste.join()}`);
+      assert.ok(liste.every((y) => /\.(js|css|html|svg|png|webmanifest|woff2)$/.test(y)), `statik disi: ${liste.join()}`);
 
       // Cevrimdisi: kabuk acilir, kisisel veri/ayar degeri gorunmez, oturum varmis gibi veri gosterilmez.
       await baglam.setOffline(true);

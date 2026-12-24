@@ -201,7 +201,7 @@ test('QA-C1 ders semasindaki SECURITY DEFINER islevleri: yalniz TRIGGER, sabit s
       // 0023: ders semasindaki iki trigger olmayan DEFINER islev (supurucu, odeme kimligi); ozellikleri apps/api/test/yer-tutma-pg.test.ts sinar.
       assert.equal(['uuid', 'void', 'integer', 'text', 'record'].includes(x.ret), true, `${x.proname} donus tipi`);
     } else if (RLS_YARDIMCILARI.has(x.proname)) {
-      const [p] = await mig`SELECT has_function_privilege('public', p.oid, 'EXECUTE') AS acik FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname IN ('ders', 'kimlik') AND p.proname = ${x.proname}`;
+      const [p] = await mig`SELECT has_function_privilege('public', p.oid, 'EXECUTE') AS acik FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname IN ('ders', 'kimlik', 'kisi', 'paket') AND p.proname = ${x.proname}`;
       assert.equal(p.acik, false, `${x.proname} PUBLIC'e acik`);
     } else {
     assert.equal(x.ret, 'trigger', `${x.proname} trigger donmeli`);

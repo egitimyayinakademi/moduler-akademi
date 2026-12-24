@@ -65,3 +65,6 @@ a.dugme-ikincil { color: var(--ink); }
 .bos-durum h1 { color: var(--ink); margin-bottom: 8px; }
 .onizleme { background: var(--p2); border-radius: var(--rs); padding: 12px 16px; }
 .onizleme ul { list-style: disc; padding-left: 20px; }
+
+/* Dar ekranda tam genişlik segment: metin iki satıra kırılmaz (Raporlar "Son 30 gün"). */
+@media (max-width: 480px) { .segment-tam button { padding: 0 6px; white-space: nowrap; font-size: 14px; } }

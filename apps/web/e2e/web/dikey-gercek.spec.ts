@@ -81,8 +81,10 @@ test.describe("web: dikey dilim (gerçek API)", () => {
     const t = await dikeyTohum();
     const ogrt = await oturumAc(browser, info, t.ogretmen, "/bugun");
     await expect(ogrt.getByRole("heading", { name: "Bugün", level: 1 })).toBeVisible();
-    await expect(ogrt.getByRole("complementary", { name: "Yoklaması eksik" })).toContainText(t.kursY);
-    await ogrt.getByRole("link", { name: new RegExp(t.kursY) }).first().click();
+    // Süren ders tek yerde durur; yoklama girişi ders bloğundadır.
+    const blok = ogrt.locator("section, article").filter({ hasText: t.kursY }).filter({ has: ogrt.getByRole("link", { name: "Yoklama gir" }) }).last();
+    for (const ad of t.yoklamaOgrencileri) await expect(blok).toContainText(ad);
+    await blok.getByRole("link", { name: "Yoklama gir" }).click();
     for (const ad of t.yoklamaOgrencileri) await expect(ogrt.getByText(ad)).toBeVisible();
     await expect(ogrt.getByText("0/2 girildi")).toBeVisible();
 

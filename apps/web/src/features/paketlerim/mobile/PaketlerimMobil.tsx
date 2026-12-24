@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router";
 import { AltSayfa, Segment } from "../../../ui";
 import { PaketIste } from "../../aranacak/ortak";
 import { usePaketlerim } from "../hooks";
@@ -9,7 +10,7 @@ type Sekme = "paketler" | "odemeler";
 /** MOBİL: üstte tek "ne yapmalıyım" satırı, altında Paketler/Ödemeler sekmesi; iade formu alttan açılan sayfada, dekont kameradan. */
 export function PaketlerimMobil() {
   const k = usePaketlerim();
-  const [sekme, setSekme] = useState<Sekme>("paketler");
+  const [sekme, setSekme] = useState<Sekme>(useLocation().pathname === "/odemelerim" ? "odemeler" : "paketler");
   return (
     <div className="mobil-sayfa pk-sayfa" data-yerlesim="mobile">
       <header className="mobil-baslik"><h1>Paketlerim</h1></header>

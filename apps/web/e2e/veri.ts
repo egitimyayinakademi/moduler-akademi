@@ -426,3 +426,29 @@ export async function satisTohumu(): Promise<SatisTohumu> {
     await sql.end({ timeout: 5 });
   }
 }
+
+export interface AranacakTohumu { ogrenci: string; veliEposta: string; telefon: string }
+
+/** Kararlar/20 senaryosu: giriş yapabilen veli ve paketi yarın biten (2 hak) çocuğu. Aramayı ve paket isteğini ekran yapar. */
+export async function aranacakTohumu(): Promise<AranacakTohumu> {
+  const sql = postgres(sahipAdresi(), { max: 1, onnotice: () => {} });
+  try {
+    const x = ek();
+    const [ornek] = await sql`SELECT parola_hash FROM kimlik.kullanici WHERE eposta = 'ogretmen@gelistirme.test'`;
+    if (!ornek) throw new Error("Gelistirme kullanicilari yok (kurulum calismadi).");
+    const veliEposta = `e2e-aranacak-${x}@e2e.test`;
+    const telefon = `+905${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`;
+    const [k] = await sql`INSERT INTO kimlik.kullanici (eposta, telefon, parola_hash, ad, soyad, durum) VALUES (${veliEposta}, ${telefon}, ${ornek.parola_hash}, 'Nil', ${`Veli${x}`}, 'aktif') RETURNING id`;
+    await sql`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, 'veli')`;
+    const [v] = await sql`INSERT INTO kisi.veli (kullanici_id) VALUES (${k.id}) RETURNING id`;
+    const [o] = await sql`INSERT INTO kisi.ogrenci_profili (ad, soyad, dogum_tarihi, hesap_durumu) VALUES ('Arda', ${`Aranan${x}`}, DATE '2017-05-01', 'girissiz') RETURNING id`;
+    await sql`INSERT INTO kisi.veli_ogrenci (veli_id, ogrenci_id, birincil) VALUES (${v.id}, ${o.id}, true)`;
+    const [tanim] = await sql`INSERT INTO paket.paket_tanimi (kod, ad, tur, ders_sayisi, gecerlilik_gun, fiyat_kurus) VALUES (${`E2E-A-${x}`}, ${`Aranan paketi ${x}`}, 'grup', 2, 30, 100000) RETURNING id`;
+    const [paket] = await sql`INSERT INTO paket.ogrenci_paketi (ogrenci_id, paket_tanimi_id, ders_sayisi_anlik, net_tutar_kurus, baslangic_at, bitis_at, ders_turu)
+      VALUES (${o.id}, ${tanim.id}, 2, 100000, now() - interval '29 days', now() + interval '1 day', 'grup') RETURNING id`;
+    await sql`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, neden) VALUES (${paket.id}, 'acilis', 2, 'e2e acilis')`;
+    return { ogrenci: `Arda Aranan${x}`, veliEposta, telefon };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
