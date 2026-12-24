@@ -228,3 +228,6 @@ a.ajanda-satir:visited, a.og-satir:visited { color: inherit; }
 .eksik-kisi { color: var(--warn); font-size: .875rem; }
 p.eksik-kisi { margin: .5rem 0; }
 .rm-ogrenci { font-size: 20px; margin: 0; }
+.rm-geri { justify-self: start; align-self: start; padding-left: 0; }
+.rw-sayfa > .dr-ogrenci-ara { max-width: 420px; }
+.ow-liste > .segment { justify-self: start; width: fit-content; }

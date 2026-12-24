@@ -19,7 +19,7 @@ export function DerslerWeb() {
   return (
     <div className="rw-sayfa" data-yerlesim="web">
       <header className="rw-ust">
-        <div><h1>Dersler</h1><p className="soluk">Önümüzdeki 28 gün (geçmişte son 28 gün).</p></div>
+        <div><h1>Dersler</h1>{!ogrenci && <p className="soluk">Önümüzdeki 28 gün (geçmişte son 28 gün).</p>}</div>
         {o.duzenlenebilir && <Dugme tur="ana" onClick={o.yeniAc}>Yeni ders</Dugme>}
         {!ogrenci && <Segment etiket="Ders listesi" deger={o.segment} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "taslak", metin: "Taslak" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.segmentDegistir} />}
       </header>

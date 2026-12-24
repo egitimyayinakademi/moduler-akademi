@@ -14,7 +14,7 @@ export function OgrenciRandevulariMobil() {
   if (!o.ogrenci) return null;
   return (
     <>
-      <Dugme tur="metin" onClick={o.ogrenciTemizle}>‹ Bütün derslere dön</Dugme>
+      <Dugme tur="metin" className="rm-geri" onClick={o.ogrenciTemizle}>‹ Bütün derslere dön</Dugme>
       <h2 className="rm-ogrenci">{o.ogrenci.adSoyad}</h2>
       <Segment tam etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />
       {o.baglantiYok && <Bildirim ton="hata">Bağlantı yok. Bağlanınca tekrar deneyin.</Bildirim>}

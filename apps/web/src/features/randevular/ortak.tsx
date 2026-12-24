@@ -24,8 +24,8 @@ export function OgrenciArama() {
   const o = useRandevular();
   if (!o.ogrenciGorur || o.ogrenci) return null;
   return (
-    <div className="dr-ekle">
-      <Girdi etiket="Öğrenciye göre bul" type="search" autoComplete="off" placeholder="Bütün randevularını görmek için adını yazın" value={o.ara} onChange={(e) => o.araYaz(e.target.value)} />
+    <div className="dr-ekle dr-ogrenci-ara">
+      <Girdi etiket="Öğrenciye göre bul" type="search" autoComplete="off" placeholder="Öğrencinin adı" value={o.ara} onChange={(e) => o.araYaz(e.target.value)} />
       {o.ara.trim().length >= 2 && <ul className="dr-adaylar">
         {(o.adaylar.veri ?? []).slice(0, 8).map((a) => (
           <li key={a.id}><button type="button" className="dr-aday" onClick={() => o.ogrenciSec(a)}><strong>{a.adSoyad}</strong></button></li>

@@ -56,7 +56,6 @@ export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
           <p className="db-hak">{hak}</p>
           <p className="soluk">{iptalBilgisi(d, o.sunucuSaati, o.kimin)}</p>
           <Dugme tam={!!tam} disabled={!o.cevrimici || o.mesgul} mesgul={o.mesgul} mesgulMetni="Onaylanıyor…" onClick={() => void o.onayla()}>Randevuyu onayla</Dugme>
-          {d.haftalik && <Dugme tur="ikincil" tam={!!tam} disabled={!o.cevrimici || o.mesgul} onClick={() => setHaftalarAcik(d.oturumId)}>Birkaç haftayı birlikte al</Dugme>}
         </>
       )}
       {e && (
@@ -72,6 +71,7 @@ export function Ozet({ d, tam }: { d: DersBulSatiri; tam?: boolean }) {
           {e.tur === "cakisma" && <Link to={PROGRAM[o.kimin].yol} className="dugme dugme-ikincil">{PROGRAM[o.kimin].metin}</Link>}
         </>
       )}
+      {d.haftalik && e?.tur !== "hak_yok" && <Dugme tur="ikincil" tam={!!tam} disabled={!o.cevrimici || o.mesgul} onClick={() => setHaftalarAcik(d.oturumId)}>{e ? "Diğer haftalara bak" : "Birkaç haftayı birlikte al"}</Dugme>}
     </div>
   );
 }
