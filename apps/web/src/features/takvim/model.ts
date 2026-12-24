@@ -74,5 +74,15 @@ export function haftaGunleri(odak: string, oturumlar: readonly OturumGorunumu[])
 
 export const gunAdi = (g: string) => GUN_ADLARI[(new Date(`${g}T12:00:00Z`).getUTCDay() + 6) % 7]!;
 export const gunNo = (g: string) => Number(g.slice(8, 10));
-export const gunSayisi = (liste: readonly OturumGorunumu[], g: string) => liste.filter((o) => gunAnahtar(o.baslangicAt) === g).length;
 export const saatler = Array.from({ length: SAAT_SONU - SAAT_BASI }, (_, i) => SAAT_BASI + i);
+
+const AN_ADIMI_DK = 30;
+/** Boş sütunda dokunulan yükseklik (px) → yarım saate inen başlangıç, "14:30". Izgara dışına taşmaz. */
+export function saatBul(y: number): string {
+  const dk = Math.floor((y / SAAT_YUKSEKLIGI) * 60 / AN_ADIMI_DK) * AN_ADIMI_DK;
+  const son = (SAAT_SONU - SAAT_BASI) * 60 - AN_ADIMI_DK;
+  const t = SAAT_BASI * 60 + Math.min(Math.max(dk, 0), son);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+/** Dokunulan an ileride mi: geçmiş saate ders eklenmez. */
+export const gelecekMi = (gun: string, saat: string, simdi = Date.now()) => Date.parse(`${gun}T${saat}:00+03:00`) > simdi;

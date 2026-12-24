@@ -79,7 +79,7 @@ function FormSayfalari() {
   );
 }
 
-function Katmanlar() {
+export function Katmanlar() {
   const o = useOgretmenler();
   const d = o.davet.davet;
   return (

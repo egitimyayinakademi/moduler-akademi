@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { GenelMobil } from "../genel/mobile/GenelMobil";
 import { GenelWeb } from "../genel/web/GenelWeb";
 import { TakvimSaglayici } from "./hooks";
 import { TakvimMobil } from "./mobile/TakvimMobil";
-import { ayGunleri, ayKaydir, haftaGunleri, sutunYerlesimi } from "./model";
+import { ayGunleri, ayKaydir, gelecekMi, haftaGunleri, saatBul, sutunYerlesimi } from "./model";
 import { TakvimWeb } from "./web/TakvimWeb";
 
 const yanit = (status: number, govde?: unknown) => new Response(govde === undefined ? null : JSON.stringify(govde), { status });
@@ -24,17 +24,38 @@ const oturum = (id: string, ek: Record<string, unknown> = {}) => ({
   ...at(0), sureDk: 60, tur: "grup", min: 2, max: 5, rezervasyonKapanisAt: iso(-1), durum: "yayinda", planDegistiAt: null, linkModu: "ogretmen_sabit", baglantiVar: true, surum: 1, randevuSayisi: 3, ...ek,
 });
 
+const kurs = (id: string, ad: string, bransId: string) => ({ id, bransId, ad, varsayilanTur: "grup", varsayilanSureDk: 60, varsayilanMin: 2, varsayilanMax: 6, aktif: true, surum: 1 });
+const ogretmen = (id: string, adSoyad: string, bransId: string) => ({ id, kullaniciId: `u${id}`, adSoyad, durum: "aktif", hesapDurumu: "aktif", branslar: [{ id: bransId, ad: bransId === "b1" ? "Fizik" : "Kimya" }], baglantiVar: true, surum: 1 });
+const kadro: unknown[] = [];
 function sunucu(o: { oturumlar?: unknown[]; isler?: unknown[]; hesaplar?: unknown[] } = {}) {
-  vi.stubGlobal("fetch", vi.fn(async (yol: string) => {
+  kadro.splice(0, kadro.length, ogretmen("t1", "Mert Aydın", "b1"), ogretmen("t2", "Selin Demir", "b2"));
+  const yazmalar: Array<{ yol: string; g: Record<string, unknown> }> = [];
+  vi.stubGlobal("fetch", vi.fn(async (yol: string, secenek: RequestInit = {}) => {
+    if ((secenek.method ?? "GET") !== "GET") {
+      const g = JSON.parse(String(secenek.body ?? "{}")) as Record<string, unknown>;
+      yazmalar.push({ yol, g });
+      if (yol === "/ogretmenler") {
+        const yeni = ogretmen("t9", String(g.adSoyad), "b1");
+        kadro.push(yeni);
+        return yanit(201, { ogretmen: yeni, davetBelirteci: "tek-sefer" });
+      }
+      if (yol.endsWith("/yayinla")) return yanit(200, { oturum: oturum("a") });
+      return yanit(200, { tarihler: [], sureDk: 60, oturum: {} });
+    }
+    if (yol.startsWith("/branslar")) return yanit(200, { branslar: [{ id: "b1", ad: "Fizik", aktif: true, surum: 1 }, { id: "b2", ad: "Kimya", aktif: true, surum: 1 }] });
+    if (yol.startsWith("/kurslar")) return yanit(200, { kurslar: [kurs("k1", "Fizik 9", "b1"), kurs("k2", "Kimya 10", "b2")] });
+    if (yol.startsWith("/ogretmenler")) return yanit(200, { ogretmenler: [...kadro] });
     if (yol.startsWith("/ders-oturumlari")) return yanit(200, { oturumlar: o.oturumlar ?? [oturum("a")], baslangicAt: iso(-24), bitisAt: iso(24), kesildi: false });
     if (yol.startsWith("/randevular")) return yanit(200, { randevular: [{ id: "r1", oturumId: "a", ogrenciAd: "Deniz Kaya", yasSinifi: "yas_13_17", durum: "onaylandi", katilim: null, iptalEdilebilir: true, kursAd: "x", ogretmenAd: "y", baslangicAt: iso(1), bitisAt: iso(2), sureDk: 60, tur: "grup", iptalSonuAt: iso(0), telafi: null, olusmaAt: iso(-1), planItirazEdilebilir: false, ogrenciId: "s1" }], sunucuSaati: iso(0) });
     if (yol.startsWith("/is-listesi")) return yanit(200, { kalemler: o.isler ?? [], kesildi: false, sunucuSaati: iso(0) });
     if (yol.startsWith("/ogrenciler/is-kalemleri")) return yanit(200, { kalemler: o.hesaplar ?? [] });
     return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
   }));
+  return yazmalar;
 }
 const IZ = ["takvim.goruntule", "randevu.goruntule", "ogrenci.duzenle"];
-const acT = (G: () => React.JSX.Element) => sar(<TakvimSaglayici><Routes><Route path="/takvim" element={<G />} /></Routes></TakvimSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "b", izinler: IZ }), yol: "/takvim", api: sahteOturumApi() });
+const PLAN = [...IZ, "takvim.duzenle", "ogretmen.goruntule", "ogretmen.duzenle"];
+const acT = (G: () => React.JSX.Element, izinler = IZ) => sar(<TakvimSaglayici><Routes><Route path="/takvim" element={<G />} /></Routes></TakvimSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "b", izinler }), yol: "/takvim", api: sahteOturumApi() });
 const acG = (G: () => React.JSX.Element) => sar(<GenelSaglayici><Routes><Route path="/genel" element={<G />} /></Routes></GenelSaglayici>, { kullanici: sahteKullanici("yonetici", { id: "b", izinler: IZ }), yol: "/genel", api: sahteOturumApi() });
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
@@ -137,6 +158,127 @@ describe("Takvim mobil", () => {
     expect(await screen.findByRole("group", { name: "Haftanın günleri" })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: /Ders a/ }));
     expect(await screen.findByRole("dialog", { name: "Ders ayrıntısı" })).toBeInTheDocument();
+  });
+});
+
+describe("Takvimden planlama", () => {
+  // Hafta sonuna bağlı kalmasın diye gelecek hafta gezilir.
+  const sonrakiHafta = async () => userEvent.click(await screen.findByRole("button", { name: "Sonraki" }));
+
+  it("dokunulan yükseklik yarım saate iner, ızgara dışına taşmaz; geçmiş saat ayrılır", () => {
+    expect([saatBul(-5), saatBul(0), saatBul(48 * 6 + 30), saatBul(99_999)]).toEqual(["08:00", "08:00", "14:30", "23:30"]);
+    const simdi = Date.parse("2026-12-24T12:00:00+03:00");
+    expect([gelecekMi("2026-12-24", "11:30", simdi), gelecekMi("2026-12-24", "12:30", simdi)]).toEqual([false, true]);
+  });
+
+  it("web: boş takvimde boş saate tıklayınca form o gün ve saatle açılır; süzgeçteki kurs dolu gelir", async () => {
+    sunucu({ oturumlar: [] });
+    acT(TakvimWeb, PLAN);
+    await sonrakiHafta();
+    await waitFor(() => expect(within(screen.getByLabelText("Kurs")).getByText("Fizik (tüm branş)")).toBeInTheDocument());
+    await userEvent.selectOptions(screen.getByLabelText("Kurs"), "k:k1");
+    const sutun = screen.getAllByRole("group", { name: /^Çar / })[0]!;
+    fireEvent.click(sutun.querySelector(".tk-sutun-govde")!, { clientY: 48 * 6 + 30 });
+    const form = await screen.findByRole("dialog", { name: "Yeni ders" });
+    expect(within(form).getByLabelText("Saat")).toHaveValue("14:30");
+    expect((within(form).getByLabelText("Tarih") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await waitFor(() => expect(within(form).getByLabelText("Kurs")).toHaveValue("k1"));
+  });
+
+  it("web: Gün'de dersi olmayan öğretmen de sütun; '+' formu o öğretmenle açar, yalnız verebileceği kurslar listelenir", async () => {
+    sunucu({ oturumlar: [oturum("a")] });
+    acT(TakvimWeb, PLAN);
+    await userEvent.click(await screen.findByRole("button", { name: "Gün" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Selin Demir: ders ekle" }));
+    const form = await screen.findByRole("dialog", { name: "Yeni ders" });
+    await waitFor(() => expect(within(form).getByLabelText("Öğretmen")).toHaveValue("t2"));
+    const kurslar = within(form).getByLabelText("Kurs");
+    expect(within(kurslar).getByText("Kimya 10")).toBeInTheDocument();
+    expect(within(kurslar).queryByText("Fizik 9")).toBeNull();
+  });
+
+  it("web: branş süzgeci dersleri ve boş öğretmenleri birlikte süzer", async () => {
+    sunucu({ oturumlar: [oturum("a"), oturum("b", { kursId: "k2", bransId: "b2", ogretmenId: "t2", ogretmenAd: "Selin Demir", ...at(120) })] });
+    acT(TakvimWeb, PLAN);
+    await screen.findByRole("button", { name: /Ders b/ });
+    await userEvent.selectOptions(screen.getByLabelText("Kurs"), "b:b1");
+    expect(screen.queryByRole("button", { name: /Ders b/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Gün" }));
+    expect(await screen.findByRole("group", { name: "Mert Aydın" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Selin Demir" })).toBeNull();
+  });
+
+  it("web: taslak ders takvimden yayınlanır", async () => {
+    const y = sunucu({ oturumlar: [oturum("a", { durum: "taslak", randevuSayisi: 0 })] });
+    acT(TakvimWeb, PLAN);
+    await userEvent.click(await screen.findByRole("button", { name: /Ders a/ }));
+    const panel = await screen.findByRole("complementary", { name: "Ders ayrıntısı" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Yayınla" }));
+    expect(await within(panel).findByText("Ders yayınlandı.")).toBeInTheDocument();
+    expect(y.map((x) => x.yol)).toEqual(["/ders-oturumlari/a/yayinla"]);
+  });
+
+  it("yalnız görme izni: ekleme ve yönetme yok", async () => {
+    sunucu();
+    acT(TakvimWeb);
+    await userEvent.click(await screen.findByRole("button", { name: /Ders a/ }));
+    expect(screen.queryByRole("button", { name: /ders ekle/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yeni ders" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Düzenle" })).toBeNull();
+    const govde = document.querySelector(".tk-sutun-govde")!;
+    fireEvent.click(govde, { clientY: 500 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([["web", TakvimWeb], ["mobil", TakvimMobil]] as const)("%s: formdan yeni öğretmen eklenir; davet bağlantısı kapanınca ders formu yazılanlarla ve o öğretmenle döner", async (tur, G) => {
+    const y = sunucu({ oturumlar: [] });
+    acT(G, PLAN);
+    const k = userEvent.setup();
+    await sonrakiHafta();
+    await k.click((await screen.findAllByRole("button", { name: /: ders ekle$/ }))[0]!);
+    const form = await screen.findByRole("dialog", { name: "Yeni ders" });
+    await within(form).findByRole("option", { name: "Fizik 9" });
+    await k.selectOptions(within(form).getByLabelText("Kurs"), "k1");
+    await k.click(within(form).getByRole("button", { name: "Yeni öğretmen ekle" }));
+    await k.type(await screen.findByLabelText("Ad soyad"), "Ela Kurt");
+    await k.type(screen.getByLabelText("E-posta"), "ela@example.com");
+    await k.type(screen.getByLabelText("Telefon"), "05321112233");
+    if (tur === "mobil") await k.click(screen.getByRole("button", { name: "İleri" }));
+    expect(await screen.findByRole("checkbox", { name: "Fizik" })).toBeChecked();
+    await k.click(screen.getByRole("button", { name: tur === "mobil" ? "Kaydet ve devam et" : "Devam et" }));
+    await k.type(await screen.findByLabelText(/Gerekçe/), "Yeni kadro alımı");
+    await k.click(screen.getByRole("button", { name: "Öğretmeni ekle" }));
+    const davet = await screen.findByRole("dialog", { name: "Davet bağlantısı" });
+    expect(screen.queryByRole("dialog", { name: "Yeni ders" })).toBeNull();
+    await k.click(within(davet).getByRole("button", { name: "Kapat" }));
+    const donen = await screen.findByRole("dialog", { name: "Yeni ders" });
+    await waitFor(() => expect(within(donen).getByLabelText("Öğretmen")).toHaveValue("t9"));
+    expect(within(donen).getByLabelText("Kurs")).toHaveValue("k1");
+    expect(within(donen).queryByText(/yetkin değil/)).toBeNull();
+    expect(y.find((x) => x.yol === "/ogretmenler")!.g).toMatchObject({ adSoyad: "Ela Kurt", branslar: ["b1"] });
+  });
+
+  it("mobil: Gün görünümünde şerit öbür günlerin ders sayısını da yazar", async () => {
+    sunucu();
+    acT(TakvimMobil);
+    const serit = await screen.findByRole("group", { name: "Haftanın günleri" });
+    await waitFor(() => expect(within(serit).getAllByRole("button").some((b) => /1$/.test(b.textContent ?? "") && b.getAttribute("aria-current") === "date")).toBe(true));
+    await userEvent.click(within(serit).getAllByRole("button").find((b) => b.getAttribute("aria-current") !== "date")!);
+    expect(await screen.findByText("Bu gün ders yok.")).toBeInTheDocument();
+    expect(within(serit).getAllByRole("button").find((b) => b.getAttribute("aria-current") === "date")).toHaveTextContent(/1$/);
+  });
+
+  it("mobil: haftada boş gün de yazılır; Gün'de boş öğretmene dokununca form onunla açılır", async () => {
+    sunucu({ oturumlar: [] });
+    acT(TakvimMobil, PLAN);
+    await sonrakiHafta();
+    expect(await screen.findAllByRole("button", { name: /: ders ekle$/ })).toHaveLength(6);
+    await userEvent.click(within(screen.getByRole("group", { name: "Haftanın günleri" })).getAllByRole("button")[2]!);
+    expect(await screen.findByRole("button", { name: "Bu güne ders ekle" })).toBeInTheDocument();
+    await userEvent.click(await screen.findByText("Dersi olmayan öğretmenler (2)"));
+    await userEvent.click(screen.getByRole("button", { name: "Selin Demir: ders ekle" }));
+    const form = await screen.findByRole("dialog", { name: "Yeni ders" });
+    await waitFor(() => expect(within(form).getByLabelText("Öğretmen")).toHaveValue("t2"));
   });
 });
 

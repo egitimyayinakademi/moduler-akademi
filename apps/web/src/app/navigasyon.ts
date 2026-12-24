@@ -40,9 +40,9 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   // Yönetimde grup = başlık: web'de tek bağlantı, içindeki kalemler sayfanın üstünde sekme (kararlar/20). Kalemlerin izinleri değişmez.
   yonetici: [
     { baslik: "Genel Bakış", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
-    { baslik: "Takvim", ogeler: [o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule")] },
+    { baslik: "Takvim", ogeler: [o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle")] },
     { baslik: "Öğrenciler", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "veli.goruntule")] },
-    { baslik: "Öğretmenler", ogeler: [o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle")] },
+    { baslik: "Öğretmenler", ogeler: [o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule")] },
     { baslik: "Finans", ogeler: [o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("satis", "Yeni satış", "/satis/yeni", "cuzdan", "paket.duzenle")] },
     { baslik: "Yönetim", ogeler: [o("raporlar", "Raporlar", "/raporlar", "cizelge", ["rapor.ders.goruntule", "rapor.finans.goruntule"]), o("duyurular", "Duyurular", "/duyurular", "zil", "bildirim.goruntule"), o("personel", "Personel", "/personel", "kisi", "personel.goruntule"), o("ayarlar", "Ayarlar", "/ayarlar", "liste", "ayar.goruntule"), o("ice-aktar", "Veri içe aktar", "/ice-aktar", "liste", "ogrenci.duzenle"), o("denetim", "Denetim Kaydı", "/denetim", "liste", "denetim.oku")] },
     { baslik: "Hesap", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil", "bildirim.goruntule"), o("sifre", "Şifremi değiştir", "/sifre", "kisi")] },

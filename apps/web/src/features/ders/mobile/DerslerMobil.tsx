@@ -1,13 +1,10 @@
-import { HassasAkis } from "../../../app/hassasIslem";
-import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
+import { Bildirim, Bos, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
-import { DersKaydi } from "../../kayit";
-import { DersOdevi } from "../../odev/DersOdevi";
 import { useDersler } from "../hooks";
 import { SihirbazMobil } from "../../dersplan/mobile/SihirbazMobil";
-import { DuzenleMobil, EtkilenenSayfasi } from "../../dersplan/mobile/DuzenleMobil";
-import { AyrintiSatirlari, BAGLANTI_YOK, Bekleyenler, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni } from "../ortak";
+import { BAGLANTI_YOK, BOS_METNI, Durum, SonucBildirimi, minEksik, turMetni } from "../ortak";
+import { DersSayfasi } from "./DersSayfasi";
 
 /**
  * MOBİL: Segment + gün gruplu satırlar (saat, ders, öğretmen, durum). Ayrıntı `AltSayfa`: tek ana eylem tam genişlik, diğerleri metin düğme;
@@ -43,33 +40,9 @@ export function DerslerMobil() {
           </ul>
         </section>
       ))}
-      {s && !o.duzenleAcik && !o.etkilenenId && (
-        <AltSayfa etiket="Ders ayrıntısı" kapat={o.kapat}>
-          <div className="onay">
-            <h2>{s.kursAd}</h2>
-            {o.ekleAcik ? <OgrenciEkleme tam /> : (
-              <>
-                <AyrintiSatirlari o={s} />
-                <SonucBildirimi />
-                <h3>Öğrenciler</h3>
-                <Randevulari sinir={5} />
-                {s.durum === "yayinda" && <Bekleyenler dersId={s.id} />}
-                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersOdevi key={`odev-${s.id}`} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} tam />}
-                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersKaydi key={s.id} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} tam />}
-                <div className="onay-eylem-mobil">
-                  <Eylemler o={s} tam />
-                  <Dugme tur="ikincil" tam onClick={o.kapat}>Kapat</Dugme>
-                </div>
-              </>
-            )}
-          </div>
-        </AltSayfa>
-      )}
       {o.duzenlenebilir && !s && <Fab onClick={o.yeniAc}>Yeni ders</Fab>}
-      {o.duzenleAcik && s && <DuzenleMobil oturum={s} onBitti={o.duzenleBitti} kapat={o.duzenleKapat} />}
-      {o.etkilenenId && <EtkilenenSayfasi dersId={o.etkilenenId} baslik={s ? s.kursAd : ""} kapat={o.etkilenenKapat} />}
       {o.yeniAcik && <SihirbazMobil onBitti={o.yeniBitti} kapat={o.yeniKapat} />}
-      <HassasAkis akis={o.akis} kabuk="alt-sayfa" ozetle={islemOzeti} />
+      <DersSayfasi />
     </div>
   );
 }

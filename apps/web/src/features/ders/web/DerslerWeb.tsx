@@ -1,11 +1,8 @@
-import { HassasAkis } from "../../../app/hassasIslem";
-import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor, YanPanel } from "../../../ui";
-import { DersKaydi } from "../../kayit";
-import { DersOdevi } from "../../odev/DersOdevi";
+import { Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../../../ui";
 import { useDersler } from "../hooks";
 import { SihirbazWeb } from "../../dersplan/web/SihirbazWeb";
-import { DuzenleWeb, EtkilenenPenceresi } from "../../dersplan/web/DuzenleWeb";
-import { AyrintiSatirlari, BAGLANTI_YOK, Bekleyenler, BOS_METNI, Durum, Eylemler, OgrenciEkleme, Randevulari, SonucBildirimi, islemOzeti, minEksik, turMetni, zaman } from "../ortak";
+import { BAGLANTI_YOK, BOS_METNI, Durum, SonucBildirimi, minEksik, turMetni, zaman } from "../ortak";
+import { DersKatmanlari, DersPaneli } from "./DersPaneli";
 
 /**
  * WEB: tablo (Ders, Öğretmen, Zaman, Doluluk, Durum) + satıra tıkla `YanPanel` (öğrenciler, eylemler). Yeni ders sihirbazı ve düzenleme sonraki dilim.
@@ -48,27 +45,10 @@ export function DerslerWeb() {
             </table>
           )}
         </section>
-        {s && (
-          <YanPanel etiket="Ders ayrıntısı" baslik={s.kursAd} kapat={o.kapat}>
-            <AyrintiSatirlari o={s} />
-            {!o.ekleAcik && <SonucBildirimi />}
-            {o.ekleAcik ? <OgrenciEkleme /> : (
-              <>
-                <h3>Öğrenciler</h3>
-                <Randevulari />
-                {s.durum === "yayinda" && <Bekleyenler dersId={s.id} />}
-                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersOdevi key={`odev-${s.id}`} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} />}
-                {(s.durum === "yayinda" || s.durum === "tamamlandi") && <DersKaydi key={s.id} sahip="yonetim" dersId={s.id} yazabilir={o.duzenlenebilir} />}
-                <Eylemler o={s} />
-              </>
-            )}
-          </YanPanel>
-        )}
+        <DersPaneli />
       </div>
-      {o.duzenleAcik && s && <DuzenleWeb oturum={s} onBitti={o.duzenleBitti} kapat={o.duzenleKapat} />}
-      {o.etkilenenId && <EtkilenenPenceresi dersId={o.etkilenenId} baslik={s ? `${s.kursAd}, ${zaman(s)}` : ""} kapat={o.etkilenenKapat} />}
       {o.yeniAcik && <SihirbazWeb onBitti={o.yeniBitti} kapat={o.yeniKapat} />}
-      <HassasAkis akis={o.akis} kabuk="pencere" ozetle={islemOzeti} />
+      <DersKatmanlari />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { ApiHata, hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useSorgu } from "../../shared/sorgu";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
 import { kursApi, type Kurs } from "../kurs/api";
+import { izinVarMi, useOturum } from "../../app/oturum";
 import { ogretmenApi, type Ogretmen } from "../ogretmen/api";
 
 /** Sihirbaz formu (ekip/faz1/03_ekranlar 2). Değerler metin tutulur; sunucuya gönderirken sayıya çevrilir. */
@@ -75,12 +76,19 @@ export function useSihirbaz({ onBitti }: SihirbazOnerisi, baslangic?: Partial<Si
   const [baglantiEksik, setBaglantiEksik] = useState(false);
   const kurslar = useSorgu("kurslar", (s) => kursApi.kurslar(s));
   const ogretmenler = useSorgu("ogretmenler", (s) => ogretmenApi.listele(s));
-  const kursListesi: Kurs[] = useMemo(() => (kurslar.veri ?? []).filter((k) => k.aktif), [kurslar.veri]);
-  const kurs = kursListesi.find((k) => k.id === f.kursId);
+  const kullanici = useOturum();
+  const [ogretmenEkle, setOgretmenEkle] = useState(false);
+  const aktifKurslar: Kurs[] = useMemo(() => (kurslar.veri ?? []).filter((k) => k.aktif), [kurslar.veri]);
+  const kurs = aktifKurslar.find((k) => k.id === f.kursId);
+  const secilenOgretmen = (ogretmenler.veri ?? []).find((o) => o.id === f.ogretmenId);
+  // Takvimde önce öğretmen seçildiyse (onun sütununa dokunuldu) yalnız verebileceği kurslar listelenir; kurs seçilince liste yeniden tamdır.
+  const kursListesi = !f.kursId && secilenOgretmen ? aktifKurslar.filter((k) => secilenOgretmen.branslar.some((b) => b.id === k.bransId)) : aktifKurslar;
   const ogretmenListesi: Ogretmen[] = useMemo(
     () => (ogretmenler.veri ?? []).filter((o) => o.durum === "aktif" && (!kurs || o.branslar.some((b) => b.id === kurs.bransId))),
     [ogretmenler.veri, kurs],
   );
+  // Liste tazelenirken karar verilmez: yeni eklenen öğretmen henüz listede olmayabilir.
+  const ogretmenUygunDegil = !!kurs && !!f.ogretmenId && !!ogretmenler.veri && !ogretmenler.tazeleniyor && !ogretmenListesi.some((o) => o.id === f.ogretmenId);
   const yetkinYok = !!kurs && !!ogretmenler.veri && ogretmenListesi.length === 0;
 
   function ayarla<A extends keyof SihirbazFormu>(alan: A, deger: SihirbazFormu[A]) {
@@ -89,7 +97,7 @@ export function useSihirbaz({ onBitti }: SihirbazOnerisi, baslangic?: Partial<Si
       const yeni = { ...onceki, [alan]: deger };
       if (alan === "kursId") {
         // Kurs değişince öğretmen süzgeci değişir; geçersiz kalan öğretmen temizlenir.
-        const k = kursListesi.find((x) => x.id === deger);
+        const k = aktifKurslar.find((x) => x.id === deger);
         const hala = (ogretmenler.veri ?? []).some((o) => o.id === onceki.ogretmenId && k && o.branslar.some((b) => b.id === k.bransId));
         if (!hala) yeni.ogretmenId = "";
       }
@@ -165,7 +173,10 @@ export function useSihirbaz({ onBitti }: SihirbazOnerisi, baslangic?: Partial<Si
   }
 
   return {
-    f, ayarla, hatalar, gonderildi, kurslar, ogretmenler, kursListesi, ogretmenListesi, kurs, yetkinYok,
+    f, ayarla, hatalar, gonderildi, kurslar, ogretmenler, kursListesi, ogretmenListesi, kurs, yetkinYok, ogretmenUygunDegil,
+    // Listede olmayan öğretmen formdan çıkmadan eklenir; form olduğu gibi bekler.
+    ogretmenEklenebilir: izinVarMi(kullanici, "ogretmen.duzenle"), ogretmenEkle, ogretmenEkleAc: () => setOgretmenEkle(true), ogretmenEkleKapat: () => setOgretmenEkle(false),
+    ogretmenEklendi: (id: string | null) => { if (id) ayarla("ogretmenId", id); },
     kontrol, tarihler, cakisanlar, haftaSayisi, gonder, mesgul, sunucuHata, baglantiEksik, hatalariGoster: () => setGonderildi(true),
   };
 }

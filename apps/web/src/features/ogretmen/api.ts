@@ -36,7 +36,10 @@ export interface OgretmenDuzeltme {
 export const ogretmenApi = {
   listele: async (signal: AbortSignal): Promise<Ogretmen[]> => listeCoz<Ogretmen>(ogretmenGorunumuSemasi, await apiGet("/ogretmenler", signal), "ogretmenler"),
   ayrinti: async (id: string): Promise<OgretmenAyrintisi> => coz<OgretmenAyrintisi>(ogretmenAyrintisiSemasi, (await apiGet<{ ogretmen?: unknown }>(yol(id)))?.ogretmen),
-  ekle: async (g: YeniOgretmen): Promise<string | null> => belirtecOku(await apiPost<{ davetBelirteci?: unknown }>("/ogretmenler", g)),
+  ekle: async (g: YeniOgretmen): Promise<{ belirtec: string | null; id: string | null }> => {
+    const y = await apiPost<{ davetBelirteci?: unknown; ogretmen?: { id?: unknown } }>("/ogretmenler", g);
+    return { belirtec: belirtecOku(y), id: typeof y?.ogretmen?.id === "string" ? y.ogretmen.id : null };
+  },
   guncelle: (id: string, g: OgretmenDuzeltme) => apiPut(yol(id), g),
   branslarDegistir: (id: string, g: { branslar: string[]; surum: number }) => apiPut(yol(id, "/branslar"), g),
   sifreBaglantisi: (id: string, gerekce: string) => parolaBaglantisiIste(yol(id), gerekce),
