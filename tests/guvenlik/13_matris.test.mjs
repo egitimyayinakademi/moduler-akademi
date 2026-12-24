@@ -223,6 +223,13 @@ const UCLAR = [
   ['PUT', '/paketler/istekler/:id/kapat', 'paket.duzenle', [S, Y]],
   ['GET', '/odemelerim/paket-istegi', 'hak.kendi.goruntule', ['ogrenci']],
   ['PUT', '/odemelerim/paket-istegi', 'hak.kendi.goruntule', ['ogrenci']],
+  // Haftalar ve dis bildirim (0040, kararlar/22). Yeni izin yok; abonelikte oturum sahipligi DB islevinde (tamamlama-pg.test.ts).
+  ['GET', '/ders-bul/:id/haftalar', 'randevu.kendi.olustur', ['ogrenci']],
+  ['GET', '/cocuklarim/:id/ders-bul/:oturumId/haftalar', 'cocuk.randevu.olustur', ['veli']],
+  ['GET', '/bildirimlerim/ayarlar', null, null, { oturumGerekli: true }],
+  ['POST', '/bildirimlerim/abonelik', null, null, { oturumGerekli: true }],
+  ['POST', '/bildirimlerim/abonelik/birak', null, null, { oturumGerekli: true }],
+  ['POST', '/bildirimlerim/tercih', null, null, { oturumGerekli: true }],
   ['GET', '/cocuklarim/:id/paket-istegi', 'odeme.cocuk.yap', ['veli']],
   ['PUT', '/cocuklarim/:id/paket-istegi', 'odeme.cocuk.yap', ['veli']],
   // Acik oturumlar: her oturum yalniz kendi hesabini gorur ve kapatir.

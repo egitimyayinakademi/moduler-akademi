@@ -30,9 +30,14 @@ test.describe("Hak eşitliği: sorgu = API = ekran (gerçek API)", () => {
     };
     const ekranHak = async (): Promise<number> => {
       await page.goto(`/ogrenciler/${t.ogrenciId}`);
-      const alan = mobil ? page.locator("p").filter({ hasText: /^Kalan hak/ }) : page.locator("dt", { hasText: /^Kalan hak$/ }).locator("xpath=following-sibling::dd[1]");
+      const alan = mobil ? page.locator("span", { hasText: /^Kalan hak$/ }).locator("xpath=..") : page.locator("dt", { hasText: /^Kalan hak$/ }).locator("xpath=following-sibling::dd[1]");
       await expect(alan.first()).toBeVisible();
-      return Number(((await alan.first().textContent()) ?? "").replace(/\D/g, ""));
+      // Toplamın yanında branş dökümü de yazar: yalnız sayıdan oluşan ilk metin düğümü toplamdır.
+      return alan.first().evaluate((el) => {
+        const gez = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        while (gez.nextNode()) { const m = gez.currentNode.textContent?.trim() ?? ""; if (/^\d+$/.test(m)) return Number(m); }
+        return Number.NaN;
+      });
     };
     const uc = async (beklenen: number, ad: string) => {
       const db = (await hakDurumu(t.ogrenciId)).kullanilabilir;

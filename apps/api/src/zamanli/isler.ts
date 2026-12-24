@@ -16,9 +16,9 @@ export const ISLER = {
 export interface IsSecenekleri {
   /** Varsayılan AÇIK (pilot kararı); `OTOMATIK_MIN_IPTAL=0` kapatır. Kapalıyken min katılımcı kontrolü zamanlanmaz (iş listesindeki "min altı" elle karar olarak kalır). */
   otomatikMinIptal: boolean;
-  /** Kartla ödeme mutabakatı; verilmez ya da kapalıysa zamanlanmaz. */
   /** Tarayıcı bildirimi ve e-posta (0040); verilmez ya da kapalıysa iletim yapılmaz. */
   iletim?: { acik: boolean; calistir: () => Promise<unknown>; temizle: () => Promise<number> };
+  /** Kartla ödeme mutabakatı; verilmez ya da kapalıysa zamanlanmaz. */
   kart?: { acik: boolean; mutabakat: () => Promise<number> };
 }
 

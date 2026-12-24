@@ -493,7 +493,8 @@ describe.skipIf(!SAHIP_URL)("ödev, bekleme listesi, duyuru, hakediş (gerçek P
       expect((await istek("GET", "/bildirimlerim/ayarlar", y.id)).json()).toEqual({ cihazAnahtari: VAPID.VAPID_ACIK, epostaKanali: false, eposta: false });
       expect((await istek("GET", "/bildirimlerim/ayarlar", a.id)).json().eposta).toBe(true);
       for (const k of [a, y, z]) { await bildir(k.id); await bildir(k.id, "odev.verildi"); }
-      await s.calistir(); await s.calistir();
+      // Turda en çok 100 bildirim gider; ortak veritabanında başka testlerin bekleyenleri olabilir.
+      for (let i = 0; i < 50; i++) { const r = await s.calistir(); if (r.gonderilen + r.basarisiz === 0) break; }
       expect(giden.filter((g) => g.kime === a.eposta)).toEqual([{ kime: a.eposta, metin: expect.stringContaining("Ayrıntı: https://ornek.test/randevularim") }]);
       expect(giden.filter((g) => [y.eposta, z.eposta].includes(g.kime))).toHaveLength(0);
     });

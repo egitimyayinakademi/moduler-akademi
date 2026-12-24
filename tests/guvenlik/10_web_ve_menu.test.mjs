@@ -15,11 +15,16 @@ const dolas = (d) => readdirSync(d).flatMap((a) => {
 const uretimDosyalari = dolas(WEB).filter((p) => /\.tsx?$/.test(p) && !/\.test\.|[\\/]test[\\/]/.test(p));
 const oku = (...p) => readFileSync(path.join(WEB, ...p), 'utf8');
 
-test('uretim web kodunda depolama yalniz tema icin; konsola yazim yok; document.cookie yok', () => {
+test('uretim web kodunda depolama yalniz tema ve bildirimi acan hesabin kimligi icin; konsola yazim yok; document.cookie yok', () => {
   for (const p of uretimDosyalari) {
     const s = readFileSync(p, 'utf8');
     const ad = path.relative(WEB, p);
-    if (!ad.endsWith('tema.tsx')) assert.doesNotMatch(s, /localStorage|sessionStorage|indexedDB/, ad);
+    // Karar 22: bildirimi bu tarayicida acan hesabin kimligi (UUID) tutulur ki baska hesap acilinca onun adina abone olunmasin. Baska deger ve anahtar yasak.
+    if (ad.split(path.sep).join('/') === 'features/bildirim/cihaz.ts') {
+      assert.deepEqual([...s.matchAll(/(?:localStorage|sessionStorage|indexedDB)[^;)]*\)?/g)].map((m) => m[0]),
+        ['localStorage.getItem(SAHIP)', 'localStorage.setItem(SAHIP, id)', 'localStorage.removeItem(SAHIP)'], ad);
+      assert.deepEqual([...s.matchAll(/sahipYaz\(([^)]*)\);/g)].map((m) => m[1]), ['kullaniciId', 'null'], ad);
+    } else if (!ad.endsWith('tema.tsx')) assert.doesNotMatch(s, /localStorage|sessionStorage|indexedDB/, ad);
     assert.doesNotMatch(s, /console\.(log|info|warn|error|debug)/, ad);
     assert.doesNotMatch(s, /document\.cookie/, ad);
   }
