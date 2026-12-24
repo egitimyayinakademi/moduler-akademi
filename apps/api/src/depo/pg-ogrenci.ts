@@ -18,17 +18,19 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
     const odeme = odemeAcik
       ? tx`(SELECT count(*)::int FROM paket.odeme od WHERE od.ogrenci_id = o.id AND od.durum IN ${tx([...ODEME_ACIK_DURUMLARI])})`
       : tx`NULL::int`;
-    const rows = await tx<(SatirR & { kalan_hak: number; hak_bitis: Date | null; bekleyen_odeme: number | null })[]>`
+    const rows = await tx<(SatirR & { kalan_hak: number; hak_bitis: Date | null; biten_hak: number; bekleyen_odeme: number | null })[]>`
       SELECT o.id, o.ad, o.soyad, o.dogum_tarihi::text AS dogum_tarihi, o.hesap_durumu,
              (SELECT min(lower(r.zaman_araligi)) FROM ders.randevu r
                WHERE r.ogrenci_id = o.id AND r.durum = 'onaylandi' AND lower(r.zaman_araligi) > now())::text AS yaklasan,
-             COALESCE(h.kalan, 0)::int AS kalan_hak, h.bitis AS hak_bitis, ${odeme} AS bekleyen_odeme
+             COALESCE(h.kalan, 0)::int AS kalan_hak, h.bitis AS hak_bitis, COALESCE(h.biten, 0)::int AS biten_hak, ${odeme} AS bekleyen_odeme
       FROM kisi.ogrenci_profili o
-      LEFT JOIN LATERAL (SELECT sum(k.bakiye) AS kalan, min(k.bitis_at) AS bitis FROM paket.kullanilabilir_hak k WHERE k.ogrenci_id = o.id) h ON true
+      LEFT JOIN LATERAL (
+        SELECT sum(k.bakiye) AS kalan, min(k.bitis_at) AS bitis, sum(k.bakiye) FILTER (WHERE (k.bitis_at AT TIME ZONE 'Europe/Istanbul')::date = k.ilk_gun) AS biten
+          FROM (SELECT x.bakiye, x.bitis_at, (min(x.bitis_at) OVER () AT TIME ZONE 'Europe/Istanbul')::date AS ilk_gun FROM paket.kullanilabilir_hak x WHERE x.ogrenci_id = o.id) k) h ON true
       WHERE o.silindi_at IS NULL AND (${k}::text IS NULL OR (o.ad || ' ' || o.soyad) ILIKE ${k}::text)
       ORDER BY o.ad, o.soyad, o.id
       LIMIT ${s.limit} OFFSET ${s.sayfa * s.limit}`;
-    return rows.map((r) => ({ ...satir(r), kalanHak: r.kalan_hak, hakBitisAt: r.hak_bitis?.toISOString() ?? null, bekleyenOdeme: r.bekleyen_odeme }));
+    return rows.map((r) => ({ ...satir(r), kalanHak: r.kalan_hak, hakBitisAt: r.hak_bitis?.toISOString() ?? null, bitenHak: r.biten_hak, bekleyenOdeme: r.bekleyen_odeme }));
   }
 
   async ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null> {

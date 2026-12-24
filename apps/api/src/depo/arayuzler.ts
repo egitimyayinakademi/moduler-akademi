@@ -1,4 +1,4 @@
-import type { Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { AramaSonucu, Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -805,7 +805,7 @@ export interface Depolar {
 export interface OgrenciSatirKaydi {
   id: string; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; yaklasanDers: string | null;
 }
-export interface OgrenciListeKaydi extends OgrenciSatirKaydi { kalanHak: number; hakBitisAt: string | null; bekleyenOdeme: number | null }
+export interface OgrenciListeKaydi extends OgrenciSatirKaydi { kalanHak: number; hakBitisAt: string | null; bitenHak: number; bekleyenOdeme: number | null }
 export interface OgrenciAyrintiKaydi extends OgrenciSatirKaydi {
   kullaniciId: string | null; eposta: string | null; telefon: string | null; kvkkOnayTarihi: string | null; davetBekliyor: boolean;
 }
@@ -1072,7 +1072,7 @@ export interface DuyuruDeposu {
 export interface AranacaklarDeposu {
   listele(tx: AktorTx): Promise<Aranacak[]>;
   /** false: öğrenci yok. */
-  isaretle(ogrenciId: string, arandi: boolean, tx: AktorTx): Promise<boolean>;
+  isaretle(ogrenciId: string, sonuc: AramaSonucu | null, tx: AktorTx): Promise<boolean>;
   istekler(tx: AktorTx): Promise<PaketIstegi[]>;
   /** Açık isteğin zamanı; yoksa ya da yetki yoksa null. */
   istekAcik(ogrenciId: string, tx: AktorTx): Promise<string | null>;

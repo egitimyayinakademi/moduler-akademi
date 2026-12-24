@@ -48,7 +48,7 @@ function IsBlogu() {
         {o.bekleyenOdeme.sayi > 0 && <li><span><strong>{o.bekleyenOdeme.sayi} ödeme</strong> onay bekliyor, toplam {paraYaz(o.bekleyenOdeme.toplamKurus)}</span><Link to="/finans" className="gn-eylem">İncele</Link></li>}
         {o.istekler.istekler.map((i) => (
           <li key={i.ogrenciId}>
-            <span><strong>{i.ad}</strong> için yeni paket istendi <span className="soluk">({i.veliIstedi ? "velisi" : "kendisi"}, {kisaTarihYaz(i.olusmaAt)})</span></span>
+            <span><strong>{i.ad}</strong> için yeni paket istendi <span className="soluk">({i.veliIstedi ? "velisi" : "kendisi"}, {kisaTarihYaz(i.olusmaAt)}, {i.kalanHak > 0 ? `${i.kalanHak} hakkı kaldı` : "hakkı bitti"})</span></span>
             <span className="gb-iki">
               <Link to={`/satis/yeni?ogrenci=${encodeURIComponent(i.ogrenciId)}`} className="gn-eylem">Satış aç</Link>
               <button type="button" className="gn-eylem" onClick={() => void o.istekler.kapat(i)}>Kapat<span className="sr-only">: {i.ad}</span></button>

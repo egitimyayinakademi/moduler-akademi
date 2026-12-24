@@ -45,7 +45,7 @@ export function GenelMobil() {
           {o.bekleyenOdeme.sayi > 0 && <li><Link to="/finans"><span><strong>{o.bekleyenOdeme.sayi} ödeme</strong> onay bekliyor, {paraYaz(o.bekleyenOdeme.toplamKurus)}</span><span aria-hidden="true">›</span></Link></li>}
           {o.istekler.istekler.map((i) => (
             <li key={i.ogrenciId} className="gnm-istek">
-              <Link to={`/satis/yeni?ogrenci=${encodeURIComponent(i.ogrenciId)}`}><span><strong>{i.ad}</strong> için yeni paket istendi</span><span aria-hidden="true">›</span></Link>
+              <Link to={`/satis/yeni?ogrenci=${encodeURIComponent(i.ogrenciId)}`}><span><strong>{i.ad}</strong> için yeni paket istendi, {i.kalanHak > 0 ? `${i.kalanHak} hakkı kaldı` : "hakkı bitti"}</span><span aria-hidden="true">›</span></Link>
               <button type="button" onClick={() => void o.istekler.kapat(i)}>Kapat<span className="sr-only">: {i.ad}</span></button>
             </li>
           ))}

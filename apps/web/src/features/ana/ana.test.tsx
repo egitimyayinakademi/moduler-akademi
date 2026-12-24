@@ -26,8 +26,8 @@ describe("ana sayfa modeli", () => {
     expect(siradakiRandevu(l as never, Date.now())?.id).toBe("x");
   });
   it("haklar: yalnız etkin paketler, telafi ayrı", () => {
-    expect(hakOzeti([PAKET(), PAKET({ bakiye: 2, telafi: true, bitisAt: once(10) }), PAKET({ bakiye: 9, durum: "suresi_doldu" })] as never)).toMatchObject({ ders: 6, telafi: 2 });
-    expect(hakOzeti([])).toEqual({ ders: 0, telafi: 0, enYakinBitis: null });
+    expect(hakOzeti([PAKET(), PAKET({ bakiye: 2, telafi: true, bitisAt: once(10) }), PAKET({ bakiye: 9, durum: "suresi_doldu" })] as never)).toMatchObject({ ders: 6, telafi: 2, biten: 2 });
+    expect(hakOzeti([])).toEqual({ ders: 0, telafi: 0, enYakinBitis: null, biten: 0 });
   });
 });
 
@@ -57,7 +57,7 @@ describe.each([["web", 1280], ["mobil", 390]] as const)("Veli ve öğretmen aç�
 
   it.each(["/", "/genel", "/ana"])("veli %s adresinden çocuk özetine gelir; çocuk başına sıradaki ders ve bekleyen ödeme", async (yol) => {
     vi.stubGlobal("fetch", vi.fn(async (y: string) => {
-      if (y === "/cocuklarim") return yanit({ cocuklar: [{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null }, { id: "c2", ad: "Can", kalanHak: 4, hakBitisAt: null }] });
+      if (y === "/cocuklarim") return yanit({ cocuklar: [{ id: "c1", ad: "Ada", kalanHak: 4, hakBitisAt: null, bitenHak: 0 }, { id: "c2", ad: "Can", kalanHak: 4, hakBitisAt: null, bitenHak: 0 }] });
       if (y.includes("/program")) return yanit({ sunucuSaati: new Date().toISOString(), dersler: y.includes("c1") ? [{ id: "r1", kursAd: "Matematik", ogretmenAd: "Fatma Demir", baslangicAt: once(20), bitisAt: once(80), sureDk: 60, tur: "grup", durum: "onaylandi", katilim: null, baglantiAcilisAt: once(-10) }] : [] });
       if (y.includes("/odemeler")) return yanit({ odemeler: y.includes("c2") ? [{ id: "o1", dersSayisi: 8, dersTuru: "grup", tutarKurus: 800_000, yontem: "havale", durum: "kontrol", olusmaAt: once(-900) }] : [] });
       return yanit({ kod: "BULUNAMADI", parametreler: {} }, 404);

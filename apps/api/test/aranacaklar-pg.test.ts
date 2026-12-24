@@ -196,26 +196,29 @@ describe.skipIf(!SAHIP_URL)("aranacaklar ve paket isteği (gerçek PostgreSQL, u
       const g = await ogrenci(); await hakVer(g.id, 5, 60, 20); const h = await hakkiBitmis(); const s = await ogrenci(); await hakVer(s.id, 2, 4);
       const sira = (await ara()).map((x) => x.ogrenciId).filter((x) => [g.id, h.id, s.id].includes(x));
       expect(sira).toEqual([s.id, h.id, g.id]);
-      const isaretle = (arandi: boolean) => istek("PUT", `/ogrenciler/${h.id}/arandi`, r.destek!, { arandi });
-      expect((await isaretle(true)).json()).toEqual({ arandi: true });
+      const isaretle = (sonuc: "gorusuldu" | "ulasilamadi" | null) => istek("PUT", `/ogrenciler/${h.id}/arandi`, r.destek!, { sonuc });
+      expect((await isaretle("gorusuldu")).json()).toEqual({ sonuc: "gorusuldu" });
       expect(await bul(h.id)).toBeUndefined();
-      await isaretle(false);
+      await isaretle(null);
       expect(await bul(h.id)).toBeDefined();
-      await isaretle(true);
+      await isaretle("ulasilamadi");
+      expect(await bul(h.id)).toBeUndefined();
+      const [t] = await sahip`SELECT (hatirlat_at AT TIME ZONE 'Europe/Istanbul')::text AS h, ((now() AT TIME ZONE 'Europe/Istanbul')::date + 1)::text AS yarin FROM kisi.arama_takibi WHERE ogrenci_id = ${h.id}`;
+      expect(t!.h).toBe(`${t!.yarin} 00:00:00`);
       await sahip`UPDATE kisi.arama_takibi SET arandi_at = now() - interval '3 days 1 minute', hatirlat_at = now() - interval '1 minute' WHERE ogrenci_id = ${h.id}`;
-      expect(await bul(h.id)).toBeDefined();
-      expect((await denetim(h.id)).map((x) => x.eylem)).toEqual(["ogrenci.arandi", "ogrenci.arama_geri_alindi", "ogrenci.arandi"]);
+      expect(await bul(h.id)).toMatchObject({ sonAramaSonucu: "ulasilamadi" });
+      expect((await denetim(h.id)).map((x) => x.eylem)).toEqual(["ogrenci.arandi", "ogrenci.arama_geri_alindi", "ogrenci.ulasilamadi"]);
     });
 
     it("sınır: yalnız ogrenci.duzenle; telefon ve e-posta yanıtta yok; olmayan öğrenci 404; tabloya ve işleve doğrudan yol yok", async () => {
       const a = await ogrenci(); await hakVer(a.id, 2, 4);
       for (const k of [r.finans!, r.planlama!, a.kid, (await veli()).kid]) {
         expect((await istek("GET", "/ogrenciler/aranacaklar", k)).statusCode).toBe(403);
-        expect((await istek("PUT", `/ogrenciler/${a.id}/arandi`, k, { arandi: true })).statusCode).toBe(403);
+        expect((await istek("PUT", `/ogrenciler/${a.id}/arandi`, k, { sonuc: "gorusuldu" })).statusCode).toBe(403);
       }
       const y = await istek("GET", "/ogrenciler/aranacaklar", r.destek!);
       expect(y.body).not.toMatch(/\+90|@/);
-      for (const id of [YOK, "kotu"]) expect((await istek("PUT", `/ogrenciler/${id}/arandi`, r.destek!, { arandi: true })).statusCode, id).toBe(404);
+      for (const id of [YOK, "kotu"]) expect((await istek("PUT", `/ogrenciler/${id}/arandi`, r.destek!, { sonuc: "gorusuldu" })).statusCode, id).toBe(404);
       expect((await istek("PUT", `/ogrenciler/${a.id}/arandi`, r.destek!, {})).statusCode).toBe(400);
       for (const t of ["kisi.arama_takibi", "paket.paket_istegi"]) await expect(sql.unsafe(`SELECT * FROM ${t}`)).rejects.toMatchObject({ code: "42501" });
       const satirlar = await sql.begin(async (tx) => { await tx`SELECT set_config('app.aktor_id', ${r.finans!}, true)`; return tx`SELECT * FROM kisi.aranacaklar()`; });

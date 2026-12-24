@@ -345,7 +345,7 @@ describe.skipIf(!SAHIP_URL)("öğrenci ve veli kaydı (gerçek PostgreSQL, uygul
       const c = await cagir("GET", `/ogrenciler?ara=${encodeURIComponent(soyad)}`, r.planlama!);
       expect(c.statusCode).toBe(200);
       const satir = (c.json().ogrenciler as { id: string }[]).find((x) => x.id === ogrenci.id) as Record<string, unknown>;
-      expect(Object.keys(satir).sort()).toEqual(["adSoyad", "bekleyenOdeme", "hakBitisAt", "hesapDurumu", "id", "kalanHak", "yaklasanDers", "yasSinifi"]);
+      expect(Object.keys(satir).sort()).toEqual(["adSoyad", "bekleyenOdeme", "bitenHak", "hakBitisAt", "hesapDurumu", "id", "kalanHak", "yaklasanDers", "yasSinifi"]);
       expect(satir.yasSinifi).toBe("yas_18_ustu");
       const joker = await cagir("GET", `/ogrenciler?ara=${encodeURIComponent("%")}`, r.planlama!);
       expect(joker.json().ogrenciler).toHaveLength(0);

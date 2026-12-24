@@ -1,4 +1,4 @@
-import { aramaIsaretiSemasi, UygulamaHatasi, type Aranacak, type PaketIstegi, type PaketIstegiDurumu } from "@akademi/shared";
+import { aramaIsaretiSemasi, UygulamaHatasi, type AramaSonucu, type Aranacak, type PaketIstegi, type PaketIstegiDurumu } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
@@ -23,13 +23,13 @@ export class AranacaklarServisi {
     return this.islem(b, async (tx) => ({ aranacaklar: await this.d.aranacaklar.listele(tx) }));
   }
 
-  async isaretle(idHam: string, govde: unknown, b: IslemBaglami): Promise<{ arandi: boolean }> {
+  async isaretle(idHam: string, govde: unknown, b: IslemBaglami): Promise<{ sonuc: AramaSonucu | null }> {
     const id = kimlikCoz(idHam);
-    const { arandi } = aramaIsaretiSemasi.parse(govde);
+    const { sonuc } = aramaIsaretiSemasi.parse(govde);
     return this.islem(b, async (tx) => {
-      if (!(await this.d.aranacaklar.isaretle(id, arandi, tx))) throw new UygulamaHatasi("BULUNAMADI", {});
-      await this.denetle(arandi ? "ogrenci.arandi" : "ogrenci.arama_geri_alindi", id, b, tx);
-      return { arandi };
+      if (!(await this.d.aranacaklar.isaretle(id, sonuc, tx))) throw new UygulamaHatasi("BULUNAMADI", {});
+      await this.denetle(sonuc === null ? "ogrenci.arama_geri_alindi" : sonuc === "gorusuldu" ? "ogrenci.arandi" : "ogrenci.ulasilamadi", id, b, tx);
+      return { sonuc };
     });
   }
 

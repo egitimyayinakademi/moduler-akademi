@@ -14,7 +14,7 @@ const GUN = 86_400_000;
 const simdi = new Date("2026-12-24T09:00:00Z");
 const gun = (n: number) => new Date(simdi.getTime() + n * GUN).toISOString();
 const yanit = (g: unknown, status = 200) => new Response(JSON.stringify(g), { status });
-const A = (ek = {}) => ({ ogrenciId: "s1", ad: "Ece Tunalı", neden: "sure_doluyor" as const, hak: 10, bitisAt: gun(5), sonDersAt: null, sonAramaAt: null, ...ek });
+const A = (ek = {}) => ({ ogrenciId: "s1", ad: "Ece Tunalı", neden: "sure_doluyor" as const, hak: 10, bitisAt: gun(5), sonDersAt: null, sonAramaAt: null, sonAramaSonucu: null, ...ek });
 
 afterEach(() => { vi.unstubAllGlobals(); onbellekTemizle(); });
 
@@ -23,6 +23,7 @@ describe("aranacaklar modeli", () => {
     expect(nedenMetni(A(), simdi)).toBe("10 ders hakkı 5 gün sonra bitiyor");
     expect(nedenMetni(A({ bitisAt: gun(0) }), simdi)).toBe("10 ders hakkı bugün bitiyor");
     expect(nedenMetni(A({ neden: "derse_gelmiyor", hak: 4, sonDersAt: gun(-20) }), simdi)).toBe("20 gündür ders yok, 4 hakkı duruyor");
+    expect(nedenMetni(A({ sonAramaSonucu: "ulasilamadi" }), simdi)).toMatch(/Son aramada ulaşılamadı$/);
     expect(nedenMetni(A({ neden: "hak_bitti", hak: 0 }), simdi)).toBe("Hakkı bitti");
   });
   it("numara biçimleri tek numaraya çıkar; mesaj veliye çocuğun adını, yetişkine yalnız kendisini yazar", () => {
@@ -44,7 +45,7 @@ function sunucu() {
   const okunan: string[] = [];
   const yazilan: Array<{ yol: string; g: unknown }> = [];
   vi.stubGlobal("fetch", vi.fn(async (yol: string, s?: RequestInit) => {
-    if (s?.method === "PUT") { const g = JSON.parse(String(s.body)); yazilan.push({ yol, g }); arandi = g.arandi; return new Response(null, { status: 204 }); }
+    if (s?.method === "PUT") { const g = JSON.parse(String(s.body)); yazilan.push({ yol, g }); arandi = g.sonuc !== null; return new Response(null, { status: 204 }); }
     okunan.push(yol);
     if (yol === "/ogrenciler/aranacaklar") return yanit({ aranacaklar: arandi ? [] : [A()] });
     if (yol === "/ogrenciler/s1") return yanit({ ogrenci: { id: "s1", adSoyad: "Ece Tunalı", yasSinifi: "yas_13_17", hesapDurumu: "aktif", telefon: null, randevular: [], veliler: [{ veliId: "v2", adSoyad: "Ali", birincil: false }, { veliId: "v1", adSoyad: "Gül Tunalı", birincil: true }] } });
@@ -56,7 +57,7 @@ function sunucu() {
 
 describe.each([["web", AranacaklarWeb], ["mobil", AranacaklarMobil]] as const)("Aranacaklar %s", (_ad, G) => {
   const Sar = () => <G o={useAranacaklar()} />;
-  it("numara yalnız Ara'ya basınca okunur, birincil velinindir; Arandı listeden düşürür, geri alınır", async () => {
+  it("numara yalnız Ara'ya basınca okunur, birincil velinindir; sonuç işareti listeden düşürür, geri alınır", async () => {
     const s = sunucu();
     sar(<Sar />, { kullanici: sahteKullanici("yonetici", { izinler: ["ogrenci.duzenle"] }), yol: "/genel" });
     await screen.findByText("Ece Tunalı");
@@ -65,11 +66,12 @@ describe.each([["web", AranacaklarWeb], ["mobil", AranacaklarMobil]] as const)("
     const p = await screen.findByRole("dialog");
     expect(await within(p).findByRole("link", { name: "Telefonla ara" })).toHaveAttribute("href", "tel:+905551112277");
     expect(within(p).getByRole("link", { name: "WhatsApp'ta yaz" }).getAttribute("href")).toContain("https://wa.me/905551112277?text=");
-    await userEvent.click(within(p).getByRole("button", { name: /Arandı/ }));
+    await userEvent.click(within(p).getByRole("button", { name: "Ulaşamadım, yarın hatırlat" }));
     expect(await screen.findByText(/aranması gereken kimse yok/)).toBeInTheDocument();
+    expect(screen.getByText(/yarın yeniden listelenir/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Geri al" }));
     await waitFor(() => expect(screen.queryByText(/aranması gereken kimse yok/)).toBeNull());
-    expect(s.yazilan).toEqual([{ yol: "/ogrenciler/s1/arandi", g: { arandi: true } }, { yol: "/ogrenciler/s1/arandi", g: { arandi: false } }]);
+    expect(s.yazilan).toEqual([{ yol: "/ogrenciler/s1/arandi", g: { sonuc: "ulasilamadi" } }, { yol: "/ogrenciler/s1/arandi", g: { sonuc: null } }]);
   });
   it("izni olmayana ne istek ne bölüm", () => {
     const s = sunucu();

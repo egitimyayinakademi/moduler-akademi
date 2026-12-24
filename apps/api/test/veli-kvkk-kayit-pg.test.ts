@@ -168,7 +168,7 @@ describe.skipIf(!SAHIP_URL)("veli işlemleri, KVKK metni, ders kaydı (gerçek P
       const v = await veli(); const c = await kucuk(); await bagla(v, c);
       const paket = await hakVer(c.id); const o = await dersKur();
       const cocuklar = (await istek("GET", "/cocuklarim", v.kid)).json().cocuklar;
-      expect(cocuklar).toEqual([{ id: c.id, ad: "Öğrenci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 3, hakBitisAt: expect.any(String) }]);
+      expect(cocuklar).toEqual([{ id: c.id, ad: "Öğrenci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 3, hakBitisAt: expect.any(String), bitenHak: 3 }]);
       const bul = await istek("GET", `/cocuklarim/${c.id}/ders-bul`, v.kid);
       expect(bul.statusCode, bul.body).toBe(200);
       expect(bul.json().dersler.find((d: { oturumId: string }) => d.oturumId === o.id)).toMatchObject({ benimRandevum: false, hak: { telafi: false } });

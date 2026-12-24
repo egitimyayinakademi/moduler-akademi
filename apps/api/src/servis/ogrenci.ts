@@ -42,7 +42,7 @@ export class OgrenciServisi {
     const s = ogrenciListeSorgusuSemasi.parse(sorgu);
     return this.islem(b, async (tx) => {
       const odemeAcik = await this.d.personel.aktorIzniVar(b.aktorId, "finans.goruntule", tx);
-      return (await this.d.ogrenci.listele(s, odemeAcik, tx)).map((r) => ({ ...satirGorunumu(r), kalanHak: r.kalanHak, hakBitisAt: r.hakBitisAt, bekleyenOdeme: r.bekleyenOdeme }));
+      return (await this.d.ogrenci.listele(s, odemeAcik, tx)).map((r) => ({ ...satirGorunumu(r), kalanHak: r.kalanHak, hakBitisAt: r.hakBitisAt, bitenHak: r.bitenHak, bekleyenOdeme: r.bekleyenOdeme }));
     });
   }
 

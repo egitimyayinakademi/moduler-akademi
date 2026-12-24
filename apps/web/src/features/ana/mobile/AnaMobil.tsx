@@ -32,7 +32,7 @@ export function AnaMobil() {
       {a.odeme && <Link to="/haklarim" className="an-odeme"><span>{a.odeme.metin}</span><span aria-hidden="true">›</span></Link>}
       {!a.paketler.veri && a.paketler.hata && <Hata tekrar={a.paketler.yenile}>{a.paketler.hata}</Hata>}
       <OdevOzeti cocukId={null} yol="/odevlerim" />
-      {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} iste={!a.odeme} tam />}
+      {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} biten={a.hak.biten} iste={!a.odeme} tam />}
       {a.sonraki.length > 0 && (
         <section className="ajanda-gun" aria-label="Sonraki dersler">
           <h2>Sonraki dersler</h2>

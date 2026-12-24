@@ -21,10 +21,10 @@ export const listeDurumu = (kod: string) => (kod === "pasif" || kod === "arsiv" 
 /** Pasif ve arşiv en altta; aradaki sıra sunucunun (ada göre). */
 export const listeSirasi = (l: readonly OgrenciListeSatiri[]) => [...l].sort((a, b) => Number(!!listeDurumu(a.hesapDurumu)) - Number(!!listeDurumu(b.hesapDurumu)));
 
-export function hakOzeti(o: Pick<OgrenciListeSatiri, "kalanHak" | "hakBitisAt">, simdi: Date): { metin: string; alt: string | null; ton: HakTonu } {
+export function hakOzeti(o: Pick<OgrenciListeSatiri, "kalanHak" | "hakBitisAt" | "bitenHak">, simdi: Date): { metin: string; alt: string | null; ton: HakTonu } {
   const ton = hakTonu(o.kalanHak, o.hakBitisAt, simdi);
   if (o.kalanHak <= 0) return { metin: "Hak yok", alt: null, ton };
-  return { metin: `${o.kalanHak} ders`, alt: o.hakBitisAt ? `ilk bitiş ${kisaTarihYaz(o.hakBitisAt)}` : null, ton };
+  return { metin: `${o.kalanHak} ders`, alt: o.hakBitisAt ? o.bitenHak >= o.kalanHak ? `${kisaTarihYaz(o.hakBitisAt)} günü doluyor` : `${o.bitenHak} tanesi ${kisaTarihYaz(o.hakBitisAt)} günü doluyor` : null, ton };
 }
 
 export const ILISKILER = [

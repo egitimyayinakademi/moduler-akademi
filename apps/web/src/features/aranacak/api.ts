@@ -1,10 +1,10 @@
-import type { AramaNedeni, Aranacak, PaketIstegi, PaketIstegiDurumu } from "@akademi/shared";
+import type { AramaNedeni, AramaSonucu, Aranacak, PaketIstegi, PaketIstegiDurumu } from "@akademi/shared";
 import { apiGet, apiPut } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { listeCoz, type Sema } from "../../shared/sozlesme";
 import { ogrenciApi } from "../ogrenci/api";
 
-export type { AramaNedeni, Aranacak, PaketIstegi };
+export type { AramaNedeni, AramaSonucu, Aranacak, PaketIstegi };
 
 const metin = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 function sema<T>(dogru: (v: Record<string, unknown>) => boolean): Sema<T> {
@@ -20,7 +20,7 @@ export interface AramaHedefi { kime: string; velinin: boolean; telefon: string |
 /** Sözleşme: ekip/kararlar/20_gemini_tartismasi.md. */
 export const aranacakApi = {
   listele: async (signal: AbortSignal): Promise<Aranacak[]> => listeCoz<Aranacak>(aranacakSemasi, await apiGet("/ogrenciler/aranacaklar", signal), "aranacaklar"),
-  isaretle: (id: string, arandi: boolean) => apiPut(yol(id, "/arandi"), { arandi }),
+  isaretle: (id: string, sonuc: AramaSonucu | null) => apiPut(yol(id, "/arandi"), { sonuc }),
   istekler: async (signal: AbortSignal): Promise<PaketIstegi[]> => listeCoz<PaketIstegi>(istekSemasi, await apiGet("/paketler/istekler", signal), "istekler"),
   istekKapat: (id: string) => apiPut(`/paketler/istekler/${encodeURIComponent(id)}/kapat`, {}),
   /** Numara yalnız "Ara"ya basılınca, var olan denetimli uçlardan okunur; önbelleğe girmez. */

@@ -3,7 +3,7 @@ import { aranacakTohumu } from "../veri";
 import { girisYap, tasmaYok, YONETICI } from "../yardimci";
 import { surucu } from "./surucu";
 
-/** Kararlar/20, gerçek API: veli paket ister, istek yöneticinin ana sayfasına düşer; yönetici biten hakkı görüp velinin numarasına ulaşır, "Arandı" der ve geri alır. */
+/** Kararlar/20, gerçek API: veli paket ister, istek yöneticinin ana sayfasına düşer; yönetici biten hakkı görüp velinin numarasına ulaşır, sonucu işaretler ve geri alır. */
 test("paket isteği ve aranacaklar uçtan uca", async ({ browser }, info) => {
   test.skip(info.project.name === "mobil-yatay", "Gerçek API senaryosu iki yerleşimde yeter");
   test.setTimeout(60_000);
@@ -39,7 +39,7 @@ test("paket isteği ve aranacaklar uçtan uca", async ({ browser }, info) => {
   await y.dokun(y.mobil ? satir.getByRole("button") : satir.getByRole("button", { name: new RegExp(`^Ara\\s*: ${t.ogrenci}$`) }));
   const pencere = y.page.getByRole("dialog", { name: `${t.ogrenci} ile iletişim` });
   await expect(pencere.getByRole("link", { name: "Telefonla ara" })).toHaveAttribute("href", `tel:${t.telefon}`);
-  await y.dokun(pencere.getByRole("button", { name: /Arandı/ }));
+  await y.dokun(pencere.getByRole("button", { name: /^Görüştüm/ }));
   await expect(satir).toHaveCount(0);
   await y.dokun(y.page.getByRole("button", { name: "Geri al" }));
   await expect(satir).toHaveCount(1);

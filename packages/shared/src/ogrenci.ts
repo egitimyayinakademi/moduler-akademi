@@ -123,6 +123,8 @@ export interface OgrenciSatiri {
 export interface OgrenciListeSatiri extends OgrenciSatiri {
   kalanHak: number;
   hakBitisAt: string | null;
+  /** `hakBitisAt` günü süresi dolacak ders sayısı. */
+  bitenHak: number;
   bekleyenOdeme: number | null;
 }
 

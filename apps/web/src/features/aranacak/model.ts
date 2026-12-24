@@ -1,10 +1,14 @@
 import { gunFarki, kisaTarihYaz } from "../../shared/tarih";
-import type { AramaHedefi, Aranacak } from "./api";
+import type { AramaHedefi, AramaSonucu, Aranacak } from "./api";
 
 export type AramaKisi = Pick<Aranacak, "ogrenciId" | "ad"> & Partial<Pick<Aranacak, "neden" | "hak" | "bitisAt" | "sonDersAt">>;
 
 /** Satırdaki tek cümle: neden aranacak. */
 export function nedenMetni(a: Aranacak, simdi: Date): string {
+  const once = a.sonAramaSonucu === "ulasilamadi" ? ". Son aramada ulaşılamadı" : "";
+  return `${neden(a, simdi)}${once}`;
+}
+function neden(a: Aranacak, simdi: Date): string {
   switch (a.neden) {
     case "sure_doluyor": {
       const gun = a.bitisAt ? gunFarki(a.bitisAt, simdi) : 0;
@@ -14,6 +18,9 @@ export function nedenMetni(a: Aranacak, simdi: Date): string {
     case "derse_gelmiyor": return a.sonDersAt ? `${gunFarki(simdi.toISOString(), new Date(a.sonDersAt))} gündür ders yok, ${a.hak} hakkı duruyor` : `Hiç ders almadı, ${a.hak} hakkı duruyor`;
   }
 }
+
+/** Arama sonucu işaretlenince liste satırının ne zaman döneceği. */
+export const donusMetni = (s: AramaSonucu) => (s === "gorusuldu" ? "3 gün sonra" : "yarın");
 
 /** Hazır mesaj: gönderilmez, personelin kendi WhatsApp'ında açılır; kişi okuyup değiştirir ve kendisi gönderir. */
 export function mesajMetni(k: AramaKisi, h: AramaHedefi): string {

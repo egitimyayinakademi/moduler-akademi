@@ -12,7 +12,9 @@ export class PgCocukDeposu implements CocukDeposu {
     return tx<CocukOzeti[]>`
       SELECT op.id, op.ad, ders.rls_veli_randevu(op.id) AS "randevuAlabilir", ders.rls_veli_odeme(op.id) AS "odemeYapabilir",
              (SELECT COALESCE(sum(h.bakiye), 0)::int FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id) AS "kalanHak",
-             (SELECT to_char(min(h.bitis_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id) AS "hakBitisAt"
+             (SELECT to_char(min(h.bitis_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id) AS "hakBitisAt",
+             (SELECT COALESCE(sum(h.bakiye), 0)::int FROM paket.kullanilabilir_hak h WHERE h.ogrenci_id = op.id
+                AND (h.bitis_at AT TIME ZONE 'Europe/Istanbul')::date = (SELECT (min(x.bitis_at) AT TIME ZONE 'Europe/Istanbul')::date FROM paket.kullanilabilir_hak x WHERE x.ogrenci_id = op.id)) AS "bitenHak"
         FROM kisi.veli v
         JOIN kisi.veli_ogrenci vo ON vo.veli_id = v.id AND vo.bitis_at IS NULL
         JOIN kisi.ogrenci_profili op ON op.id = vo.ogrenci_id AND op.silindi_at IS NULL

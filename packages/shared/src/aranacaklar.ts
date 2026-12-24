@@ -4,6 +4,9 @@ import { z } from "zod";
 export const ARAMA_NEDENLERI = ["sure_doluyor", "hak_bitti", "derse_gelmiyor"] as const;
 export type AramaNedeni = (typeof ARAMA_NEDENLERI)[number];
 
+export const ARAMA_SONUCLARI = ["gorusuldu", "ulasilamadi"] as const;
+export type AramaSonucu = (typeof ARAMA_SONUCLARI)[number];
+
 /** Telefon yok: numara yalnız kişi "Ara"ya basınca denetimli uçlardan açılır. */
 export interface Aranacak {
   ogrenciId: string;
@@ -14,12 +17,13 @@ export interface Aranacak {
   bitisAt: string | null;
   sonDersAt: string | null;
   sonAramaAt: string | null;
+  sonAramaSonucu: AramaSonucu | null;
 }
 
-/** true: arandı, 3 gün listeden düşer. false: işareti geri al. */
-export const aramaIsaretiSemasi = z.strictObject({ arandi: z.boolean() });
+/** `gorusuldu` 3 gün, `ulasilamadi` ertesi güne kadar listeden düşürür. null: işareti geri al. */
+export const aramaIsaretiSemasi = z.strictObject({ sonuc: z.enum(ARAMA_SONUCLARI).nullable() });
 
-export interface PaketIstegi { ogrenciId: string; ad: string; olusmaAt: string; veliIstedi: boolean }
+export interface PaketIstegi { ogrenciId: string; ad: string; olusmaAt: string; veliIstedi: boolean; kalanHak: number }
 /** Öğrencinin ya da velinin gördüğü durum: açık istek yoksa null. */
 export interface PaketIstegiDurumu { istekAt: string | null }
 

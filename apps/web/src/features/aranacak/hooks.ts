@@ -3,7 +3,7 @@ import { izinVarMi, useOturum } from "../../app/oturum";
 import { hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useSorgu } from "../../shared/sorgu";
 import { yazmaHataMetni } from "../../shared/yazmaHatasi";
-import { aranacakApi, paketIstegiApi, type AramaHedefi, type Aranacak, type PaketIstegi } from "./api";
+import { aranacakApi, paketIstegiApi, type AramaHedefi, type AramaSonucu, type Aranacak, type PaketIstegi } from "./api";
 import type { AramaKisi } from "./model";
 
 const ANAHTAR = "ogrenciler/aranacaklar";
@@ -26,24 +26,25 @@ export function useArama() {
 }
 export type AramaCekirdegi = ReturnType<typeof useArama>;
 
-/** Aranacaklar listesi, "Arandı" (3 gün gizler) ve geri alma. */
+/** Aranacaklar listesi, arama sonucu (görüşüldü 3 gün, ulaşılamadı yarına kadar gizler) ve geri alma. */
+type Kim = Pick<Aranacak, "ogrenciId" | "ad">;
 export function useAranacaklar() {
   const gorur = izinVarMi(useOturum(), "ogrenci.duzenle");
   const liste = useSorgu(gorur ? ANAHTAR : null, aranacakApi.listele);
   const arama = useArama();
-  const [son, setSon] = useState<Pick<Aranacak, "ogrenciId" | "ad"> | null>(null);
+  const [son, setSon] = useState<(Kim & { sonuc: AramaSonucu }) | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [mesgul, setMesgul] = useState(false);
-  async function isaretle(k: Pick<Aranacak, "ogrenciId" | "ad">, arandi: boolean) {
+  async function isaretle(k: Kim, sonuc: AramaSonucu | null) {
     setMesgul(true); setHata(null);
     try {
-      await aranacakApi.isaretle(k.ogrenciId, arandi);
-      setSon(arandi ? k : null);
+      await aranacakApi.isaretle(k.ogrenciId, sonuc);
+      setSon(sonuc ? { ogrenciId: k.ogrenciId, ad: k.ad, sonuc } : null);
       arama.kapat();
       gecersizKil(ANAHTAR);
     } catch (e) { setHata(yazmaHataMetni(e)); } finally { setMesgul(false); }
   }
-  return { gorur, liste, arama, son, hata, mesgul, arandi: (k: Pick<Aranacak, "ogrenciId" | "ad">) => isaretle(k, true), geriAl: () => (son ? isaretle(son, false) : undefined), sonKapat: () => setSon(null) };
+  return { gorur, liste, arama, son, hata, mesgul, sonucla: (sonuc: AramaSonucu) => (arama.kisi ? isaretle(arama.kisi, sonuc) : undefined), geriAl: () => (son ? isaretle(son, null) : undefined), sonKapat: () => setSon(null) };
 }
 export type AranacaklarCekirdegi = ReturnType<typeof useAranacaklar>;
 

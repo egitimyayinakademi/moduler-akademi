@@ -19,7 +19,7 @@ const yanit = (status: number, govde?: unknown) => new Response(govde === undefi
 const yil = Number(bugunTR().slice(0, 4));
 const dogumYas = (yas: number) => `${yil - yas}-01-01`;
 
-const satir = (ek: Record<string, unknown> = {}) => ({ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", hesapDurumu: "aktif", yaklasanDers: null, kalanHak: 6, hakBitisAt: null, bekleyenOdeme: null, ...ek });
+const satir = (ek: Record<string, unknown> = {}) => ({ id: "s1", adSoyad: "Deniz Kaya", yasSinifi: "yas_13_17", hesapDurumu: "aktif", yaklasanDers: null, kalanHak: 6, hakBitisAt: null, bitenHak: 0, bekleyenOdeme: null, ...ek });
 const ayrinti = (ek: Record<string, unknown> = {}) => ({
   ...satir(), dogumTarihi: null, eposta: "deniz@ornek.test", telefon: null, kvkkOnayTarihi: "2026-11-01", davetBekliyor: false,
   veliler: [{ veliId: "v1", adSoyad: "Ayşe Kaya", iliski: "anne", birincil: true }, { veliId: "v2", adSoyad: "Ali Kaya", iliski: "baba", birincil: false }],

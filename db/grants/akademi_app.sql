@@ -122,7 +122,7 @@ GRANT SELECT ON bildirim.duyuru TO akademi_app;
 GRANT EXECUTE ON FUNCTION bildirim.duyuru_alici_sayisi(text, uuid), bildirim.duyuru_gonder(text, text, text, uuid) TO akademi_app;
 -- Aranacaklar ve paket istegi (0039): tablolara hic yetki yok, her sey aktoru denetleyen DEFINER islevlerden gecer.
 REVOKE ALL ON kisi.arama_takibi, paket.paket_istegi FROM akademi_app;
-GRANT EXECUTE ON FUNCTION kisi.aranacaklar(), kisi.arama_isaretle(uuid, boolean), paket.istek_acik(uuid), paket.istek_gonder(uuid), paket.istekler(), paket.istek_kapat(uuid) TO akademi_app;
+GRANT EXECUTE ON FUNCTION kisi.aranacaklar(), kisi.arama_isaretle(uuid, text), paket.istek_acik(uuid), paket.istek_gonder(uuid), paket.istekler(), paket.istek_kapat(uuid) TO akademi_app;
 -- Ogretmen saat ucreti (0037): yalniz ekleme ve okuma (RLS: rapor.finans.goruntule / finans.duzenle).
 REVOKE ALL ON kisi.ogretmen_ucreti FROM akademi_app;
 GRANT SELECT, INSERT ON kisi.ogretmen_ucreti TO akademi_app;
