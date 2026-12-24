@@ -1,4 +1,4 @@
-import { bildirimSuzgecSemasi, UygulamaHatasi, type BildirimGorunumu, type BildirimListesi } from "@akademi/shared";
+import { bildirimAboneligiBirakSemasi, bildirimAboneligiSemasi, bildirimSuzgecSemasi, bildirimTercihiSemasi, UygulamaHatasi, type BildirimAyarlari, type BildirimGorunumu, type BildirimListesi } from "@akademi/shared";
 import { aktorIslemiKur, type AktorIslemi } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { BildirimKaydi, Depolar } from "../depo";
@@ -16,7 +16,7 @@ const gorunum = (k: BildirimKaydi): BildirimGorunumu => ({
  */
 export class BildirimServisi {
   private readonly islem: AktorIslemi;
-  constructor(sql: Sql, private readonly d: Pick<Depolar, "bildirim">) {
+  constructor(sql: Sql, private readonly d: Pick<Depolar, "bildirim">, private readonly kanal: { cihazAnahtari: string | null; epostaKanali: boolean } = { cihazAnahtari: null, epostaKanali: false }) {
     this.islem = aktorIslemiKur(sql);
   }
 
@@ -28,6 +28,31 @@ export class BildirimServisi {
       const son = satirlar[satirlar.length - 1];
       return { bildirimler: satirlar.map(gorunum), okunmamisSayisi, sonraki: satirlar.length === s.limit && son ? son.olusmaAt.toISOString() : null };
     });
+  }
+
+  async ayarlar(b: IslemBaglami): Promise<BildirimAyarlari> {
+    return this.islem(b, async (tx) => ({ ...this.kanal, eposta: await this.d.bildirim.epostaAcik(tx) }));
+  }
+
+  /** Abonelik oturuma bağlanır: çıkış yapılınca ya da oturum kapatılınca bu cihaza iletim kendiliğinden durur. Aynı istek yinelenebilir. */
+  async aboneOl(govde: unknown, oturumId: string | undefined, b: IslemBaglami): Promise<{ tamam: true }> {
+    const g = bildirimAboneligiSemasi.parse(govde);
+    if (!this.kanal.cihazAnahtari) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: "BILDIRIM_KANALI_KAPALI" });
+    if (!oturumId) throw new UygulamaHatasi("OTURUM_YOK", {});
+    await this.islem(b, (tx) => this.d.bildirim.aboneOl({ oturumId, ...g }, tx));
+    return { tamam: true };
+  }
+
+  async abonelikBirak(govde: unknown, b: IslemBaglami): Promise<{ tamam: true }> {
+    const g = bildirimAboneligiBirakSemasi.parse(govde);
+    await this.islem(b, (tx) => this.d.bildirim.abonelikBirak(g.adres, tx));
+    return { tamam: true };
+  }
+
+  async tercihYaz(govde: unknown, b: IslemBaglami): Promise<BildirimAyarlari> {
+    const g = bildirimTercihiSemasi.parse(govde);
+    await this.islem(b, (tx) => this.d.bildirim.epostaYaz(g.eposta, tx));
+    return { ...this.kanal, eposta: g.eposta };
   }
 
   async okunduYap(idHam: string, b: IslemBaglami): Promise<{ okunmamisSayisi: number }> {

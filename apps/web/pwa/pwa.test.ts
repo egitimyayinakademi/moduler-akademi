@@ -32,7 +32,8 @@ function swKur() {
   const selfSahte = {
     addEventListener: (ad: string, f: Dinleyici) => { dinleyiciler[ad] = f; },
     location: { origin: "https://akademi.test" },
-    clients: { claim: vi.fn(async () => {}) },
+    clients: { claim: vi.fn(async () => {}), matchAll: vi.fn(async () => [] as { postMessage: unknown; focus: unknown }[]), openWindow: vi.fn(async () => null) },
+    registration: { showNotification: vi.fn(async () => {}) },
     skipWaiting: vi.fn(),
   };
   const ResponseSahte = { error: () => "ag-hatasi" };
@@ -48,9 +49,9 @@ function swKur() {
     });
     return cevaplandi ? await yanit : null;
   }
-  async function bekle(ad: string, veri?: unknown) {
+  async function bekle(ad: string, veri?: unknown, ek: Record<string, unknown> = {}) {
     let is: Promise<unknown> = Promise.resolve();
-    dinleyiciler[ad]!({ waitUntil: (p: Promise<unknown>) => { is = p; }, data: veri });
+    dinleyiciler[ad]!({ waitUntil: (p: Promise<unknown>) => { is = p; }, data: veri, ...ek });
     await is;
   }
   return { istek, bekle, depo, put, fetchSahte, selfSahte };
@@ -122,6 +123,27 @@ describe("service worker", () => {
     expect(sw.selfSahte.skipWaiting).not.toHaveBeenCalled();
     await sw.bekle("message", { tip: "SURUM_ATLA" });
     expect(sw.selfSahte.skipWaiting).toHaveBeenCalledOnce();
+  });
+});
+
+describe("cihaz bildirimi", () => {
+  const goster = async (veri: unknown) => { const sw = swKur(); await sw.bekle("push", veri); return sw.selfSahte.registration.showNotification.mock.calls[0] as unknown as [string, { body: string; data: { yol: string } }]; };
+  const json = (v: unknown) => ({ json: () => v });
+  it("başlık, metin ve uygulama içi yol; dış adres ve bozuk gövde güvenli varsayılana düşer", async () => {
+    expect(await goster(json({ b: "Dersiniz iptal edildi", m: "Fizik", y: "/randevularim", i: "x" }))).toEqual(["Dersiniz iptal edildi", expect.objectContaining({ body: "Fizik", tag: "x", data: { yol: "/randevularim" } })]);
+    for (const y of ["https://kotu.test", "//kotu.test", "javascript:x", 5, null]) expect((await goster(json({ b: "a", y })))[1].data.yol).toBe("/bildirimler");
+    expect((await goster({ json: () => { throw new Error("bozuk"); } }))[0]).toBe("Yeni bildiriminiz var");
+  });
+  it("tıklanınca açık sekme öne gelir ve uygulama içinde gider; sekme yoksa açılır", async () => {
+    const sw = swKur(); const close = vi.fn(); const n = { close, data: { yol: "/randevularim" } };
+    await sw.bekle("notificationclick", undefined, { notification: n });
+    expect(sw.selfSahte.clients.openWindow).toHaveBeenCalledWith("/randevularim");
+    const sekme = { postMessage: vi.fn(), focus: vi.fn() };
+    sw.selfSahte.clients.matchAll.mockResolvedValueOnce([sekme]);
+    await sw.bekle("notificationclick", undefined, { notification: n });
+    expect(sekme.postMessage).toHaveBeenCalledWith({ tip: "BILDIRIM_AC", yol: "/randevularim" });
+    expect(sekme.focus).toHaveBeenCalled();
+    expect(sw.selfSahte.clients.openWindow).toHaveBeenCalledOnce();
   });
 });
 

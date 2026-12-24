@@ -4,6 +4,8 @@ import { izinVarMi, UygulamaHatasi, type Kimlik } from "@akademi/shared";
 /** Kimlik + bu oturumun yeniden doğrulama durumu (alan yoksa geçersiz sayılır). */
 export interface YetkiKimligi extends Kimlik {
   yenidenDogrulamaGecerli?: boolean;
+  /** Bu isteğin oturumu; bildirim aboneliği ona bağlanır. */
+  oturumId?: string;
 }
 
 export type KimlikCozucu = (istek: FastifyRequest) => YetkiKimligi | null | Promise<YetkiKimligi | null>;

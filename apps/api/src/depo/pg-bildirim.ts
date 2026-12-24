@@ -5,6 +5,24 @@ interface Satir { id: string; olay: string; baslik: string; metin: string; hedef
 
 /** Bildirim merkezi (0025). Her sorgu `alici_id` ile süzülür; RLS (aktör = alıcı) ikinci kilittir. Metin sunucuda üretilir, istemci yazmaz. */
 export class PgBildirimDeposu implements BildirimDeposu {
+  async aboneOl(g: { oturumId: string; adres: string; acikAnahtar: string; gizli: string }, tx: AktorTx): Promise<void> {
+    await tx`SELECT bildirim.abone_ol(${g.oturumId}::uuid, ${g.adres}, ${g.acikAnahtar}, ${g.gizli})`;
+  }
+
+  async abonelikBirak(adres: string, tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ v: boolean }[]>`SELECT bildirim.abonelik_birak(${adres}) AS v`;
+    return r!.v;
+  }
+
+  async epostaAcik(tx: AktorTx): Promise<boolean> {
+    const [r] = await tx<{ v: boolean }[]>`SELECT bildirim.eposta_acik() AS v`;
+    return r!.v;
+  }
+
+  async epostaYaz(acik: boolean, tx: AktorTx): Promise<void> {
+    await tx`SELECT bildirim.eposta_yaz(${acik})`;
+  }
+
   async listele(g: { aliciId: string; yalnizOkunmamis: boolean; limit: number; oncesi: string | null }, tx: AktorTx): Promise<BildirimKaydi[]> {
     const rows = await tx<Satir[]>`
       SELECT id, olay, baslik, metin, hedef_yol, olusma_at, okundu_at FROM bildirim.bildirim

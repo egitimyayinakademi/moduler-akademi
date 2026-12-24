@@ -74,6 +74,11 @@ services:
       IYZICO_SANDBOX: ${IYZICO_SANDBOX:-}
       # iyzico geri dönüşünün herkese açık kökeni.
       GENEL_ADRES: ${WEB_ORIGIN}
+      # Tarayıcı/telefon bildirimi (0040): üçü de boşsa KAPALI. Üretim: node scripts/vapid-uret.mjs. E-posta bildirimi yalnız EPOSTA_BILDIRIM=1 iken ve SMTP doluyken.
+      VAPID_ACIK: ${VAPID_ACIK:-}
+      VAPID_GIZLI: ${VAPID_GIZLI:-}
+      VAPID_ILETISIM: ${VAPID_ILETISIM:-}
+      EPOSTA_BILDIRIM: ${EPOSTA_BILDIRIM:-}
     volumes:
       - akademi_dekont:/veri/dekont
     networks: [ic]
@@ -105,6 +110,14 @@ services:
       IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
       IYZICO_BASE_URL: ${IYZICO_BASE_URL:-}
       IYZICO_SANDBOX: ${IYZICO_SANDBOX:-}
+      # Tarayıcı/telefon bildirimi (0040): üçü de boşsa KAPALI. Üretim: node scripts/vapid-uret.mjs. E-posta bildirimi yalnız EPOSTA_BILDIRIM=1 iken ve SMTP doluyken.
+      VAPID_ACIK: ${VAPID_ACIK:-}
+      VAPID_GIZLI: ${VAPID_GIZLI:-}
+      VAPID_ILETISIM: ${VAPID_ILETISIM:-}
+      EPOSTA_BILDIRIM: ${EPOSTA_BILDIRIM:-}
+      SMTP_URL: ${SMTP_URL:-}
+      EPOSTA_GONDEREN: ${EPOSTA_GONDEREN:-}
+      GENEL_ADRES: ${WEB_ORIGIN}
     command: ["./node_modules/.bin/tsx", "src/worker.ts"]
     networks: [ic]
     mem_limit: 256m

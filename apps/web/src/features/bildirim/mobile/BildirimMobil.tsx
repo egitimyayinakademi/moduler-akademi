@@ -1,3 +1,4 @@
+import { BildirimKanallari } from "../Kanallar";
 import { useBildirimler } from "../hooks";
 import { BildirimListesi, HepsiniOkunduDugmesi } from "../ortak";
 
@@ -10,6 +11,7 @@ export function BildirimMobil() {
         <h1>Bildirimler</h1>
         {k.okunmamis > 0 && <span className="soluk">{k.okunmamis} yeni</span>}
       </header>
+      <BildirimKanallari tam />
       <BildirimListesi tam />
       <HepsiniOkunduDugmesi tam />
     </div>

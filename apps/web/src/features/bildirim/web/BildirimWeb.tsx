@@ -1,3 +1,4 @@
+import { BildirimKanallari } from "../Kanallar";
 import { useBildirimler } from "../hooks";
 import { BildirimListesi, HepsiniOkunduDugmesi } from "../ortak";
 
@@ -13,6 +14,7 @@ export function BildirimWeb() {
         </div>
         <HepsiniOkunduDugmesi />
       </header>
+      <BildirimKanallari />
       <BildirimListesi />
     </div>
   );

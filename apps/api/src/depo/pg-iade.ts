@@ -120,7 +120,7 @@ export class PgIadeDeposu implements IadeDeposu {
       id: string; tur: "bireysel" | "grup" | null; ders_sayisi_anlik: number; bakiye: number; baslangic_at: Date; bitis_at: Date; durum: string; telafi: boolean; brans_ad: string | null;
       odeme_durum: string | null; kalan_iade_ders: number | null; acik: string | null;
     }[]>`
-      SELECT p.id, COALESCE(p.ders_turu, t.tur) AS tur, p.ders_sayisi_anlik, b.bakiye::int AS bakiye, p.baslangic_at, p.bitis_at, p.durum, (p.kaynak_randevu_id IS NOT NULL) AS telafi,
+      SELECT p.id, COALESCE(p.ders_turu, t.tur) AS tur, p.ders_sayisi_anlik, b.bakiye::int AS bakiye, p.baslangic_at, p.bitis_at, p.durum, (p.kaynak_randevu_id IS NOT NULL) AS telafi, br.ad AS brans_ad,
              o.durum AS odeme_durum, h.iade_ders AS kalan_iade_ders,
              (SELECT it.id FROM paket.iade_talebi it WHERE it.ogrenci_paketi_id = p.id AND it.durum IN ('bekliyor', 'onaylandi')) AS acik
       FROM paket.ogrenci_paketi p

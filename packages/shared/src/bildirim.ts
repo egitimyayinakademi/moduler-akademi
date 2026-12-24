@@ -36,3 +36,33 @@ export const bildirimSuzgecSemasi = z.strictObject({
   oncesi: z.preprocess(bosIseYok, z.string().datetime({ offset: true }).optional()),
 });
 export type BildirimSuzgeci = z.infer<typeof bildirimSuzgecSemasi>;
+
+/**
+ * Dış iletim (0040; ekip/kararlar/22): tarayıcı/telefon bildirimi ve e-posta. Sunucunun istek attığı adres kullanıcıdan gelir; bu yüzden yalnız bilinen tarayıcı
+ * bildirim sunucuları kabul edilir (iç ağa ya da başka siteye istek attırılamaz).
+ */
+const ILETIM_SUNUCULARI = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+export function iletimAdresiGecerli(adres: string): boolean {
+  let u: URL;
+  try { u = new URL(adres); } catch { return false; }
+  return u.protocol === "https:" && u.port === "" && u.username === "" && u.password === "" && ILETIM_SUNUCULARI.some((d) => d.test(u.hostname));
+}
+
+const iletimAdresiSemasi = z.string().max(1000).refine(iletimAdresiGecerli, { message: "Desteklenmeyen bildirim adresi" });
+/** Tarayıcının `PushSubscription.toJSON()` çıktısından: P-256 açık anahtarı 65 bayt, gizli 16 bayt (base64url). */
+export const bildirimAboneligiSemasi = z.strictObject({
+  adres: iletimAdresiSemasi,
+  acikAnahtar: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
+  gizli: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+});
+export const bildirimAboneligiBirakSemasi = z.strictObject({ adres: iletimAdresiSemasi });
+export const bildirimTercihiSemasi = z.strictObject({ eposta: z.boolean() });
+
+export interface BildirimAyarlari {
+  /** Sunucunun VAPID açık anahtarı; bu özellik sunucuda kapalıysa null (düğme çizilmez). */
+  cihazAnahtari: string | null;
+  /** Sunucuda e-posta bildirimi açık mı; kapalıysa seçenek çizilmez. */
+  epostaKanali: boolean;
+  /** Kullanıcının tercihi (varsayılan açık). */
+  eposta: boolean;
+}

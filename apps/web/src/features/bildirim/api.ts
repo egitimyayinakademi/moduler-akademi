@@ -1,8 +1,8 @@
-import type { BildirimGorunumu, BildirimListesi } from "@akademi/shared";
+import type { BildirimAyarlari, BildirimGorunumu, BildirimListesi } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 
-export type { BildirimGorunumu, BildirimListesi };
+export type { BildirimAyarlari, BildirimGorunumu, BildirimListesi };
 
 const metin = (v: unknown): v is string => typeof v === "string";
 
@@ -25,9 +25,19 @@ export function listeCoz(y: unknown): BildirimListesi {
   };
 }
 
-/** Sözleşme: apps/api/src/rota/bildirim.ts. Yazma yalnız okundu işaretidir. */
+/** Eksik ya da eski sunucu yanıtı: kanal kapalı sayılır, ayar bölümü çizilmez. */
+export function ayarlarCoz(y: unknown): BildirimAyarlari {
+  const r = (y ?? {}) as Record<string, unknown>;
+  return { cihazAnahtari: metin(r.cihazAnahtari) ? r.cihazAnahtari : null, epostaKanali: r.epostaKanali === true, eposta: r.eposta !== false };
+}
+
+/** Sözleşme: apps/api/src/rota/bildirim.ts. */
 export const bildirimApi = {
   liste: async (oncesi: string | null, s?: AbortSignal) => listeCoz(await apiGet(`/bildirimlerim${oncesi ? `?oncesi=${encodeURIComponent(oncesi)}` : ""}`, s)),
   okundu: (id: string) => apiPost(`/bildirimlerim/${encodeURIComponent(id)}/okundu`),
+  ayarlar: async (s?: AbortSignal) => ayarlarCoz(await apiGet("/bildirimlerim/ayarlar", s)),
+  aboneOl: (g: { adres: string; acikAnahtar: string; gizli: string }) => apiPost("/bildirimlerim/abonelik", g),
+  abonelikBirak: (adres: string) => apiPost("/bildirimlerim/abonelik/birak", { adres }),
+  tercih: async (eposta: boolean) => ayarlarCoz(await apiPost("/bildirimlerim/tercih", { eposta })),
   tumunuOkundu: () => apiPost("/bildirimlerim/tumunu-okundu"),
 };

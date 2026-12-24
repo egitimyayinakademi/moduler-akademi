@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { createECDH, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { dersHakedisi } from "@akademi/shared";
@@ -8,6 +8,8 @@ import { buildApp } from "../src/app";
 import { havuzOlustur, type Sql } from "../src/db";
 import { pgDepolari } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
+import { pushKimligi } from "../src/iletim/ayar";
+import { IletimServisi } from "../src/iletim/servis";
 import { OtomatikIsServisi } from "../src/servis/otomatik-is";
 import type { YetkiKimligi } from "../src/yetki";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
@@ -113,14 +115,17 @@ describe.skipIf(!SAHIP_URL)("ödev, bekleme listesi, duyuru, hakediş (gerçek P
      WHERE id = ${oturumId}`;
   const denetim = (nesneId: string, eylem?: string) => sahip<{ eylem: string; sonra: Record<string, unknown> | null; once: unknown; gerekce: string | null; aktor_id: string | null }[]>`
     SELECT eylem, once, sonra, gerekce, aktor_id FROM sistem.denetim_kaydi WHERE (nesne_id = ${nesneId} OR aktor_id::text = ${nesneId}) AND (${eylem ?? null}::text IS NULL OR eylem = ${eylem ?? null}) ORDER BY id`;
+  const VAPID = (() => { const e = createECDH("prime256v1"); e.generateKeys(); return { VAPID_ACIK: e.getPublicKey("base64url"), VAPID_GIZLI: Buffer.concat([Buffer.alloc(32), e.getPrivateKey()]).subarray(-32).toString("base64url"), VAPID_ILETISIM: "mailto:bilgi@ornek.test" }; })();
   beforeAll(async () => {
+    Object.assign(process.env, VAPID);
     sql = havuzOlustur({ url: URL_!, enFazla: 15, baglantiAyarlari: TEST_AKTOR_AYARI });
     sahip = postgres(SAHIP_URL!, { max: 4, onnotice: () => {} });
     await testAktoruHazirla(sahip as unknown as import("postgres").Sql);
     ozet = await parolaOzetle(PAROLA, { N: 2 ** 10, r: 8, p: 1 });
     app = await buildApp({
       sql, depolar: pgDepolari(sql), oturum: { gonderici: new Gonderici(), sql, ayarlar: { sinirlar: SINIRLAR } },
-      kimlikCozucu: (i) => { const id = i.headers["x-test-kullanici"]; return typeof id === "string" ? cozucu(id) : null; },
+      kimlikCozucu: (i) => { const id = i.headers["x-test-kullanici"]; const o = i.headers["x-test-oturum"];
+        return typeof id === "string" ? cozucu(id).then((k) => (k && typeof o === "string" ? { ...k, oturumId: o } : k)) : null; },
     });
     for (const rol of ["super_yonetici", "yonetici", "planlama", "destek", "finans"]) r[rol] = (await kullanici(rol)).id;
   }, 60_000);
@@ -391,6 +396,106 @@ describe.skipIf(!SAHIP_URL)("ödev, bekleme listesi, duyuru, hakediş (gerçek P
       const paketler = (await istek("GET", "/paketlerim", a.kid)).json().paketler as { id: string; bransAd: string | null }[];
       expect(paketler.find((x) => x.id === p2)!.bransAd).toBe(b!.ad);
       expect(paketler.filter((x) => x.id !== p2).every((x) => x.bransAd === null)).toBe(true);
+    });
+  });
+
+  describe("dış bildirim iletimi (0040)", () => {
+    /** Worker bağlantısı: test havuzunun aksine aktörü yoktur (canlıdaki gibi). */
+    let isci: Sql;
+    beforeAll(() => { isci = havuzOlustur({ url: URL_!, enFazla: 4 }); });
+    afterAll(() => isci.end({ timeout: 5 }));
+    const oturumAc = async (kid: string) => (await sahip<{ id: string }[]>`
+      INSERT INTO kimlik.oturum (kullanici_id, belirtec_ozet, istemci, bitis_at) VALUES (${kid}, ${randomBytes(32).toString("hex")}, 'web', now() + interval '1 day') RETURNING id`)[0]!.id;
+    const cihaz = () => { const e = createECDH("prime256v1"); e.generateKeys(); return { adres: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`, acikAnahtar: e.getPublicKey("base64url"), gizli: randomBytes(16).toString("base64url") }; };
+    const abone = (kid: string, oturum: string | null, c: unknown, yol = "/bildirimlerim/abonelik") => app.inject({ method: "POST", url: yol, headers: { "x-test-kullanici": kid, ...(oturum ? { "x-test-oturum": oturum } : {}) }, payload: c as object });
+    const bildir = (kid: string, olay = "ders.iptal") => sahip`SELECT bildirim.gonder(${kid}, ${olay}, 'Başlık', 'Metin', '/randevularim', ${randomUUID()})`;
+    /** Başka testlerin bildirimleri de alınabilir: yalnız bu cihaza giden istek sayılır. */
+    async function tur(durum = 201) {
+      const giden: string[] = [];
+      const s = new IletimServisi(isci, pushKimligi(VAPID), null, undefined, (async (u: string) => { giden.push(u); return new Response(null, { status: durum }); }) as unknown as typeof fetch);
+      await s.calistir();
+      return (c: { adres: string }) => giden.filter((u) => u === c.adres).length;
+    }
+
+    it("abone olan cihaza yeni bildirim bir kez gider; eski ve okunmuş bildirim gitmez; bırakınca durur", async () => {
+      const k = await kullanici("ogrenci"); const o = await oturumAc(k.id); const c = cihaz();
+      await bildir(k.id);
+      expect((await abone(k.id, o, c)).statusCode).toBe(200);
+      expect((await tur())(c)).toBe(0);
+      await bildir(k.id);
+      expect((await tur())(c)).toBe(1);
+      expect((await tur())(c)).toBe(0);
+      await bildir(k.id); await sahip`UPDATE bildirim.bildirim SET okundu_at = now() WHERE alici_id = ${k.id} AND okundu_at IS NULL`;
+      expect((await tur())(c)).toBe(0);
+      expect((await abone(k.id, o, { adres: c.adres }, "/bildirimlerim/abonelik/birak")).statusCode).toBe(200);
+      await bildir(k.id);
+      expect((await tur())(c)).toBe(0);
+    });
+
+    it("çıkış yapılmış oturuma ve pasif hesaba gitmez; aynı tarayıcıda giren başka kişi eskisinin bildirimini almaz", async () => {
+      const a = await kullanici("ogrenci"); const y = await kullanici("veli"); const c = cihaz();
+      const oa = await oturumAc(a.id); const oy = await oturumAc(y.id);
+      await abone(a.id, oa, c);
+      await abone(y.id, oy, c);
+      await bildir(a.id);
+      expect((await tur())(c)).toBe(0);
+      await bildir(y.id);
+      expect((await tur())(c)).toBe(1);
+      await bildir(y.id); await sahip`UPDATE kimlik.kullanici SET durum = 'pasif' WHERE id = ${y.id}`;
+      expect((await tur())(c)).toBe(0);
+      await sahip`UPDATE kimlik.kullanici SET durum = 'aktif' WHERE id = ${y.id}`; await sahip`UPDATE kimlik.oturum SET iptal_at = now() WHERE id = ${oy}`;
+      expect((await tur())(c)).toBe(0);
+      expect(await new IletimServisi(isci, null, null).temizle()).toBeGreaterThan(0);
+      expect(await sahip`SELECT 1 FROM bildirim.abonelik WHERE adres = ${c.adres}`).toHaveLength(0);
+    });
+
+    it("başkasının oturumuna, kapalı oturuma, iç ağ adresine ve oturumsuz isteğe abonelik açılmaz; başkasının cihazı bırakılamaz", async () => {
+      const a = await kullanici("ogrenci"); const y = await kullanici("ogrenci"); const oa = await oturumAc(a.id); const c = cihaz();
+      expect((await abone(y.id, oa, c)).statusCode).toBe(401);
+      expect((await abone(a.id, null, c)).statusCode).toBe(401);
+      for (const adres of ["https://10.77.77.2/x", "http://fcm.googleapis.com/x", "https://ornek.test/x"]) expect((await abone(a.id, oa, { ...c, adres })).statusCode).toBe(400);
+      expect((await abone(a.id, oa, c)).statusCode).toBe(200);
+      await abone(y.id, null, { adres: c.adres }, "/bildirimlerim/abonelik/birak");
+      expect(await sahip`SELECT 1 FROM bildirim.abonelik WHERE adres = ${c.adres}`).toHaveLength(1);
+      for (let i = 0; i < 11; i++) await abone(a.id, oa, cihaz());
+      expect(await sahip`SELECT 1 FROM bildirim.abonelik WHERE kullanici_id = ${a.id}`).toHaveLength(10);
+      await sahip`UPDATE kimlik.oturum SET iptal_at = now() WHERE id = ${oa}`;
+      expect((await abone(a.id, oa, cihaz())).statusCode).toBe(401);
+    });
+
+    it("uygulama rolü tabloları okuyamaz; kullanıcı isteği içinden worker işlevi adres vermez", async () => {
+      const a = await kullanici("ogrenci"); const oa = await oturumAc(a.id); await abone(a.id, oa, cihaz()); await bildir(a.id);
+      for (const t of ["abonelik", "tercih", "teslimat"]) await expect(sql.unsafe(`SELECT * FROM bildirim.${t}`)).rejects.toMatchObject({ code: "42501" });
+      await expect(sql`SELECT * FROM bildirim.gecerli_abonelikler(${a.id})`).rejects.toMatchObject({ code: "42501" });
+      const icerden = await sql.begin(async (tx) => { await tx`SELECT set_config('app.aktor_id', ${a.id}, true)`; return tx`SELECT * FROM bildirim.teslim_al('push', 200)`; });
+      expect(icerden).toHaveLength(0);
+    });
+
+    it("geçici hata en çok 3 kez denenir; tarayıcı aboneliği kaldırdıysa kayıt silinir; aynı anda iki tur tek gönderim yapar", async () => {
+      const k = await kullanici("ogrenci"); const o = await oturumAc(k.id); const c = cihaz();
+      await abone(k.id, o, c); await bildir(k.id);
+      const ileri = () => sahip`UPDATE bildirim.teslimat t SET sonraki_at = now() - interval '1 second' FROM bildirim.bildirim b WHERE b.id = t.bildirim_id AND b.alici_id = ${k.id}`;
+      for (let i = 0; i < 3; i++) { expect((await tur(500))(c)).toBe(1); await ileri(); }
+      expect((await tur(500))(c)).toBe(0);
+      await bildir(k.id);
+      const [x, y] = await Promise.all([tur(), tur()]);
+      expect(x(c) + y(c)).toBe(1);
+      await bildir(k.id);
+      expect((await tur(410))(c)).toBe(1);
+      expect(await sahip`SELECT 1 FROM bildirim.abonelik WHERE adres = ${c.adres}`).toHaveLength(0);
+    });
+
+    it("e-posta: yalnız önemli olaylar, kapatana ve pasif hesaba gitmez; tercih kişiseldir", async () => {
+      const giden: { kime: string; metin: string }[] = [];
+      const s = new IletimServisi(isci, null, { adres: "https://ornek.test", saglayici: { gonder: async (kime: string, _k: string, metin: string) => { giden.push({ kime, metin }); } } } as never);
+      const [a, y, z] = [await kullanici("ogrenci"), await kullanici("ogrenci"), await kullanici("ogrenci", { durum: "pasif" })];
+      expect((await abone(y.id, null, { eposta: false }, "/bildirimlerim/tercih")).json()).toMatchObject({ eposta: false });
+      expect((await istek("GET", "/bildirimlerim/ayarlar", y.id)).json()).toEqual({ cihazAnahtari: VAPID.VAPID_ACIK, epostaKanali: false, eposta: false });
+      expect((await istek("GET", "/bildirimlerim/ayarlar", a.id)).json().eposta).toBe(true);
+      for (const k of [a, y, z]) { await bildir(k.id); await bildir(k.id, "odev.verildi"); }
+      await s.calistir(); await s.calistir();
+      expect(giden.filter((g) => g.kime === a.eposta)).toEqual([{ kime: a.eposta, metin: expect.stringContaining("Ayrıntı: https://ornek.test/randevularim") }]);
+      expect(giden.filter((g) => [y.eposta, z.eposta].includes(g.kime))).toHaveLength(0);
     });
   });
 });
