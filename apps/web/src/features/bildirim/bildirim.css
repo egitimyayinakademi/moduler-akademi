@@ -14,3 +14,7 @@
 .bd-gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bd-daha { display: flex; justify-content: center; margin-top: 16px; }
 .bd-tam .bd-dugme { padding: 14px 0; }
+.bd-kanal { display: grid; gap: 14px; margin-top: 16px; padding: 16px 18px; border-radius: var(--r); background: var(--soft); }
+.bd-kanal p { margin: 0 0 10px; }
+.bd-eposta { display: flex; gap: 10px; align-items: flex-start; min-height: var(--tap); padding-top: 8px; cursor: pointer; }
+.bd-eposta input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); }

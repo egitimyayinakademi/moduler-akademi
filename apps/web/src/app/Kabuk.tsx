@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { CihazBaglantisi } from "../features/bildirim/CihazBaglantisi";
 import { AydinlatmaBildirimi } from "../features/yasal/ortak";
 import { basliklar, bolumSekmeleri, MENU_YOLU, mobilSekmeleri, webMenusu, yolEslesir, type MenuOgesi } from "./navigasyon";
 import { HESAP_TURU_ADI, useCikis, useOturum } from "./oturum";
@@ -16,6 +17,7 @@ export function Kabuk() {
   const { hesapTuru } = useOturum();
   return (
     <div className={web ? "web-kabuk" : "mobil-kabuk"} data-yerlesim={yerlesim}>
+      <CihazBaglantisi />
       {web && <a className="atla" href="#icerik">İçeriğe geç</a>}
       {web && <WebMenu />}
       <main id="icerik" className={web ? "web-icerik" : "mobil-icerik"} tabIndex={-1}>

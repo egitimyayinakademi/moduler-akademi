@@ -284,8 +284,22 @@ describe.skipIf(!SAHIP_URL)("aranacaklar ve paket isteği (gerçek PostgreSQL, u
     expect(s).toMatchObject({ kalanHak: 5, bekleyenOdeme: 0 });
     expect(Math.round((Date.parse(s.hakBitisAt) - Date.now()) / 86_400_000)).toBe(30);
     expect(await satir(r.planlama!)).toMatchObject({ kalanHak: 5, bekleyenOdeme: null });
+    // Süzgeç (kararlar/22): sunucuda, liste sınırından önce; pasif hesap çıkmaz; ödeme süzgeci finans izni ister.
+    const suz = async (suzgec: string, kim = r.finans!) => (await istek("GET", `/ogrenciler?ara=${encodeURIComponent(ad)}&suzgec=${suzgec}`, kim));
+    const n = async (suzgec: string) => (await suz(suzgec)).json().ogrenciler.length;
+    expect([await n("azalan"), await n("hakki_yok"), await n("odeme")]).toEqual([0, 0, 0]);
+    await hakVer(c.id, 1, 10);
+    expect(await n("azalan")).toBe(1);
+    const bos = await kucuk(); await sahip`UPDATE kisi.ogrenci_profili SET ad = ${ad} WHERE id = ${bos.id}`;
+    expect([await n("azalan"), await n("hakki_yok")]).toEqual([1, 1]);
+    await hakVer(bos.id, 2, 60);
+    expect([await n("azalan"), await n("hakki_yok")]).toEqual([2, 0]);
+    await sahip`UPDATE kisi.ogrenci_profili SET hesap_durumu = 'pasif' WHERE id = ${bos.id}`;
+    expect(await n("azalan")).toBe(1);
+    expect((await suz("odeme", r.planlama!)).statusCode).toBe(403);
+    expect((await suz("baska")).statusCode).toBe(400);
     const cc = (await istek("GET", "/cocuklarim", v.kid)).json().cocuklar[0];
-    expect(cc).toMatchObject({ kalanHak: 5 });
-    expect(cc.hakBitisAt).toBe(s.hakBitisAt.replace(/\.\d+Z$/, "Z"));
+    expect(cc).toMatchObject({ kalanHak: 6 });
+    expect(cc.hakBitisAt).toBe((await satir(r.finans!)).hakBitisAt.replace(/\.\d+Z$/, "Z"));
   });
 });

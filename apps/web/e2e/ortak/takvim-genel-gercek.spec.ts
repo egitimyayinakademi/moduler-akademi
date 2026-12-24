@@ -27,7 +27,8 @@ test.describe("Genel Bakış ve Takvim (gerçek API)", () => {
     const genelMavi = await temalarda(page, async () => { await expect(satir).toBeVisible(); });
     expect(genelMavi, "Genel Bakış mavi").toEqual({ light: [], dark: [] });
     await satir.getByRole("link", { name: /Dersi aç/ }).click();
-    await expect(page).toHaveURL(/\/dersler/);
+    await expect(page).toHaveURL(/\/takvim\?gun=[\d-]+&ders=/);
+    await expect(mobil ? page.getByRole("dialog") : page.getByRole("complementary", { name: "Ders ayrıntısı" })).toContainText(t.ogretmenAd);
 
     // Takvim
     await page.goto("/takvim");

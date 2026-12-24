@@ -3,6 +3,7 @@ import type { RandevuGorunumu } from "./api";
 import { iptalEdilebilir, iptalKapali, iptalSonuMetni, katilimDurumu, randevuDurumu, zamanMetni } from "./model";
 import { takvimeEkle } from "../../shared/takvimDosyasi";
 import { hataMetni } from "../../shared/hata";
+import { EksikKisi } from "./EksikKisi";
 import { useRandevularim } from "./hooks";
 
 export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
@@ -22,6 +23,7 @@ export function SonucBildirimi() {
 /** Ayrıntı satırları: iki görünümde aynı bilgi. Başka öğrencinin verisi yok. */
 export function AyrintiSatirlari({ r }: { r: RandevuGorunumu }) {
   return (
+    <>
     <dl className="ayrinti">
       <dt>Tarih</dt><dd>{zamanMetni(r)}</dd>
       <dt>Öğretmen</dt><dd>{r.ogretmenAd}</dd>
@@ -30,6 +32,8 @@ export function AyrintiSatirlari({ r }: { r: RandevuGorunumu }) {
       {r.durum === "onaylandi" && <><dt>İptal için son zaman</dt><dd>{iptalSonuMetni(r.iptalSonuAt)}</dd></>}
       {r.telafi && <><dt>Telafi</dt><dd>{r.telafi.durum === "bekliyor" ? `Bekliyor, son kullanım ${iptalSonuMetni(r.telafi.bitisAt)}` : r.telafi.durum === "kullanildi" ? "Kullanıldı" : "Süresi doldu"}</dd></>}
     </dl>
+    <EksikKisi n={r.eksikKisi} />
+    </>
   );
 }
 

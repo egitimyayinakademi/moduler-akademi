@@ -1,9 +1,9 @@
-import type { DersBulSonucu, RandevuGorunumu, RandevuListesi } from "@akademi/shared";
+import type { DersBulSonucu, HaftalarSonucu, RandevuGorunumu, RandevuListesi } from "@akademi/shared";
 import { apiGet, apiPost, apiPut } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
 
-export type { DersBulSatiri, DersBulSonucu, RandevuGorunumu } from "@akademi/shared";
+export type { DersBulSatiri, DersBulSonucu, HaftalarSonucu, RandevuGorunumu } from "@akademi/shared";
 
 const nesne = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const metin = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -24,6 +24,8 @@ function dersBulCoz(y: unknown): DersBulSonucu {
     sunucuSaati: typeof y.sunucuSaati === "string" ? y.sunucuSaati : new Date().toISOString(),
   };
 }
+
+const hakSemasi = sema<HaftalarSonucu["haklar"][number]>((v) => metin(v.bitisAt) && typeof v.kalan === "number");
 
 export type Kapsam = "yaklasan" | "gecmis";
 export interface DersFiltresi { kursId?: string }
@@ -47,6 +49,11 @@ export const randevuApi = {
   },
   /** Velinin 13 yaş altı çocuğu adına (kararlar/17): aynı biçim, ayrı uç. */
   cocukDersBul: async (cocukId: string, signal: AbortSignal): Promise<DersBulSonucu> => dersBulCoz(await apiGet(`/cocuklarim/${encodeURIComponent(cocukId)}/ders-bul`, signal)),
+  /** Haftalık dersin birlikte alınabilecek tarihleri (kararlar/22): yalnız önizleme. `cocukId` null: öğrencinin kendisi. */
+  haftalar: async (cocukId: string | null, oturumId: string, signal: AbortSignal): Promise<HaftalarSonucu> => {
+    const y = await apiGet<Record<string, unknown>>(`${cocukId ? `/cocuklarim/${encodeURIComponent(cocukId)}` : ""}/ders-bul/${encodeURIComponent(oturumId)}/haftalar`, signal);
+    return { dersler: listeCoz(dersBulSemasi, y, "dersler"), haklar: listeCoz(hakSemasi, y, "haklar"), sunucuSaati: typeof y?.sunucuSaati === "string" ? y.sunucuSaati : new Date().toISOString() };
+  },
   /** Dolu derste yer açılınca haber isteği (kararlar/18). `cocukId` null: öğrencinin kendisi. */
   bekle: async (cocukId: string | null, oturumId: string, beklemede: boolean): Promise<void> => {
     await apiPut(`${cocukId ? `/cocuklarim/${encodeURIComponent(cocukId)}` : ""}/ders-bul/${encodeURIComponent(oturumId)}/bekleme`, { beklemede });

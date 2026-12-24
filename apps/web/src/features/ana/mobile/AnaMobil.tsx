@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Hata, Yukleniyor } from "../../../ui";
 import { gunBasligi, saatYaz } from "../../../shared/tarih";
+import { EksikKisi } from "../../randevu/EksikKisi";
 import { useAna } from "../hooks";
 import { HakBlogu } from "../../aranacak/HakBlogu";
 import { OdevOzeti } from "../../odev/OdevOzeti";
@@ -32,7 +33,7 @@ export function AnaMobil() {
       {a.odeme && <Link to="/haklarim" className="an-odeme"><span>{a.odeme.metin}</span><span aria-hidden="true">›</span></Link>}
       {!a.paketler.veri && a.paketler.hata && <Hata tekrar={a.paketler.yenile}>{a.paketler.hata}</Hata>}
       <OdevOzeti cocukId={null} yol="/odevlerim" />
-      {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} biten={a.hak.biten} iste={!a.odeme} tam />}
+      {a.hak && <HakBlogu kalan={a.hak.ders} telafi={a.hak.telafi} bitisAt={a.hak.enYakinBitis} biten={a.hak.biten} haklar={a.hak.haklar} iste={!a.odeme} tam />}
       {a.sonraki.length > 0 && (
         <section className="ajanda-gun" aria-label="Sonraki dersler">
           <h2>Sonraki dersler</h2>
@@ -41,7 +42,7 @@ export function AnaMobil() {
               <li key={r.id}>
                 <Link to="/randevularim" className="ajanda-satir">
                   <span className="saat">{saatYaz(r.baslangicAt)}</span>
-                  <span className="ders"><strong>{r.kursAd}</strong><span className="soluk">{gunBasligi(r.baslangicAt, a.bugun)}</span></span>
+                  <span className="ders"><strong>{r.kursAd}</strong><span className="soluk">{gunBasligi(r.baslangicAt, a.bugun)}</span><EksikKisi n={r.eksikKisi} kisa /></span>
                 </Link>
               </li>
             ))}

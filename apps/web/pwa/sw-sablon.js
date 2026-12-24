@@ -45,3 +45,30 @@ self.addEventListener("fetch", (olay) => {
     olay.respondWith(caches.open(ONBELLEK).then((c) => c.match(adres.pathname)).then((y) => y || fetch(istek)));
   }
 });
+
+/* Cihaz bildirimi (0040). Gövde sunucuda şifrelenir, yalnız bu cihaz açar: { b: başlık, m: metin, y: uygulama içi yol, i: kimlik }. Hiçbir şey saklanmaz. */
+self.addEventListener("push", (olay) => {
+  let v = {};
+  try { v = olay.data ? olay.data.json() : {}; } catch { /* biçim dışı gövde: genel metin gösterilir */ }
+  olay.waitUntil(
+    self.registration.showNotification(typeof v.b === "string" ? v.b : "Yeni bildiriminiz var", {
+      body: typeof v.m === "string" ? v.m : "",
+      tag: typeof v.i === "string" ? v.i : undefined,
+      icon: "/simgeler/simge-192.png",
+      lang: "tr",
+      data: { yol: typeof v.y === "string" && /^\/[A-Za-z0-9/_-]*$/.test(v.y) && !v.y.startsWith("//") ? v.y : "/bildirimler" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (olay) => {
+  olay.notification.close();
+  const yol = (olay.notification.data && olay.notification.data.yol) || "/bildirimler";
+  olay.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((acik) => {
+      // Açık sekme yarım bir formdan koparılmaz: uygulama kendi içinde gider (cihaz.ts dinler).
+      if (acik.length > 0) { acik[0].postMessage({ tip: "BILDIRIM_AC", yol }); return acik[0].focus(); }
+      return self.clients.openWindow(yol);
+    }),
+  );
+});

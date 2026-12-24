@@ -20,6 +20,7 @@ export function randevuRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: D
 
   // Öğrenci
   app.get("/ders-bul", kendiOku, async (istek) => randevu.dersBul(istek.query, islemBaglami(istek)));
+  app.get<{ Params: { id: string } }>("/ders-bul/:id/haftalar", { config: { izin: "randevu.kendi.olustur" } }, async (istek) => randevu.haftalar(istek.params.id, islemBaglami(istek)));
   app.get("/randevularim", kendiOku, async (istek) => randevu.randevularim(istek.query, islemBaglami(istek)));
   app.post("/randevularim", kendiOlustur, async (istek, cevap) => cevap.status(201).send({ randevu: await randevu.kendiOlustur(istek.body, islemBaglami(istek)) }));
   app.post<{ Params: { id: string } }>("/randevularim/:id/iptal", kendiIptal, async (istek) => ({

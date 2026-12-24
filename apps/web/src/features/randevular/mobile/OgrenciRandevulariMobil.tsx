@@ -3,25 +3,24 @@ import { AltSayfa, Bildirim, Bos, Dugme, Hata, Segment, Yukleniyor } from "../..
 import { saatYaz } from "../../../shared/tarih";
 import { gunlereBol } from "../../randevu/model";
 import { useRandevular } from "../hooks";
-import { BOS_METNI, Durum, HaftaRandevulari, ILK_METIN, IstisnaDugmesi, OgrenciArama, Sonuc, istisnaOzeti, zaman } from "../ortak";
+import { BOS_METNI, Durum, IstisnaDugmesi, Sonuc, istisnaOzeti, zaman } from "../ortak";
 
-/** MOBİL: arama öne; öğrenci seçilince gün gruplu satırlar (saat, ders, öğretmen, durum); satıra dokun: alt sayfa, tek ana eylem "Randevuyu iptal et". */
-export function RandevularMobil() {
+/** MOBİL, Dersler ekranının içinde: seçilen öğrencinin gün gruplu satırları (saat, ders, öğretmen, durum); satıra dokun: alt sayfa, tek ana eylem "Randevuyu iptal et". */
+export function OgrenciRandevulariMobil() {
   const o = useRandevular();
   const liste = o.liste.veri;
   const gruplar = liste ? gunlereBol(liste, (r) => r.baslangicAt, new Date()) : [];
   const s = o.secili;
+  if (!o.ogrenci) return null;
   return (
-    <div className="mobil-sayfa rm-sayfa" data-yerlesim="mobile">
-      <header className="mobil-baslik"><h1>Randevular</h1></header>
-      {!o.ogrenci && <p className="soluk">{ILK_METIN}</p>}
-      <OgrenciArama tam />
-      <HaftaRandevulari />
-      {o.ogrenci && <Segment tam etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />}
+    <>
+      <Dugme tur="metin" className="rm-geri" onClick={o.ogrenciTemizle}>‹ Bütün derslere dön</Dugme>
+      <h2 className="rm-ogrenci">{o.ogrenci.adSoyad}</h2>
+      <Segment tam etiket="Randevu listesi" deger={o.kapsam} secenekler={[{ deger: "yaklasan", metin: "Yaklaşan" }, { deger: "gecmis", metin: "Geçmiş" }]} degistir={o.kapsamDegistir} />
       {o.baglantiYok && <Bildirim ton="hata">Bağlantı yok. Bağlanınca tekrar deneyin.</Bildirim>}
       <Sonuc />
-      {o.ogrenci && o.liste.yukleniyor && <Yukleniyor />}
-      {o.ogrenci && !liste && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
+      {o.liste.yukleniyor && <Yukleniyor />}
+      {!liste && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
       {liste?.length === 0 && <Bos baslik={BOS_METNI}>{""}</Bos>}
       {gruplar.map((g) => (
         <section key={g.anahtar} className="ajanda-gun" aria-label={g.baslik}>
@@ -54,6 +53,6 @@ export function RandevularMobil() {
         </AltSayfa>
       )}
       <HassasAkis akis={o.istisnaAkis} kabuk="alt-sayfa" ozetle={istisnaOzeti} />
-    </div>
+    </>
   );
 }

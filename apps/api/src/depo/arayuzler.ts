@@ -1,4 +1,4 @@
-import type { AramaSonucu, Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
+import type { AramaSonucu, Aranacak, BankaBilgisi, Bekleyen, CocukOdemesi, CocukOzeti, DersRaporuGun, DersOdevi, DersRaporuOgretmen, DuyuruGonderIstegi, DuyuruGorunumu, DuyuruHedefi, EtkilenenOgrenci, FinansRaporu, FinansRaporuGun, FinansRaporuYontem, HakedisSatiri, HakKirilimi, HakSatirTuru, HesapProfili, IsKalemi, IsKalemiTuru, KayitIzniKisisi, OgrenciOdevi, OgrenciSuzgeci, OgretmenDersKaydi, PaketIstegi, OgretmenUcretiEkle, YasalMetin, YasalMetinTuru, YasSinifi, YoklamaDurumu } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { Baglam } from "../db/baglanti";
 
@@ -640,6 +640,8 @@ export interface RandevuOzetKaydi {
   baglantiAcilisAt: string | null;
   /** Ders kaydı (0033): izlenebiliyorsa son izleme anı; "bu ders kaydedilebilir" uyarısı. Yalnız öğrencinin kendisi ve velisi için dolu. */
   kayitBitisAt: string | null; kayitAlinabilir: boolean;
+  /** Yaklaşan grup dersinde asgari sayıya eksik kişi; eksik yoksa null. */
+  eksikKisi: number | null;
   /** Açık yer tutma (ödeme beklenirken): bitiş hesaplanır, ödeme kontrol altındaysa donuk. */
   yerTutma: { bitisAt: string; donuk: boolean; odemeId: string } | null;
   /** Yalnız personel listesinde dolu. */
@@ -647,6 +649,7 @@ export interface RandevuOzetKaydi {
 }
 
 export interface DersBulKaydi {
+  haftalik: boolean;
   oturumId: string; kursId: string; kursAd: string; ogretmenAd: string; baslangicAt: string; bitisAt: string; sureDk: number; tur: "bireysel" | "grup";
   min: number; max: number; kalanYer: number; rezervasyonKapanisAt: string; benimRandevum: boolean; cakisiyor: boolean; beklemede: boolean;
   hakBitisAt: string | null; hakTelafi: boolean; iptalSonuAt: string;
@@ -676,6 +679,8 @@ export interface RandevuDeposu {
    * Hak seçimi (karar 04/23, L-15): öğrencinin aktif paketleri `id` sırasıyla FOR UPDATE kilitlenir (02/6, 4. adım); branş ve tür uyar, ders başlangıcı
    * paket bitişinden önce, bakiye >= 1; bitişi en yakın, eşitlikte `id`. Yoksa null.
    */
+  /** Bu derse uyan, bakiyesi olan paketler (kilitsiz, yalnız önizleme). */
+  kullanilabilirHaklar(g: { ogrenciId: string; oturumId: string }, tx: AktorTx): Promise<{ bitisAt: string; kalan: number }[]>;
   hakSec(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string; dersBaslangicAt: string }, tx: AktorTx): Promise<SecilenHak | null>;
   /** Randevu satırı (onaylandı). `iptalSonuAt = baslangic - saat`. Kontenjan ve çakışma tetikleyici/EXCLUDE ile. */
   ekle(g: { oturumId: string; ogrenciId: string; dersBaslangicAt: string; iptalSaat: number; olusturanId: string }, tx: AktorTx): Promise<string>;
@@ -709,7 +714,8 @@ export interface RandevuDeposu {
   oku(id: string, tx: AktorTx): Promise<RandevuOzetKaydi | null>;
   ogrenciListesi(ogrenciId: string, kapsam: "yaklasan" | "gecmis", limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
   oturumListesi(oturumId: string, limit: number, tx: AktorTx): Promise<RandevuOzetKaydi[]>;
-  dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
+  /** `seriden`: yalnız bu dersin kendisi ve aynı serinin sonraki tarihleri. */
+  dersBul(g: { ogrenciId: string; bas: string; bit: string; kursId?: string | undefined; seriden?: string | undefined; iptalSaat: number }, limit: number, tx: AktorTx): Promise<DersBulKaydi[]>;
   /** Yer tutma (Faz 2 dilim 3): ders türü + branşla eşleşen, kapasitesi olan en eski açık ödeme; yoksa null. */
   yerTutmaOdemesi(g: { ogrenciId: string; tur: "bireysel" | "grup"; bransId: string }, tx: AktorTx): Promise<string | null>;
   acikYerTutmaSayisi(ogrenciId: string, tx: AktorTx): Promise<number>;
@@ -822,11 +828,12 @@ export interface VeliIletisimKaydi { telefon: string | null; eposta: string | nu
 
 export interface OgrenciDeposu {
   /** `odemeAcik` false ise ödeme tablosuna hiç bakılmaz, `bekleyenOdeme` null döner. */
-  listele(s: { ara?: string | undefined; limit: number; sayfa: number }, odemeAcik: boolean, tx: AktorTx): Promise<OgrenciListeKaydi[]>;
+  listele(s: { ara?: string | undefined; suzgec?: OgrenciSuzgeci | undefined; limit: number; sayfa: number }, odemeAcik: boolean, tx: AktorTx): Promise<OgrenciListeKaydi[]>;
   ayrinti(id: string, tx: AktorTx): Promise<OgrenciAyrintiKaydi | null>;
   veliler(ogrenciId: string, tx: AktorTx): Promise<OgrenciVeliKaydi[]>;
   randevular(ogrenciId: string, tx: AktorTx): Promise<OgrenciRandevuKaydi[]>;
-  kullanilabilirHak(ogrenciId: string, tx: AktorTx): Promise<number>;
+  /** Kullanılabilir haklar branş ve türe göre; toplamı kalan haktır. */
+  haklar(ogrenciId: string, tx: AktorTx): Promise<HakKirilimi[]>;
   /** Satırı kilitler (veli sayısı yarışı). Silinmiş ya da bilinmeyen: null. */
   kilitle(id: string, tx: AktorTx): Promise<OgrenciHedefi | null>;
   yinelenenVarMi(ad: string, soyad: string, dogumTarihi: string, tx: AktorTx): Promise<boolean>;
@@ -956,7 +963,7 @@ export interface HakDuzeltmeKaydi {
   kararVerenId: string | null; kararAt: Date | null; retNedeni: string | null; olusmaAt: Date;
 }
 export interface OgrenciPaketKaydi {
-  id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: Date; bitisAt: Date; durum: string; telafi: boolean;
+  id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: Date; bitisAt: Date; durum: string; telafi: boolean; bransAd: string | null;
   odemeDurumu: string | null; iadeEdilebilir: boolean; acikIadeTalebiId: string | null;
 }
 
@@ -986,7 +993,19 @@ export interface BildirimKaydi {
 }
 
 /** Hepsi aktörün KENDİ satırı (RLS ikinci kilit; sorgu da alici_id ile süzer). */
+/** Worker'ın iletmek için aldığı bildirim (0040). Push'ta abonelikler, e-postada adres dolu. */
+export interface TeslimKaydi {
+  bildirimId: string; baslik: string; metin: string; hedefYol: string | null;
+  eposta: string | null; abonelikler: { id: string; adres: string; acikAnahtar: string; gizli: string }[];
+}
+export type TeslimKanali = "push" | "eposta";
+
 export interface BildirimDeposu {
+  /** Oturum aktörün değilse ya da kapandıysa DB reddeder (`abonelik_oturum`). */
+  aboneOl(g: { oturumId: string; adres: string; acikAnahtar: string; gizli: string }, tx: AktorTx): Promise<void>;
+  abonelikBirak(adres: string, tx: AktorTx): Promise<boolean>;
+  epostaAcik(tx: AktorTx): Promise<boolean>;
+  epostaYaz(acik: boolean, tx: AktorTx): Promise<void>;
   listele(g: { aliciId: string; yalnizOkunmamis: boolean; limit: number; oncesi: string | null }, tx: AktorTx): Promise<BildirimKaydi[]>;
   okunmamisSayisi(aliciId: string, tx: AktorTx): Promise<number>;
   /** Satır kendisinin ve okunmamışsa işaretler. Dönüş: satır bu aktöre ait mi (zaten okunmuş olsa da true). Başkasına ait/yok: false. */

@@ -168,10 +168,15 @@ describe.skipIf(!SAHIP_URL)("veli işlemleri, KVKK metni, ders kaydı (gerçek P
       const v = await veli(); const c = await kucuk(); await bagla(v, c);
       const paket = await hakVer(c.id); const o = await dersKur();
       const cocuklar = (await istek("GET", "/cocuklarim", v.kid)).json().cocuklar;
-      expect(cocuklar).toEqual([{ id: c.id, ad: "Öğrenci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 3, hakBitisAt: expect.any(String), bitenHak: 3 }]);
+      expect(cocuklar).toEqual([{ id: c.id, ad: "Öğrenci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 3, hakBitisAt: expect.any(String), bitenHak: 3, haklar: [{ bransAd: null, dersTuru: "grup", adet: 3, bitisAt: expect.any(String) }] }]);
       const bul = await istek("GET", `/cocuklarim/${c.id}/ders-bul`, v.kid);
       expect(bul.statusCode, bul.body).toBe(200);
       expect(bul.json().dersler.find((d: { oturumId: string }) => d.oturumId === o.id)).toMatchObject({ benimRandevum: false, hak: { telafi: false } });
+      // Birkaç hafta birlikte (kararlar/22): yalnız bağlı 13 yaş altı çocuğun hakkı; başka veli 404.
+      const hf = await istek("GET", `/cocuklarim/${c.id}/ders-bul/${o.id}/haftalar`, v.kid);
+      expect(hf.statusCode, hf.body).toBe(200);
+      expect(hf.json()).toMatchObject({ dersler: [{ oturumId: o.id }], haklar: [{ kalan: 3 }] });
+      expect((await istek("GET", `/cocuklarim/${c.id}/ders-bul/${o.id}/haftalar`, (await veli()).kid)).statusCode).toBe(404);
 
       const al = await istek("POST", `/cocuklarim/${c.id}/randevular`, v.kid, { oturumId: o.id });
       expect(al.statusCode, al.body).toBe(201);

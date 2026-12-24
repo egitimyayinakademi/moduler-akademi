@@ -1,4 +1,4 @@
-import { ODEME_ACIK_DURUMLARI, ON_SEKIZE_GIRIS_GUN } from "@akademi/shared";
+import { AZ_HAK, ODEME_ACIK_DURUMLARI, ON_SEKIZE_GIRIS_GUN, YAKIN_BITIS_GUN, type HakKirilimi, type OgrenciSuzgeci } from "@akademi/shared";
 import type { AktorTx } from "../db/aktor";
 import type { OgrenciAyrintiKaydi, OgrenciDeposu, OgrenciHedefi, OgrenciListeKaydi, OgrenciRandevuKaydi, OgrenciSatirKaydi, OgrenciVeliKaydi, VeliBulgusu, VeliIletisimKaydi, VeliListeKaydi } from "./arayuzler";
 
@@ -13,11 +13,15 @@ const satir = (r: SatirR): OgrenciSatirKaydi => ({
 
 /** Zorunlu `AktorTx` (L-3). Parola özeti ve veli numarası hiçbir sorguda öğrenci görünümüne seçilmez. */
 export class PgOgrenciDeposu implements OgrenciDeposu {
-  async listele(s: { ara?: string | undefined; limit: number; sayfa: number }, odemeAcik: boolean, tx: AktorTx): Promise<OgrenciListeKaydi[]> {
+  async listele(s: { ara?: string | undefined; suzgec?: OgrenciSuzgeci | undefined; limit: number; sayfa: number }, odemeAcik: boolean, tx: AktorTx): Promise<OgrenciListeKaydi[]> {
     const k = kalip(s.ara);
     const odeme = odemeAcik
       ? tx`(SELECT count(*)::int FROM paket.odeme od WHERE od.ogrenci_id = o.id AND od.durum IN ${tx([...ODEME_ACIK_DURUMLARI])})`
       : tx`NULL::int`;
+    const suzgec = s.suzgec === undefined ? tx`` : tx`AND o.hesap_durumu NOT IN ('pasif', 'arsiv') AND ${
+      s.suzgec === "hakki_yok" ? tx`COALESCE(h.kalan, 0) <= 0`
+      : s.suzgec === "azalan" ? tx`h.kalan > 0 AND (h.kalan <= ${AZ_HAK} OR (h.bitis AT TIME ZONE 'Europe/Istanbul')::date - (now() AT TIME ZONE 'Europe/Istanbul')::date <= ${YAKIN_BITIS_GUN})`
+      : odemeAcik ? tx`EXISTS (SELECT 1 FROM paket.odeme od WHERE od.ogrenci_id = o.id AND od.durum IN ${tx([...ODEME_ACIK_DURUMLARI])})` : tx`false`}`;
     const rows = await tx<(SatirR & { kalan_hak: number; hak_bitis: Date | null; biten_hak: number; bekleyen_odeme: number | null })[]>`
       SELECT o.id, o.ad, o.soyad, o.dogum_tarihi::text AS dogum_tarihi, o.hesap_durumu,
              (SELECT min(lower(r.zaman_araligi)) FROM ders.randevu r
@@ -27,7 +31,7 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
       LEFT JOIN LATERAL (
         SELECT sum(k.bakiye) AS kalan, min(k.bitis_at) AS bitis, sum(k.bakiye) FILTER (WHERE (k.bitis_at AT TIME ZONE 'Europe/Istanbul')::date = k.ilk_gun) AS biten
           FROM (SELECT x.bakiye, x.bitis_at, (min(x.bitis_at) OVER () AT TIME ZONE 'Europe/Istanbul')::date AS ilk_gun FROM paket.kullanilabilir_hak x WHERE x.ogrenci_id = o.id) k) h ON true
-      WHERE o.silindi_at IS NULL AND (${k}::text IS NULL OR (o.ad || ' ' || o.soyad) ILIKE ${k}::text)
+      WHERE o.silindi_at IS NULL AND (${k}::text IS NULL OR (o.ad || ' ' || o.soyad) ILIKE ${k}::text) ${suzgec}
       ORDER BY o.ad, o.soyad, o.id
       LIMIT ${s.limit} OFFSET ${s.sayfa * s.limit}`;
     return rows.map((r) => ({ ...satir(r), kalanHak: r.kalan_hak, hakBitisAt: r.hak_bitis?.toISOString() ?? null, bitenHak: r.biten_hak, bekleyenOdeme: r.bekleyen_odeme }));
@@ -62,9 +66,12 @@ export class PgOgrenciDeposu implements OgrenciDeposu {
     return rows.map((r) => ({ id: r.id, baslangic: r.baslangic, durum: r.durum, dersAd: r.ders_ad }));
   }
 
-  async kullanilabilirHak(ogrenciId: string, tx: AktorTx): Promise<number> {
-    const [r] = await tx<{ n: string }[]>`SELECT COALESCE(sum(bakiye), 0)::text AS n FROM paket.kullanilabilir_hak WHERE ogrenci_id = ${ogrenciId}`;
-    return Number(r?.n ?? 0);
+  async haklar(ogrenciId: string, tx: AktorTx): Promise<HakKirilimi[]> {
+    const rows = await tx<{ brans_ad: string | null; ders_turu: "bireysel" | "grup"; adet: number; bitis: Date }[]>`
+      SELECT b.ad AS brans_ad, h.ders_turu, sum(h.bakiye)::int AS adet, min(h.bitis_at) AS bitis
+        FROM paket.kullanilabilir_hak h LEFT JOIN ders.brans b ON b.id = h.brans_id
+       WHERE h.ogrenci_id = ${ogrenciId} GROUP BY h.brans_id, b.ad, h.ders_turu ORDER BY min(h.bitis_at), b.ad NULLS LAST, h.ders_turu`;
+    return rows.map((r) => ({ bransAd: r.brans_ad, dersTuru: r.ders_turu, adet: r.adet, bitisAt: r.bitis.toISOString() }));
   }
 
   async kilitle(id: string, tx: AktorTx): Promise<OgrenciHedefi | null> {

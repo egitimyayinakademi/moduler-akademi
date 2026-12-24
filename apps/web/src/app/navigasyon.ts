@@ -23,7 +23,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   ogrenci: [
     { baslik: "Bugün", ogeler: [o("ana", "Ana Sayfam", "/ana", "ev", "randevu.kendi.goruntule")] },
     { baslik: "Program", ogeler: [o("ders-bul", "Ders Bul", "/ders-bul", "arama", "randevu.kendi.olustur"), o("randevularim", "Randevularım", "/randevularim", "takvim", "randevu.kendi.goruntule"), o("odevlerim", "Ödevlerim", "/odevlerim", "liste", "randevu.kendi.goruntule")] },
-    { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Haklarım", "/haklarim", "cuzdan", "hak.kendi.goruntule"), o("odemelerim", "Ödemelerim", "/odemelerim", "cuzdan", "odeme.kendi.goruntule")] },
+    { baslik: "Para", ogeler: [o("haklarim", "Paketlerim ve Ödemelerim", "/haklarim", "cuzdan", "hak.kendi.goruntule")] },
     { baslik: "Sistem", ogeler: [o("bildirimler", "Bildirimler", "/bildirimler", "zil"), o("profil", "Profilim", "/profil", "kisi")] },
   ],
   ogretmen: [
@@ -40,7 +40,7 @@ export const WEB_MENU: Record<HesapTuru, MenuGrubu[]> = {
   // Yönetimde grup = başlık: web'de tek bağlantı, içindeki kalemler sayfanın üstünde sekme (kararlar/20). Kalemlerin izinleri değişmez.
   yonetici: [
     { baslik: "Genel Bakış", ogeler: [o("genel", "Genel Bakış", "/genel", "ev")] },
-    { baslik: "Takvim", ogeler: [o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("randevular", "Randevular", "/randevular", "liste", "randevu.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle")] },
+    { baslik: "Takvim", ogeler: [o("takvim", "Takvim", "/takvim", "takvim", "takvim.goruntule"), o("dersler", "Dersler", "/dersler", "liste", "takvim.goruntule"), o("kurslar", "Kurslar ve Branşlar", "/kurslar", "liste", "kurs.duzenle")] },
     { baslik: "Öğrenciler", ogeler: [o("ogrenciler", "Öğrenciler", "/ogrenciler", "kisi", "ogrenci.goruntule"), o("veliler", "Veliler", "/veliler", "kisi", "veli.goruntule")] },
     { baslik: "Öğretmenler", ogeler: [o("ogretmenler", "Öğretmenler", "/ogretmenler", "kisi", "ogretmen.goruntule")] },
     { baslik: "Finans", ogeler: [o("finans", "Finans", "/finans", "cuzdan", "finans.goruntule"), o("paketler", "Paketler ve Ücretler", "/paketler", "cuzdan", "paket.goruntule"), o("satis", "Yeni satış", "/satis/yeni", "cuzdan", "paket.duzenle")] },
@@ -94,6 +94,8 @@ export function bolumSekmeleri(k: Kullanici, pathname: string): MenuGrubu | null
 }
 
 /** Önceki sürümlerin açılış adresleri: yer iminde ya da ana ekrana eklenen kısayolda kalmış olabilir, hesabın ilk sayfasına götürülür. */
+/** Kaldırılan sayfalar yeni yerine gider: kaydedilmiş adres ve eski bildirim boşa düşmez (kararlar/22). */
+export const TASINAN_YOLLAR = [["/randevular", "/dersler"]] as const;
 export const ESKI_ACILIS_YOLLARI = ["/ana", "/genel"] as const;
 
 export function ilkYol(k: Kullanici): string {

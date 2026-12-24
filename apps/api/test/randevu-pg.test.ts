@@ -784,5 +784,50 @@ describe.skipIf(!SAHIP_URL)("randevu: al, iptal, istisna, telafi, listeler (ger�
       const profilsiz = await kullanici("ogrenci");
       expect((await istek("GET", "/ders-bul", profilsiz)).statusCode).toBe(404);
     });
+
+    it("haftalık ders (kararlar/22): sonraki tarihler ve kullanılabilir haklar; her hafta ayrı randevu; başkasının hakkı, kapalı ders ve tekil ders", async () => {
+      const h = await hazirla();
+      const ilkGun = bugunTR(new Date(Date.now() + 5 * 24 * SAAT));
+      const s = await istek("POST", "/ders-serileri", r.planlama!, {
+        kursId: h.kurs.id, ogretmenId: h.ogretmen.id, ilkGun, yerelSaat: "17:00", haftaSayisi: 4, durum: "yayinda",
+      });
+      expect(s.statusCode, s.body).toBe(201);
+      const seri = s.json().oturumlar as { id: string; surum: number; baslangicAt: string }[];
+      const tekil = await ders(h, { baslangicAt: sonra(30) });
+      const a = await ogrenci();
+      const b = await ogrenci();
+      const pa = await paket(a.id, { hak: 2, bitisGun: 15 });
+      await paket(a.id, { hak: 5, tur: "bireysel" });
+      await paket(b.id, { hak: 9 });
+      const bul = await bulKurs(a.kid, h.kurs.id);
+      expect(bul.find((x) => x.oturumId === seri[0]!.id).haftalik).toBe(true);
+      expect(bul.find((x) => x.oturumId === tekil.id).haftalik).toBe(false);
+
+      const haftalar = (id: string, kid: string | null) => istek("GET", `/ders-bul/${id}/haftalar`, kid);
+      const c = await haftalar(seri[1]!.id, a.kid);
+      expect(c.statusCode, c.body).toBe(200);
+      expect(c.json().dersler.map((x: { oturumId: string }) => x.oturumId)).toEqual(seri.slice(1).map((x) => x.id));
+      // Yalnız kendi, türü uyan ve bakiyesi olan paket; kimlik yok.
+      expect(c.json().haklar).toEqual([{ bitisAt: expect.any(String), kalan: 2 }]);
+      expect(c.body).not.toMatch(/ogrenci|zoom|paketId/i);
+      expect(c.json().haklar[0].bitisAt < seri[2]!.baslangicAt).toBe(true);
+
+      // İlk iki hafta alınır, üçüncüsü paket bitişinden sonra: önizlemenin dediği gibi HAK_YOK; alınanlar etkilenmez.
+      const alinan = [await al(a.kid!, seri[0]!.id), await al(a.kid!, seri[1]!.id), await al(a.kid!, seri[2]!.id)];
+      expect(alinan.map((x) => x.c.statusCode)).toEqual([201, 201, alinan[2]!.c.statusCode]);
+      expect(alinan[2]!.c.json().kod).toBe("HAK_YOK");
+      expect(await bakiye(pa)).toBe(0);
+      const sonraki = (await haftalar(seri[0]!.id, a.kid)).json();
+      expect(sonraki.dersler.map((x: { benimRandevum: boolean }) => x.benimRandevum)).toEqual([true, true, false, false]);
+      expect(sonraki.haklar).toEqual([]);
+      expect((await istek("POST", `/randevularim/${alinan[0]!.rv.id}/iptal`, a.kid, {})).statusCode).toBe(200);
+      expect(await bakiye(pa)).toBe(1);
+      expect((await satir(alinan[1]!.rv.id)).durum).toBe("onaylandi");
+
+      const taslak = await ders(h, { baslangicAt: sonra(50), durum: "taslak" });
+      for (const [id, kod] of [[YOK, 404], [taslak.id, 404], ["x", 404]] as const) expect((await haftalar(id, a.kid)).statusCode).toBe(kod);
+      expect((await haftalar(seri[0]!.id, r.ogretmen!)).statusCode).toBe(403);
+      expect((await haftalar(seri[0]!.id, null)).statusCode).toBe(401);
+    });
   });
 });

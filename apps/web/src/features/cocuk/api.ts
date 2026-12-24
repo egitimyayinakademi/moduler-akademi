@@ -1,4 +1,4 @@
-import type { CocukDersi, CocukListesi, CocukOdemeleri, CocukOdemesi, CocukOzeti, CocukProgrami } from "@akademi/shared";
+import type { CocukDersi, CocukListesi, CocukOdemeleri, CocukOdemesi, CocukOzeti, CocukProgrami, HakKirilimi } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { bankaCoz } from "../banka/api";
@@ -12,9 +12,12 @@ const nesne = (v: unknown): Record<string, unknown> => { if (!v || typeof v !== 
 const dizi = (v: unknown): Record<string, unknown>[] => { if (!Array.isArray(v)) throw new ApiHata("BILINMEYEN"); return v.map(nesne); };
 const hata = (): never => { throw new ApiHata("BILINMEYEN"); };
 
+/** Döküm eski sunucudan gelmeyebilir: o zaman yalnız toplam görünür. */
+const haklarCoz = (y: unknown): HakKirilimi[] => (y === undefined ? [] : dizi(y).map((h) => ({ bransAd: metin(h.bransAd) ? h.bransAd : null, dersTuru: h.dersTuru === "grup" ? "grup" : h.dersTuru === "bireysel" ? "bireysel" : hata(), adet: sayi(h.adet) ? h.adet : hata(), bitisAt: metin(h.bitisAt) ? h.bitisAt : hata() })));
+
 /** Biçim dışı yanıt hata sayılır (yanlış çocuğun ya da yanlış tutarın gösterilmesinden iyidir). Sözleşme: apps/api/src/rota/cocuk.ts. */
 export function cocuklarCoz(y: unknown): CocukListesi {
-  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata(), randevuAlabilir: c.randevuAlabilir === true, odemeYapabilir: c.odemeYapabilir === true, kalanHak: sayi(c.kalanHak) ? c.kalanHak : hata(), hakBitisAt: metin(c.hakBitisAt) ? c.hakBitisAt : null, bitenHak: sayi(c.bitenHak) ? c.bitenHak : hata() })) };
+  return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata(), randevuAlabilir: c.randevuAlabilir === true, odemeYapabilir: c.odemeYapabilir === true, kalanHak: sayi(c.kalanHak) ? c.kalanHak : hata(), hakBitisAt: metin(c.hakBitisAt) ? c.hakBitisAt : null, bitenHak: sayi(c.bitenHak) ? c.bitenHak : hata(), haklar: haklarCoz(c.haklar) })) };
 }
 
 export function programCoz(y: unknown): CocukProgrami {
@@ -26,7 +29,7 @@ export function programCoz(y: unknown): CocukProgrami {
       baslangicAt: metin(d.baslangicAt) ? d.baslangicAt : hata(), bitisAt: metin(d.bitisAt) ? d.bitisAt : hata(), sureDk: sayi(d.sureDk) ? d.sureDk : hata(),
       tur: d.tur === "grup" ? "grup" : d.tur === "bireysel" ? "bireysel" : hata(),
       durum: metin(d.durum) ? (d.durum as CocukDersi["durum"]) : hata(), katilim: metin(d.katilim) ? d.katilim : null, baglantiAcilisAt: metin(d.baglantiAcilisAt) ? d.baglantiAcilisAt : null,
-      kayitBitisAt: metin(d.kayitBitisAt) ? d.kayitBitisAt : null, kayitAlinabilir: d.kayitAlinabilir === true,
+      kayitBitisAt: metin(d.kayitBitisAt) ? d.kayitBitisAt : null, kayitAlinabilir: d.kayitAlinabilir === true, eksikKisi: sayi(d.eksikKisi) ? d.eksikKisi : null,
       iptalEdilebilir: d.iptalEdilebilir === true, iptalSonuAt: metin(d.iptalSonuAt) ? d.iptalSonuAt : null, planItirazEdilebilir: d.planItirazEdilebilir === true,
     })),
   };

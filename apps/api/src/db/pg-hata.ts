@@ -95,6 +95,7 @@ const KISITLAR: Readonly<Record<string, { kod: HataKodu; parametreler?: Record<s
   bekleme_yer_var: { kod: "CAKISMA", parametreler: { kural: "BEKLEME_YER_VAR" } },
   bekleme_sinir: { kod: "CAKISMA", parametreler: { kural: "BEKLEME_SINIRI" } },
   // 0039 aranacaklar ve paket isteği.
+  abonelik_oturum: { kod: "OTURUM_YOK" },
   arama_yetki: { kod: "YETKISIZ" },
   paket_istegi_bulunamadi: { kod: "BULUNAMADI" },
   paket_istegi_odeme_var: { kod: "CAKISMA", parametreler: { kural: "PAKET_ISTEGI_ODEME_VAR" } },

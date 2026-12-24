@@ -7,7 +7,7 @@ import { sifreEkrani, sifreYenileEkrani, unuttumEkrani } from "../features/sifre
 import { kayitliEkranlar, type EkranTanimi } from "./defineScreen";
 import { TUM_EKRANLAR } from "./ekranlar";
 import { Kabuk } from "./Kabuk";
-import { ESKI_ACILIS_YOLLARI, ilkYol, menuOgesiBul } from "./navigasyon";
+import { ESKI_ACILIS_YOLLARI, ilkYol, menuOgesiBul, TASINAN_YOLLAR } from "./navigasyon";
 import { izinVarMi, useOturum, useOturumBaglami, type OturumYokNedeni } from "./oturum";
 import { useYerlesim } from "./yerlesim";
 import { Dugme, Hata, Yukleniyor } from "../ui";
@@ -79,6 +79,7 @@ function OturumluRotalar() {
       <Route element={<Kabuk />}>
         <Route index element={<Navigate to={ilk} replace />} />
         {ESKI_ACILIS_YOLLARI.filter((yol) => yol !== ilk && !menuOgesiBul(kullanici, yol)).map((yol) => <Route key={`eski${yol}`} path={yol} element={<Navigate to={ilk} replace />} />)}
+        {TASINAN_YOLLAR.filter(([, yeni]) => menuOgesiBul(kullanici, yeni)).map(([eski, yeni]) => <Route key={eski} path={eski} element={<Navigate to={yeni} replace />} />)}
         {kayitliEkranlar()
           .filter((e) => !e.kabuksuz)
           .flatMap((e) => [e.yol, ...(e.altYollar ?? [])].map((yol) => (

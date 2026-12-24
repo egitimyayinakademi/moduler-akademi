@@ -117,21 +117,22 @@ export class PgIadeDeposu implements IadeDeposu {
 
   async ogrenciPaketleri(aktorId: string, tx: AktorTx): Promise<OgrenciPaketKaydi[]> {
     const rows = await tx<{
-      id: string; tur: "bireysel" | "grup" | null; ders_sayisi_anlik: number; bakiye: number; baslangic_at: Date; bitis_at: Date; durum: string; telafi: boolean;
+      id: string; tur: "bireysel" | "grup" | null; ders_sayisi_anlik: number; bakiye: number; baslangic_at: Date; bitis_at: Date; durum: string; telafi: boolean; brans_ad: string | null;
       odeme_durum: string | null; kalan_iade_ders: number | null; acik: string | null;
     }[]>`
-      SELECT p.id, COALESCE(p.ders_turu, t.tur) AS tur, p.ders_sayisi_anlik, b.bakiye::int AS bakiye, p.baslangic_at, p.bitis_at, p.durum, (p.kaynak_randevu_id IS NOT NULL) AS telafi,
+      SELECT p.id, COALESCE(p.ders_turu, t.tur) AS tur, p.ders_sayisi_anlik, b.bakiye::int AS bakiye, p.baslangic_at, p.bitis_at, p.durum, (p.kaynak_randevu_id IS NOT NULL) AS telafi, br.ad AS brans_ad,
              o.durum AS odeme_durum, h.iade_ders AS kalan_iade_ders,
              (SELECT it.id FROM paket.iade_talebi it WHERE it.ogrenci_paketi_id = p.id AND it.durum IN ('bekliyor', 'onaylandi')) AS acik
       FROM paket.ogrenci_paketi p
       JOIN kisi.ogrenci_profili op ON op.id = p.ogrenci_id AND op.kullanici_id = ${aktorId} AND op.silindi_at IS NULL
       JOIN paket.paket_tanimi t ON t.id = p.paket_tanimi_id
       JOIN paket.hak_bakiye b ON b.ogrenci_paketi_id = p.id
+      LEFT JOIN ders.brans br ON br.id = p.brans_id
       LEFT JOIN paket.odeme o ON o.ogrenci_paketi_id = p.id
       LEFT JOIN LATERAL paket.iade_hesapla(p.id, NULL) h ON true
       ORDER BY p.bitis_at DESC, p.id`;
     return rows.map((r) => ({
-      id: r.id, dersTuru: r.tur, dersSayisi: r.ders_sayisi_anlik, bakiye: r.bakiye, baslangicAt: r.baslangic_at, bitisAt: r.bitis_at, durum: r.durum, telafi: r.telafi,
+      id: r.id, dersTuru: r.tur, dersSayisi: r.ders_sayisi_anlik, bakiye: r.bakiye, baslangicAt: r.baslangic_at, bitisAt: r.bitis_at, durum: r.durum, telafi: r.telafi, bransAd: r.brans_ad,
       odemeDurumu: r.odeme_durum, acikIadeTalebiId: r.acik,
       iadeEdilebilir: !r.telafi && (r.odeme_durum === "basarili" || r.odeme_durum === "kismi_iade") && r.bitis_at.getTime() > Date.now() && (r.kalan_iade_ders ?? 0) > 0 && r.acik === null,
     }));

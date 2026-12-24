@@ -21,7 +21,6 @@ import { ogretmenlerEkrani } from "../../features/ogretmen";
 import { bugunEkrani, gecmisEkrani, programEkrani } from "../../features/ogretmengun";
 import { personelEkrani } from "../../features/personel";
 import { randevularimEkrani } from "../../features/randevu";
-import { randevularEkrani } from "../../features/randevular";
 import { velilerEkrani } from "../../features/veli";
 import { bildirimEkrani } from "../../features/bildirim";
 import { duyurularEkrani } from "../../features/duyuru";
@@ -33,4 +32,4 @@ import { sifreEkrani, sifreYenileEkrani, unuttumEkrani } from "../../features/si
 import { aydinlatmaEkrani } from "../../features/yasal";
 import { menuEkrani } from "./menu";
 
-export const TUM_EKRANLAR = [girisEkrani, davetEkrani, anaEkrani, genelEkrani, takvimEkrani, derslerEkrani, dersBulEkrani, randevularimEkrani, odevlerimEkrani, randevularEkrani, personelEkrani, kurslarEkrani, paketlerEkrani, satisEkrani, finansEkrani, odemelerEkrani, iadeEkrani, paketlerimEkrani, ogrencilerEkrani, ogretmenlerEkrani, bugunEkrani, programEkrani, gecmisEkrani, velilerEkrani, ayarlarEkrani, iceAktarEkrani, denetimEkrani, bildirimEkrani, duyurularEkrani, raporlarEkrani, cocukGenelEkrani, cocukProgramEkrani, cocukDersBulEkrani, cocukKatilimEkrani, cocukOdevEkrani, cocukOdemeEkrani, profilEkrani, sifreEkrani, unuttumEkrani, sifreYenileEkrani, aydinlatmaEkrani, menuEkrani] as const;
+export const TUM_EKRANLAR = [girisEkrani, davetEkrani, anaEkrani, genelEkrani, takvimEkrani, derslerEkrani, dersBulEkrani, randevularimEkrani, odevlerimEkrani, personelEkrani, kurslarEkrani, paketlerEkrani, satisEkrani, finansEkrani, odemelerEkrani, iadeEkrani, paketlerimEkrani, ogrencilerEkrani, ogretmenlerEkrani, bugunEkrani, programEkrani, gecmisEkrani, velilerEkrani, ayarlarEkrani, iceAktarEkrani, denetimEkrani, bildirimEkrani, duyurularEkrani, raporlarEkrani, cocukGenelEkrani, cocukProgramEkrani, cocukDersBulEkrani, cocukKatilimEkrani, cocukOdevEkrani, cocukOdemeEkrani, profilEkrani, sifreEkrani, unuttumEkrani, sifreYenileEkrani, aydinlatmaEkrani, menuEkrani] as const;

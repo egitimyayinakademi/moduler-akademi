@@ -77,7 +77,7 @@ export function OgretmenGunMobil() {
           <strong className="an-saat">{zaman(siradaki)}</strong>
           <span><strong>{siradaki.kursAd}</strong> · {siradaki.kayitSayisi} öğrenci</span>
           <SiradakiAdlar />
-          {EylemEtiketi({ d: siradaki }) && <Link className="dugme dugme-tam" to={`/bugun/${siradaki.id}`}>Yoklama gir</Link>}
+          {siradaki.eylemler.yoklamaGirilebilir && <Link className="dugme dugme-tam" to={`/bugun/${siradaki.id}`}>Yoklama gir</Link>}
           {siradaki.eylemler.derseGir && <DerseKatil key={siradaki.id} yol={`/ogretmen/dersler/${encodeURIComponent(siradaki.id)}/baglanti`} acilisAt={null} bitisAt={siradaki.bitisAt} metin="Derse gir" tam />}
         </section>
       )}

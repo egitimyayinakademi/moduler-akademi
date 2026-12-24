@@ -70,6 +70,9 @@ export const iadeEdilebilirPaketler = (p: readonly OgrenciPaketGorunumu[]) => p.
 /** Telafi ve açılış hakları ders paketi değildir; sade gösterim için ayrı satır. */
 export const paketBasligi = (p: OgrenciPaketGorunumu): string =>
   p.telafi ? "Telafi hakkı" : `${p.dersSayisi} derslik ${p.dersTuru === "grup" ? "grup" : p.dersTuru === "bireysel" ? "bireysel" : ""} paket`.replace("  ", " ");
+/** Hakkın nerede geçtiği. Tür başlıkta yazıyorsa yinelenmez. */
+export const paketKapsami = (p: OgrenciPaketGorunumu): string =>
+  `${p.bransAd ? `${p.bransAd} derslerinde` : "Bütün branşlarda"}${p.telafi && p.dersTuru ? `, ${p.dersTuru === "grup" ? "grup" : "bireysel"} derste` : ""} geçer`;
 
 /** Kartla ödeme dönüşü (sorgu `kart`) ve sunucu kuralları için kullanıcı metni. */
 export const KART_DONUS_METNI: Record<string, { tamam: boolean; mesaj: string }> = {

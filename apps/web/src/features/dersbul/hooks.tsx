@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { ApiHata, hataMetni, hataMetniDan } from "../../shared/hata";
 import { gecersizKil, useCevrimici, useSorgu, useYazma } from "../../shared/sorgu";
 import { gunYaz, kisaTarihYaz, saatYaz } from "../../shared/tarih";
-import { randevuApi, type DersBulSatiri, type DersBulSonucu } from "../randevu/api";
+import { randevuApi, type DersBulSatiri, type DersBulSonucu, type HaftalarSonucu, type RandevuGorunumu } from "../randevu/api";
 
 export type TurFiltresi = "hepsi" | "bireysel" | "grup";
 /** Randevuyu kim için: öğrencinin kendisi ya da velinin 13 yaş altı çocuğu (kararlar/17). Yalnız metinleri ve gidilecek programı değiştirir. */
@@ -55,12 +55,18 @@ export interface DersBulKaynagi {
   cocukId?: string;
   anahtar: string | null;
   getir: (s: AbortSignal) => Promise<DersBulSonucu>;
-  al: (oturumId: string, basliklar: Record<string, string>) => Promise<unknown>;
+  al: (oturumId: string, basliklar: Record<string, string>) => Promise<RandevuGorunumu>;
+  /** Haftalık dersin birlikte alınabilecek tarihleri. */
+  haftalar: (oturumId: string, s: AbortSignal) => Promise<HaftalarSonucu>;
   /** Dolu derste yer açılınca haber isteği ya da vazgeçme. */
   bekle: (oturumId: string, beklemede: boolean) => Promise<void>;
   gecersiz: readonly string[];
 }
-const KENDI: DersBulKaynagi = { kimin: "kendi", anahtar: "ders-bul", getir: (s) => randevuApi.dersBul({}, s), al: (id, b) => randevuApi.randevuAl(id, b), bekle: (id, b) => randevuApi.bekle(null, id, b), gecersiz: ["ders-bul", "randevularim"] };
+const KENDI: DersBulKaynagi = { kimin: "kendi", anahtar: "ders-bul", getir: (s) => randevuApi.dersBul({}, s), al: (id, b) => randevuApi.randevuAl(id, b), haftalar: (id, s) => randevuApi.haftalar(null, id, s), bekle: (id, b) => randevuApi.bekle(null, id, b), gecersiz: ["ders-bul", "randevularim"] };
+
+/** Yalnız bu hatalar o haftaya özgüdür, sıradaki denenir; gerisinde (bağlantı, oturum, sınır) durulur. */
+const DERSE_OZGU = new Set(["KONTENJAN_DOLU", "HAK_YOK", "OGRENCI_CAKISMA", "CAKISMA", "DOGRULAMA_HATASI", "BULUNAMADI"]);
+export interface TopluSonuc { alinan: string[]; alinamayan: Map<string, string>; yerTutulan: number; kesildi: string | null }
 
 function useDersBulCekirdek(kaynak: DersBulKaynagi) {
   const cevrimici = useCevrimici();
@@ -82,7 +88,9 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
     setKursId("");
   }
 
-  const al = useYazma((g: { kisi: string | null; oturumId: string }, ek) => kaynak.al(g.oturumId, ek.basliklar), { idempotent: true, gecersiz: kaynak.gecersiz });
+  const al = useYazma((g: { kisi: string | null; oturumId: string }, ek) => kaynak.al(g.oturumId, ek.basliklar), { idempotent: true });
+  const tazele = () => { for (const onek of kaynak.gecersiz) gecersizKil(onek); };
+  const [topluMesgul, setTopluMesgul] = useState(false);
 
   const bekleYaz = useYazma((g: { oturumId: string; beklemede: boolean }) => kaynak.bekle(g.oturumId, g.beklemede), { gecersiz: kaynak.anahtar ? [kaynak.anahtar] : [] });
   async function bekle(d: DersBulSatiri) {
@@ -108,6 +116,7 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
     if (!secili) return;
     try {
       await al.calistir({ kisi: kaynak.anahtar, oturumId: secili.oturumId });
+      tazele();
       setSonuc({ tamam: true, mesaj: BASARI[kaynak.kimin], randevuAlindi: true });
       setSeciliId(null);
     } catch (e) {
@@ -117,7 +126,34 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
     }
   }
 
+  /**
+   * Seçilen haftalar tarih sırasıyla, her biri AYRI randevu isteğiyle alınır: biri alınamazsa diğerleri etkilenmez, alınanlar tek tek iptal edilebilir.
+   * Bağlantı koparsa durulur; sonraki deneme kalan ilk dersten ve aynı anahtarla sürer (`useYazma`), çift randevu oluşmaz.
+   */
+  async function topluAl(idler: readonly string[]): Promise<TopluSonuc> {
+    const alinan: string[] = [], alinamayan = new Map<string, string>();
+    let yerTutulan = 0;
+    let kesildi: string | null = null;
+    setTopluMesgul(true);
+    try {
+      for (const id of idler) {
+        try {
+          if ((await al.calistir({ kisi: kaynak.anahtar, oturumId: id })).durum === "onay_bekliyor") yerTutulan += 1;
+          alinan.push(id);
+        } catch (e) {
+          if (!(e instanceof ApiHata) || !DERSE_OZGU.has(e.kod)) { kesildi = hataMetniDan(e); break; }
+          alinamayan.set(id, hataMetniDan(e));
+        }
+      }
+    } finally {
+      setTopluMesgul(false);
+      tazele();
+    }
+    return { alinan, alinamayan, yerTutulan, kesildi };
+  }
+
   return {
+    kaynak, topluAl,
     kimin: kaynak.kimin, cocukId: kaynak.cocukId, cevrimici, liste, baglantiYok: liste.baglantiYok || !cevrimici,
     tur, turYaz: setTur, kursId, kursYaz: setKursId, kurslar,
     filtreTemizle: () => { setTur("hepsi"); setKursId(""); },
@@ -125,7 +161,7 @@ function useDersBulCekirdek(kaynak: DersBulKaynagi) {
     tumuSayisi: tumu.length, acik, dolu, doldu,
     secili, seciliId, sec: (id: string) => { setSeciliId(id); setSonuc(null); al.niyetiBitir(); }, kapat: () => setSeciliId(null),
     sonuc, sonucuKapat: () => setSonuc(null),
-    onayla, mesgul: al.mesgul, bekle, bekleMesgul: bekleYaz.mesgul, sunucuSaati: liste.veri?.sunucuSaati ?? new Date().toISOString(),
+    onayla, mesgul: al.mesgul || topluMesgul, bekle, bekleMesgul: bekleYaz.mesgul, sunucuSaati: liste.veri?.sunucuSaati ?? new Date().toISOString(),
   };
 }
 

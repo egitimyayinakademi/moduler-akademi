@@ -1,4 +1,5 @@
 import { Bos, Dugme, Hata, Yukleniyor } from "../../ui";
+import { useOturum } from "../../app/oturum";
 import { gunAnahtar, kisaTarihYaz, saatYaz } from "../../shared/tarih";
 import { useBildirimler } from "./hooks";
 import type { BildirimGorunumu } from "./api";
@@ -29,9 +30,10 @@ export function BildirimSatiri({ b, tam }: { b: BildirimGorunumu; tam?: boolean 
 /** Yükleme, hata, boş durum ve liste. Web ve mobil kendi çerçevesini çizer; içerik burada tek kaynaktır (iş akışı aynı, yerleşim ayrı). */
 export function BildirimListesi({ tam }: { tam?: boolean }) {
   const k = useBildirimler();
+  const yonetim = useOturum().hesapTuru === "yonetici";
   if (k.ilk.yukleniyor) return <Yukleniyor />;
   if (k.ilk.hata && k.bildirimler.length === 0) return <Hata tekrar={k.yenile}>{k.cevrimici ? "Bildirimler yüklenemedi." : "Bağlantı yok. Bildirimler bağlanınca görünür."}</Hata>;
-  if (k.bildirimler.length === 0) return <Bos baslik="Bildiriminiz yok">Derslerinizle ilgili bir değişiklik olunca burada görürsünüz.</Bos>;
+  if (k.bildirimler.length === 0) return <Bos baslik="Bildiriminiz yok">{yonetim ? "Size gelen bildirimler burada görünür. Bekleyen işler Genel Bakış'tadır." : "Derslerinizle ilgili bir değişiklik olunca burada görürsünüz."}</Bos>;
   return (
     <>
       {k.hata && <p role="alert" className="sonuc sonuc-hata">{k.hata}</p>}

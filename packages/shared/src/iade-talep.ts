@@ -82,5 +82,7 @@ export interface HakDuzeltmeGorunumu {
 /** Öğrencinin paketi (Paketlerim): kalan hak, bitiş, iade edilebilirlik. */
 export interface OgrenciPaketGorunumu {
   id: string; dersTuru: "bireysel" | "grup" | null; dersSayisi: number; bakiye: number; baslangicAt: string; bitisAt: string; durum: string; telafi: boolean;
+  /** Hakkın geçtiği branş; null = bütün branşlar. */
+  bransAd: string | null;
   odemeDurumu: string | null; iadeEdilebilir: boolean; acikIadeTalebiId: string | null;
 }

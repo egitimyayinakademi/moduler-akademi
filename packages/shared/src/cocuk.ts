@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BankaBilgisi } from "./banka";
+import type { HakKirilimi } from "./hak";
 import { RANDEVU_DURUMLARI } from "./randevu";
 
 /**
@@ -18,6 +19,8 @@ export interface CocukOzeti {
   kalanHak: number;
   hakBitisAt: string | null;
   bitenHak: number;
+  /** Hakkın branşa ve türe göre dökümü (kararlar/22). Defter ayrıntısı değildir. */
+  haklar: HakKirilimi[];
 }
 export interface CocukListesi { cocuklar: CocukOzeti[] }
 
@@ -39,6 +42,8 @@ export interface CocukDersi {
   kayitBitisAt?: string | null;
   /** Bütün katılımcıların izni var: ders kaydedilebilir. */
   kayitAlinabilir?: boolean;
+  /** Yaklaşan grup dersinin açılması için eksik kişi sayısı; eksik yoksa null. */
+  eksikKisi?: number | null;
   /** Yalnız velinin randevuyu yönettiği çocukta (13 yaş altı) dolu; diğerlerinde false/null. */
   iptalEdilebilir: boolean;
   iptalSonuAt: string | null;

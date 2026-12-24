@@ -5,7 +5,7 @@ import { Bildirim, Bos, Dugme, Etiket, Hata, MetinAlani, Yukleniyor } from "../.
 import { kisaTarihYaz } from "../../shared/tarih";
 import { HavaleBilgisi } from "../banka";
 import { usePaketlerim } from "./hooks";
-import { DEKONT_UZANTI_METNI, IADE_METNI, ODEME_ROZETI, dekontYuklenebilir, paketBasligi, paketRozeti, paraYaz } from "./model";
+import { DEKONT_UZANTI_METNI, IADE_METNI, ODEME_ROZETI, dekontYuklenebilir, paketBasligi, paketKapsami, paketRozeti, paraYaz } from "./model";
 
 export const BAGLANTI_YOK = "Bağlantı yok. Bağlanınca tekrar deneyin.";
 
@@ -69,6 +69,7 @@ export function PaketSatiri({ p, iadeAcik }: { p: OgrenciPaketGorunumu; iadeAcik
     <li className="pk-satir">
       <div className="pk-metin">
         <strong>{paketBasligi(p)}</strong>
+        <span className="soluk">{paketKapsami(p)}</span>
         <span className="soluk">{BitisMetni(p)}</span>
         {p.acikIadeTalebiId && <span className="soluk">İade talebiniz açık.</span>}
       </div>

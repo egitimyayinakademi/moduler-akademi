@@ -5,6 +5,7 @@ import { useSorgu } from "../../shared/sorgu";
 import { gunBasligi, kisaTarihYaz, saatYaz } from "../../shared/tarih";
 import { Etiket, Hata, Yukleniyor } from "../../ui";
 import { HakBlogu } from "../aranacak/HakBlogu";
+import { EksikKisi } from "../randevu/EksikKisi";
 import { OdevOzeti } from "../odev/OdevOzeti";
 import { cocukApi, type CocukDersi, type CocukOdemesi, type CocukOzeti } from "./api";
 import { katilimGorunumu, odemeAcik, odemeGorunumu, paraYaz } from "./model";
@@ -28,6 +29,7 @@ export function SiradakiDers({ c, tam }: { c: CocukOzeti; tam: boolean }) {
       <span className="soluk">Sıradaki ders</span>
       <strong className="an-ders">{gunBasligi(d.baslangicAt, new Date(sunucuSimdi()))}, {saatYaz(d.baslangicAt)}</strong>
       <span>{d.kursAd} · {d.ogretmenAd}</span>
+      <EksikKisi n={d.eksikKisi} />
       <CocukDerseKatil key={d.id} cocukId={c.id} d={d} tam={tam} />
       {dersBul}
     </div>
@@ -60,7 +62,7 @@ export function HakVeOdeme({ c, tam }: { c: CocukOzeti; tam: boolean }) {
   const acik = acikOdemeler(s.veri?.odemeler ?? []);
   return (
     <>
-      <HakBlogu kalan={c.kalanHak} bitisAt={c.hakBitisAt} biten={c.bitenHak} iste={odeyebilir && !!s.veri && acik.length === 0} cocukId={c.id} tam={tam} />
+      <HakBlogu kalan={c.kalanHak} bitisAt={c.hakBitisAt} biten={c.bitenHak} haklar={c.haklar} iste={odeyebilir && !!s.veri && acik.length === 0} cocukId={c.id} tam={tam} />
       {s.hata && !s.veri && <Hata tekrar={s.yenile}>Ödemeler yüklenemedi.</Hata>}
       {acik.map((o) => <Link key={o.id} to="/cocuk-odemeler" state={{ cocukId: c.id }} className="an-odeme"><span>{paraYaz(o.tutarKurus)} · {odemeGorunumu(o.durum).metin}</span><span aria-hidden="true">›</span></Link>)}
     </>

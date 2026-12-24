@@ -1,4 +1,4 @@
-import type { Bekleyen, OturumGorunumu, PersonelRandevuGorunumu } from "@akademi/shared";
+import type { Bekleyen, OturumGorunumu, PersonelRandevuGorunumu, YoklamaDurumu } from "@akademi/shared";
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 import { coz, listeCoz, type Sema } from "../../shared/sozlesme";
@@ -44,6 +44,8 @@ export const dersApi = {
     return { durum: String(y.durum ?? ""), etkilenenOgrenciSayisi: y.etkilenenOgrenciSayisi, telafiSayisi: typeof y.telafiSayisi === "number" ? y.telafiSayisi : 0 };
   },
   iptal: (id: string, gerekce: string) => apiPost(`/ders-oturumlari/${encodeURIComponent(id)}/iptal`, { gerekce }),
+  /** G-21: süresi geçmiş yoklamayı girer ya da girilmişi düzeltir; gerekçe zorunlu, hak defterine yazmaz. */
+  yoklamaDuzelt: (id: string, yoklama: { randevuId: string; durum: YoklamaDurumu }[], gerekce: string, b: Baslik) => apiPost(`/ders-oturumlari/${encodeURIComponent(id)}/yoklama-duzelt`, { yoklama, gerekce }, b),
   randevuOlustur: (oturumId: string, ogrenciId: string, b: Baslik) => apiPost("/randevular", { oturumId, ogrenciId }, b),
   randevuIptal: (id: string, b: Baslik) => apiPost(`/randevular/${encodeURIComponent(id)}/iptal`, {}, b),
 };

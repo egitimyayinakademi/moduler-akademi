@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-12-24 (planlama tek takvimde, `kararlar/21`; önceki: Gemini tartışması, dolu ekranlar, Aranacaklar ve paket isteği, migrasyon 0039; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-12-25 (Ar-Ge işleri, `kararlar/22`, migrasyon 0040; önceki: planlama tek takvimde, `kararlar/21`; önceki: Gemini tartışması, dolu ekranlar, Aranacaklar ve paket isteği, migrasyon 0039; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -17,6 +17,7 @@ Son güncelleme: 2026-12-24 (planlama tek takvimde, `kararlar/21`; önceki: Gemi
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
+- **25 Ara 2026: Ar-Ge listesinin 1-7. işleri yapıldı (migrasyon 0040; CANLIDA DEĞİL).** Yönetim yoklaması ekranı, branşa göre hak, telefon/e-posta bildirimi (ortam değişkeni girilmedikçe kapalı), birkaç haftayı birlikte alma, öğrenci süzgeci; Randevular sayfası Dersler ile birleşti. Kararlar ve canlı adımları: `ekip/kararlar/22_arge_isleri.md`; inceleme: `ekip/raporlar/24_arge_isleri_inceleme.md`.
 - **24 Ara 2026: planlama tek takvimde toplandı (yalnız web kodu, migrasyon yok; canlıda).** Boş güne ya da saate dokununca ders eklenir, ders takvimde yönetilir, boş öğretmenler görünür. Kararlar ve testler: `ekip/kararlar/21_tek_takvim.md`.
 - **24 Ara 2026: ekranlar Gemini ile tartışılıp yeniden düzenlendi (migrasyon 0039; canlıda).** Altı başlıklı yönetim menüsü, dolu ana sayfalar, Aranacaklar listesi, "Yeni paket iste", takvimde durum renkleri. Kararlar ve canlı adımları: `ekip/kararlar/20_gemini_tartismasi.md`; inceleme: `ekip/raporlar/23_gemini_ekranlar_inceleme.md`. Bulutta test veritabanları ICU `en-US` ile kurulmalı.
 - **23 Ara 2026: bütün roller gerçek API ile denendi, 14 hata düzeltildi (migrasyon 0038; canlıda).** Üçü pilotu engelliyordu: Paketler ve Yeni satış ekranı açılmıyor, veli giriş yapamıyor, iade talebi açılamıyordu. Kararlar ve canlı adımları: `ekip/kararlar/19_uctan_uca_deneme.md`; inceleme: `ekip/raporlar/22_uctan_uca_inceleme.md`.

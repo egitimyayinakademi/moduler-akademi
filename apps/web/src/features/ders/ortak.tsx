@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { Bildirim, Dugme, Doluluk, DersDurumu, Girdi } from "../../ui";
 import { izinVarMi, useOturum } from "../../app/oturum";
 import { useSorgu } from "../../shared/sorgu";
@@ -72,7 +73,7 @@ export function Randevulari({ sinir }: { sinir?: number }) {
       <ul className="dr-ogrenciler">
         {gorunen.map((r) => (
           <li key={r.id}>
-            <span><strong>{r.ogrenciAd}</strong> <span className="soluk">{SINIF_METNI[r.yasSinifi]}</span></span>
+            <span><Link to="/dersler" state={{ ogrenci: { id: r.ogrenciId, adSoyad: r.ogrenciAd } }} className="satir-dugme" title="Bütün randevuları">{r.ogrenciAd}</Link> <span className="soluk">{SINIF_METNI[r.yasSinifi]}</span></span>
             <RandevuDurumu r={r} />
             {onayda !== r.id && o.randevuYazabilir && r.durum === "onaylandi" && r.iptalEdilebilir && (
               <Dugme tur="metin" disabled={!o.cevrimici || o.randevuIptalMesgul} aria-label={`İptal et: ${r.ogrenciAd}`} onClick={() => setOnayda(r.id)}>İptal et</Dugme>

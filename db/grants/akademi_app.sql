@@ -126,3 +126,7 @@ GRANT EXECUTE ON FUNCTION kisi.aranacaklar(), kisi.arama_isaretle(uuid, text), p
 -- Ogretmen saat ucreti (0037): yalniz ekleme ve okuma (RLS: rapor.finans.goruntule / finans.duzenle).
 REVOKE ALL ON kisi.ogretmen_ucreti FROM akademi_app;
 GRANT SELECT, INSERT ON kisi.ogretmen_ucreti TO akademi_app;
+-- Dis bildirim (0040): tablolara hic yetki yok. Kullanici islevleri yalniz aktorun kendi satirina, worker islevleri (teslim_*, abonelik_oldu) yalniz aktorsuz baglantida calisir. gecerli_abonelikler ic islevdir.
+REVOKE ALL ON bildirim.abonelik, bildirim.tercih, bildirim.teslimat FROM akademi_app;
+GRANT EXECUTE ON FUNCTION bildirim.abone_ol(uuid, text, text, text), bildirim.abonelik_birak(text), bildirim.eposta_acik(), bildirim.eposta_yaz(boolean),
+  bildirim.teslim_al(text, integer), bildirim.teslim_bitir(uuid, text, boolean), bildirim.abonelik_oldu(uuid), bildirim.teslim_temizle() TO akademi_app;

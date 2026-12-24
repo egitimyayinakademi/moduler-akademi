@@ -33,7 +33,7 @@ async function hataVerir(db, sql, parcaMetin) {
 }
 
 /** Beklenen migrasyon listesi (0001..SON_MIGRASYON, boşluksuz). Yeni migrasyon eklenince yalnız SON_MIGRASYON artar. */
-const SON_MIGRASYON = 39;
+const SON_MIGRASYON = 40;
 const SURUMLER = Array.from({ length: SON_MIGRASYON }, (_, i) => String(i + 1).padStart(4, '0'));
 
 let _rvSira = 0;
@@ -789,7 +789,7 @@ describe('migrasyon calistirici', () => {
       await db.query(`UPDATE bildirim.bildirim SET okundu_at = now() WHERE alici_id = '${k}'`);
       await hataVerir(db, `UPDATE bildirim.bildirim SET okundu_at = NULL WHERE alici_id = '${k}'`, /ilk kez yazilabilir/);
       await hataVerir(db, `DELETE FROM bildirim.bildirim WHERE alici_id = '${k}'`, /bildirim silinemez/);
-      await hataVerir(db, `TRUNCATE bildirim.bildirim`, /bildirim silinemez/);
+      await hataVerir(db, `TRUNCATE bildirim.bildirim CASCADE`, /bildirim silinemez/);
     });
 
     test('ders plani degisince: randevulu girisli ogrenciye ve ogretmene; girissiz ogrenciye, taslak derse ve ayni degisime tekrar yok', async () => {

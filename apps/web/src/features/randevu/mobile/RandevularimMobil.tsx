@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { AltSayfa, Bildirim, Bos, Dugme, Fab, Hata, Segment, Yukleniyor } from "../../../ui";
 import { saatYaz } from "../../../shared/tarih";
 import { DerseKatil, KaydiIzle } from "../../baglanti";
+import { EksikKisi } from "../EksikKisi";
 import { useRandevularim } from "../hooks";
 import { GECMIS_BOS, YAKLASAN_BOS, gunlereBol, iptalEdilebilir, zamanMetni } from "../model";
 import { AyrintiSatirlari, BAGLANTI_YOK, DurumRozeti, IptalKapaliAciklama, SonucBildirimi, TakvimeEkle } from "../ortak";
@@ -33,7 +34,7 @@ export function RandevularimMobil() {
               <li key={x.id}>
                 <button type="button" className="ajanda-satir" onClick={() => o.sec(x.id)}>
                   <span className="saat">{saatYaz(x.baslangicAt)}</span>
-                  <span className="ders"><strong>{x.kursAd}</strong><span className="soluk">{x.ogretmenAd}</span></span>
+                  <span className="ders"><strong>{x.kursAd}</strong><span className="soluk">{x.ogretmenAd}</span><EksikKisi n={x.eksikKisi} kisa /></span>
                   <DurumRozeti r={x} />
                 </button>
               </li>

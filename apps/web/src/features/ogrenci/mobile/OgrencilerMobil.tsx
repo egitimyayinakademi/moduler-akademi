@@ -1,13 +1,16 @@
+import { durumBul, RANDEVU_DURUMLARI } from "../../../shared/durumSozlugu";
 import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { HassasAkis } from "../../../app/hassasIslem";
 import { kisaTarihYaz } from "../../../shared/tarih";
-import { AdimKabugu, AltSayfa, Bildirim, Bos, Dugme, Fab, Girdi, Hata, Yukleniyor } from "../../../ui";
-import type { OgrenciSatiri } from "../api";
+import { AdimKabugu, AltSayfa, Bildirim, Bos, Dugme, Fab, Girdi, Hata, Secim, Yukleniyor } from "../../../ui";
+import type { OgrenciSuzgeci } from "@akademi/shared";
+import { OGRENCI_LISTE_SINIRI, type OgrenciSatiri } from "../api";
 import { PANEL_BASLIGI, useOgrenciler } from "../hooks";
 import { useArama } from "../../aranacak/hooks";
 import { AramaSayfasi } from "../../aranacak/mobile/Aranacaklar";
-import { dogumYaz, hakOzeti, islemOzeti, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
+import { HakDokumu } from "../../aranacak/HakBlogu";
+import { dogumYaz, hakOzeti, islemOzeti, listeBosMetni, listeDurumu, listeSirasi, SINIF_METNI } from "../model";
 import { BAGLANTI_YOK, DavetIcerigi, DurumRozeti, HesapAlanlari, IsKalemleriBolumu, KayitHatasi, KisiAlanlari, KvkkAlani, OgrenciEylemleri, useAyrinti, VeliAlani, VeliBolumu, VeliDavetAlanlari, VeliSatiri } from "../ortak";
 
 /** Tam ekran iki adım: 1 Kişi, 2 Veli ve hesap (veli, KVKK, kayıt). Geri tuşu önceki adıma döner, form durur. */
@@ -142,7 +145,7 @@ function Detay({ id }: { id: string }) {
         {a.dogumTarihi && <p><span className="soluk">Doğum tarihi</span><br />{dogumYaz(a.dogumTarihi)}</p>}
         {o.duzenlenebilir && <p className="o-kirilir"><span className="soluk">E-posta</span><br />{a.eposta ?? "Kayıtlı değil"}</p>}
         {o.duzenlenebilir && <p><span className="soluk">Telefon</span><br />{a.telefon ?? "Kayıtlı değil"}</p>}
-        <p><span className="soluk">Kalan hak</span><br />{a.kullanilabilirHak}</p>
+        <div><span className="soluk">Kalan hak</span><br />{a.kullanilabilirHak}<HakDokumu haklar={a.haklar ?? []} /></div>
       </section>
       <section className="om-bilgi" aria-label="Veliler">
         <h2>Veliler</h2>
@@ -153,7 +156,7 @@ function Detay({ id }: { id: string }) {
       <section className="om-bilgi" aria-label="Randevular">
         <h2>Randevular</h2>
         {a.randevular.length === 0 ? <p className="soluk">Randevu yok.</p> : a.randevular.map((r) => (
-          <p key={r.id}>{r.dersAd}<br /><span className="soluk">{kisaTarihYaz(r.baslangic)} · {r.durum}</span></p>
+          <p key={r.id}>{r.dersAd}<br /><span className="soluk">{kisaTarihYaz(r.baslangic)} · {durumBul(RANDEVU_DURUMLARI, r.durum).metin}</span></p>
         ))}
       </section>
       <div className="om-eylemler"><OgrenciEylemleri ogrenci={satir} a={a} tam /></div>
@@ -187,16 +190,18 @@ export function OgrencilerMobil() {
   }
 
   const simdi = new Date();
+  const bosMetni = listeBosMetni(o.arama, o.suzgec);
   return (
     <div className="mobil-sayfa o-sayfa om-liste" data-yerlesim="mobile" ref={baslik}>
       <header className="mobil-baslik"><h1>Öğrenciler</h1></header>
       <Durumlar />
       <Girdi etiket="Ara" type="search" autoComplete="off" enterKeyHint="search" placeholder="Öğrencinin adı" value={o.arama} onChange={(e) => o.aramaYaz(e.target.value)} />
+      <Secim etiket="Göster" value={o.suzgec ?? ""} secenekler={o.suzgecler} onChange={(e) => o.suzgecYaz((e.target.value || null) as OgrenciSuzgeci | null)} />
       <IsKalemleriBolumu git={(x) => git(`/ogrenciler/${x}`)} />
       {o.liste.yukleniyor && <Yukleniyor />}
       {!o.liste.veri && o.liste.hata && <Hata tekrar={o.liste.yenile}>{o.liste.hata}</Hata>}
-      {o.liste.veri?.length === 0 && (o.arama.trim()
-        ? <p className="soluk">&lsquo;{o.arama.trim()}&rsquo; ile eşleşen öğrenci yok.</p>
+      {o.liste.veri?.length === 0 && (bosMetni
+        ? <p className="soluk">{bosMetni}</p>
         : <Bos baslik="Henüz öğrenci yok">İlk kaydı açın.</Bos>)}
       <ul className="om-satirlar">
         {listeSirasi(o.liste.veri ?? []).map((t) => {
@@ -215,6 +220,7 @@ export function OgrencilerMobil() {
           );
         })}
       </ul>
+      {o.liste.veri?.length === OGRENCI_LISTE_SINIRI && <p className="soluk">İlk {OGRENCI_LISTE_SINIRI} öğrenci gösteriliyor. Diğerleri için adını arayın.</p>}
       {o.duzenlenebilir && !adimAcik && <Fab disabled={!o.cevrimici} onClick={o.ekleAc}>Öğrenci ekle</Fab>}
       <AramaSayfasi a={arama} />
       <Katmanlar />

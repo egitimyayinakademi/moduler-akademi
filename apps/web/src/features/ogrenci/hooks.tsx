@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { bugunTR } from "@akademi/shared";
+import { bugunTR, type OgrenciSuzgeci } from "@akademi/shared";
 import { useHassasIslem } from "../../app/hassasIslem";
 import { izinVarMi, useOturum } from "../../app/oturum";
 import { ApiHata, hataMetniDan } from "../../shared/hata";
@@ -10,6 +10,7 @@ import { ogrenciApi, type OgrenciSatiri } from "./api";
 import {
   BOS_FORM, BOS_VELI, dogumGecerli, DOGUM_METNI, EPOSTA_METNI, epostaGecerli, islemOzeti, kayitGovdesi, kisiDenetle, kvkkDenetle, KVKK_METNI, TELEFON_METNI, telefonGecerli,
   tumDenetle, veliFormuDenetle, veliGirdisi, type EkleFormu, type FormHatalari, type OgrenciIslemi, type VeliFormu,
+  SUZGECLER,
 } from "./model";
 
 export { islemOzeti };
@@ -42,7 +43,9 @@ function useOgrenciCekirdek() {
     const t = setTimeout(() => setUygulanan(arama.trim()), 250);
     return () => clearTimeout(t);
   }, [arama]);
-  const liste = useSorgu(`ogrenciler?ara=${uygulanan}`, (s) => ogrenciApi.hakListesi(uygulanan, s));
+  const [suzgec, setSuzgec] = useState<OgrenciSuzgeci | null>(null);
+  const odemeGorur = izinVarMi(kullanici, "finans.goruntule");
+  const liste = useSorgu(`ogrenciler?ara=${uygulanan}&suzgec=${suzgec ?? ""}`, (s) => ogrenciApi.hakListesi(uygulanan, suzgec, s));
   const isKalemleri = useSorgu(duzenlenebilir ? "ogrenciler/is-kalemleri" : null, (s) => ogrenciApi.isKalemleri(s));
 
   const [panel, setPanel] = useState<OgrenciPaneli | null>(null);
@@ -178,7 +181,8 @@ function useOgrenciCekirdek() {
     duzenlenebilir, tam, baglanti, cevrimici,
     sifreBaglantisi: izinVarMi(kullanici, "hesap.parola_baglantisi"),
     liste, isKalemleri,
-    arama, aramaYaz: setArama,
+    arama, aramaYaz: setArama, suzgec, suzgecYaz: setSuzgec,
+    suzgecler: SUZGECLER.filter((x) => x.deger !== "odeme" || odemeGorur),
     baglantiYok: liste.baglantiYok || !cevrimici,
     panel, akis, davet, araniyor,
     kayitMesgul: kayit.mesgul, veliMesgul: veliYaz.mesgul,

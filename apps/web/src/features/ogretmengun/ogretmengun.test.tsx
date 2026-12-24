@@ -170,3 +170,12 @@ describe("Öğretmen mobil", () => {
     expect(screen.getByRole("button", { name: "Dersi tamamla" })).toBeInTheDocument();
   });
 });
+
+describe("süresi dolan yoklama", () => {
+  it.each([["web", OgretmenGunWeb], ["mobil", OgretmenGunMobil]] as const)("%s: girilemeyen derste yönetimin gireceği yazar", async (_ad, G) => {
+    const d = { baslangicAt: iso(-30), bitisAt: iso(-29), yoklamaBitisAt: iso(-5), eylemler: { yoklamaGirilebilir: false, yapamadim: false } };
+    sunucu({ dersler: [ders(d)], d });
+    ac(G, "/gecmis");
+    expect((await screen.findAllByText(/yönetim girecek/)).length).toBeGreaterThan(0);
+  });
+});

@@ -113,10 +113,10 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     await sahip`UPDATE kisi.veli_ogrenci SET bitis_at = now() WHERE veli_id = ${v.id} AND ogrenci_id = ${biten}`;
     const y = await istek("GET", "/cocuklarim", v.u);
     expect(y.statusCode, y.body).toBe(200);
-    expect(y.json().cocuklar).toEqual([{ id: a, ad: "Ada", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0 }, { id: b, ad: "Bora", randevuAlabilir: false, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0 }]);
+    expect(y.json().cocuklar).toEqual([{ id: a, ad: "Ada", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0, haklar: [] }, { id: b, ad: "Bora", randevuAlabilir: false, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0, haklar: [] }]);
     expect(y.body).not.toContain("GizliSoyad");
     expect(y.body).not.toContain("dogum");
-    expect((await istek("GET", "/cocuklarim", baska.u)).json().cocuklar).toEqual([{ id: yabanci, ad: "Yabanci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0 }]);
+    expect((await istek("GET", "/cocuklarim", baska.u)).json().cocuklar).toEqual([{ id: yabanci, ad: "Yabanci", randevuAlabilir: true, odemeYapabilir: true, kalanHak: 0, hakBitisAt: null, bitenHak: 0, haklar: [] }]);
   });
 
   it("program: kendi çocuğunun dersleri (yaklaşan/geçmiş), sabit alan kümesi; başkasının, yetişkin, biten bağlantı ve biçimsiz kimlik 404", async () => {
@@ -139,7 +139,7 @@ describe.skipIf(!SAHIP_URL)("veli paneli (gerçek PostgreSQL, uygulama rolü)", 
     const dersler = y.json().dersler as Record<string, unknown>[];
     expect(dersler).toHaveLength(1);
     expect(dersler[0]).toMatchObject({ ogretmenAd: "Veli Öğretmeni", durum: "onaylandi", katilim: null, tur: "grup", sureDk: 60 });
-    expect(Object.keys(dersler[0]!).sort()).toEqual(["baglantiAcilisAt", "baslangicAt", "bitisAt", "durum", "id", "iptalEdilebilir", "iptalSonuAt", "katilim", "kayitAlinabilir", "kayitBitisAt", "kursAd", "ogretmenAd", "planItirazEdilebilir", "sureDk", "tur"]);
+    expect(Object.keys(dersler[0]!).sort()).toEqual(["baglantiAcilisAt", "baslangicAt", "bitisAt", "durum", "eksikKisi", "id", "iptalEdilebilir", "iptalSonuAt", "katilim", "kayitAlinabilir", "kayitBitisAt", "kursAd", "ogretmenAd", "planItirazEdilebilir", "sureDk", "tur"]);
     expect(y.json().sunucuSaati).toBeTruthy();
     expect((await istek("GET", `/cocuklarim/${kendi}/program?kapsam=gecmis`, v.u)).json().dersler).toEqual([]);
     for (const id of [yabanci, yetiskin, biten, randomUUID(), "kotu-kimlik"]) expect((await istek("GET", `/cocuklarim/${id}/program`, v.u)).statusCode, id).toBe(404);

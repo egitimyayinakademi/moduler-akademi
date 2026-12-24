@@ -29,11 +29,15 @@ export function islemOzeti(i: DersIslemi): IslemOzeti {
   };
 }
 
+/** Ders bitti, yoklama eksik ve öğretmene kapalı: artık yönetim girer. */
+export const suresiDoldu = (d: OgretmenDersGorunumu) => d.durum === "yayinda" && d.yoklamaEksik > 0 && !d.eylemler.yoklamaGirilebilir && Date.parse(d.bitisAt) < Date.now();
+
 /** Satır eylemi sunucudan (`eylemler`): tamamlandıysa işaret, yoklama açıksa "Yoklama gir", değilse eylem yok. */
 export function EylemEtiketi({ d }: { d: OgretmenDersGorunumu }): string | null {
   if (d.durum === "tamamlandi") return "✓ Tamamlandı";
   if (d.durum === "iptal") return "İptal edildi";
-  return d.eylemler.yoklamaGirilebilir ? "Yoklama gir" : null;
+  if (d.eylemler.yoklamaGirilebilir) return "Yoklama gir";
+  return suresiDoldu(d) ? "Süre doldu, yönetim girecek" : null;
 }
 
 export function SonucBildirimi() {
@@ -66,7 +70,7 @@ export function SiradakiAdlar() {
 export function YoklamaKapali({ d, sunucuSaati }: { d: OgretmenDersGorunumu; sunucuSaati: string }) {
   if (d.eylemler.yoklamaGirilebilir || d.durum !== "yayinda") return null;
   const simdi = Date.parse(sunucuSaati);
-  return <p className="soluk" role="status">{simdi < Date.parse(d.baslangicAt) ? "Yoklama ders başlayınca açılır." : "Yoklama süresi doldu. Akademiyle görüşün."}</p>;
+  return <p className="soluk" role="status">{simdi < Date.parse(d.baslangicAt) ? "Yoklama ders başlayınca açılır." : "Yoklama süresi doldu. Yoklamayı yönetim girecek."}</p>;
 }
 
 /** Öğrenci başına 3 durumlu `radiogroup`. Tamamlanmış derste salt okunur. Ad + yaş sınıfı dışında kişi verisi yok. */
