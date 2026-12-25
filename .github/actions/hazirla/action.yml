@@ -1,0 +1,24 @@
+name: Hazırla
+description: pnpm, Node ve bağımlılıklar; istenirse test rolleri ve veritabanları
+inputs:
+  veritabani:
+    description: "true ise PostgreSQL hizmetinde roller, akademi_test ve akademi_test_qa kurulur (.env.local yazılır)"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    # pnpm sürümü package.json "packageManager" alanından okunur
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: inputs.veritabani == 'true'
+      run: scripts/ci-veritabani.sh
+      shell: bash
+      env:
+        PGHOST: localhost
+        PGUSER: postgres
+        PGPASSWORD: postgres

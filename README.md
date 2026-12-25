@@ -46,7 +46,7 @@ scripts           migrate.mjs ve yardımcı betikler
 tasarim           Prototipler (güncel: prototip-v3)
 ekip              Raporlar, tartışmalar, kararlar (bkz. aşağısı)
 arsiv             Yedek; silme/yeniden adlandırma yok
-.github/workflows CI (PR: kurulum, tip, test, gitleaks). Dağıtım adımı yok.
+.github/workflows CI (PR: tip, birim, API, güvenlik, sır taraması; birleşince ayrıca uçtan uca). Dağıtım adımı yok.
 ```
 
 ## Veritabanı kuralları (özet)

@@ -909,7 +909,6 @@ export interface SatisSuzgeci { durum?: string; ogrenciId?: string; odemeDurumu?
 
 export interface PaketDeposu {
   tanimlar(aktif: boolean | undefined, tx: AktorTx): Promise<PaketTanimiKaydi[]>;
-  tanimBul(id: string, tx: AktorTx): Promise<PaketTanimiKaydi | null>;
   /** Satış ile pasifleştirme sıralanır: satış açılırken paylaşımlı, değişimde özel kilit. */
   tanimKilitle(id: string, ozel: boolean, tx: AktorTx): Promise<PaketTanimiKaydi | null>;
   tanimEkle(g: PaketTanimiGirdisi, tx: AktorTx): Promise<PaketTanimiKaydi>;
@@ -936,7 +935,6 @@ export interface PaketDeposu {
   dekontOzetle(odemeId: string, ozet: string, tx: AktorTx): Promise<DekontKaydi | null>;
   /** Ödeme satırını kilitler ve yüklenmiş dekont sayısını döner: paralel yükleme sınırı aşamaz. */
   dekontSayKilitle(odemeId: string, tx: AktorTx): Promise<number>;
-  dekontSon(odemeId: string, tx: AktorTx): Promise<DekontKaydi | null>;
   /** Ayni dosya ozeti BASKA odemelerde de var mi (tekrar kullanim uyarisi). RLS ile yalniz gorunen kayitlar. */
   dekontBaskaOdemedeVarMi(ozet: string, haricOdemeId: string, tx: AktorTx): Promise<boolean>;
 }

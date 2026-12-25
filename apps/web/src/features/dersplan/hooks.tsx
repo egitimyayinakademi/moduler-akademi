@@ -33,7 +33,6 @@ export type Kontrol =
   | { durum: "tamam"; tarihler: KontrolTarihi[]; sureDk: number }
   | { durum: "hata"; mesaj: string };
 
-export const GEREKEN_ALANLAR = ["kursId", "ogretmenId", "gun", "saat"] as const;
 /** Türkiye sabit +03:00 (yaz saati kaldırıldı); sunucu da Europe/Istanbul duvar saatiyle çözer. */
 export const yerelAn = (gun: string, saat: string) => new Date(`${gun}T${saat}:00+03:00`).toISOString();
 const sayi = (m: string) => (m.trim() === "" ? undefined : Number(m));

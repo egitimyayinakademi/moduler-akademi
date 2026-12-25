@@ -5,7 +5,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar } from "../src/depo";
+import { pgDepolari } from "../src/depo";
 import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
 import type { YetkiKimligi } from "../src/yetki";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";

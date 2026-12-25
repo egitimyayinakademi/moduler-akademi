@@ -7,11 +7,6 @@ import { anSemasi } from "./ders-oturumu";
 
 export const RANDEVU_DURUMLARI = ["onay_bekliyor", "onaylandi", "iptal", "tamamlandi", "katilmadi", "telafi_bekliyor"] as const;
 export type RandevuDurumu = (typeof RANDEVU_DURUMLARI)[number];
-/** Kontenjanı tutan durumlar (`ders.randevu` EXCLUDE ve kontenjan tetikleyicisiyle aynı küme). Telafi bekliyor ve iptal yer tutmaz. */
-export const YER_TUTAN_DURUMLAR = ["onay_bekliyor", "onaylandi", "tamamlandi", "katilmadi"] as const;
-
-/** `iptal_olayi.kaynak` değerleri. Faz 1'de ogrenci (G-14, personel adına da), istisna (G-15) ve akademi (ders iptali) yazılır. */
-export const IPTAL_KAYNAKLARI = ["ogrenci", "yonetim", "istisna", "akademi", "ogretmen_yapamadi", "plan_itirazi", "min_katilimci", "yer_tutma_suresi", "odeme_reddi"] as const;
 
 /** Telafi türetilmiş durumu (L-7): randevu `telafi_bekliyor` kalır, durum telafi paketinden çıkar. */
 export const TELAFI_DURUMLARI = ["bekliyor", "kullanildi", "suresi_doldu"] as const;

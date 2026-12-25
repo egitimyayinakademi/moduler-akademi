@@ -35,7 +35,6 @@ const AYAR: Partial<OturumAyarlari> = {
 class Gonderici implements KodGonderici { readonly yalnizGelistirme = false; async gonder() { /* kod kullanılmıyor */ } }
 const SAAT = 3_600_000;
 const sonra = (saat: number) => new Date(Date.now() + saat * SAAT).toISOString();
-const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const yeniTelefon = () => `+905${String(randomInt(1e9)).padStart(9, "0")}`;
 const yeniEposta = () => `y.${randomUUID().slice(0, 12)}@ornek.test`;
 const benzersiz = (on: string) => `${on} ${randomUUID().slice(0, 8)}`;
@@ -83,31 +82,6 @@ describe.skipIf(!SAHIP_URL)("sahiplik ekseni: plan itirazı ve öğrenci listesi
     await sahip`INSERT INTO paket.hak_defteri (ogrenci_paketi_id, tur, adet, odeme_id) VALUES (${p!.id}, 'verildi', ${hak}, ${randomUUID()})`;
     return p!.id;
   }
-  /** Paket satırını FOR UPDATE ile tutar; `birak()` çağrılana kadar açık kalır. */
-  async function kilitle(paketId: string) {
-    let birak!: () => void;
-    const serbest = new Promise<void>((r) => { birak = r; });
-    let tuttu!: () => void;
-    const hazir = new Promise<void>((r) => { tuttu = r; });
-    const islem = sahip.begin(async (tx) => {
-      await tx`SELECT id FROM paket.ogrenci_paketi WHERE id = ${paketId} FOR UPDATE`;
-      tuttu();
-      await serbest;
-    });
-    await hazir;
-    return { birak, bitti: islem };
-  }
-  /** Kilit bekleyen arka uçlar (bu veritabanında; `pg_locks` her role görünür, `pg_stat_activity.wait_event` görünmeyebilir). */
-  async function bekleyenler(): Promise<number[]> {
-    const r = await sahip<{ pid: number }[]>`SELECT DISTINCT l.pid FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid WHERE NOT l.granted AND a.datname = current_database() AND l.pid <> pg_backend_pid()`;
-    return r.map((x) => x.pid);
-  }
-  async function bekleyeniBekle(): Promise<number[]> {
-    for (let i = 0; i < 100; i++) { const b = await bekleyenler(); if (b.length > 0) return b; await bekle(50); }
-    throw new Error("kilit bekleyen arka uç görülmedi");
-  }
-  const kullanildi = (ogrenciId: string) => sahip<{ ogrenci_paketi_id: string; adet: number }[]>`
-    SELECT h.ogrenci_paketi_id, h.adet FROM paket.hak_defteri h JOIN ders.randevu r ON r.id = h.randevu_id WHERE r.ogrenci_id = ${ogrenciId} AND h.adet < 0`;
 
   beforeAll(async () => {
     sql = havuzOlustur({ url: URL_!, enFazla: 25, baglantiAyarlari: TEST_AKTOR_AYARI });

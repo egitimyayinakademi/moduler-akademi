@@ -87,7 +87,6 @@ export const odemeReddetIstegiSemasi = z.strictObject({ gerekce: gerekceSemasi }
 
 export const FINANS_AYAR_ANAHTARLARI = ["odeme.dort_goz", "satis.indirim_tavan_yuzde"] as const;
 export type FinansAyarAnahtari = (typeof FINANS_AYAR_ANAHTARLARI)[number];
-export const FINANS_AYAR_VARSAYILAN: Record<FinansAyarAnahtari, number> = { "odeme.dort_goz": 1, "satis.indirim_tavan_yuzde": 20 };
 export const finansAyarGuncelleIstegiSemasi = z.strictObject({
   deger: z.number().int().min(0).max(100),
   surum: surumSemasi,

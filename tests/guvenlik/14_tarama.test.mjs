@@ -157,7 +157,8 @@ const ISARET_YOK = (v) => v.filter(Boolean);
 test('M9 sunucu günlüğü: telefon, e-posta, doğum tarihi, davet belirteci ve telefon deseni yok', () => {
   const cikti = k.gunluk();
   for (const h of ISARET_YOK(HASSAS())) assert.ok(!cikti.includes(h), 'günlük hassas değer tutuyor');
-  const satirlar = cikti.split('\n').filter((s) => !/gelistirmeKodu/.test(s));
+  // Yanit suresi rastgele ondalik basamak tasir; telefon desenine denk gelebilir, sayi olarak disarida birakilir.
+  const satirlar = cikti.split('\n').filter((s) => !/gelistirmeKodu/.test(s)).map((s) => s.replace(/"responseTime":[\d.e-]+/, ''));
   const telefonlu = satirlar.filter((s) => TELEFON_DESENI.test(s));
   assert.deepEqual(telefonlu.map((s) => s.slice(0, 60)), [], 'günlükte telefon deseni');
 });

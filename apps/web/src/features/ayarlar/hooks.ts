@@ -260,5 +260,3 @@ export function useAyarlar() {
     sonucuKapat: () => setSonuc(null),
   };
 }
-
-export type AyarlarCekirdek = ReturnType<typeof useAyarlar>;

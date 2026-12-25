@@ -69,8 +69,6 @@ export const kursGorunumuSemasi = z.object({
 export type KursGorunumu = z.infer<typeof kursGorunumuSemasi>;
 
 /** Karar 04/24: yalnız Zoom ve Meet. Veritabanı yalnız `^https://` denetler; alan adı listesi burada. */
-export const BAGLANTI_ALANLARI = ["zoom.us", "meet.google.com"] as const;
-
 function baglantiGecerliMi(m: string): boolean {
   // Ters bölü ve boşlukta tarayıcı ile `URL` farklı ana makine görebilir.
   if (/[\s\\\p{Cc}\p{Cf}]/u.test(m)) return false;

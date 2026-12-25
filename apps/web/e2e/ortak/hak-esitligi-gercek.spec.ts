@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { girisYap, tasmaYok, YONETICI } from "../yardimci";
 import { WEB_KOKU } from "../ortam";
 import { hakDurumu, hakTohumu } from "../veri";

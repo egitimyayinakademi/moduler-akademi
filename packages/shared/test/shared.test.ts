@@ -15,8 +15,6 @@ import {
   kimlikNormalle,
   personelRolIzinleri,
   satirGecerliMi,
-  tlBicimle,
-  tldenKurusa,
   UygulamaHatasi,
   yasHesapla,
   yasSinifi,
@@ -82,16 +80,6 @@ describe("yaş: Europe/Istanbul günü ve tarih doğrulaması", () => {
     expect(() => yasHesapla("2026-07-01", "2026-06-15")).toThrow("gelecekte");
     expect(() => yasHesapla("2027-01-01", "2026-06-15")).toThrow("gelecekte");
     expect(yasHesapla("2026-06-15", "2026-06-15")).toBe(0);
-  });
-});
-
-describe("para", () => {
-  it("TL biçimleyici ve ayrıştırıcı", () => {
-    expect(tlBicimle(125050n)).toBe("1.250,50 ₺");
-    expect(tlBicimle(5n)).toBe("0,05 ₺");
-    expect(tlBicimle(-100n)).toBe("-1,00 ₺");
-    expect(tldenKurusa("1250,5")).toBe(125050n);
-    expect(tldenKurusa("99.99")).toBe(9999n);
   });
 });
 

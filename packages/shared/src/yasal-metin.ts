@@ -54,9 +54,6 @@ export const YASAL_KURALLAR = {
   kayitYok: "DERS_KAYDI_YOK",
 } as const;
 
-/** Kayıt bağlantısı ders bitiminden bu kadar gün sonra silinir. DB (0033) ile aynı. */
-export const DERS_KAYDI_GUN = 30;
-
 /** Yalnız Zoom ve Google Drive (Meet kayıtları Drive'a düşer) paylaşım bağlantısı; DB CHECK ile aynı. Dönüş: normalize adres ya da null. */
 export function dersKaydiBaglantisi(ham: string): string | null {
   let u: URL;

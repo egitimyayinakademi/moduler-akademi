@@ -139,5 +139,3 @@ export function useGiris() {
     geri,
   };
 }
-
-export type GirisCekirdek = ReturnType<typeof useGiris>;
