@@ -343,7 +343,8 @@ describe.skipIf(!SAHIP_URL)("P9b: yoklama düzeltme, iş listesi, iptal önizlem
         tamamla(y.h.ogretmen.kid, y.o.id, hepsi(y.rv)),
         duzelt(r.planlama!, y.o.id, hepsi(y.rv)),
       ]);
-      expect(ogr.statusCode).toBe(400);
+      // Öğretmen önce gelirse reddedilir; yönetimden sonra gelirse ders zaten tamamlanmıştır ve kayıtlı durum döner (yazma yok).
+      expect([400, 200], ogr.body).toContain(ogr.statusCode);
       expect(yon.statusCode, yon.body).toBe(200);
       expect((await yoklamalar(y.rv[0]!.id)).length).toBe(1);
     }, 60_000);

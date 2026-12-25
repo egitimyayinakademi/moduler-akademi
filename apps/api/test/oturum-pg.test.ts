@@ -371,10 +371,14 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       const k = await kullanici();
       const bilet = (await girisYap(app, k.eposta)).json().girisBileti;
       const kod = gonderici.son;
+      const [once] = await sql<{ id: string }[]>`SELECT coalesce(max(id), 0)::text AS id FROM sistem.denetim_kaydi`;
       const sonuc = await Promise.all(Array.from({ length: 4 }, () => kodGir(app, bilet, kod)));
       const kaybeden = sonuc.filter((r) => r.statusCode === 401).length;
       expect(kaybeden).toBe(3);
-      const [n] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM sistem.denetim_kaydi WHERE aktor_id = ${k.id} AND eylem = 'oturum.kod_hatasi' AND sonra->>'neden' = 'kod_yarisi'`;
+      // Kaybeden ya tüketme adımında yarışı kaybeder ya da kod tüketildikten sonra gelir (kod bulunamaz, aktör bilinmez). İkisi de iz bırakır.
+      const [n] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM sistem.denetim_kaydi
+        WHERE id > ${once!.id}::bigint AND eylem = 'oturum.kod_hatasi'
+          AND ((aktor_id = ${k.id} AND sonra->>'neden' = 'kod_yarisi') OR (aktor_id IS NULL AND sonra->'deneme' = 'null'::jsonb))`;
       expect(n!.n).toBe(kaybeden);
     });
 
