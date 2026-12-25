@@ -3,7 +3,7 @@ import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 /**
  * Ders kaydı bağlantısı (PLAN 13; 0033; kararlar/17). Video Zoom/Drive'da kalır, platform yalnız bağlantıyı ders bitiminden 30 gün sonrasına kadar tutar.

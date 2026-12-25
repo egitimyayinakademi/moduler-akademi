@@ -3,10 +3,9 @@ import { aktorIslemiKur, type AktorIslemi } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import { gunlukHatasi } from "../db/pg-hata";
 import type { Depolar } from "../depo";
+import { beklemeBildir, dersHatirlatmalariUret, dersKayitlariniTemizle, hakBitisUyarilariUret, sureSonuIsle } from "../depo/zamanli";
+import type { IsGunlugu } from "../gunluk";
 import { randevulariTelafiyeAl, ayarSayisi, telafiGunSayisi } from "./telafi";
-
-/** Fastify günlüğü de worker günlüğü de bu şekle uyar. */
-export interface IsGunlugu { error(o: object, m: string): void; info(o: object, m: string): void }
 
 /** Bir turda en çok bu kadar ders iptal edilir: yanlış ayar/veri felaketi bir turda tüm takvimi silmesin (kalanı sonraki tur alır). */
 export const MIN_IPTAL_TUR_SINIRI = 50;
@@ -27,32 +26,27 @@ export class OtomatikIsServisi {
 
   /** Ders hatırlatmaları (`hatirlatma.saat`). Dönüş: üretilen yeni bildirim sayısı. */
   async hatirlatmalariUret(): Promise<number> {
-    const [r] = await this.sql<{ n: number }[]>`SELECT bildirim.ders_hatirlatmalari_uret() AS n`;
-    return r?.n ?? 0;
+    return dersHatirlatmalariUret(this.sql);
   }
 
   /** Hak bitiş uyarıları (`hak.bitis_bildirim_gun`). */
   async hakBitisUyarilariniUret(): Promise<number> {
-    const [r] = await this.sql<{ n: number }[]>`SELECT bildirim.hak_bitis_uyarilari_uret() AS n`;
-    return r?.n ?? 0;
+    return hakBitisUyarilariUret(this.sql);
   }
 
   /** Süre sonu (karar 40): süresi dolan paketin kalan hakkı `sure_sonu` satırıyla düşülür; iş tamamen DB işlevinde (0029). Dönüş: işlenen paket sayısı. */
   async sureSonuIsle(): Promise<number> {
-    const [r] = await this.sql<{ n: number }[]>`SELECT paket.sure_sonu_isle() AS n`;
-    return r?.n ?? 0;
+    return sureSonuIsle(this.sql);
   }
 
   /** Beklenen derste yer açıldıysa bekleyenlere haber verir, biten bekleme kayıtlarını siler (0035). Dönüş: yeni bildirim sayısı. */
   async beklemeBildir(): Promise<number> {
-    const [r] = await this.sql<{ n: number }[]>`SELECT bildirim.bekleme_bildir() AS n`;
-    return r?.n ?? 0;
+    return beklemeBildir(this.sql);
   }
 
   /** Süresi dolan (ders bitiminden 30 gün sonra) ders kaydı bağlantılarını siler (0033). Dönüş: silinen sayısı. */
   async dersKayitlariniTemizle(): Promise<number> {
-    const [r] = await this.sql<{ n: number }[]>`SELECT ders.ders_kayitlarini_temizle() AS n`;
-    return r?.n ?? 0;
+    return dersKayitlariniTemizle(this.sql);
   }
 
   /**
@@ -63,16 +57,10 @@ export class OtomatikIsServisi {
   async minKatilimciKontrol(): Promise<MinKatilimciSonucu> {
     const adaylar = await this.islem(SISTEM, async (tx) => {
       const saat = await ayarSayisi(this.d, "min_katilimci.kontrol_saat", tx);
-      return tx<{ id: string }[]>`
-        SELECT o.id FROM ders.ders_oturumu o
-         WHERE o.durum = 'yayinda' AND o.tur = 'grup' AND o.baslangic_at > clock_timestamp()
-           AND o.baslangic_at <= clock_timestamp() + make_interval(hours => ${saat}::int)
-           AND o.yayinlanma_at <= o.baslangic_at - make_interval(hours => ${saat}::int)
-           AND ders.yer_tutan_sayisi(o.id) < o.min_kontenjan
-         ORDER BY o.baslangic_at, o.id LIMIT ${MIN_IPTAL_TUR_SINIRI}`;
+      return this.d.dersOturumu.minKatilimciAdaylari(saat, MIN_IPTAL_TUR_SINIRI, tx);
     });
     const sonuc: MinKatilimciSonucu = { aday: adaylar.length, iptal: 0, atlanan: 0 };
-    for (const { id } of adaylar) {
+    for (const id of adaylar) {
       try {
         if (await this.minIptal(id)) sonuc.iptal += 1; else sonuc.atlanan += 1;
       } catch (e) {

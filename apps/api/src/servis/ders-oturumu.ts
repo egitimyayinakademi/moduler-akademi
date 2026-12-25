@@ -9,7 +9,7 @@ import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar, KursKaydi, OturumAyrintiKaydi, OturumCakismasi, OturumKaydi, OturumOgretmeni } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 import { randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 
 const YAZMA_IZNI = "takvim.duzenle";

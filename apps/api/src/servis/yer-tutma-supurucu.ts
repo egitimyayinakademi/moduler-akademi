@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Sql } from "../db/baglanti";
 import { gunlukHatasi } from "../db/pg-hata";
+import { yerTutmaSureleriKapat } from "../depo/zamanli";
 
 export const YER_TUTMA_SUPURME_ARALIGI_MS = 60_000;
 
@@ -22,8 +23,7 @@ export function yerTutmaSupurucusuBaslat(sql: Sql, gunluk: Pick<FastifyBaseLogge
     if (calisiyor || durdu) return 0;
     calisiyor = true;
     try {
-      const [r] = await sql<{ n: number }[]>`SELECT ders.yer_tutma_sureleri_kapat() AS n`;
-      const n = r?.n ?? 0;
+      const n = await yerTutmaSureleriKapat(sql);
       if (n > 0) gunluk.info({ kapatilan: n }, "yer tutma suresi dolanlar kapatildi");
       return n;
     } catch (e) {

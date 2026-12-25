@@ -4,7 +4,7 @@ import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
 import { rastgeleBelirtec, sha256 } from "../oturum/belirtec";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 const IZIN = "hesap.parola_baglantisi";
 /** Davetten kısa: etkin bir hesabı açar. */

@@ -232,4 +232,15 @@ export class PgDersOturumuDeposu implements DersOturumuDeposu {
       ORDER BY o.baslangic_at, o.id LIMIT ${limit}`;
     return { toplam: n!.n, dersler: rows.map((r) => ({ id: r.id, baslangicAt: iso(r.baslangic_at), kursAd: r.kurs_ad })) };
   }
+
+  async minKatilimciAdaylari(saat: number, sinir: number, tx: AktorTx): Promise<string[]> {
+    const r = await tx<{ id: string }[]>`
+      SELECT o.id FROM ders.ders_oturumu o
+       WHERE o.durum = 'yayinda' AND o.tur = 'grup' AND o.baslangic_at > clock_timestamp()
+         AND o.baslangic_at <= clock_timestamp() + make_interval(hours => ${saat}::int)
+         AND o.yayinlanma_at <= o.baslangic_at - make_interval(hours => ${saat}::int)
+         AND ders.yer_tutan_sayisi(o.id) < o.min_kontenjan
+       ORDER BY o.baslangic_at, o.id LIMIT ${sinir}`;
+    return r.map((x) => x.id);
+  }
 }

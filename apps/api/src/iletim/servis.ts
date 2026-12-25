@@ -1,7 +1,8 @@
 import { iletimAdresiGecerli } from "@akademi/shared";
 import type { Sql } from "../db/baglanti";
 import type { TeslimKanali, TeslimKaydi } from "../depo";
-import type { IsGunlugu } from "../servis/otomatik-is";
+import { abonelikOldu, teslimAl, teslimBitir, teslimTemizle } from "../depo/teslim";
+import type { IsGunlugu } from "../gunluk";
 import type { EpostaKanali } from "./ayar";
 import { pushGonder, type VapidKimligi } from "./push";
 
@@ -33,23 +34,21 @@ export class IletimServisi {
   }
 
   async temizle(): Promise<number> {
-    const [r] = await this.sql<{ n: number }[]>`SELECT bildirim.teslim_temizle() AS n`;
-    return r?.n ?? 0;
+    return teslimTemizle(this.sql);
   }
 
   private async kanal(ad: TeslimKanali, ilet: (k: TeslimKaydi) => Promise<boolean>, paralel: number, s: IletimSonucu): Promise<void> {
-    const rows = await this.sql<{ bildirim_id: string; baslik: string; metin: string; hedef_yol: string | null; eposta: string | null; abonelikler: TeslimKaydi["abonelikler"] | null }[]>`
-      SELECT * FROM bildirim.teslim_al(${ad}, ${TUR_SINIRI})`;
+    const rows = await teslimAl(ad, TUR_SINIRI, this.sql);
     await sinirliKos(rows, paralel, async (r) => {
       let tamam = false;
       try {
-        tamam = await ilet({ bildirimId: r.bildirim_id, baslik: r.baslik, metin: r.metin, hedefYol: r.hedef_yol, eposta: r.eposta, abonelikler: r.abonelikler ?? [] });
+        tamam = await ilet(r);
       } catch (e) {
         // Hata nesnesinin tamamı yazılmaz: SMTP hatası alıcı adresini taşır.
         this.gunluk?.error({ hata: e instanceof Error ? e.name : "bilinmiyor", kod: (e as { code?: unknown } | null)?.code ?? null, kanal: ad }, "bildirim iletilemedi");
       }
       if (tamam) s.gonderilen += 1; else s.basarisiz += 1;
-      await this.sql`SELECT bildirim.teslim_bitir(${r.bildirim_id}::uuid, ${ad}, ${tamam})`;
+      await teslimBitir(r.bildirimId, ad, tamam, this.sql);
     });
   }
 
@@ -60,7 +59,7 @@ export class IletimServisi {
       if (!iletimAdresiGecerli(a.adres)) continue;
       const sonuc = await pushGonder(this.push!, a, { b: k.baslik, m: k.metin, y: k.hedefYol, i: k.bildirimId }, this.getir).catch(() => "tekrar" as const);
       if (sonuc === "tamam") alan += 1;
-      else if (sonuc === "oldu") await this.sql`SELECT bildirim.abonelik_oldu(${a.id}::uuid)`;
+      else if (sonuc === "oldu") await abonelikOldu(a.id, this.sql);
       else tekrar += 1;
     }
     return alan > 0 || tekrar === 0;

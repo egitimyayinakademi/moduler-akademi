@@ -609,6 +609,8 @@ export interface DersOturumuDeposu {
   ogretmenGelecekDersleri(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }>;
   /** P4-B1: bağlantısı yalnız öğretmenin sabit odasına dayanan (link_modu='ogretmen_sabit') yayındaki gelecek dersler. */
   ogretmenSabitOdayaBagliDersler(ogretmenId: string, limit: number, tx: AktorTx): Promise<{ toplam: number; dersler: { id: string; baslangicAt: string; kursAd: string }[] }>;
+  /** Başlamasına `saat` kala asgariye ulaşmamış, o ana kadar yayında olan grup dersleri (otomatik iptal adayı; karar kilit altında yeniden verilir). */
+  minKatilimciAdaylari(saat: number, sinir: number, tx: AktorTx): Promise<string[]>;
 }
 
 /** Öğrenci profili (randevu kuralları için): yaş sınıfı Europe/Istanbul gününe göre veritabanında hesaplanır. */
@@ -760,14 +762,6 @@ export interface OgretmenDersDeposu {
   yoklamaDuzeltmeEkle(g: { randevuId: string; durum: YoklamaDurumu; girenId: string; gerekce: string }, tx: AktorTx): Promise<void>;
   /** Yayında -> tamamlandı (tamamlanma_at, sürüm +1). Yoklamasız aktif randevu varsa tetikleyici `oturum_yoklama_eksik` ile reddeder. */
   tamamla(oturumId: string, tx: AktorTx): Promise<void>;
-}
-
-/** G-22 ve G-11/G-07 etkilenenler: yalnız okuma (sorgu tabanlı, worker yok). */
-export interface IsListesiDeposu {
-  /** İstenen türlerin kalemleri; her tür en çok `limit` + 1 satır (taşma `kesildi` için). Ders düzeyi veri: öğrenci adı yok. */
-  kalemler(g: { turler: readonly IsKalemiTuru[]; girmeSaat: number; minKontrolSaat: number; geriGun: number; yoklamaGeriGun: number; limit: number }, tx: AktorTx): Promise<IsKalemi[]>;
-  /** Dersin etkilenen öğrencileri (iptalle telafiye alınanlar, planı değişenler). `telefonlu`: iletişim izni var, telefon eklenir. */
-  etkilenenler(oturumId: string, telefonlu: boolean, tx: AktorTx): Promise<EtkilenenOgrenci[]>;
 }
 
 /** G-22 ve G-11/G-07 etkilenenler: yalnız okuma (sorgu tabanlı, worker yok). */

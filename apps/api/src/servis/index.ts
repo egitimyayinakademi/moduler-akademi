@@ -3,6 +3,7 @@ export * from "./bildirim";
 export * from "./rapor";
 export * from "./cocuk";
 export * from "./baglam";
+export * from "./kimlik-coz";
 export * from "./denetim";
 export * from "./ders-oturumu";
 export * from "./ice-aktarim";

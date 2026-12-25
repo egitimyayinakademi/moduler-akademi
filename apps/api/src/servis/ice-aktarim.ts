@@ -9,7 +9,7 @@ import { pgHataCevir } from "../db/pg-hata";
 import { epostaNormalizeEt, type Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { ogrenciCsvCoz, ogrenciCsvDogrula, type AktarimSatiri, type PaketBilgisi } from "./ogrenci-csv";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 /** Veli telefonu ya da e-postası başka hesaptaysa hangi satır olduğu eklenir (değer yazılmaz). Diğer hatalar olduğu gibi geçer: kilit hatasında işlem yeniden denenir. */
 function satirCakismasi(e: unknown, satir: number): unknown {

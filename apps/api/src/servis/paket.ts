@@ -10,7 +10,7 @@ import type { Sql } from "../db/baglanti";
 import type { BankaBilgisiKaydi, DekontKaydi, Depolar, FinansAyarKaydi, OdemeKaydi, PaketTanimiKaydi, SatisKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { dekontIcerigiDogrula } from "./dekont-dosya";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 

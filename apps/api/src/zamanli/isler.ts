@@ -1,5 +1,6 @@
 import type { PgBoss } from "pg-boss";
-import type { IsGunlugu, OtomatikIsServisi } from "../servis/otomatik-is";
+import type { IsGunlugu } from "../gunluk";
+import type { OtomatikIsServisi } from "../servis/otomatik-is";
 import { gunlukHatasi } from "../db/pg-hata";
 
 /** Kuyruk adları ve cron çizelgesi (UTC dakika sınırı; iş mantığı "şimdi"ye göre pencere hesaplar, cron aralığına bağlı değildir). */

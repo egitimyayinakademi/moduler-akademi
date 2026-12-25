@@ -8,7 +8,8 @@ import type { Sql } from "../db/baglanti";
 import { epostaNormalizeEt, type Depolar, type OgrenciDeposu } from "../depo";
 import { rastgeleBelirtec, sha256 } from "../oturum/belirtec";
 import type { IslemBaglami } from "./baglam";
-import { DAVET_SURESI_SN, kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
+import { DAVET_SURESI_SN } from "./personel";
 
 const satirGorunumu = (r: { id: string; ad: string; soyad: string; dogumTarihi: string; hesapDurumu: string; yaklasanDers: string | null }): OgrenciSatiri => ({
   id: r.id, adSoyad: `${r.ad} ${r.soyad}`.trim(), yasSinifi: yasSinifi(r.dogumTarihi) as YasSinifi, hesapDurumu: r.hesapDurumu, yaklasanDers: r.yaklasanDers,

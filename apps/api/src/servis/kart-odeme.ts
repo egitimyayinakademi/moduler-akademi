@@ -2,17 +2,17 @@ import { SISTEM_AKTOR_ID, UygulamaHatasi, type KartOdemeBaslatYaniti, type KartS
 import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
+import { kartBelirsizleriBildir, kartDenemesiBaslat, kartDenemesiBul, kartMutabakatAdaylari, kartSonuclandir, kartTokenYaz, odemeOgrencininMi, type KartDenemeDurumu } from "../depo/kart-odeme";
 import type { KartOdemeSaglayici } from "../odeme/iyzico";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 /** iyzico token biçimi (veritabanı CHECK ile aynı). */
 export const KART_TOKEN = /^[A-Za-z0-9_-]{8,200}$/;
 
 export interface KartGunlugu { error: (o: object, m: string) => void; info?: (o: object, m: string) => void }
 
-type DbSonuc = "basarili" | "basarisiz" | "tutar_uyusmazligi" | "cakisma" | "basladi";
-const sonucCevir = (d: DbSonuc): KartSonucu => (d === "basarili" ? "basarili" : d === "basarisiz" ? "basarisiz" : "inceleniyor");
+const sonucCevir = (d: KartDenemeDurumu): KartSonucu => (d === "basarili" ? "basarili" : d === "basarisiz" ? "basarisiz" : "inceleniyor");
 
 /**
  * Kartla ödeme (0030; ekip/faz3/06_kart_odeme.md). Akış: öğrenci ya da velisi başlatır (DB denemeyi açar) -> iyzico formu açılır -> öğrenci iyzico sayfasında öder ->
@@ -43,11 +43,9 @@ export class KartOdemeServisi {
     const cocukId = cocukIdHam === undefined ? null : kimlikCoz(cocukIdHam);
     const deneme = await this.islem(b, async (tx) => {
       if (cocukId !== null) {
-        const [o] = await tx`SELECT 1 FROM paket.odeme WHERE id = ${odemeId} AND ogrenci_id = ${cocukId}`;
-        if (!o) throw new UygulamaHatasi("BULUNAMADI", {});
+        if (!(await odemeOgrencininMi(odemeId, cocukId, tx))) throw new UygulamaHatasi("BULUNAMADI", {});
       }
-      const [r] = await tx<{ deneme_id: string; tutar_kurus: string; paket_ad: string; ad: string; soyad: string; eposta: string | null; telefon: string | null }[]>`
-        SELECT deneme_id, tutar_kurus::text AS tutar_kurus, paket_ad, ad, soyad, eposta, telefon FROM paket.kart_odeme_baslat(${odemeId}::uuid)`;
+      const r = await kartDenemesiBaslat(odemeId, tx);
       if (!r) throw new UygulamaHatasi("BULUNAMADI", {});
       await this.denetle("odeme.kart_baslatildi", odemeId, b, tx, { deneme: r.deneme_id, ...(cocukId === null ? {} : { kaynak: "veli" }) });
       return r;
@@ -65,7 +63,7 @@ export class KartOdemeServisi {
       throw new UygulamaHatasi("SUNUCU_MESGUL", { retryAfter: 5 });
     }
     // Token yazılmadan deneme "sürüyor" sayılmaz (elle onay engeli yalnız token'lı denemede).
-    await this.islem(b, (tx) => tx`SELECT paket.kart_odeme_token_yaz(${deneme.deneme_id}::uuid, ${form.token})`);
+    await this.islem(b, (tx) => kartTokenYaz(deneme.deneme_id, form.token, tx));
     return { odemeSayfasiUrl: form.odemeSayfasiUrl };
   }
 
@@ -76,7 +74,7 @@ export class KartOdemeServisi {
   }
 
   private async sonuclandir(token: string, b: IslemBaglami): Promise<KartSonucu> {
-    const [d] = await this.islem(b, (tx) => tx<{ deneme_id: string; durum: DbSonuc; odeme_id: string }[]>`SELECT deneme_id, durum, odeme_id FROM paket.kart_odeme_bul(${token})`);
+    const d = await this.islem(b, (tx) => kartDenemesiBul(token, tx));
     if (!d) return "basarisiz";
     if (d.durum !== "basladi" && d.durum !== "basarisiz") return sonucCevir(d.durum);
     let s;
@@ -87,9 +85,7 @@ export class KartOdemeServisi {
       return d.durum === "basarisiz" ? "basarisiz" : "inceleniyor";
     }
     const durum = await this.islem(b, async (tx) => {
-      const [r] = await tx<{ durum: DbSonuc }[]>`
-        SELECT paket.kart_odeme_sonuclandir(${token}, ${s.basarili}, ${s.odenenKurus}::bigint, ${s.odemeNo}, ${s.hata}) AS durum`;
-      const yeni = r!.durum;
+      const yeni = await kartSonuclandir(token, s, tx);
       if (yeni !== d.durum) {
         await this.denetle(yeni === "basarili" ? "odeme.kart_onaylandi" : `odeme.kart_${yeni}`, d.odeme_id, b, tx, { deneme: d.deneme_id, durum: yeni, odenenKurus: s.odenenKurus });
       }
@@ -103,14 +99,14 @@ export class KartOdemeServisi {
   async mutabakat(): Promise<number> {
     if (!this.saglayici) return 0;
     const b = this.sistem("127.0.0.1", "mutabakat");
-    const adaylar = await this.islem(b, (tx) => tx<{ token: string }[]>`SELECT token FROM paket.kart_mutabakat_adaylari()`);
-    for (const a of adaylar) {
-      try { await this.sonuclandir(a.token, b); } catch (e) { this.gunluk?.error({ ad: (e as Error).name }, "kart mutabakati basarisiz"); }
+    const adaylar = await this.islem(b, (tx) => kartMutabakatAdaylari(tx));
+    for (const token of adaylar) {
+      try { await this.sonuclandir(token, b); } catch (e) { this.gunluk?.error({ ad: (e as Error).name }, "kart mutabakati basarisiz"); }
     }
     // 24 saattir sonuçlanamayanlar finansa bir kez bildirilir (para sessizce kaybolmasın).
     try {
-      const [n] = await this.islem(b, (tx) => tx<{ n: number }[]>`SELECT paket.kart_belirsizleri_bildir() AS n`);
-      if (n && n.n > 0) this.gunluk?.error({ sayi: n.n }, "kart odemesi 24 saattir belirsiz; finansa bildirildi");
+      const sayi = await this.islem(b, (tx) => kartBelirsizleriBildir(tx));
+      if (sayi > 0) this.gunluk?.error({ sayi }, "kart odemesi 24 saattir belirsiz; finansa bildirildi");
     } catch (e) { this.gunluk?.error({ ad: (e as Error).name }, "kart belirsiz bildirimi basarisiz"); }
     return adaylar.length;
   }

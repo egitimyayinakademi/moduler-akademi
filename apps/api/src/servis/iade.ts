@@ -9,7 +9,7 @@ import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar, HakDuzeltmeKaydi, IadeTalebiKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 

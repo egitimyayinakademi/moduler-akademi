@@ -3,7 +3,7 @@ import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 /**
  * Aranacaklar ve paket isteği (0039; kararlar/20). Liste her istekte anlık hesaplanır; telefon bu uçlarda hiç yok. Satış, ödeme ve hak burada YAZILMAZ:

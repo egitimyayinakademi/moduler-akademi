@@ -3,7 +3,7 @@ import { aktorIslemiKur, type AktorIslemi } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { BildirimKaydi, Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 const gorunum = (k: BildirimKaydi): BildirimGorunumu => ({
   id: k.id, olay: k.olay, baslik: k.baslik, metin: k.metin, hedefYol: k.hedefYol, olusmaAt: k.olusmaAt.toISOString(), okunduAt: k.okunduAt ? k.okunduAt.toISOString() : null,

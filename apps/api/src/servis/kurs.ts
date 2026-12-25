@@ -6,7 +6,7 @@ import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { BransKaydi, Depolar, KursGirdisi, KursKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 const YAZMA_IZNI = "kurs.duzenle";
 

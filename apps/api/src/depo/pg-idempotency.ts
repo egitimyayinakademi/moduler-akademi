@@ -2,7 +2,7 @@ import type { Sql } from "../db/baglanti";
 import {
   TAMAMLANMIS_KAYIT_SURESI_MS, UCUS_KILIDI_SURESI_MS, type IdempotencyDeposu, type KapmaSonucu, type KayitliYanit,
 } from "../idempotency";
-import { uretimOrtamiMi } from "../oturum/kod-gonderici";
+import { uretimOrtamiMi } from "../ortam";
 import { govdeCoz, govdeSifrele, sifreAnahtariCoz } from "./idempotency-sifre";
 
 /**

@@ -7,7 +7,8 @@ import type { Sql } from "../db/baglanti";
 import { epostaNormalizeEt, type Depolar, type OgretmenAyrintiKaydi, type OgretmenHedefi, type OgretmenKaydi } from "../depo";
 import { rastgeleBelirtec, sha256 } from "../oturum/belirtec";
 import type { IslemBaglami } from "./baglam";
-import { DAVET_SURESI_SN, kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
+import { DAVET_SURESI_SN } from "./personel";
 
 const YAZMA_IZNI = "ogretmen.duzenle";
 const PERSONEL_IZNI = "personel.duzenle";

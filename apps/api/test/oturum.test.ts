@@ -3,9 +3,10 @@ import type { FastifyBaseLogger } from "fastify";
 import { buildApp } from "../src/app";
 import { basliklariMaskele, GIZLI, guvenilirVekilCoz, kokenListesi, urlMaskele } from "../src/guvenlik";
 import {
-  cerezOku, gelistirmeOrtamiMi, GelistirmeKodGonderici, KodGonderimHatasi, kodGondericiOlustur, SmsKodGonderici, kodOzeti, kodUret, OTURUM_CEREZI, oturumCereziSil, oturumCereziYaz,
-  ozetlerEsit, parolaDogrula, parolaOzetle, rastgeleBelirtec, sha256, uretimOrtamiMi, type KodGonderici,
+  cerezOku, GelistirmeKodGonderici, KodGonderimHatasi, kodGondericiOlustur, SmsKodGonderici, kodOzeti, kodUret, OTURUM_CEREZI, oturumCereziSil, oturumCereziYaz,
+  ozetlerEsit, parolaDogrula, parolaOzetle, rastgeleBelirtec, sha256, type KodGonderici,
 } from "../src/oturum";
+import { gelistirmeOrtamiMi, uretimOrtamiMi } from "../src/ortam";
 import type { Depolar } from "../src/depo";
 
 const UCUZ = { N: 2 ** 10, r: 8, p: 1 };

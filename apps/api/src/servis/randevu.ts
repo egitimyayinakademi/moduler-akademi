@@ -8,7 +8,7 @@ import { aktorIslemiKur, type AktorIslemi, type AktorTx } from "../db/aktor";
 import type { Sql } from "../db/baglanti";
 import type { Depolar, DersBulKaydi, RandevuKaydi, RandevuOgrencisi, RandevuOzetKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 import { randevuBaglantisi } from "./baglanti";
 import { randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 

@@ -6,7 +6,8 @@ import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
 import { epostaKodGondericiOlustur } from "./oturum/eposta-saglayici";
 import { yerTutmaSupurucusuBaslat } from "./servis/yer-tutma-supurucu";
 import { iyzicoOlustur } from "./odeme/iyzico";
-import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
+import { kodGondericiOlustur } from "./oturum/kod-gonderici";
+import { gelistirmeOrtamiMi } from "./ortam";
 
 // Karar .env.local okunmadan verilir: dosya NODE_ENV'i belirleyemez (ortamda zaten varsa ezmez, yoksa bakılmaz).
 // Yalnız açık development/test: kök .env.local okunur. Diğer her değer (tanımsız dahil) üretim sayılır.

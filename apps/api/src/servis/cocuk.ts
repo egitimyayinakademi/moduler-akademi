@@ -4,7 +4,7 @@ import type { Sql } from "../db/baglanti";
 import type { Depolar } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { randevuBaglantisi } from "./baglanti";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 
 const LISTE_SINIRI = 200;
 

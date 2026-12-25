@@ -8,7 +8,7 @@ import type { Sql } from "../db/baglanti";
 import type { Depolar, OgretmenDersSatiri, OturumAyrintiKaydi } from "../depo";
 import type { IslemBaglami } from "./baglam";
 import { cozulenBaglanti } from "./ders-oturumu";
-import { kimlikCoz } from "./personel";
+import { kimlikCoz } from "./kimlik-coz";
 import { ayarSayisi, randevulariTelafiyeAl, telafiGunSayisi } from "./telafi";
 
 const IZIN = {

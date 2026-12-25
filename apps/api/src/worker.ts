@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { PgBoss } from "pg-boss";
 import { havuzOlustur } from "./db";
 import { pgDepolari } from "./depo";
-import { gelistirmeOrtamiMi } from "./oturum/kod-gonderici";
+import { gelistirmeOrtamiMi } from "./ortam";
 import { OtomatikIsServisi } from "./servis/otomatik-is";
 import { isleriKur } from "./zamanli/isler";
 import { iyzicoOlustur } from "./odeme/iyzico";

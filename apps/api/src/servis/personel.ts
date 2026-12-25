@@ -7,11 +7,11 @@ import { pgHataCevir } from "../db/pg-hata";
 import { epostaNormalizeEt, type Depolar, type PersonelKaydi } from "../depo";
 import { rastgeleBelirtec, sha256 } from "../oturum/belirtec";
 import type { IslemBaglami } from "./baglam";
+import { kimlikCoz } from "./kimlik-coz";
 
 export const DAVET_SURESI_SN = 7 * 24 * 3600;
 const YAZMA_IZNI = "personel.duzenle";
 const SUPER = "super_yonetici";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** İzin listesi: yanıtta yalnız bu alanlar. Parola bilgisi, son giriş, personel dışı rol çıkmaz. */
 function gorunum(k: PersonelKaydi): PersonelGorunumu {
@@ -24,12 +24,6 @@ function gorunum(k: PersonelKaydi): PersonelGorunumu {
     durum: k.durum,
     surum: k.surum,
   };
-}
-
-/** Biçimsiz kimlik sorguya gitmez, bilinmeyenle aynı 404. Küçük harfe iner: büyük harfli UUID "kendi hesabı" denetimini atlayamaz. */
-export function kimlikCoz(ham: string): string {
-  if (!UUID.test(ham)) throw new UygulamaHatasi("BULUNAMADI", {});
-  return ham.toLowerCase();
 }
 
 /**

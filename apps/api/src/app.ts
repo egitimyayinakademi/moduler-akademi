@@ -7,7 +7,8 @@ import { BellekIdempotencyDeposu, idempotencyKaydet, type IdempotencyDeposu } fr
 import { istekSiniriKaydet, VARSAYILAN_ISTEK_SINIRI } from "./istek-siniri";
 import { istemciSurumKaydet } from "./istemci-surum";
 import { csrfKaydet } from "./oturum/cerez";
-import { GELISTIRME_GONDERICI_HATASI, uretimOrtamiMi, type KodGonderici } from "./oturum/kod-gonderici";
+import { GELISTIRME_GONDERICI_HATASI, type KodGonderici } from "./oturum/kod-gonderici";
+import { uretimOrtamiMi } from "./ortam";
 import { oturumRotalariKaydet } from "./oturum/rotalar";
 import { yonetimRotalariKaydet } from "./rota";
 import { OturumServisi, VARSAYILAN_OTURUM_AYARLARI, type OturumAyarlari } from "./oturum/servis";
