@@ -1,6 +1,6 @@
 # 25: Güvenlik düzeltmeleri ve modüler yapı incelemesi (2026-12-25)
 
-Kapsam: `ekip/kararlar/23`. İki birleştirme: PR 27 (güvenlik, araçlar, CI) ve modül taşıması. Migrasyon yok. **Canlıda değil.**
+Kapsam: `ekip/kararlar/23`. İki birleştirme: PR 27 (güvenlik, araçlar, CI) ve modül taşıması. Migrasyon yok. 25 Ara 2026'da canlıya alındı (6844a52).
 
 İnceleme ayrı bir turda, aynı oturumda yapıldı; başka bir kişi ya da ikinci bir model bakmadı.
 
@@ -26,4 +26,4 @@ Kapsam: `ekip/kararlar/23`. İki birleştirme: PR 27 (güvenlik, araçlar, CI) v
 - API ve worker, üretim imajı üzerinde yeni kaynakla başlatıldı.
 
 ## Denenmedi
-Gerçek iyzico dönüşü, canlı sunucu, yeni kodla sıfırdan imaj derlemesi (bulut ortamının ağ vekili engelledi; bağımlılıklar PR 27'de derlenen imajla aynı).
+Gerçek iyzico dönüşü; canlıda oturum açılmış ekranlar ve ödeme onayındaki şifre adımı. İmaj, yeni kodla canlı sunucuda sıfırdan derlendi.
