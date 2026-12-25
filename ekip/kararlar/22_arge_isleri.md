@@ -1,6 +1,6 @@
 # Ar-Ge listesindeki işler (25 Ara 2026)
 
-Dayanak: Gemini ile yapılan Ar-Ge incelemesindeki 8 maddelik sıra. Kullanıcı sesle "yapılabilecek her şeyi yap, bitene kadar bana bir şey sorma" dedi. Aşağıdaki seçimler sorulmadan yapıldı, geri alınabilir. Migrasyon 0040. **Canlıda değil; canlıya alma ayrı onay ister.**
+Dayanak: Gemini ile yapılan Ar-Ge incelemesindeki 8 maddelik sıra. Kullanıcı sesle "yapılabilecek her şeyi yap, bitene kadar bana bir şey sorma" dedi. Aşağıdaki seçimler sorulmadan yapıldı, geri alınabilir. Migrasyon 0040. **25 Ara 2026 08:33'te kullanıcı onayıyla canlıya alındı (8908a85).**
 
 | İş | Karar |
 |---|---|
@@ -24,7 +24,7 @@ Dayanak: Gemini ile yapılan Ar-Ge incelemesindeki 8 maddelik sıra. Kullanıcı
 ## Para ve hak etkisi
 Satış, ödeme, iade ve hak yazan sunucu kodu değişmedi. Yeni izin yok.
 
-## Canlıya alma (ayrı onay ister)
+## Canlıya alma adımları
 1. Yedek → 0040 → grants.
 2. Sunucuda bir kez `node scripts/vapid-uret.mjs <ortam dosyası> mailto:<akademi adresi>` (var olan anahtara dokunmaz, gizliyi yazdırmaz). Yapılmazsa telefon bildirimi kapalı kalır, gerisi çalışır.
 3. api, worker ve web imajları.
