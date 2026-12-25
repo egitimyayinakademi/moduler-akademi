@@ -24,7 +24,7 @@ const sema: Sema<SatisGorunumu> = {
 const yol = (odemeId: string, ek: string) => `/odemeler/${encodeURIComponent(odemeId)}${ek}`;
 const anahtarli = (anahtar: string) => ({ "Idempotency-Key": anahtar });
 
-/** Sözleşme: apps/api/src/rota/paket.ts (`/satislar`, `/odemeler/:id/*`). Dört göz ve durum denetimi sunucuda da yapılır. */
+/** Sözleşme: apps/api/src/moduller/paket/paket-rota.ts (`/satislar`, `/odemeler/:id/*`). Dört göz ve durum denetimi sunucuda da yapılır. */
 export const finansApi = {
   /** Karara bağlanmamış ödemeler, en eski üstte (ekip/faz2/01 G12). */
   bekleyenler: async (signal: AbortSignal): Promise<SatisGorunumu[]> => {

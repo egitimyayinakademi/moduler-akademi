@@ -1,9 +1,9 @@
 // Yalniz guvenlik testleri: gercek buildApp + gercek depolar + izin/yeniden dogrulama isteyen test rotalari.
 // Uretim koduna dahil degildir; tests/guvenlik/yardimci.mjs tarafindan akademi_test_qa ile baslatilir.
+import { havuzOlustur } from "../../apps/api/src/cekirdek/db/index.ts";
 import { buildApp } from "../../apps/api/src/app.ts";
-import { havuzOlustur } from "../../apps/api/src/db/index.ts";
-import { pgDepolari } from "../../apps/api/src/depo/index.ts";
-import { GelistirmeKodGonderici, type KodGonderici } from "../../apps/api/src/oturum/kod-gonderici.ts";
+import { pgDepolari } from "../../apps/api/src/depolar.ts";
+import { GelistirmeKodGonderici, type KodGonderici } from "../../apps/api/src/moduller/kimlik/kod-gonderici.ts";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!url.includes("/akademi_test_qa")) throw new Error("qa-sunucu yalniz akademi_test_qa ile calisir");

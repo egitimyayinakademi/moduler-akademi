@@ -37,7 +37,7 @@ export async function dekontGonder(yol: string, dosya: File): Promise<void> {
   throw new ApiHata(g.kod, p);
 }
 
-/** Sözleşme: apps/api/src/rota/paket.ts (/odemelerim) ve iade.ts (/paketlerim, /iade-taleplerim). Tutar ve iade hesabı sunucudandır. */
+/** Sözleşme: apps/api/src/moduller/paket/paket-rota.ts (/odemelerim) ve iade.ts (/paketlerim, /iade-taleplerim). Tutar ve iade hesabı sunucudandır. */
 export const paketlerimApi = {
   paketler: async (s: AbortSignal) => dizi<OgrenciPaketGorunumu>(await apiGet("/paketlerim", s), "paketler"),
   odemeler: async (s: AbortSignal): Promise<{ odemeler: OgrenciOdemeGorunumu[]; banka: BankaBilgisi | null }> => {

@@ -14,7 +14,7 @@ const ayarMi = (v: unknown): v is FinansAyari => {
 /** Önbellek anahtarı: Ayarlar ve Finans ekranı aynı kaydı kullanır. */
 export const FINANS_AYAR_ANAHTARI = "finans-ayarlari";
 
-/** Sözleşme: apps/api/src/rota/paket.ts (/finans-ayarlari), karar 04/37 ve 04/38. */
+/** Sözleşme: apps/api/src/moduller/paket/paket-rota.ts (/finans-ayarlari), karar 04/37 ve 04/38. */
 export const finansAyarApi = {
   getir: async (s: AbortSignal): Promise<FinansAyarlari> => {
     const y = await apiGet<{ ayarlar?: unknown }>("/finans-ayarlari", s);

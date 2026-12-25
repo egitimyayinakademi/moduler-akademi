@@ -3,11 +3,14 @@ import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import { PgIdempotencyDeposu } from "../src/cekirdek/idempotency-depo";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, PgIdempotencyDeposu } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { pgDepolari } from "../src/depolar";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 /**

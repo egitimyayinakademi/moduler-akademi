@@ -1,7 +1,7 @@
 // Kuyruk (pg-boss) şemasını kurar/yükseltir ve uygulama rolüne yalnız gereken yetkiyi verir. Migrasyon rolüyle (DDL) çalışır:
 //   DATABASE_URL=<DATABASE_MIGRATE_URL> node scripts/kuyruk-kur.mjs
 // Neden ayrı: worker uygulama rolüyle bağlanır ve şema/tablo oluşturmaz (en az yetki). Kuyruklar ve bölümler burada açılır; worker yalnız iş okur/yazar.
-// Kuyruk adları apps/api/src/zamanli/isler.ts ile aynı olmalı (yeni kuyruk eklenince bu betik yeniden çalıştırılır).
+// Kuyruk adları apps/api/src/moduller/zamanli/isler.ts ile aynı olmalı (yeni kuyruk eklenince bu betik yeniden çalıştırılır).
 import { PgBoss } from 'pg-boss';
 import postgres from 'postgres';
 

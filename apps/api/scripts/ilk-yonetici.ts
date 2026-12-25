@@ -7,8 +7,8 @@
 // - Parola SESSİZ sorulur, ekrana, günlüğe ve sohbete çıkmaz; yalnız scrypt özeti saklanır.
 // - Hesap, rol ve denetim kaydı (sistem.ilk_super_olusturuldu) tek işlemde yazılır.
 // - İlk giriş, e-postaya giden kodla yapılır: hesabın e-postasına erişimin kanıtı budur.
-import { havuzOlustur } from "../src/db";
-import { IlkYoneticiHatasi, ilkYoneticiOlustur } from "../src/oturum/ilk-yonetici";
+import { havuzOlustur } from "../src/cekirdek/db";
+import { IlkYoneticiHatasi, ilkYoneticiOlustur } from "../src/moduller/kimlik/ilk-yonetici";
 
 function dur(ileti: string): never {
   console.error(`HATA: ${ileti}`);

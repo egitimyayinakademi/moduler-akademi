@@ -4,11 +4,13 @@ import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bugunTR, VELI_NUMARA_SINIRI } from "@akademi/shared";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 // Kabul ölçütü: G-24, G-25, G-26, karar 04/19, 04/28, 04/30, QA İ-6. P6-2, kod öncesi yazıldı.
 const KOK = resolve(import.meta.dirname, "../../..");

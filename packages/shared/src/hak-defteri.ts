@@ -8,7 +8,7 @@
  *      pozitif zorunlu : verildi, iade, telafi, aktarim_giris, acilis
  *      negatif zorunlu : kullanildi (daima -1 ders), aktarim_cikis, sure_sonu, para_iade (0024: para iadesine çevrilen ders; tutar ve ödeme zorunlu)
  *      serbest (+/-)   : fark, duzeltme
- *  - Depo katmanı (apps/api/src/depo) satırı bu işaretle yazar/okur: hakHarca -1 yazar,
+ *  - Depo katmanı (apps/api/src/moduller/paket/hak-defteri-depo.ts) satırı bu işaretle yazar/okur: hakHarca -1 yazar,
  *    `satirlar()` DB değerini aynen döner; bu paketin fonksiyonları o satırları dönüştürmeden alır.
  */
 export const HAK_SATIR_TURLERI = [

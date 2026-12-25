@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { FastifyBaseLogger } from "fastify";
+import { basliklariMaskele, GIZLI, guvenilirVekilCoz, kokenListesi, urlMaskele } from "../src/cekirdek/guvenlik";
+import { gelistirmeOrtamiMi, uretimOrtamiMi } from "../src/cekirdek/ortam";
 import { buildApp } from "../src/app";
-import { basliklariMaskele, GIZLI, guvenilirVekilCoz, kokenListesi, urlMaskele } from "../src/guvenlik";
-import {
-  cerezOku, GelistirmeKodGonderici, KodGonderimHatasi, kodGondericiOlustur, SmsKodGonderici, kodOzeti, kodUret, OTURUM_CEREZI, oturumCereziSil, oturumCereziYaz,
-  ozetlerEsit, parolaDogrula, parolaOzetle, rastgeleBelirtec, sha256, type KodGonderici,
-} from "../src/oturum";
-import { gelistirmeOrtamiMi, uretimOrtamiMi } from "../src/ortam";
-import type { Depolar } from "../src/depo";
+import type { Depolar } from "../src/depolar";
+import { kodOzeti, kodUret, ozetlerEsit, rastgeleBelirtec, sha256 } from "../src/moduller/kimlik/belirtec";
+import { cerezOku, OTURUM_CEREZI, oturumCereziSil, oturumCereziYaz } from "../src/moduller/kimlik/cerez";
+import { GelistirmeKodGonderici, type KodGonderici, kodGondericiOlustur, KodGonderimHatasi, SmsKodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import { parolaDogrula, parolaOzetle } from "../src/moduller/kimlik/parola";
 
 const UCUZ = { N: 2 ** 10, r: 8, p: 1 };
 

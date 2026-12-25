@@ -4,7 +4,7 @@ import { apiGet, istek } from "../../shared/api";
 export type { IceAktarimGecmisSatiri, IceAktarimIptalYaniti, IceAktarimUygulaYaniti, OnIzlemeYaniti };
 
 /**
- * Sözleşme: apps/api/src/rota/index.ts (`/ice-aktarim/*`). Dosya metni yalnız bellekte durur ve istek gövdesi olarak gider;
+ * Sözleşme: apps/api/src/rotalar.ts (`/ice-aktarim/*`). Dosya metni yalnız bellekte durur ve istek gövdesi olarak gider;
  * yanıtta hücre değeri yoktur (satır numarası + hata kodu). Aktarım ve geri alma hassas işlemdir: API yeniden doğrulama ister.
  */
 export const iceAktarApi = {

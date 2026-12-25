@@ -81,7 +81,7 @@ test('V1 veli filtresi (UZMAN VARSAYIMI, karar yok): izin anahtarina gore; bekle
 
 test('V2 veli filtresi (P6-2) YALNIZ GET /veliler servisine bagli: baska uc veli kaydini filtresiz donemez', () => {
   const kullanan = dosyalar(path.join(KOK, 'apps/api/src')).filter((f) => /\bveliKaydiniFiltrele\(/.test(readFileSync(f, 'utf8'))).map((f) => path.relative(path.join(KOK, 'apps/api/src'), f).replace(/\\/g, '/'));
-  assert.deepEqual(kullanan, ['servis/ogrenci.ts']);
+  assert.deepEqual(kullanan, ['moduller/ogrenci/ogrenci-servis.ts']);
 });
 
 test('K1 davet belirteci kaynak kurallari: # parcasi; sorgu parametresi yok; depolama ve konsol yok; replaceState var', () => {

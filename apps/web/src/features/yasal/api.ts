@@ -31,7 +31,7 @@ export function durumCoz(y: unknown): YasalMetinDurumu {
   };
 }
 
-/** Sözleşme: apps/api/src/rota/yasal-metin.ts, ekip/kararlar/17. */
+/** Sözleşme: apps/api/src/moduller/yasal/yasal-metin-rota.ts, ekip/kararlar/17. */
 export const yasalApi = {
   aydinlatma: async (s?: AbortSignal): Promise<AydinlatmaYaniti> => {
     const y = await apiGet<unknown>("/yasal-metinler/aydinlatma", s);

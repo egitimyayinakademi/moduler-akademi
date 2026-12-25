@@ -4,12 +4,14 @@ import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AYAR_ANAHTARLARI, AYAR_TANIMLARI, ICE_AKTARIM_BAYT_SINIRI, ICE_AKTARIM_HIZ_SINIRI } from "@akademi/shared";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import { PgIdempotencyDeposu } from "../src/cekirdek/idempotency-depo";
+import { IDEMPOTENCY_ANAHTARI_BICIM_HATASI, IDEMPOTENCY_ANAHTARI_HATASI, sifreAnahtariCoz } from "../src/cekirdek/idempotency-sifre";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, PgIdempotencyDeposu, type Depolar } from "../src/depo";
-import { IDEMPOTENCY_ANAHTARI_BICIM_HATASI, IDEMPOTENCY_ANAHTARI_HATASI, sifreAnahtariCoz } from "../src/depo/idempotency-sifre";
-import { parolaOzetle, type KodGonderici, type KodGonderimi } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { KodGonderici, KodGonderimi } from "../src/moduller/kimlik/kod-gonderici";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 const KOK = resolve(import.meta.dirname, "../../..");
 if (!process.env.DATABASE_TEST_URL || !process.env.DATABASE_MIGRATE_URL) {

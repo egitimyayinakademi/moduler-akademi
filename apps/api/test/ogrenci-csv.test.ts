@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ICE_AKTARIM_SATIR_SINIRI, ICE_AKTARIM_SUTUN_SINIRI, UygulamaHatasi } from "@akademi/shared";
-import { csvAyristir, denetimOzeti, dogumTarihiCoz, imlecCoz, imlecUret, ogrenciCsvDogrula } from "../src/servis";
+import { denetimOzeti, imlecCoz, imlecUret } from "../src/moduller/denetim/denetim-servis";
+import { csvAyristir, dogumTarihiCoz, ogrenciCsvDogrula } from "../src/moduller/ogrenci/ogrenci-csv";
 
 const BUGUN = "2026-11-06";
 const BASLIK = "ad,soyad,dogum_tarihi,veli_telefon,veli_eposta";

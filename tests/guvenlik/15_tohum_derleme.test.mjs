@@ -53,7 +53,7 @@ test('apps/api/src: hak defterine `verildi` turu uretilmez (yalniz odeme webhook
   const src = path.join(KOK, 'apps', 'api', 'src');
   const bulgu = [];
   // 0033: ders kaydi izninin karari da 'verildi' adini tasir (kimlik.metin_onayi). Bu iki dosya hak defterine dokunmaz; dokunursa asagida bulgu olur.
-  const IZIN_DOSYALARI = ['depo/pg-yasal.ts', 'servis/yasal-metin.ts'];
+  const IZIN_DOSYALARI = ['moduller/yasal/yasal-depo.ts', 'moduller/yasal/yasal-metin-servis.ts'];
   for (const f of IZIN_DOSYALARI) if (/hak_defteri|hakDefteri/.test(readFileSync(path.join(src, f), 'utf8'))) bulgu.push(f);
   for (const d of dosyalar(src, ['.ts'])) {
     if (IZIN_DOSYALARI.includes(goreli(d, src))) continue;

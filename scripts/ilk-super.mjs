@@ -10,7 +10,7 @@
 // Davet suresi 7 gun; sure dolarsa Super yoksa betik yeniden calistirilabilir (eski bekleyen hesap kullanilir, yeni davet uretilir).
 
 import postgres from 'postgres';
-import { rastgeleBelirtec, sha256 } from '../apps/api/src/oturum/belirtec.ts';
+import { rastgeleBelirtec, sha256 } from '../apps/api/src/moduller/kimlik/belirtec.ts';
 
 const DAVET_SURESI_SN = 7 * 24 * 3600;
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

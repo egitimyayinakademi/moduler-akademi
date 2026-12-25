@@ -81,7 +81,7 @@ Sırlar depoya yazılmaz, sunucuda `/opt/akademi/.env.production` içinde tutulu
 
 ## Bilinen engeller
 
-- **API'nin açılması için giriş kodu kanalı gerekir.** Pilot kanalı e-posta (karar 46): kod yazıldı (`apps/api/src/oturum/eposta-saglayici.ts`), ama gerçek bir SMTP hesabı ve `SMTP_URL` + `EPOSTA_GONDEREN` olmadan `akademi-api` üretim kipinde başlamaz (aşağıda "E-posta kodu"). SMS adaptörü yok (karar 04/14); e-posta da SMS de yoksa API açılmaz.
+- **API'nin açılması için giriş kodu kanalı gerekir.** Pilot kanalı e-posta (karar 46): kod yazıldı (`apps/api/src/moduller/kimlik/eposta-saglayici.ts`), ama gerçek bir SMTP hesabı ve `SMTP_URL` + `EPOSTA_GONDEREN` olmadan `akademi-api` üretim kipinde başlamaz (aşağıda "E-posta kodu"). SMS adaptörü yok (karar 04/14); e-posta da SMS de yoksa API açılmaz.
 - **`scripts/migrate.mjs` gerçek PostgreSQL'de sınandı mı?** Dosya başlığına göre bazı bölümleri gerçek PostgreSQL'de sınanmamıştı; 0015'e kadar migrasyon QA turunda `akademi_dev`, `akademi_test`, `akademi_test_qa` üzerinde koşuldu. PostgreSQL 18 kapsayıcısında ilk koşuda doğrulanır.
 - **`btree_gist`:** 0012 `CREATE EXTENSION btree_gist` çalıştırır. Güvenilir uzantıdır, `akademi_migrate` (veritabanı sahibi, süper değil) ile kurulur; resmî imajda `pg_available_extensions` ile denetlenir.
 
@@ -101,7 +101,7 @@ Sonra API yeni ayarla yeniden oluşturulur: `docker compose -f deploy/docker/com
 
 ## İlk Süper yönetici (QA B-53)
 
-Üretimde ilk Süper yönetici hesabı, personel eklemek zaten bir Süper istediği için başka yoldan açılamaz. Bunun için tek kullanımlık, denetimli, etkileşimli bir açılış betiği var: `apps/api/scripts/ilk-yonetici.ts` (çekirdek: `apps/api/src/oturum/ilk-yonetici.ts`).
+Üretimde ilk Süper yönetici hesabı, personel eklemek zaten bir Süper istediği için başka yoldan açılamaz. Bunun için tek kullanımlık, denetimli, etkileşimli bir açılış betiği var: `apps/api/scripts/ilk-yonetici.ts` (çekirdek: `apps/api/src/moduller/kimlik/ilk-yonetici.ts`).
 
 Sunucuda, **kendi terminalinizde** (`-it` şart; boru ya da yönlendirme kabul edilmez):
 

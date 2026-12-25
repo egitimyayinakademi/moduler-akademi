@@ -15,7 +15,7 @@ export function bankaCoz(v: unknown): BankaBilgisi | null {
   return b && metin(b.hesapSahibi) && metin(b.bankaAdi) && metin(b.iban) && ibanGecerliMi(b.iban) ? { hesapSahibi: b.hesapSahibi, bankaAdi: b.bankaAdi, iban: b.iban } : null;
 }
 
-/** Sözleşme: apps/api/src/rota (/finans-ayarlari/banka), kararlar/16. */
+/** Sözleşme: apps/api/src/moduller/paket/paket-rota.ts (/finans-ayarlari/banka), kararlar/16. */
 export const bankaApi = {
   getir: async (s: AbortSignal): Promise<BankaKaydi> => {
     const y = await apiGet<{ banka?: unknown; surum?: unknown }>("/finans-ayarlari/banka", s);

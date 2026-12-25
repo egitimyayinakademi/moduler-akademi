@@ -15,7 +15,7 @@ const hata = (): never => { throw new ApiHata("BILINMEYEN"); };
 /** Döküm eski sunucudan gelmeyebilir: o zaman yalnız toplam görünür. */
 const haklarCoz = (y: unknown): HakKirilimi[] => (y === undefined ? [] : dizi(y).map((h) => ({ bransAd: metin(h.bransAd) ? h.bransAd : null, dersTuru: h.dersTuru === "grup" ? "grup" : h.dersTuru === "bireysel" ? "bireysel" : hata(), adet: sayi(h.adet) ? h.adet : hata(), bitisAt: metin(h.bitisAt) ? h.bitisAt : hata() })));
 
-/** Biçim dışı yanıt hata sayılır (yanlış çocuğun ya da yanlış tutarın gösterilmesinden iyidir). Sözleşme: apps/api/src/rota/cocuk.ts. */
+/** Biçim dışı yanıt hata sayılır (yanlış çocuğun ya da yanlış tutarın gösterilmesinden iyidir). Sözleşme: apps/api/src/moduller/veli/cocuk-rota.ts. */
 export function cocuklarCoz(y: unknown): CocukListesi {
   return { cocuklar: dizi(nesne(y).cocuklar).map((c) => ({ id: metin(c.id) ? c.id : hata(), ad: metin(c.ad) ? c.ad : hata(), randevuAlabilir: c.randevuAlabilir === true, odemeYapabilir: c.odemeYapabilir === true, kalanHak: sayi(c.kalanHak) ? c.kalanHak : hata(), hakBitisAt: metin(c.hakBitisAt) ? c.hakBitisAt : null, bitenHak: sayi(c.bitenHak) ? c.bitenHak : hata(), haklar: haklarCoz(c.haklar) })) };
 }

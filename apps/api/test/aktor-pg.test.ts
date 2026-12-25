@@ -2,8 +2,8 @@ import { resolve } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { UygulamaHatasi } from "@akademi/shared";
-import { aktorIslemiKur, havuzOlustur, type AktorIslemi, type Sql } from "../src/db";
-import { gunlukHatasi, pgHataCevir } from "../src/db/pg-hata";
+import { type AktorIslemi, aktorIslemiKur, havuzOlustur, type Sql } from "../src/cekirdek/db";
+import { gunlukHatasi, pgHataCevir } from "../src/cekirdek/db/pg-hata";
 
 const KOK = resolve(import.meta.dirname, "../../..");
 if (!process.env.DATABASE_TEST_URL || !process.env.DATABASE_MIGRATE_URL) {

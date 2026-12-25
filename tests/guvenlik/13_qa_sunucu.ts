@@ -1,9 +1,10 @@
 // Yalniz 13_* testleri: gercek buildApp + gercek depolar + gercek PG idempotency. Rota tablosu /qa13/rotalar ile disari verilir (rota -> izin, onay).
 // Uretim koduna dahil degildir; yalniz akademi_test_qa ile acilir.
+import { havuzOlustur } from "../../apps/api/src/cekirdek/db/index.ts";
+import { PgIdempotencyDeposu } from "../../apps/api/src/cekirdek/idempotency-depo.ts";
 import { buildApp } from "../../apps/api/src/app.ts";
-import { havuzOlustur } from "../../apps/api/src/db/index.ts";
-import { pgDepolari, PgIdempotencyDeposu } from "../../apps/api/src/depo/index.ts";
-import { GelistirmeKodGonderici } from "../../apps/api/src/oturum/kod-gonderici.ts";
+import { pgDepolari } from "../../apps/api/src/depolar.ts";
+import { GelistirmeKodGonderici } from "../../apps/api/src/moduller/kimlik/kod-gonderici.ts";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!url.includes("/akademi_test_qa")) throw new Error("13_qa_sunucu yalniz akademi_test_qa ile calisir");

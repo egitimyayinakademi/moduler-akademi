@@ -2,13 +2,13 @@ import { randomInt, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari } from "../src/depo";
-import {
-  IlkYoneticiHatasi, ilkYoneticiOlustur, parolaOzetle, VARSAYILAN_OTURUM_AYARLARI,
-  type IlkYoneticiGirdisi, type KodGonderici, type KodGonderimi, type OturumAyarlari,
-} from "../src/oturum";
+import { pgDepolari } from "../src/depolar";
+import { type IlkYoneticiGirdisi, IlkYoneticiHatasi, ilkYoneticiOlustur } from "../src/moduller/kimlik/ilk-yonetici";
+import type { KodGonderici, KodGonderimi } from "../src/moduller/kimlik/kod-gonderici";
+import { type OturumAyarlari, VARSAYILAN_OTURUM_AYARLARI } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 const KOK = resolve(import.meta.dirname, "../../..");
 if (!process.env.DATABASE_TEST_URL || !process.env.DATABASE_MIGRATE_URL) {

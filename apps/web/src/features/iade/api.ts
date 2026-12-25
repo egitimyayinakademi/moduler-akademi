@@ -43,7 +43,7 @@ const iy = (id: string, ek: string) => `/iadeler/${encodeURIComponent(id)}${ek}`
 const dy = (id: string, ek: string) => `/hak-duzeltmeleri/${encodeURIComponent(id)}${ek}`;
 
 /**
- * Sözleşme: apps/api/src/rota/iade.ts, ekip/faz2/03_iade_duzeltme.md. Tutar istemciden gönderilmez; hesap sunucuda yapılır ve onay/tamamlamada yeniden hesaplanır.
+ * Sözleşme: apps/api/src/moduller/paket/iade-rota.ts, ekip/faz2/03_iade_duzeltme.md. Tutar istemciden gönderilmez; hesap sunucuda yapılır ve onay/tamamlamada yeniden hesaplanır.
  * İki kişi kuralı, durum ve bakiye denetimi API ve veritabanındadır; buradaki engeller yalnız kolaylıktır.
  */
 export const iadeApi = {

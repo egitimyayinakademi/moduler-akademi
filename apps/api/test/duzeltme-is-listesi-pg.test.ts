@@ -3,12 +3,14 @@ import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { aktorIslemiKur } from "../src/cekirdek/db/aktor";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { aktorIslemiKur } from "../src/db/aktor";
-import { pgDepolari, type Depolar } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Kabul ölçütü: G-21, G-22, G-11 önizleme + etkilenenler, G-07 randevulu değişiklik + plan itirazı (karar 15). Gerçek PostgreSQL (akademi_test, uygulama rolü).

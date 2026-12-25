@@ -15,7 +15,7 @@ const sema: Sema<DuyuruGorunumu> = {
   },
 };
 
-/** Sözleşme: apps/api/src/rota/duyuru.ts (0036, kararlar/18). Yalnız uygulama içi bildirim gider. */
+/** Sözleşme: apps/api/src/moduller/duyuru/duyuru-rota.ts (0036, kararlar/18). Yalnız uygulama içi bildirim gider. */
 export const duyuruApi = {
   liste: async (s: AbortSignal) => listeCoz<DuyuruGorunumu>(sema, await apiGet("/duyurular", s), "duyurular"),
   aliciSayisi: async (g: { hedef: DuyuruHedefi; kursId: string | null }): Promise<number> => {

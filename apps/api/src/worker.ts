@@ -1,14 +1,11 @@
 import { resolve } from "node:path";
 import { PgBoss } from "pg-boss";
-import { havuzOlustur } from "./db";
-import { pgDepolari } from "./depo";
-import { gelistirmeOrtamiMi } from "./ortam";
-import { OtomatikIsServisi } from "./servis/otomatik-is";
-import { isleriKur } from "./zamanli/isler";
-import { iyzicoOlustur } from "./odeme/iyzico";
-import { epostaKanali, pushKimligi } from "./iletim/ayar";
-import { IletimServisi } from "./iletim/servis";
-import { KartOdemeServisi } from "./servis/kart-odeme";
+import { havuzOlustur } from "./cekirdek/db";
+import { gelistirmeOrtamiMi } from "./cekirdek/ortam";
+import { pgDepolari } from "./depolar";
+import { epostaKanali, IletimServisi, pushKimligi } from "./moduller/bildirim";
+import { iyzicoOlustur, KartOdemeServisi } from "./moduller/paket";
+import { isleriKur, OtomatikIsServisi } from "./moduller/zamanli";
 
 /**
  * Worker süreci (CLAUDE.md: ayrı Node API + worker + pg-boss). API ile aynı kod tabanı, ayrı süreç: `pnpm worker`.
