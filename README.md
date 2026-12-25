@@ -38,7 +38,7 @@ Migrasyon çalıştırırken migrasyon rolünün bağlantısını kullanın (Pow
 ## Klasör haritası
 ```
 apps/web          Vite + React + TypeScript arayüz (web, PWA, Capacitor ile aynı kod)
-apps/api          Node API (Fastify veya Hono) ve ileride worker
+apps/api          Node API (Fastify) ve worker; `src/cekirdek` + `src/moduller/<ad>` (kurallar: ekip/kararlar/23)
 packages/shared   Ortak Zod şemaları ve tipler
 db/migrations     Düz SQL migrasyonlar: NNNN_ad.up.sql / NNNN_ad.down.sql (başta veri etkisi notu)
 db/test           Migrasyon testleri (PGlite, node --test)
