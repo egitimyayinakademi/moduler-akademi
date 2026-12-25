@@ -165,7 +165,6 @@ export function haftaBasi(g: string): string {
   const n = gunSayisi(g);
   return gunYaz(n - ((n + 3) % 7)); // 1970-01-01 Perşembe: (n+3)%7 = pazartesiden bu yana gün
 }
-export const takvimGunSayisi = (bas: string, bit: string): number => gunSayisi(bit) - gunSayisi(bas);
 
 export const oturumGorunumuSemasi = z.object({
   id: z.string(),

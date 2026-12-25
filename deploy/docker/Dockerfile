@@ -11,10 +11,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile
 
 # --- Web: derleme + Caddy ile sunum ---
 FROM bagimlilik AS web-derleme
+RUN pnpm install --frozen-lockfile --filter "@akademi/web..."
 COPY packages/shared packages/shared
 COPY apps/web apps/web
 RUN pnpm --filter @akademi/web build
@@ -25,7 +25,9 @@ COPY --from=web-derleme /uygulama/apps/web/dist /srv
 EXPOSE 80
 
 # --- API: tsx ile çalışır (derleme adımı yok); migrasyon aracı aynı imajda ---
+# Yalnız çalışma zamanı bağımlılıkları: test ve derleme araçları (vitest, vite, typescript) sunucuya gitmez. Kök paket migrate/kuyruk betikleri içindir.
 FROM bagimlilik AS api
+RUN pnpm install --frozen-lockfile --prod --filter akademi --filter "@akademi/api..."
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 COPY scripts/migrate.mjs scripts/kuyruk-kur.mjs scripts/

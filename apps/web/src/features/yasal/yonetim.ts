@@ -66,4 +66,3 @@ export function useYasalMetinler() {
     },
   };
 }
-export type YasalMetinler = ReturnType<typeof useYasalMetinler>;

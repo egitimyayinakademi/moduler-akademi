@@ -5,10 +5,10 @@ import { gunlukHatasi } from "../db/pg-hata";
 import type { Depolar } from "../depo";
 import { randevulariTelafiyeAl, ayarSayisi, telafiGunSayisi } from "./telafi";
 
-/** Bir turda en çok bu kadar ders iptal edilir: yanlış ayar/veri felaketi bir turda tüm takvimi silmesin (kalanı sonraki tur alır). */
 /** Fastify günlüğü de worker günlüğü de bu şekle uyar. */
 export interface IsGunlugu { error(o: object, m: string): void; info(o: object, m: string): void }
 
+/** Bir turda en çok bu kadar ders iptal edilir: yanlış ayar/veri felaketi bir turda tüm takvimi silmesin (kalanı sonraki tur alır). */
 export const MIN_IPTAL_TUR_SINIRI = 50;
 const SISTEM = { aktorId: SISTEM_AKTOR_ID };
 

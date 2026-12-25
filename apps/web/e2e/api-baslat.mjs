@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const KOK = resolve(import.meta.dirname, "..", "..", "..");
-const API_PORT = "3101";
-const WEB_KOKU = "http://127.0.0.1:5275";
+const API_PORT = process.env.E2E_API_PORT ?? "3101"; // ortam.ts ile aynı
+const WEB_KOKU = `http://127.0.0.1:${process.env.E2E_WEB_PORT ?? 5275}`;
 
 const ham = readFileSync(join(KOK, ".env.local"), "utf8");
 const adres = process.env.DATABASE_TEST_URL ?? /^DATABASE_TEST_URL=(.+)$/m.exec(ham)?.[1]?.trim();

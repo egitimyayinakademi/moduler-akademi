@@ -8,7 +8,7 @@
 | Araç | Sürüm | Not |
 |---|---|---|
 | Node.js | 24 veya üstü | `node -v` |
-| pnpm | 12.6.0 | `package.json` içindeki `packageManager` ile sabit; `corepack enable` veya `npm i -g pnpm@12.6.0` |
+| pnpm | 12.30.1 | `package.json` içindeki `packageManager` ile sabit; `corepack enable` veya `npm i -g pnpm@12.30.1` |
 | git | güncel | |
 | PostgreSQL | **ileride** (17 veya 18, tek ana sürüm) | Henüz kurulu değil. Kurulum: [ekip/raporlar/03_windows_postgres_kurulum.md](ekip/raporlar/03_windows_postgres_kurulum.md). Docker kullanılmıyor. |
 
@@ -46,7 +46,7 @@ scripts           migrate.mjs ve yardımcı betikler
 tasarim           Prototipler (güncel: prototip-v3)
 ekip              Raporlar, tartışmalar, kararlar (bkz. aşağısı)
 arsiv             Yedek; silme/yeniden adlandırma yok
-.github/workflows CI (PR: kurulum, tip, test, gitleaks). Dağıtım adımı yok.
+.github/workflows CI (PR: tip, birim, API, güvenlik, sır taraması; birleşince ayrıca uçtan uca). Dağıtım adımı yok.
 ```
 
 ## Veritabanı kuralları (özet)

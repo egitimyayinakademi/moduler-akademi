@@ -124,7 +124,7 @@ test('BULGU: tarayici koken bilgisiyle gelen istek "mobil" diyerek JS ile okunur
   assert.equal(typeof r.veri?.belirtec, 'undefined', 'web kokeninden belirtec donmemeli');
 });
 
-test('cerez bayraklari (gelistirme): HttpOnly, SameSite=Lax, Path=/, Max-Age 14 gun, Domain yok', async () => {
+test('cerez bayraklari (gelistirme): HttpOnly, SameSite=Lax, Path=/, Max-Age 14 gun (ogrenci), Domain yok', async () => {
   const u = await k.kullaniciEkle();
   const s = await k.girisYap(u);
   const c = s.yanit.cerezler[0];

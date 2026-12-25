@@ -25,9 +25,16 @@
 	}
 }
 
+# Tarayıcı ilkesi: yalnız kendi kökenimiz, satır içi betik ve stil yok (React stil özniteliğini CSSOM ile yazar; tema betiği dış dosya).
+# Yalnız statik yanıtlarda: API kendi daha dar ilkesini yazar (apps/api/src/guvenlik.ts), üstüne yazılmaz.
+(ilke) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}
+
 # Statik yanıtlar sıkıştırılır; API yanıtı sıkıştırılmaz (kişisel veri).
 (statik) {
 	import guvenlik
+	import ilke
 	encode zstd gzip
 }
 

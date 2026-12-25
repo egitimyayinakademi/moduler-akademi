@@ -24,7 +24,6 @@ export function Hatalar() {
     <>
       {k.baglantiYok && <Bildirim ton="hata">{BAGLANTI_YOK}</Bildirim>}
       {k.yazmaHatasi && <Bildirim ton="hata">{k.yazmaHatasi}</Bildirim>}
-      {k.sonuc && <Bildirim ton={k.sonuc.tamam ? "ok" : "hata"} kapat={k.sonucuKapat}>{k.sonuc.mesaj}</Bildirim>}
       {k.hassas.sonuc && !k.hassas.sonuc.tamam && <Bildirim ton="hata">{k.hassas.sonuc.mesaj}</Bildirim>}
       {k.hassas.sonuc?.tamam && <Bildirim ton="ok" kapat={() => k.hassas.setSonuc(null)}>{k.hassas.sonuc.mesaj}</Bildirim>}
     </>
@@ -87,7 +86,7 @@ export function Eylemler({ s, tam }: { s: SatisGorunumu; tam?: boolean }) {
     <div className="f-eylem">
       {engel && <p className="f-uyari" role="status">{engel}</p>}
       <div className={tam ? "f-dugmeler f-dugmeler-tam" : "f-dugmeler"}>
-        <Dugme tam={!!tam} disabled={kapali || !!engel} mesgul={k.mesgul} mesgulMetni="Onaylanıyor…" onClick={() => void k.onayla(s)}>Onayla</Dugme>
+        <Dugme tam={!!tam} disabled={kapali || !!engel} onClick={() => k.onayla(s)}>Onayla…</Dugme>
         {(["eksik_bilgi", "tutar_uyusmazligi"] as const).map((d) => (
           <Dugme key={d} tur="ikincil" tam={!!tam} disabled={kapali} onClick={() => incele(d)}>{INCELEME_METNI[d].dugme}</Dugme>
         ))}

@@ -7,7 +7,7 @@ import { islemBaglami, PaketServisi } from "../servis";
 /**
  * Faz 2 dilim 1 (G1-G5). Rota (izin + HTTP) -> servis -> depo. Sözleşme: ekip/faz2/01_gereksinim_tasarim.md.
  * Satış, onay ve ret `idempotent`: aynı anahtarla tekrar aynı yanıtı döner (P1). Hak yazma yalnız DB işlevindedir.
- * İndirimli satışta ve redde yeniden doğrulama servis içinde istenir (indirimsiz satışta istenmez): rota yapılandırması isteğe göre değişemez.
+ * Onayda rota, indirimli satışta ve redde yeniden doğrulama servis içinde istenir (indirimsiz satışta istenmez): rota yapılandırması isteğe göre değişemez.
  */
 export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Depolar): void {
   const paket = new PaketServisi(sql, depolar);
@@ -19,6 +19,8 @@ export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
   const yaz = { config: { izin: "paket.duzenle" } };
   const satisYaz = { config: { izin: "paket.duzenle", idempotent: true } };
   const finansOku = { config: { izin: "finans.goruntule" } };
+  // Onay hak yazar ve parayı kesinleştirir: ret gibi yeniden doğrulama ister (kararlar/23).
+  const odemeOnay = { config: { izin: "finans.duzenle", idempotent: true, yenidenDogrulama: true } };
   const odemeYaz = { config: { izin: "finans.duzenle", idempotent: true } };
 
   app.get("/paketler", oku, async (istek) => ({ paketler: await paket.tanimlar(istek.query, islemBaglami(istek)) }));
@@ -30,7 +32,7 @@ export function paketRotalariKaydet(app: FastifyInstance, sql: Sql, depolar: Dep
 
   app.get("/satislar", finansOku, async (istek) => ({ satislar: await paket.satislar(istek.query, islemBaglami(istek)) }));
   app.post("/satislar", satisYaz, async (istek, cevap) => cevap.status(201).send({ satis: await paket.satisEkle(istek.body, islemBaglami(istek)) }));
-  app.post<{ Params: { id: string } }>("/odemeler/:id/onayla", odemeYaz, async (istek) => ({
+  app.post<{ Params: { id: string } }>("/odemeler/:id/onayla", odemeOnay, async (istek) => ({
     satis: await paket.odemeOnayla(istek.params.id, istek.body, islemBaglami(istek)),
   }));
   app.post<{ Params: { id: string } }>("/odemeler/:id/reddet", odemeYaz, async (istek) => ({

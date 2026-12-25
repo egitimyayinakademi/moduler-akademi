@@ -40,6 +40,8 @@ export function govdeSifrele(govde: Buffer, a: PushAnahtarlari, sabit?: { tuz: B
 
 export interface VapidKimligi { acik: string; ozel: KeyObject; iletisim: string }
 
+const TUTMUYOR = "VAPID açık ve gizli anahtarı birbirini tutmuyor";
+
 /** Anahtarları doğrular. Hata iletisinde anahtar yer almaz. */
 export function vapidKimligi(acik: string, gizli: string, iletisim: string): VapidKimligi {
   const a = Buffer.from(acik, "base64url");
@@ -47,11 +49,13 @@ export function vapidKimligi(acik: string, gizli: string, iletisim: string): Vap
   if (a.length !== 65 || a[0] !== 4 || d.length !== 32) throw new Error("VAPID anahtarları geçersiz");
   if (!/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/.test(iletisim)) throw new Error("VAPID_ILETISIM mailto: ya da https: olmalı");
   const jwk = { kty: "EC", crv: "P-256", x: b64(a.subarray(1, 33)), y: b64(a.subarray(33)), d: b64(d) };
-  const ozel = createPrivateKey({ key: jwk, format: "jwk" });
+  let ozel: KeyObject;
+  // Node'un yeni sürümleri tutmayan çifti burada kendi hatasıyla reddeder; ileti tek olsun.
+  try { ozel = createPrivateKey({ key: jwk, format: "jwk" }); } catch { throw new Error(TUTMUYOR); }
   const turetilen = createPublicKey(ozel).export({ format: "jwk" });
   const e = createECDH("prime256v1");
   e.setPrivateKey(d);
-  if (turetilen.x !== jwk.x || !e.getPublicKey().equals(a)) throw new Error("VAPID açık ve gizli anahtarı birbirini tutmuyor");
+  if (turetilen.x !== jwk.x || !e.getPublicKey().equals(a)) throw new Error(TUTMUYOR);
   return { acik, ozel, iletisim };
 }
 

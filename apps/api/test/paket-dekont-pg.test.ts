@@ -319,6 +319,29 @@ describe.skipIf(!SAHIP_URL)("dekont yükleme/indirme, finans incelemesi (gerçek
     });
   });
 
+  it("adet sınırı: 10 farklı dosyadan sonrası reddedilir (paralelde de), aynı dosyanın tekrarı kabul; fazla dosya diskte kalmaz", async () => {
+    const { satis } = await satisAc();
+    const ilk = pdf("ilk");
+    expect((await yukle(satis.odeme.id, r.finans!, ilk)).statusCode).toBe(201);
+    for (let i = 0; i < 7; i++) expect((await yukle(satis.odeme.id, r.finans!, pdf())).statusCode).toBe(201);
+    const once = readdirSync(dizin).length;
+    const son = await Promise.all(Array.from({ length: 5 }, () => yukle(satis.odeme.id, r.finans!, pdf())));
+    expect(son.filter((c) => c.statusCode === 201)).toHaveLength(2);
+    for (const c of son.filter((x) => x.statusCode !== 201)) expect([c.statusCode, c.json().parametreler.kural]).toEqual([400, "DEKONT_COK_FAZLA"]);
+    expect(await dekontSayisi(satis.odeme.id)).toBe(10);
+    expect(readdirSync(dizin).length).toBe(once + 2);
+    expect((await yukle(satis.odeme.id, r.finans!, ilk)).statusCode).toBe(201);
+  });
+
+  it("onay şifre onayı ister: yoksa 403, ödeme ve hak değişmez; sonra onaylanır (kararlar/23)", async () => {
+    const { satis } = await satisAc();
+    await yukle(satis.odeme.id, r.finans!, pdf());
+    const c = await cagir("POST", `/odemeler/${satis.odeme.id}/onayla`, r.finans!, {}, { reauth: false });
+    expect([c.statusCode, c.json().kod]).toEqual([403, "YENIDEN_DOGRULAMA_GEREKLI"]);
+    expect((await odemeDurum(satis.odeme.id)).durum).toBe("kontrol");
+    expect((await cagir("POST", `/odemeler/${satis.odeme.id}/onayla`, r.finans!, {}, { reauth: true })).statusCode).toBe(200);
+  });
+
   describe("finans incelemesi (eksik bilgi, tutar uyuşmazlığı, yanlış hesap)", () => {
     it("inceleme: Finans/Yönetici/Süper; Planlama, Destek 403; gerekçe zorunlu; ara durumda onaylanabilir ve reddedilebilir", async () => {
       const { satis } = await satisAc();

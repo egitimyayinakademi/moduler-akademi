@@ -28,6 +28,13 @@ function calistir(ek = {}) {
 }
 
 before(async () => {
+  // On kosul baska dosyalara birakilmaz: aktif Super yoksa (bos veritabani, parcali kosum) bir tane eklenir.
+  await sql.begin(async (tx) => {
+    const [var_] = await tx`SELECT 1 FROM kimlik.kullanici_rol WHERE rol_kod = 'super_yonetici' AND bitis_at IS NULL LIMIT 1`;
+    if (var_) return;
+    const [k] = await tx`INSERT INTO kimlik.kullanici (eposta, telefon, ad, soyad, durum) VALUES (${`onkosul-${eposta}`}, ${`+905${String(Date.now() + 1).slice(-9)}`}, 'On', 'Kosul', 'aktif') RETURNING id`;
+    await tx`INSERT INTO kimlik.kullanici_rol (kullanici_id, rol_kod) VALUES (${k.id}, 'super_yonetici')`;
+  });
   kapatilanlar = (await sql`SELECT kullanici_id, rol_kod FROM kimlik.kullanici_rol WHERE rol_kod = 'super_yonetici' AND bitis_at IS NULL`).map((x) => [x.kullanici_id, x.rol_kod]);
 });
 after(async () => {

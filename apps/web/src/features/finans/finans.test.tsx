@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onbellekTemizle } from "../../shared/sorgu";
-import { sahteKullanici, sar } from "../../test/yardimci";
+import { sahteKullanici, sahteOturumApi, sar } from "../../test/yardimci";
 import type { SatisGorunumu } from "./api";
 import { FinansSaglayici } from "./hooks";
 import { FinansMobil } from "./mobile/FinansMobil";
@@ -24,7 +24,7 @@ const LISTE = [
   satis("eski", { olusmaAt: "2026-11-25T12:00:00Z" }),
 ];
 
-function sahteSunucu(liste: SatisGorunumu[] = LISTE, dortGoz = 1) {
+function sahteSunucu(liste: SatisGorunumu[] = LISTE, dortGoz = 1, sifreVar: () => boolean = () => true) {
   const yazmalar: Array<{ yol: string; g: Record<string, unknown>; basliklar: Record<string, string> }> = [];
   vi.stubGlobal("fetch", vi.fn(async (yol: string, s: RequestInit = {}) => {
     if ((s.method ?? "GET") === "GET") {
@@ -34,6 +34,7 @@ function sahteSunucu(liste: SatisGorunumu[] = LISTE, dortGoz = 1) {
       return yanit(404, { kod: "BULUNAMADI", parametreler: {} });
     }
     yazmalar.push({ yol, g: JSON.parse(String(s.body)) as Record<string, unknown>, basliklar: (s.headers ?? {}) as Record<string, string> });
+    if (yol.endsWith("/onayla") && !sifreVar()) return yanit(403, { kod: "YENIDEN_DOGRULAMA_GEREKLI", parametreler: {} });
     return yanit(200, { satis: liste[0] });
   }));
   return { yazmalar };
@@ -78,16 +79,35 @@ describe("Finans > Bekleyenler (web)", () => {
     const { yazmalar } = sahteSunucu();
     const u = userEvent.setup();
     ac(FinansWeb);
-    await u.click(await screen.findByRole("button", { name: "Onayla" }));
+    await u.click(await screen.findByRole("button", { name: "Onayla…" }));
+    expect(yazmalar).toHaveLength(0);
+    expect(screen.queryByLabelText(/Gerekçe/)).toBeNull();
+    await u.click(await screen.findByRole("button", { name: "Ödemeyi onayla" }));
     await waitFor(() => expect(yazmalar).toHaveLength(1));
     expect(yazmalar[0]!.yol).toBe("/odemeler/o-eski/onayla");
     expect(JSON.stringify(yazmalar[0]!.basliklar)).toContain("Idempotency-Key");
+    expect(await screen.findByText(/Ad eski · .* onaylandı\. Ödeme başarılı sayılır/)).toBeTruthy();
+  });
+
+  it("şifre süresi geçmişse onay şifre ister, şifreden sonra aynı ödeme onaylanır", async () => {
+    let verildi = false;
+    const { yazmalar } = sahteSunucu(LISTE, 1, () => verildi);
+    const yenidenDogrula = vi.fn(async () => { verildi = true; });
+    const u = userEvent.setup();
+    sar(agac(FinansWeb), { kullanici: yetkili, yol: "/finans", api: sahteOturumApi({ yenidenDogrula }) });
+    await u.click(await screen.findByRole("button", { name: "Onayla…" }));
+    await u.click(await screen.findByRole("button", { name: "Ödemeyi onayla" }));
+    await u.type(await screen.findByLabelText(/Şifre/), "deneme-parolasi");
+    await u.click(screen.getByRole("button", { name: "Onayla ve devam et" }));
+    await screen.findByText(/Ad eski · .* onaylandı/);
+    expect(yazmalar.map((y) => y.yol)).toEqual(["/odemeler/o-eski/onayla", "/odemeler/o-eski/onayla"]);
+    expect(yenidenDogrula).toHaveBeenCalledWith("deneme-parolasi");
   });
 
   it("kendi açtığı satışta onay düğmesi kapalı ve neden yazılı; istek gitmez", async () => {
     const { yazmalar } = sahteSunucu([satis("kendi", { olusturanId: "k1" })]);
     ac(FinansWeb);
-    const d = await screen.findByRole("button", { name: "Onayla" });
+    const d = await screen.findByRole("button", { name: "Onayla…" });
     expect((d as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Bu satışı siz kaydettiniz/)).toBeTruthy();
     expect(yazmalar).toHaveLength(0);
@@ -96,14 +116,14 @@ describe("Finans > Bekleyenler (web)", () => {
   it("ikinci kişi kuralı kapalıysa satışı kaydeden de onaylayabilir", async () => {
     sahteSunucu([satis("kendi", { olusturanId: "k1" })], 0);
     ac(FinansWeb);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Onayla" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Onayla…" })).toBeEnabled());
     expect(screen.queryByText(/Bu satışı siz kaydettiniz/)).toBeNull();
   });
 
   it("havalede dekont yoksa onay kapalı", async () => {
     sahteSunucu([satis("d", {}, { dekont: null, durum: "bekleniyor" })]);
     ac(FinansWeb);
-    const d = await screen.findByRole("button", { name: "Onayla" });
+    const d = await screen.findByRole("button", { name: "Onayla…" });
     expect((d as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Dekont henüz yüklenmedi/)).toBeTruthy();
   });
@@ -148,7 +168,8 @@ describe("Finans > Bekleyenler (mobil)", () => {
     expect(screen.getByText("1 / 2")).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Sonraki" }));
     await screen.findByText("AKD-yeni");
-    await u.click(screen.getByRole("button", { name: "Onayla" }));
+    await u.click(screen.getByRole("button", { name: "Onayla…" }));
+    await u.click(await screen.findByRole("button", { name: "Ödemeyi onayla" }));
     await waitFor(() => expect(yazmalar).toHaveLength(1));
     expect(yazmalar[0]!.yol).toBe("/odemeler/o-yeni/onayla");
   });

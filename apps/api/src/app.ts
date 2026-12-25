@@ -4,6 +4,7 @@ import type { Depolar } from "./depo";
 import { corsKaydet, gunlukSecenekleri, guvenlikBasliklariKaydet } from "./guvenlik";
 import { hataIsleyiciKaydet } from "./hata-isleyici";
 import { BellekIdempotencyDeposu, idempotencyKaydet, type IdempotencyDeposu } from "./idempotency";
+import { istekSiniriKaydet, VARSAYILAN_ISTEK_SINIRI } from "./istek-siniri";
 import { istemciSurumKaydet } from "./istemci-surum";
 import { csrfKaydet } from "./oturum/cerez";
 import { GELISTIRME_GONDERICI_HATASI, uretimOrtamiMi, type KodGonderici } from "./oturum/kod-gonderici";
@@ -61,6 +62,8 @@ export interface UygulamaSecenekleri {
   mobilKokenleri?: readonly string[];
   /** Güvenilen ters vekil adresi (örn. "loopback" veya IP/CIDR listesi); verilmezse X-Forwarded-For yok sayılır. Hız sınırı gerçek IP'yi buradan görür. */
   guvenilirVekil?: string;
+  /** IP başına dakikalık istek sınırı. Verilmezse üretimde varsayılan sınır, geliştirme ve testte kapalı. */
+  istekSiniri?: number;
   /** iyzico kartla ödeme (0030). Verilmezse kartla ödeme kapalı. */
   kartOdeme?: import("./rota/kart-odeme").KartRotaSecenekleri;
   /** Yalnız test: tüm rotalar kaydedilirken çağrılır. Üretim sunucusu vermez. */
@@ -93,6 +96,9 @@ export async function buildApp(secenekler: UygulamaSecenekleri = {}): Promise<Fa
   const webKokenleri = secenekler.webKokenleri ?? [];
   const mobilKokenleri = secenekler.mobilKokenleri ?? [];
   corsKaydet(app, webKokenleri, mobilKokenleri);
+  // CORS'tan sonra: 429 yanıtını web istemcisi okuyabilsin.
+  const istekSiniri = secenekler.istekSiniri ?? (uretim ? VARSAYILAN_ISTEK_SINIRI : undefined);
+  if (istekSiniri !== undefined) istekSiniriKaydet(app, istekSiniri);
   istemciSurumKaydet(app, secenekler.enAzIstemciSurumu, secenekler.sunucuSurumu ?? "0.0.0");
   csrfKaydet(app, webKokenleri);
 
@@ -108,7 +114,7 @@ export async function buildApp(secenekler: UygulamaSecenekleri = {}): Promise<Fa
   yetkiKaydet(app, secenekler.kimlikCozucu ?? (servis ? (istek) => servis.kimlikCoz(istek) : () => null));
   idempotencyKaydet(app, secenekler.idempotencyDeposu ?? new BellekIdempotencyDeposu());
 
-  app.get("/saglik", { config: { acik: true } }, async () => ({ durum: "ok" }));
+  app.get("/saglik", { config: { acik: true, sinirMuaf: true } }, async () => ({ durum: "ok" }));
   if (servis) oturumRotalariKaydet(app, servis, { guvenliCerez: uretim, webKokenleri, mobilKokenleri });
   const sql = secenekler.sql ?? oturum?.sql;
   if (sql && secenekler.depolar) yonetimRotalariKaydet(app, sql, secenekler.depolar, secenekler.kartOdeme);

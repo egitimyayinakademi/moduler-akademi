@@ -10,12 +10,16 @@ import { INCELEME_METNI, kuyrukOzeti, onayEngeli, onaySonucuMetni, paraYaz } fro
 
 export const BEKLEYEN_ANAHTARI = "finans-bekleyen";
 
-/** Gerekçe isteyen iki işlem: ret (hassas, şifre onayı gerekebilir) ve ara sonuç (eksik bilgi, tutar, yanlış hesap). */
+/** Karar işlemleri. Onay ve ret hassastır (şifre onayı gerekebilir); ret ve ara sonuç (eksik bilgi, tutar, yanlış hesap) gerekçe ister. */
 export type FinansIslemi =
+  | { tur: "onayla"; odemeId: string; ad: string; tutarKurus: number; sonucMetni: string }
   | { tur: "reddet"; odemeId: string; ad: string; tutarKurus: number }
   | { tur: "incele"; odemeId: string; ad: string; tutarKurus: number; durum: IncelemeDurumu };
 
 export function islemOzeti(i: FinansIslemi): IslemOzeti {
+  if (i.tur === "onayla") {
+    return { baslik: "Ödemeyi onayla", onayMetni: "Ödemeyi onayla", satirlar: [`${i.ad} · ${paraYaz(i.tutarKurus)}`, i.sonucMetni] };
+  }
   if (i.tur === "reddet") {
     return {
       baslik: "Ödemeyi reddet",
@@ -30,8 +34,6 @@ export function islemOzeti(i: FinansIslemi): IslemOzeti {
   };
 }
 
-type OnayGirdisi = { odemeId: string };
-
 function useFinansCekirdek() {
   const kullanici = useOturum();
   const cevrimici = useCevrimici();
@@ -40,7 +42,6 @@ function useFinansCekirdek() {
   // Ayar yüklenmeden ya da okunamadan kural açık sayılır; son söz veritabanında.
   const ikinciKisi = useSorgu(FINANS_AYAR_ANAHTARI, finansAyarApi.getir).veri?.["odeme.dort_goz"].deger !== 0;
   const [seciliId, setSeciliId] = useState<string | null>(null);
-  const [sonuc, setSonuc] = useState<{ tamam: boolean; mesaj: string } | null>(null);
   const [yazmaHatasi, setYazmaHatasi] = useState<string | null>(null);
   const [dekontHatasi, setDekontHatasi] = useState<string | null>(null);
   const [dekontMesgul, setDekontMesgul] = useState(false);
@@ -64,11 +65,11 @@ function useFinansCekirdek() {
     if (hedef?.odeme) sec(hedef.odeme.id);
   }, [liste, siraNo, sec]);
 
-  const onayYaz = useYazma(async (g: OnayGirdisi, ek) => finansApi.onayla(g.odemeId, ek.basliklar["Idempotency-Key"] ?? ""), { idempotent: true });
   const hassasYaz = useYazma(
     async (g: { islem: FinansIslemi; gerekce: string }, ek) => {
       const anahtar = ek.basliklar["Idempotency-Key"] ?? "";
-      if (g.islem.tur === "reddet") await finansApi.reddet(g.islem.odemeId, g.gerekce, anahtar);
+      if (g.islem.tur === "onayla") await finansApi.onayla(g.islem.odemeId, anahtar);
+      else if (g.islem.tur === "reddet") await finansApi.reddet(g.islem.odemeId, g.gerekce, anahtar);
       else await finansApi.incele(g.islem.odemeId, g.islem.durum, g.gerekce, anahtar);
     },
     { idempotent: true },
@@ -78,25 +79,21 @@ function useFinansCekirdek() {
     yurut: async (i, gerekce) => {
       await hassasYaz.calistir({ islem: i, gerekce });
       gecersizKil(BEKLEYEN_ANAHTARI);
+      if (i.tur === "onayla") return `${i.ad} · ${paraYaz(i.tutarKurus)} onaylandı. ${i.sonucMetni}`;
       return i.tur === "reddet" ? "Ödeme reddedildi." : "Öğrenciye not gönderildi.";
     },
     hataCevir: (e) => ({ metin: yazmaHataMetni(e) }),
+    // Onayda gerekçe yok: sunucu da almaz.
+    gerekceIster: (i) => i.tur !== "onayla",
   });
 
-  async function onayla(s: SatisGorunumu) {
+  function onayla(s: SatisGorunumu) {
     if (!s.odeme) return;
     setYazmaHatasi(null);
-    setSonuc(null);
     // İstemci engeli yalnız kolaylık; dört göz ve durum denetimi API ve veritabanında da yapılır.
     const engel = onayEngeli(s, kullanici.id, ikinciKisi);
     if (engel) { setYazmaHatasi(engel); return; }
-    try {
-      await onayYaz.calistir({ odemeId: s.odeme.id });
-      gecersizKil(BEKLEYEN_ANAHTARI);
-      setSonuc({ tamam: true, mesaj: `${adDe(s)} · ${paraYaz(s.odeme.tutarKurus)} onaylandı. ${onaySonucuMetni(s)}` });
-    } catch (e) {
-      setYazmaHatasi(yazmaHataMetni(e));
-    }
+    hassas.baslat({ tur: "onayla", odemeId: s.odeme.id, ad: adDe(s), tutarKurus: s.odeme.tutarKurus, sonucMetni: onaySonucuMetni(s) });
   }
 
   async function dekontAc(s: SatisGorunumu) {
@@ -134,10 +131,7 @@ function useFinansCekirdek() {
     adDe,
     ozet: kuyrukOzeti(liste, simdi),
     simdi,
-    sonuc,
-    sonucuKapat: () => setSonuc(null),
     yazmaHatasi,
-    mesgul: onayYaz.mesgul,
     onayla,
     dekontAc,
     dekontHatasi,

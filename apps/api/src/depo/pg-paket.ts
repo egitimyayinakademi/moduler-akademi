@@ -72,11 +72,6 @@ export class PgPaketDeposu implements PaketDeposu {
     return rows.map(tanim);
   }
 
-  async tanimBul(id: string, tx: AktorTx): Promise<PaketTanimiKaydi | null> {
-    const [r] = await tx<TanimSatiri[]>`SELECT ${tx.unsafe(TANIM_ALANLARI)} FROM paket.paket_tanimi WHERE id = ${id}`;
-    return r ? tanim(r) : null;
-  }
-
   async tanimKilitle(id: string, ozel: boolean, tx: AktorTx): Promise<PaketTanimiKaydi | null> {
     const [r] = ozel
       ? await tx<TanimSatiri[]>`SELECT ${tx.unsafe(TANIM_ALANLARI)} FROM paket.paket_tanimi WHERE id = ${id} FOR NO KEY UPDATE`
@@ -206,10 +201,10 @@ export class PgPaketDeposu implements PaketDeposu {
     return r ? dekont(r) : null;
   }
 
-  async dekontSon(odemeId: string, tx: AktorTx): Promise<DekontKaydi | null> {
-    const [r] = await tx<DekontSatiri[]>`
-      SELECT id, odeme_id, dosya_adi, tur, bayt, olusma_at FROM paket.dekont WHERE odeme_id = ${odemeId} ORDER BY olusma_at DESC, id DESC LIMIT 1`;
-    return r ? dekont(r) : null;
+  async dekontSayKilitle(odemeId: string, tx: AktorTx): Promise<number> {
+    await tx`SELECT 1 FROM paket.odeme WHERE id = ${odemeId} FOR UPDATE`;
+    const [r] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM paket.dekont WHERE odeme_id = ${odemeId}`;
+    return r!.n;
   }
 
   async dekontBaskaOdemedeVarMi(ozet: string, haricOdemeId: string, tx: AktorTx): Promise<boolean> {

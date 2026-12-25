@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { swUret, varlikListesi } from "./swEklentisi";
+import { KABUK_ILKESI } from "./ilke";
 import { API_YOLLARI, sayfaIstegiMi, vekilAyarlari } from "./vekil";
 
 const SABLON = readFileSync(join(__dirname, "sw-sablon.js"), "utf8");
@@ -219,6 +220,12 @@ describe("manifest", () => {
 });
 
 describe("üretim ters vekili (Caddyfile.web)", () => {
+  it("kabuk CSP'si Caddy, Nginx örneği ve vite preview'da aynı", () => {
+    const oku = (yol: string) => readFileSync(join(__dirname, "../../../deploy", yol), "utf8");
+    expect(/header Content-Security-Policy "([^"]+)"/.exec(oku("docker/Caddyfile.web"))?.[1]).toBe(KABUK_ILKESI);
+    expect(/add_header Content-Security-Policy "([^"]+)"/.exec(oku("nginx/akademi.conf.example"))?.[1]).toBe(KABUK_ILKESI);
+  });
+
   it("API yolu listesi vekil.ts API_YOLLARI ile birebir aynı (yeni API yolu Caddy'ye eklenmezse canlıda 404 olur)", () => {
     const caddy = readFileSync(join(__dirname, "../../../deploy/docker/Caddyfile.web"), "utf8");
     const listeler = [...caddy.matchAll(/path_regexp \^\/\(([^)]+)\)\(\/\|\$\)/g)].map((m) => m[1]!.split("|").sort());

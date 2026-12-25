@@ -1,4 +1,4 @@
-import type { Browser, Locator, Page, TestInfo } from "@playwright/test";
+import type { Browser, Page, TestInfo } from "@playwright/test";
 import { girisYap } from "../yardimci";
 
 export const OGRETMEN = "ogretmen@gelistirme.test";
@@ -57,8 +57,6 @@ export async function temalarda(page: Page, tara: () => Promise<void>): Promise<
   }
   return sonuc;
 }
-
-export const dokunucu = (page: Page, mobil: boolean) => (l: Locator) => (mobil ? l.tap() : l.click());
 
 /** Gezinti sürerken (SPA yönlendirmesi) tam sayfa adresi iptal olabilir (net::ERR_ABORTED): bir kez daha denenir. */
 export async function git(page: Page, adres: string): Promise<void> {

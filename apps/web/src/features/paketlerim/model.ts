@@ -59,6 +59,7 @@ export function dekontDenetle(d: { type: string; size: number }): string | null 
 
 export const DEKONT_SUNUCU_METNI: Record<string, string> = {
   DEKONT_BOS: "Dosya boş görünüyor.",
+  DEKONT_COK_FAZLA: "Bu ödeme için yüklenebilecek dosya sayısı doldu. Yeni dosya gerekiyorsa akademiyle görüşün.",
   DEKONT_COK_BUYUK: "Dosya 5 MB'tan büyük. Daha küçük bir dosya seçin.",
   DEKONT_TUR_DESTEKLENMIYOR: "Yalnız PDF, JPG veya PNG yüklenebilir.",
   DEKONT_AKTIF_ICERIK: "Bu PDF güvenlik nedeniyle kabul edilmedi. Bankanızdan yeniden indirin ya da ekran görüntüsü yükleyin.",

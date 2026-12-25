@@ -81,4 +81,3 @@ export function useFinansAyari() {
     },
   };
 }
-export type FinansAyariCekirdek = ReturnType<typeof useFinansAyari>;

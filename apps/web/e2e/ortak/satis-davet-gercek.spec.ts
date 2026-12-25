@@ -19,9 +19,9 @@ test("paket, satış, onay, iade ön izlemesi ve veli daveti uçtan uca", async 
     await girisYap(page, eposta);
     return { page, ...surucu(page, info), kapat: () => baglam.close() };
   };
-  /** Gerekçe ve gerekirse şifre onayı. */
-  const hassas = async (page: Page, dokun: (l: ReturnType<Page["getByRole"]>) => Promise<void>, dugme: string, sonuc: ReturnType<Page["getByText"]>) => {
-    await page.getByLabel(/Gerekçe/).fill("E2E gerekçe");
+  /** Gerekçe (isteniyorsa) ve gerekirse şifre onayı. */
+  const hassas = async (page: Page, dokun: (l: ReturnType<Page["getByRole"]>) => Promise<void>, dugme: string, sonuc: ReturnType<Page["getByText"]>, gerekceli = true) => {
+    if (gerekceli) await page.getByLabel(/Gerekçe/).fill("E2E gerekçe");
     await dokun(page.getByRole("dialog").getByRole("button", { name: dugme, exact: true }));
     const guvenlik = page.getByRole("dialog", { name: "Güvenlik onayı" });
     await expect(guvenlik.or(sonuc).first()).toBeVisible();
@@ -67,10 +67,10 @@ test("paket, satış, onay, iade ön izlemesi ve veli daveti uçtan uca", async 
     for (let i = 0; i < 40 && !(await kart.getByText(t.ogrenci).first().isVisible()); i++) await f.dokun(f.page.getByRole("button", { name: "Sonraki" }));
     await expect(kart.getByText(t.ogrenci).first()).toBeVisible();
   } else await f.dokun(f.page.getByRole("button", { name: new RegExp(t.ogrenci) }).first());
-  const onayla = f.page.getByRole("button", { name: "Onayla", exact: true });
+  const onayla = f.page.getByRole("button", { name: "Onayla…", exact: true });
   await expect(onayla).toBeEnabled();
   await f.dokun(onayla);
-  await expect(f.page.getByText(new RegExp(`${t.ogrenci} · ₺4\\.500,50 onaylandı`))).toBeVisible();
+  await hassas(f.page, f.dokun, "Ödemeyi onayla", f.page.getByText(new RegExp(`${t.ogrenci} · ₺4\\.500,50 onaylandı`)), false);
 
   // 4) İade ön izlemesi: kullanılmamış paketin tamamı iade edilebilir; kısmi seçimde tutar değişir.
   await f.page.goto("/finans/iade");

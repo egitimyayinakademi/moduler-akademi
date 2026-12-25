@@ -371,10 +371,14 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       const k = await kullanici();
       const bilet = (await girisYap(app, k.eposta)).json().girisBileti;
       const kod = gonderici.son;
+      const [once] = await sql<{ id: string }[]>`SELECT coalesce(max(id), 0)::text AS id FROM sistem.denetim_kaydi`;
       const sonuc = await Promise.all(Array.from({ length: 4 }, () => kodGir(app, bilet, kod)));
       const kaybeden = sonuc.filter((r) => r.statusCode === 401).length;
       expect(kaybeden).toBe(3);
-      const [n] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM sistem.denetim_kaydi WHERE aktor_id = ${k.id} AND eylem = 'oturum.kod_hatasi' AND sonra->>'neden' = 'kod_yarisi'`;
+      // Kaybeden ya tüketme adımında yarışı kaybeder ya da kod tüketildikten sonra gelir (kod bulunamaz, aktör bilinmez). İkisi de iz bırakır.
+      const [n] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM sistem.denetim_kaydi
+        WHERE id > ${once!.id}::bigint AND eylem = 'oturum.kod_hatasi'
+          AND ((aktor_id = ${k.id} AND sonra->>'neden' = 'kod_yarisi') OR (aktor_id IS NULL AND sonra->'deneme' = 'null'::jsonb))`;
       expect(n!.n).toBe(kaybeden);
     });
 
@@ -460,7 +464,7 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
     });
 
     it("kod 5 dakika, web oturumu 14 gün, mobil 30 gün geçerli", async () => {
-      const k = await kullanici();
+      const k = await kullanici("ogrenci");
       const bilet = (await girisYap(app, k.eposta)).json().girisBileti as string;
       const [kk] = await sql<{ dk: number }[]>`SELECT round(extract(epoch FROM bitis_at - olusma_at) / 60)::int AS dk FROM kimlik.dogrulama_kodu WHERE bilet_ozet = ${sha256(bilet)}`;
       expect(kk!.dk).toBe(5);
@@ -832,8 +836,19 @@ describe.skipIf(!SAHIP_URL)("/oturum (gerçek PostgreSQL)", () => {
       expect(c).toContain("HttpOnly");
       expect(c).toContain("SameSite=Lax");
       expect(c).toContain("Path=/");
-      expect(c).toContain(`Max-Age=${VARSAYILAN_OTURUM_AYARLARI.oturumSuresiWebSn}`);
+      expect(c).toContain(`Max-Age=${VARSAYILAN_OTURUM_AYARLARI.yonetimOturumSuresiWebSn}`); // varsayılan rol: finans
       expect(c).not.toContain("Secure");
+    });
+    it("süre: yönetim hesabı kısa (web 3, mobil 7 gün), öğrenci uzun (14/30); çerez ve veritabanı aynı", async () => {
+      const GUN = 24 * 3600;
+      for (const [rol, istemci, gun] of [["yonetici", "web", 3], ["destek", "mobil", 7], ["ogrenci", "web", 14], ["ogrenci", "mobil", 30]] as const) {
+        const k = await kullanici(rol);
+        const c = await tamGiris(app, gonderici, k.eposta, { "x-istemci": istemci });
+        expect(c.statusCode, c.body).toBe(200);
+        if (istemci === "web") expect(String(c.headers["set-cookie"])).toContain(`Max-Age=${gun * GUN}`);
+        const [o] = await sahip<{ sn: number }[]>`SELECT round(extract(epoch FROM bitis_at - olusma_at))::int AS sn FROM kimlik.oturum WHERE kullanici_id = ${k.id}`;
+        expect(o!.sn, `${rol} ${istemci}`).toBe(gun * GUN);
+      }
     });
     it("üretim: Secure eklenir, çıkış çerezi de Secure", async () => {
       const { app: a, gonderici: g } = await uygulama(TEST_AYARI, true);
