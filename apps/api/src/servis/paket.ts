@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import {
-  DEKONT_KURALLARI, ODEME_ACIK_DURUMLARI, odemeIncelemeIstegiSemasi, type DekontOzeti, type DekontTuru, type OgrenciOdemeGorunumu,
+  DEKONT_ADET_SINIRI, DEKONT_KURALLARI, ODEME_ACIK_DURUMLARI, odemeIncelemeIstegiSemasi, type DekontOzeti, type DekontTuru, type OgrenciOdemeGorunumu,
   bankaBilgisiGuncelleIstegiSemasi, finansAyarAnahtariSemasi, finansAyarGuncelleIstegiSemasi, indirimTavaniKurus, odemeOnaylaIstegiSemasi, odemeReddetIstegiSemasi, PAKET_KURALLARI,
   paketPasiflestirIstegiSemasi, paketSuzgecSemasi, paketTanimiEkleIstegiSemasi, paketTanimiGuncelleIstegiSemasi, satisEkleIstegiSemasi, UygulamaHatasi,
   type BankaBilgisi, type BankaBilgisiGorunumu, type FinansAyarGorunumu, type OdemeDurumu, type OdemeGorunumu, type OdemeYontemi, type PaketTanimiGorunumu, type SatisDurumu, type SatisGorunumu,
@@ -215,8 +215,10 @@ export class PaketServisi {
       const o = once.odeme;
       if (o.yontem !== "havale") throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: DEKONT_KURALLARI.yontemUygunDegil });
       if (!ODEME_ACIK_DURUMLARI.includes(o.durum as never)) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: PAKET_KURALLARI.odemeDurumuUygunDegil });
+      const adet = await this.d.paket.dekontSayKilitle(id, tx);
       const tekrarUyarisi = await this.d.paket.dekontBaskaOdemedeVarMi(ozet, id, tx);
       if (!(await this.d.paket.dekontOzetle(id, ozet, tx))) {
+        if (adet >= DEKONT_ADET_SINIRI) throw new UygulamaHatasi("DOGRULAMA_HATASI", { kural: DEKONT_KURALLARI.cokFazla });
         const ad = await this.d.dekontDosya.yaz(icerik, tur);
         try {
           await this.d.paket.dekontEkle({ odemeId: id, ogrenciId: once.ogrenciId, dosyaAdi: ad, tur, bayt: icerik.length, ozet, yukleyenId: b.aktorId }, tx);

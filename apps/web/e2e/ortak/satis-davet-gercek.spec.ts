@@ -67,7 +67,7 @@ test("paket, satış, onay, iade ön izlemesi ve veli daveti uçtan uca", async 
     for (let i = 0; i < 40 && !(await kart.getByText(t.ogrenci).first().isVisible()); i++) await f.dokun(f.page.getByRole("button", { name: "Sonraki" }));
     await expect(kart.getByText(t.ogrenci).first()).toBeVisible();
   } else await f.dokun(f.page.getByRole("button", { name: new RegExp(t.ogrenci) }).first());
-  const onayla = f.page.getByRole("button", { name: "Onayla", exact: true });
+  const onayla = f.page.getByRole("button", { name: "Onayla…", exact: true });
   await expect(onayla).toBeEnabled();
   await f.dokun(onayla);
   await expect(f.page.getByText(new RegExp(`${t.ogrenci} · ₺4\\.500,50 onaylandı`))).toBeVisible();

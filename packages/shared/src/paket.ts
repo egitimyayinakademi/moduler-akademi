@@ -121,6 +121,8 @@ export interface FinansAyarGorunumu { anahtar: FinansAyarAnahtari; deger: number
 
 /** Dekont dosyası: 5 MiB, yalnız PDF/JPEG/PNG (içerik imzasıyla doğrulanır, uzantı ve Content-Type yetmez). Ayrıntı: apps/api/src/servis/dekont-dosya.ts. */
 export const DEKONT_BAYT_SINIRI = 5 * 1024 * 1024;
+/** Bir ödemeye yüklenebilecek farklı dosya sayısı: dekont silinmez, sınırsız yükleme diski doldurur. */
+export const DEKONT_ADET_SINIRI = 10;
 export const DEKONT_TURLERI = ["pdf", "jpg", "png"] as const;
 export type DekontTuru = (typeof DEKONT_TURLERI)[number];
 export const DEKONT_ICERIK_TURLERI: Record<DekontTuru, string> = { pdf: "application/pdf", jpg: "image/jpeg", png: "image/png" };
@@ -129,6 +131,7 @@ export const DEKONT_ICERIK_TURLERI: Record<DekontTuru, string> = { pdf: "applica
 export const DEKONT_KURALLARI = {
   bos: "DEKONT_BOS",
   cokBuyuk: "DEKONT_COK_BUYUK",
+  cokFazla: "DEKONT_COK_FAZLA",
   turDesteklenmiyor: "DEKONT_TUR_DESTEKLENMIYOR",
   aktifIcerik: "DEKONT_AKTIF_ICERIK",
   yontemUygunDegil: "DEKONT_YONTEM_UYGUN_DEGIL",

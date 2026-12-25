@@ -34,7 +34,7 @@ export function kartOdemeRotalariKaydet(app: FastifyInstance, sql: Sql, depolar:
     k.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 8 * 1024 }, (_i, govde, bitti) => {
       try { bitti(null, Object.fromEntries(new URLSearchParams(String(govde)))); } catch (e) { bitti(e as Error, undefined); }
     });
-    k.post(KART_DONUS_YOLU, { bodyLimit: 8 * 1024, config: { acik: true, csrfMuaf: true } }, async (istek, cevap) => {
+    k.post(KART_DONUS_YOLU, { bodyLimit: 8 * 1024, config: { acik: true, csrfMuaf: true, dakikadaEnCok: 30 } }, async (istek, cevap) => {
       const govde = (istek.body ?? {}) as Record<string, unknown>;
       const sonuc = await servis.donus(govde.token, istek.ip, String(istek.id));
       // Yalnız iki sabit hedef: sorgudan gelen değer adrese yazılmaz (açık yönlendirme yok).

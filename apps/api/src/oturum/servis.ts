@@ -19,6 +19,9 @@ export interface OturumAyarlari {
   kodDenemeSiniri: number;
   oturumSuresiWebSn: number;
   oturumSuresiMobilSn: number;
+  /** Yönetim hesapları (birincil tür yönetici; bütün personel rolleri) daha kısa oturum alır (kararlar/23). */
+  yonetimOturumSuresiWebSn: number;
+  yonetimOturumSuresiMobilSn: number;
   yenidenDogrulamaSn: number;
   /** Hesap başına kayan pencerede yanlış kod sınırı: aşılınca hesap kod ve parola adımında kilitlenir (B-05). */
   kodHataSiniri: SinirAyari;
@@ -38,6 +41,8 @@ export const VARSAYILAN_OTURUM_AYARLARI: OturumAyarlari = {
   kodDenemeSiniri: 5,
   oturumSuresiWebSn: 14 * 24 * 3600,
   oturumSuresiMobilSn: 30 * 24 * 3600,
+  yonetimOturumSuresiWebSn: 3 * 24 * 3600,
+  yonetimOturumSuresiMobilSn: 7 * 24 * 3600,
   yenidenDogrulamaSn: 5 * 60,
   kodHataSiniri: { limit: 20, pencereSn: 24 * 3600 },
   parolaKodHataSiniri: { limit: 10, pencereSn: 24 * 3600 },
@@ -189,6 +194,11 @@ export class OturumServisi {
   }
 
   /** POST /oturum/kod. Yanlış/süresi geçmiş/tükenmiş kod ve bilinmeyen bilet aynı 401. */
+  private oturumSuresi(istemci: Istemci, tur: OturumKullanicisi["hesapTuru"]): number {
+    if (tur === "yonetici") return istemci === "mobil" ? this.ayar.yonetimOturumSuresiMobilSn : this.ayar.yonetimOturumSuresiWebSn;
+    return istemci === "mobil" ? this.ayar.oturumSuresiMobilSn : this.ayar.oturumSuresiWebSn;
+  }
+
   async kodDogrula(girisBileti: string, kod: string, istemci: Istemci, b: IstekBaglami): Promise<{ belirtec: string; kullanici: OturumKullanicisi; maxAgeSn: number }> {
     await this.sinirDenetle("kod_ip", b.ip, b);
     const deneme = await this.d.oturum.kodDenemesi(sha256(girisBileti), "giris", this.ayar.kodDenemeSiniri);
@@ -206,7 +216,6 @@ export class OturumServisi {
     }
 
     const belirtec = rastgeleBelirtec();
-    const maxAgeSn = istemci === "mobil" ? this.ayar.oturumSuresiMobilSn : this.ayar.oturumSuresiWebSn;
     const sonuc = await withTransaction(this.sql, async (tx) => {
       if (!(await this.d.oturum.kodTuket(deneme.kodId, tx))) return { neden: "kod_yarisi" } as const;
       // Önce hesap satırı kilitlenir (UPDATE): durum/rol değişikliği bu işlemle sıralanır, iptal tetikleyicisini
@@ -218,6 +227,7 @@ export class OturumServisi {
       // Kanal kilit altında yeniden çözülür: gönderimden sonra hedef kapandıysa (bağ kopması, 18 yaş) oturum doğmaz.
       const hedef = await this.d.oturum.kodHedefiCoz(deneme.kullaniciId, tx);
       if (!hedef) return { neden: "kod_hedefi_yok" } as const;
+      const maxAgeSn = this.oturumSuresi(istemci, kullanici.hesapTuru);
       const { id } = await this.d.oturum.oturumOlustur({
         kullaniciId: deneme.kullaniciId, belirtecOzet: sha256(belirtec), istemci, cihaz: b.cihaz, ip: b.ip, sureSn: maxAgeSn,
         kodKanali: hedef.kanal,
@@ -235,14 +245,14 @@ export class OturumServisi {
       }
       await this.d.oturum.sinirAzalt("giris_ip", sha256(b.ip), tx);
       await this.d.oturum.sinirAzalt("kod_ip", sha256(b.ip), tx);
-      return { kullanici };
+      return { kullanici, maxAgeSn };
     });
     if ("neden" in sonuc) {
       // Paralel doğru kodu kaybeden istek ve kod adımında geçersizleşen hesap da iz bırakır (işlem geri alındıktan sonra).
       await this.denetim("oturum.kod_hatasi", b, { aktorId: deneme.kullaniciId, sonra: { neden: sonuc.neden } });
       throw new UygulamaHatasi("KOD_GECERSIZ", {});
     }
-    return { belirtec, kullanici: sonuc.kullanici, maxAgeSn };
+    return { belirtec, kullanici: sonuc.kullanici, maxAgeSn: sonuc.maxAgeSn };
   }
 
   /**

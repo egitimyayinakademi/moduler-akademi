@@ -177,7 +177,7 @@ Tarayıcıda: `/ayarlar` ve `/denetim` sayfasını yenileyin, ham JSON görünme
 
 ## Açık konular
 
-- **CSP eklenmedi.** `index.html` satır içi tema betiği taşıyor (`apps/web/index.html`) ve `Kabuk.tsx`'te satır içi stil var. Dar bir ilke uygulamayı bozar, özet tabanlı ilke gerçek derlemeyle denenmeli.
+- **CSP** (kararlar/23): kabuk ve statik dosyalar `Caddyfile.web` içindeki `(ilke)` ile gelir; API kendi ilkesini yazar. Yeni dış kaynak (yazı tipi, betik, görsel) eklenirse ilke de değişir.
 - **Günlük saklama süresi:** Docker günlükleri 10 MB × 3 dosya ile sınırlı (`compose.prod.yaml`). Erişim günlüğü IP tutar, süre ve döndürme [DOĞRULA: KVKK].
 - **Ağ geçidi gövde sınırı** yalnız API'de (yukarıda).
 - **Gözden geçirme:** QA güvenlik incelemesi bekliyor (yetki, istemci adresi güvenilirliği, başlıklar).

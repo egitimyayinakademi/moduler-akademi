@@ -934,6 +934,8 @@ export interface PaketDeposu {
   odemeDurumGuncelle(odemeId: string, durum: string, araNot: string | null | undefined, tx: AktorTx): Promise<void>;
   dekontEkle(g: { odemeId: string; ogrenciId: string; dosyaAdi: string; tur: DekontKaydi["tur"]; bayt: number; ozet: string; yukleyenId: string }, tx: AktorTx): Promise<DekontKaydi>;
   dekontOzetle(odemeId: string, ozet: string, tx: AktorTx): Promise<DekontKaydi | null>;
+  /** Ödeme satırını kilitler ve yüklenmiş dekont sayısını döner: paralel yükleme sınırı aşamaz. */
+  dekontSayKilitle(odemeId: string, tx: AktorTx): Promise<number>;
   dekontSon(odemeId: string, tx: AktorTx): Promise<DekontKaydi | null>;
   /** Ayni dosya ozeti BASKA odemelerde de var mi (tekrar kullanim uyarisi). RLS ile yalniz gorunen kayitlar. */
   dekontBaskaOdemedeVarMi(ozet: string, haricOdemeId: string, tx: AktorTx): Promise<boolean>;

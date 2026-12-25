@@ -206,6 +206,12 @@ export class PgPaketDeposu implements PaketDeposu {
     return r ? dekont(r) : null;
   }
 
+  async dekontSayKilitle(odemeId: string, tx: AktorTx): Promise<number> {
+    await tx`SELECT 1 FROM paket.odeme WHERE id = ${odemeId} FOR UPDATE`;
+    const [r] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM paket.dekont WHERE odeme_id = ${odemeId}`;
+    return r!.n;
+  }
+
   async dekontSon(odemeId: string, tx: AktorTx): Promise<DekontKaydi | null> {
     const [r] = await tx<DekontSatiri[]>`
       SELECT id, odeme_id, dosya_adi, tur, bayt, olusma_at FROM paket.dekont WHERE odeme_id = ${odemeId} ORDER BY olusma_at DESC, id DESC LIMIT 1`;
