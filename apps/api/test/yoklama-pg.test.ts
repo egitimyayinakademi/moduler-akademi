@@ -485,7 +485,8 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
           expect(os.durum).toBe("tamamlandi");
           expect(sayi).toEqual({ paket: 0, defter: 0, olay: 0 });
           expect((await yoklamalar(o.id))).toHaveLength(3);
-          expect(y.json().parametreler.kural).toBe("OTURUM_DURUMU_UYGUN_DEGIL");
+          // Ders başlamış: "yapamadım" her durumda reddedilir; gerekçe yalnız hangi isteğin önce kilit aldığına bağlıdır.
+          expect(["OTURUM_DURUMU_UYGUN_DEGIL", "DERS_BASLADI_YONETIM_GEREKLI"]).toContain(y.json().parametreler.kural);
         } else {
           expect(os.durum).toBe("iptal");
           expect(sayi).toEqual({ paket: 3, defter: 3, olay: 3 });
