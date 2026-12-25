@@ -279,7 +279,7 @@ describe.skipIf(!SAHIP_URL)("aranacaklar ve paket isteği (gerçek PostgreSQL, u
     const c = await kucuk(); const v = await veli(); await bagla(v, c); const ad = benzersiz("Listeli");
     await sahip`UPDATE kisi.ogrenci_profili SET ad = ${ad} WHERE id = ${c.id}`;
     await hakVer(c.id, 3, 30); await hakVer(c.id, 2, 60);
-    const satir = async (kim: string) => (await istek("GET", `/ogrenciler?ara=${encodeURIComponent(ad)}`, kim)).json().ogrenciler[0];
+    const satir = async (kim: string) => (await istek("GET", `/ogrenciler?ara=${encodeURIComponent(ad)}`, kim)).json().ogrenciler.find((o: { id: string }) => o.id === c.id);
     const s = await satir(r.finans!);
     expect(s).toMatchObject({ kalanHak: 5, bekleyenOdeme: 0 });
     expect(Math.round((Date.parse(s.hakBitisAt) - Date.now()) / 86_400_000)).toBe(30);
