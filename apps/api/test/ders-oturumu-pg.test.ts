@@ -3,11 +3,14 @@ import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar, type DersOturumuDeposu } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { DersOturumuDeposu } from "../src/moduller/ders/tipler";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 // Kabul ölçütü: G-04..G-08, G-16, G-02 kapanışı, 02/3, 02/7, 02/10, 09_data_0013. Gerçek PostgreSQL (akademi_test, uygulama rolü).
 const KOK = resolve(import.meta.dirname, "../../..");

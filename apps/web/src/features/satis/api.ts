@@ -6,7 +6,7 @@ import type { SatisGovdesi } from "./model";
 
 export type { SatisGorunumu };
 
-/** Sözleşme: packages/shared/src/paket.ts `satisEkleIstegiSemasi`, apps/api/src/rota/paket.ts. Satış hak vermez; ödeme onayı ayrı adımdır. */
+/** Sözleşme: packages/shared/src/paket.ts `satisEkleIstegiSemasi`, apps/api/src/moduller/paket/paket-rota.ts. Satış hak vermez; ödeme onayı ayrı adımdır. */
 export const satisApi = {
   paketler: paketApi.listele,
   ogrenciAra: ogrenciApi.listele,

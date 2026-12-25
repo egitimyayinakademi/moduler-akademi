@@ -6,13 +6,15 @@ import { PgBoss } from "pg-boss";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SISTEM_AKTOR_ID } from "@akademi/shared";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import { OtomatikIsServisi } from "../src/servis/otomatik-is";
-import { ISLER, isleriKur } from "../src/zamanli/isler";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
+import { ISLER, isleriKur } from "../src/moduller/zamanli/isler";
+import { OtomatikIsServisi } from "../src/moduller/zamanli/otomatik-is-servis";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Faz 3 dilim 2 kabul ölçütü: ekip/faz3/02_zamanli_isler.md. Gerçek PostgreSQL (uygulama rolü) + gerçek pg-boss.

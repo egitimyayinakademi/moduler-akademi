@@ -1,6 +1,6 @@
 # Ekip özeti (tek sayfa, her büyük işten sonra güncellenir)
 
-Son güncelleme: 2026-12-25 (Ar-Ge işleri, `kararlar/22`, migrasyon 0040; önceki: planlama tek takvimde, `kararlar/21`; önceki: Gemini tartışması, dolu ekranlar, Aranacaklar ve paket isteği, migrasyon 0039; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
+Son güncelleme: 2026-12-25 (güvenlik düzeltmeleri ve modüler yapı, `kararlar/23`, migrasyon yok; önceki: Ar-Ge işleri, `kararlar/22`, migrasyon 0040; önceki: planlama tek takvimde, `kararlar/21`; önceki: Gemini tartışması, dolu ekranlar, Aranacaklar ve paket isteği, migrasyon 0039; dal `yayin-faz2`). Çalışma düzeni: `ekip/PROTOKOL.md`. Proje kuralları: `CLAUDE.md`.
 
 ## Nerede ne var
 | Konu | Dosya |
@@ -17,6 +17,7 @@ Son güncelleme: 2026-12-25 (Ar-Ge işleri, `kararlar/22`, migrasyon 0040; önce
 | Eski raporlar ve eski protokol | `arsiv/ekip/` |
 
 ## Durum
+- **25 Ara 2026: güvenlik düzeltmeleri ve modüler yapı (migrasyon yok; CANLIDA DEĞİL).** Ödeme onayı şifre ister, dekont ve istek sınırı, web kabuğunda CSP, kısa yönetim oturumu, küçük sunucu imajı. API kodu `cekirdek/` ve 16 modüle ayrıldı; sınırları test denetler. GitHub'da testler her PR'da koşar (`.github/workflows/ci.yml`). Eski notlardaki `servis/`, `depo/`, `rota/`, `oturum/` yolları artık `moduller/` altındadır. Kararlar: `ekip/kararlar/23_guvenlik_ve_moduler_yapi.md`; inceleme: `ekip/raporlar/25_guvenlik_moduler_inceleme.md`.
 - **25 Ara 2026: Ar-Ge listesinin 1-7. işleri yapıldı (migrasyon 0040; canlıda).** Yönetim yoklaması ekranı, branşa göre hak, telefon/e-posta bildirimi (ortam değişkeni girilmedikçe kapalı), birkaç haftayı birlikte alma, öğrenci süzgeci; Randevular sayfası Dersler ile birleşti. Kararlar ve canlı adımları: `ekip/kararlar/22_arge_isleri.md`; inceleme: `ekip/raporlar/24_arge_isleri_inceleme.md`.
 - **24 Ara 2026: planlama tek takvimde toplandı (yalnız web kodu, migrasyon yok; canlıda).** Boş güne ya da saate dokununca ders eklenir, ders takvimde yönetilir, boş öğretmenler görünür. Kararlar ve testler: `ekip/kararlar/21_tek_takvim.md`.
 - **24 Ara 2026: ekranlar Gemini ile tartışılıp yeniden düzenlendi (migrasyon 0039; canlıda).** Altı başlıklı yönetim menüsü, dolu ana sayfalar, Aranacaklar listesi, "Yeni paket iste", takvimde durum renkleri. Kararlar ve canlı adımları: `ekip/kararlar/20_gemini_tartismasi.md`; inceleme: `ekip/raporlar/23_gemini_ekranlar_inceleme.md`. Bulutta test veritabanları ICU `en-US` ile kurulmalı.

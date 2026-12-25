@@ -1,12 +1,7 @@
 import type { FastifyBaseLogger } from "fastify";
 import { describe, expect, it } from "vitest";
-import {
-  EPOSTA_KOD_KONUSU, EpostaKodGonderici, epostaKodMetni, gonderilebilirEpostaMi, KodGonderimHatasi, kodGondericiOlustur,
-  type EpostaSaglayici, type KodGonderimi,
-} from "../src/oturum/kod-gonderici";
-import {
-  EpostaAyariHatasi, epostaKodGondericiOlustur, gonderenCoz, smtpAyariCoz, SmtpEpostaSaglayici,
-} from "../src/oturum/eposta-saglayici";
+import { EpostaAyariHatasi, epostaKodGondericiOlustur, gonderenCoz, smtpAyariCoz, SmtpEpostaSaglayici } from "../src/moduller/kimlik/eposta-saglayici";
+import { EPOSTA_KOD_KONUSU, EpostaKodGonderici, epostaKodMetni, type EpostaSaglayici, gonderilebilirEpostaMi, kodGondericiOlustur, KodGonderimHatasi, type KodGonderimi } from "../src/moduller/kimlik/kod-gonderici";
 
 const yakalayan = () => {
   const satirlar: unknown[] = [];

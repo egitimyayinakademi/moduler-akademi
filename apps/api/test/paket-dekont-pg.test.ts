@@ -5,11 +5,13 @@ import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 // Faz 2 dilim 2 kabul ölçütü: faz2_qa-kapi-taslagi.md bölüm 3 (dekont güvenliği), P4 ve RLS. Dosyalar sistem geçici dizinindeki özel bir klasöre yazılır.
 const KOK = resolve(import.meta.dirname, "../../..");

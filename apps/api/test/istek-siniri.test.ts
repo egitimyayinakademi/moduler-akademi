@@ -1,8 +1,8 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
+import { hataIsleyiciKaydet } from "../src/cekirdek/hata-isleyici";
+import { istekSiniriKaydet, sinirAnahtari } from "../src/cekirdek/istek-siniri";
 import { buildApp } from "../src/app";
-import { hataIsleyiciKaydet } from "../src/hata-isleyici";
-import { istekSiniriKaydet, sinirAnahtari } from "../src/istek-siniri";
 
 describe("genel istek sınırı", () => {
   const kur = (dakikada: number) => {

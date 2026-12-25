@@ -1,8 +1,8 @@
 import { createDecipheriv, createECDH, createHmac, createPublicKey, verify } from "node:crypto";
 import { iletimAdresiGecerli } from "@akademi/shared";
 import { describe, expect, it, vi } from "vitest";
-import { bildirimKanallari, epostaKanali, pushKimligi } from "../src/iletim/ayar";
-import { EN_COK_GOVDE, govdeSifrele, pushGonder, vapidBasligi } from "../src/iletim/push";
+import { bildirimKanallari, epostaKanali, pushKimligi } from "../src/moduller/bildirim/kanal-ayari";
+import { EN_COK_GOVDE, govdeSifrele, pushGonder, vapidBasligi } from "../src/moduller/bildirim/push";
 
 const b = (s: string) => Buffer.from(s, "base64url");
 /** RFC 8291 ek A örneği. */

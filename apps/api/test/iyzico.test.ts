@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { fiyatYaz, imzaHesapla, IyzicoBelirsiz, iyzicoOlustur, IyzicoSaglayici, kurusaCevir, yetkiBasligi } from "../src/odeme/iyzico";
+import { fiyatYaz, imzaHesapla, IyzicoBelirsiz, iyzicoOlustur, IyzicoSaglayici, kurusaCevir, yetkiBasligi } from "../src/moduller/paket/iyzico";
 
 const GIZLI = "sandbox-gizli";
 const imza = (p: unknown[]) => createHmac("sha256", GIZLI).update(p.map(String).join(":")).digest("hex");

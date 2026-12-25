@@ -88,7 +88,7 @@ test('sahte denetim satiri == gercek alanlar; ozet bicimi webin cozdugu bicim; w
     assert.equal(ozetMetni(satir), 'Ders hatırlatmaları: 24, 1 → 48, 12 saat');
     assert.equal(satir.ozet, '[24,1] -> [48,12]');
     // Sunucunun kullandigi tum eylem kodlari katalogda.
-    const kaynak = ['oturum/servis.ts', 'servis/ayar.ts', 'servis/ice-aktarim.ts'].map((f) => readFileSync(path.join(KOK, 'apps', 'api', 'src', f), 'utf8')).join('\n');
+    const kaynak = ['moduller/kimlik/oturum-servis.ts', 'moduller/ayar/ayar-servis.ts', 'moduller/ogrenci/ice-aktarim-servis.ts'].map((f) => readFileSync(path.join(KOK, 'apps', 'api', 'src', f), 'utf8')).join('\n');
     const kodlar = [...new Set([...kaynak.matchAll(/"((?:oturum|ayar|ice_aktarim)\.[a-z_]+)"/g)].map((m) => m[1]))];
     assert.ok(kodlar.length >= 10);
     assert.deepEqual(kodlar.filter((c) => !EYLEMLER[c]), []);

@@ -118,7 +118,7 @@ export interface OdemeGorunumu {
 export interface DekontOzeti { id: string; tur: DekontTuru; bayt: number; olusmaAt: string }
 export interface FinansAyarGorunumu { anahtar: FinansAyarAnahtari; deger: number; surum: number; guncellemeAt: string }
 
-/** Dekont dosyası: 5 MiB, yalnız PDF/JPEG/PNG (içerik imzasıyla doğrulanır, uzantı ve Content-Type yetmez). Ayrıntı: apps/api/src/servis/dekont-dosya.ts. */
+/** Dekont dosyası: 5 MiB, yalnız PDF/JPEG/PNG (içerik imzasıyla doğrulanır, uzantı ve Content-Type yetmez). Ayrıntı: apps/api/src/moduller/paket/dekont-dogrula.ts. */
 export const DEKONT_BAYT_SINIRI = 5 * 1024 * 1024;
 /** Bir ödemeye yüklenebilecek farklı dosya sayısı: dekont silinmez, sınırsız yükleme diski doldurur. */
 export const DEKONT_ADET_SINIRI = 10;

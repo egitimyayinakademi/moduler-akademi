@@ -7,7 +7,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { appUrl, migrateBaglan, semaHazir } from '../pg/yardimci.mjs';
-import { parolaOzetle } from '../../apps/api/src/oturum/parola.ts';
+import { parolaOzetle } from '../../apps/api/src/moduller/kimlik/parola.ts';
 
 const BURASI = path.dirname(fileURLToPath(import.meta.url));
 export const KOK = path.resolve(BURASI, '..', '..');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hataGovdesiSemasi, type Kimlik } from "@akademi/shared";
+import { BellekIdempotencyDeposu } from "../src/cekirdek/idempotency";
 import { buildApp } from "../src/app";
-import { BellekIdempotencyDeposu } from "../src/idempotency";
 
 const finans: Kimlik = { kullaniciId: "f1", turler: ["yonetici"], personelRolleri: ["finans"] };
 const ogrenci: Kimlik = { kullaniciId: "o1", turler: ["ogrenci"] };

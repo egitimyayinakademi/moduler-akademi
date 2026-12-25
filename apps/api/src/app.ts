@@ -1,17 +1,15 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
-import type { Sql } from "./db";
-import type { Depolar } from "./depo";
-import { corsKaydet, gunlukSecenekleri, guvenlikBasliklariKaydet } from "./guvenlik";
-import { hataIsleyiciKaydet } from "./hata-isleyici";
-import { BellekIdempotencyDeposu, idempotencyKaydet, type IdempotencyDeposu } from "./idempotency";
-import { istekSiniriKaydet, VARSAYILAN_ISTEK_SINIRI } from "./istek-siniri";
-import { istemciSurumKaydet } from "./istemci-surum";
-import { csrfKaydet } from "./oturum/cerez";
-import { GELISTIRME_GONDERICI_HATASI, uretimOrtamiMi, type KodGonderici } from "./oturum/kod-gonderici";
-import { oturumRotalariKaydet } from "./oturum/rotalar";
-import { yonetimRotalariKaydet } from "./rota";
-import { OturumServisi, VARSAYILAN_OTURUM_AYARLARI, type OturumAyarlari } from "./oturum/servis";
-import { yetkiKaydet, type KimlikCozucu } from "./yetki";
+import type { Sql } from "./cekirdek/db";
+import { corsKaydet, gunlukSecenekleri, guvenlikBasliklariKaydet } from "./cekirdek/guvenlik";
+import { hataIsleyiciKaydet } from "./cekirdek/hata-isleyici";
+import { BellekIdempotencyDeposu, type IdempotencyDeposu, idempotencyKaydet } from "./cekirdek/idempotency";
+import { istekSiniriKaydet, VARSAYILAN_ISTEK_SINIRI } from "./cekirdek/istek-siniri";
+import { istemciSurumKaydet } from "./cekirdek/istemci-surum";
+import { uretimOrtamiMi } from "./cekirdek/ortam";
+import { type KimlikCozucu, yetkiKaydet } from "./cekirdek/yetki";
+import type { Depolar } from "./depolar";
+import { csrfKaydet, GELISTIRME_GONDERICI_HATASI, type KodGonderici, type OturumAyarlari, oturumRotalariKaydet, OturumServisi, VARSAYILAN_OTURUM_AYARLARI } from "./moduller/kimlik";
+import { yonetimRotalariKaydet } from "./rotalar";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -65,7 +63,7 @@ export interface UygulamaSecenekleri {
   /** IP başına dakikalık istek sınırı. Verilmezse üretimde varsayılan sınır, geliştirme ve testte kapalı. */
   istekSiniri?: number;
   /** iyzico kartla ödeme (0030). Verilmezse kartla ödeme kapalı. */
-  kartOdeme?: import("./rota/kart-odeme").KartRotaSecenekleri;
+  kartOdeme?: import("./moduller/paket").KartRotaSecenekleri;
   /** Yalnız test: tüm rotalar kaydedilirken çağrılır. Üretim sunucusu vermez. */
   rotaGozlemci?: (rota: RotaBilgisi) => void;
 }

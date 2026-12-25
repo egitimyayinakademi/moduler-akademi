@@ -18,13 +18,44 @@ Sınır: canlıya alma bu isteğin dışındadır, ayrı onay ister. Migrasyon y
 ### Ödeme akışına etkisi
 Değişen tek şey onayın önündeki kapıdır: `POST /odemeler/:id/onayla` son 5 dakikada şifre girilmemişse 403 `YENIDEN_DOGRULAMA_GEREKLI` döner ve hiçbir kayıt yazmaz. Tutar, hak yazımı, dört göz ve idempotency aynı kalır. iyzico ile gelen ödemeler bu uçtan geçmez, etkilenmez. Finans kullanıcısı arka arkaya onaylarken şifreyi en çok 5 dakikada bir girer.
 
-## Yapı işleri
+## Modüler yapı (yapıldı, 25 Ara 2026)
 
-Tek uygulama ve tek veritabanı kalır. Değişen, API kodunun katman yerine alana göre gruplanmasıdır:
+Tek uygulama ve tek veritabanı kaldı. API kodu katman yerine alana göre gruplandı; davranış, uçlar ve izinler değişmedi.
 
-1. Modül sınırları ve izinli bağımlılıklar yazılır; sınırı aşan içe aktarmada düşen bir test eklenir.
-2. `depo/arayuzler.ts` alanlara bölünür, servislerdeki SQL depoya iner, tek döngüsel bağımlılık kırılır.
-3. Modüller tek tek taşınır; para ve randevu en sonda. Davranış değişmez, her adım testle doğrulanır.
+```
+apps/api/src/
+  app.ts, server.ts, worker.ts   giriş noktaları (dağıtım komutları aynı)
+  rotalar.ts                     modüllerin rotalarını toplar
+  depolar.ts                     modüllerin depolarını kurar
+  cekirdek/                      veritabanı, yetki, hata, idempotency, istek sınırı; hiçbir modülü bilmez
+  moduller/<ad>/                 <konu>-rota.ts, <konu>-servis.ts, <konu>-depo.ts, tipler.ts, index.ts
+```
+
+| Modül | İçerik |
+|---|---|
+| kimlik | giriş, oturum, şifre özeti, personel |
+| ogrenci | öğrenci, veli kaydı, çocuk bağı, dosyadan aktarım |
+| kurs | branş, kurs |
+| paket | paket, satış, ödeme, dekont, iade, hak defteri, iyzico |
+| ders | öğretmen, ders oturumu, randevu, bekleme, telafi, yoklama, iş listesi |
+| bildirim, duyuru, odev, rapor, yasal, aranacak, ayar, denetim | adıyla aynı |
+| sifre | şifre yenileme bağlantısı |
+| veli | velinin gördüğü ekranlar |
+| zamanli | worker işleri |
+
+### Kurallar
+`apps/api/test/modul-sinirlari.test.ts` her çalıştırmada denetler, izin listesi de oradadır:
+1. Başka modül yalnız `index.ts` üzerinden ve yalnız izin listesindeyse kullanılır. İzinler döngü kurmaz.
+2. Servis yalnız kendi modülünün ya da izinli modülün deposunu kullanır.
+3. SQL yalnız `*-depo.ts` içindedir (istisna: işlem açıcı, `ilk-yonetici.ts`).
+4. Modül yalnız kendine yazılmış tablolara yazar. Okuma (JOIN) serbesttir.
+
+Yeni modül: klasörü ve `index.ts` dosyasını açın, `depolar.ts` ile `rotalar.ts` içine ekleyin, testteki listelere yazın.
+
+### Bilinçli bırakılanlar
+- `ogrenci` ve `ders`, profille aynı işlemde giriş hesabı açtığı için `kimlik` tablolarına yazar; `ders` telafi hakkını `paket.ogrenci_paketi` tablosuna yazar. Ayırmak işlemi bölerdi. Testte açıkça listelidir.
+- Modüller arası SQL okuması serbesttir; ileride bir modül ayrı servise çıkarılacaksa önce bunlar kesilir.
+- Web kodu zaten `features/` altında alana göre bölünmüştür; ona ayrı bir sınır kuralı eklenmedi.
 
 ## Bu işin dışında
 SMTP, yedek (karar 45) ve deponun GitHub görünürlüğü kullanıcıdadır.

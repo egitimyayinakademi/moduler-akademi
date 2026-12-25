@@ -22,7 +22,7 @@ export interface PaketGovdesi {
   fiyatKurus: number;
 }
 
-/** Sözleşme: packages/shared/src/paket.ts, apps/api/src/rota/paket.ts. Branş ve tür kayıttan sonra değişmez (karar 23). */
+/** Sözleşme: packages/shared/src/paket.ts, apps/api/src/moduller/paket/paket-rota.ts. Branş ve tür kayıttan sonra değişmez (karar 23). */
 export const paketApi = {
   listele: async (signal: AbortSignal): Promise<PaketTanimi[]> => listeCoz<PaketTanimi>(sema, await apiGet("/paketler", signal), "paketler"),
   branslar: kursApi.branslar,

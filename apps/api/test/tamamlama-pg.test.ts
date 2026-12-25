@@ -4,14 +4,16 @@ import type { FastifyInstance } from "fastify";
 import { dersHakedisi } from "@akademi/shared";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import { pushKimligi } from "../src/iletim/ayar";
-import { IletimServisi } from "../src/iletim/servis";
-import { OtomatikIsServisi } from "../src/servis/otomatik-is";
-import type { YetkiKimligi } from "../src/yetki";
+import { pgDepolari } from "../src/depolar";
+import { IletimServisi } from "../src/moduller/bildirim/iletim-servis";
+import { pushKimligi } from "../src/moduller/bildirim/kanal-ayari";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
+import { OtomatikIsServisi } from "../src/moduller/zamanli/otomatik-is-servis";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Kararlar/18: ödev (0034), bekleme listesi (0035), duyuru (0036), öğretmen hakedişi (0037). Gerçek PostgreSQL, uygulama rolü; sahip bağlantısı yalnız fikstür.

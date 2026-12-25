@@ -4,7 +4,7 @@ import { ApiHata } from "../../shared/hata";
 
 const metinYaDaBos = (v: unknown): v is string | null => v === null || typeof v === "string";
 
-/** Biçim dışı yanıt hata sayılır. Sözleşme: GET /oturum/profil (apps/api/src/oturum/rotalar.ts). */
+/** Biçim dışı yanıt hata sayılır. Sözleşme: GET /oturum/profil (apps/api/src/moduller/kimlik/oturum-rota.ts). */
 export function profilCoz(y: unknown): HesapProfili {
   const p = (y as { profil?: Partial<HesapProfili> } | null)?.profil;
   if (!p || typeof p.adSoyad !== "string" || !metinYaDaBos(p.eposta) || !metinYaDaBos(p.telefon)) throw new ApiHata("BILINMEYEN");

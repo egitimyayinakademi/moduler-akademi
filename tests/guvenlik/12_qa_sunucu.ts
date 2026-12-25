@@ -1,9 +1,9 @@
 // Yalniz 12_sms testleri: gercek buildApp + gercek depolar + GERCEK SmsKodGonderici + sahte saglayici. Aga cikmaz. Yalniz akademi_test_qa.
 // QA12_MOD: "tamam" | "hata" | "asili". Saglayici kodu yalniz test gunlugune "gelistirmeKodu" ile yazar (Kosum.kodOku icin).
+import { havuzOlustur } from "../../apps/api/src/cekirdek/db/index.ts";
 import { buildApp } from "../../apps/api/src/app.ts";
-import { havuzOlustur } from "../../apps/api/src/db/index.ts";
-import { pgDepolari } from "../../apps/api/src/depo/index.ts";
-import { kodGondericiOlustur, type SmsSaglayici } from "../../apps/api/src/oturum/kod-gonderici.ts";
+import { pgDepolari } from "../../apps/api/src/depolar.ts";
+import { kodGondericiOlustur, type SmsSaglayici } from "../../apps/api/src/moduller/kimlik/kod-gonderici.ts";
 import { telefonNormalize } from "../../packages/shared/src/index.ts";
 
 const url = process.env.DATABASE_URL ?? "";

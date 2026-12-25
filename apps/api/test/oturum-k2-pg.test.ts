@@ -4,10 +4,12 @@ import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bugunTR, telefonNormalize } from "@akademi/shared";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type KodGonderimi, type OturumAyarlari } from "../src/oturum";
+import { pgDepolari } from "../src/depolar";
+import type { KodGonderici, KodGonderimi } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 // Kabul ölçütü: karar 04/19 (K-2) ve QA koşulları 2-4: kod_kanali, 18. yaş günü, telefon başı kota, numara gösterilmez,
 // hedef çözümünde numaralandırma yok. P6-3, kod öncesi yazıldı.

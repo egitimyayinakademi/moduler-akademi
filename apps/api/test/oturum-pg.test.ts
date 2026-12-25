@@ -7,12 +7,14 @@ import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { personelRolIzinleri, PERSONEL_ROLLERI, turIzinleri } from "@akademi/shared";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar } from "../src/depo";
-import {
-  OTURUM_CEREZI, parolaOzetle, sha256, VARSAYILAN_OTURUM_AYARLARI, type KodGonderici, type KodGonderimi, type OturumAyarlari,
-} from "../src/oturum";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import { sha256 } from "../src/moduller/kimlik/belirtec";
+import { OTURUM_CEREZI } from "../src/moduller/kimlik/cerez";
+import type { KodGonderici, KodGonderimi } from "../src/moduller/kimlik/kod-gonderici";
+import { type OturumAyarlari, VARSAYILAN_OTURUM_AYARLARI } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 
 const KOK = resolve(import.meta.dirname, "../../..");
 if (!process.env.DATABASE_TEST_URL || !process.env.DATABASE_MIGRATE_URL) {

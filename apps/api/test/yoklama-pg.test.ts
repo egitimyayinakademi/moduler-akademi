@@ -3,11 +3,13 @@ import { resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { havuzOlustur, type Sql } from "../src/cekirdek/db";
+import type { YetkiKimligi } from "../src/cekirdek/yetki";
 import { buildApp } from "../src/app";
-import { havuzOlustur, type Sql } from "../src/db";
-import { pgDepolari, type Depolar } from "../src/depo";
-import { parolaOzetle, type KodGonderici, type OturumAyarlari } from "../src/oturum";
-import type { YetkiKimligi } from "../src/yetki";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import type { KodGonderici } from "../src/moduller/kimlik/kod-gonderici";
+import type { OturumAyarlari } from "../src/moduller/kimlik/oturum-servis";
+import { parolaOzetle } from "../src/moduller/kimlik/parola";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // Kabul ölçütü: G-17..G-20, karar 14, L-13, L-28. Gerçek PostgreSQL (akademi_test, uygulama rolü). Her test kendi branş/kurs/öğretmen/öğrenci verisini kurar.
@@ -483,7 +485,8 @@ describe.skipIf(!SAHIP_URL)("öğretmen dersi: program, yoklama + tamamlama, yap
           expect(os.durum).toBe("tamamlandi");
           expect(sayi).toEqual({ paket: 0, defter: 0, olay: 0 });
           expect((await yoklamalar(o.id))).toHaveLength(3);
-          expect(y.json().parametreler.kural).toBe("OTURUM_DURUMU_UYGUN_DEGIL");
+          // Ders başlamış: "yapamadım" her durumda reddedilir; gerekçe yalnız hangi isteğin önce kilit aldığına bağlıdır.
+          expect(["OTURUM_DURUMU_UYGUN_DEGIL", "DERS_BASLADI_YONETIM_GEREKLI"]).toContain(y.json().parametreler.kural);
         } else {
           expect(os.durum).toBe("iptal");
           expect(sayi).toEqual({ paket: 3, defter: 3, olay: 3 });

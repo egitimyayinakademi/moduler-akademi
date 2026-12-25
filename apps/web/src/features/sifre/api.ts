@@ -1,7 +1,7 @@
 import { apiGet, apiPost } from "../../shared/api";
 import { ApiHata } from "../../shared/hata";
 
-/** Sözleşme: apps/api/src/rota/oturum.ts, kararlar/16. Şifre, kod ve bilet yalnız istek gövdesindedir; saklanmaz, adrese yazılmaz. */
+/** Sözleşme: apps/api/src/moduller/kimlik/oturum-rota.ts, kararlar/16. Şifre, kod ve bilet yalnız istek gövdesindedir; saklanmaz, adrese yazılmaz. */
 export const sifreApi = {
   kodAcikMi: async (s: AbortSignal): Promise<boolean> => {
     const y = await apiGet<{ kodAcik?: unknown }>("/oturum/parola-yenileme", s);

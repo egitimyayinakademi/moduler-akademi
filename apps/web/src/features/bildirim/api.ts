@@ -31,7 +31,7 @@ export function ayarlarCoz(y: unknown): BildirimAyarlari {
   return { cihazAnahtari: metin(r.cihazAnahtari) ? r.cihazAnahtari : null, epostaKanali: r.epostaKanali === true, eposta: r.eposta !== false };
 }
 
-/** Sözleşme: apps/api/src/rota/bildirim.ts. */
+/** Sözleşme: apps/api/src/moduller/bildirim/bildirim-rota.ts. */
 export const bildirimApi = {
   liste: async (oncesi: string | null, s?: AbortSignal) => listeCoz(await apiGet(`/bildirimlerim${oncesi ? `?oncesi=${encodeURIComponent(oncesi)}` : ""}`, s)),
   okundu: (id: string) => apiPost(`/bildirimlerim/${encodeURIComponent(id)}/okundu`),

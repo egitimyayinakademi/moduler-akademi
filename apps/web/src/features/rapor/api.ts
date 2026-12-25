@@ -10,7 +10,7 @@ const nesne = (v: unknown): Record<string, unknown> => { if (!v || typeof v !== 
 const dizi = (v: unknown): Record<string, unknown>[] => { if (!Array.isArray(v)) throw new ApiHata("BILINMEYEN"); return v.map(nesne); };
 const gerekli = <T,>(v: T | null): T => { if (v === null) throw new ApiHata("BILINMEYEN"); return v; };
 
-/** Biçim dışı yanıt hata sayılır (yanlış sayı göstermektense hata göstermek). Sözleşme: apps/api/src/rota/rapor.ts. */
+/** Biçim dışı yanıt hata sayılır (yanlış sayı göstermektense hata göstermek). Sözleşme: apps/api/src/moduller/rapor/rapor-rota.ts. */
 export function dersCoz(y: unknown): DersRaporu {
   const r = nesne(y); const t = nesne(r.toplam);
   const s = (o: Record<string, unknown>, k: string) => (sayi(o[k]) ? (o[k] as number) : gerekli<number>(null));

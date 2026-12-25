@@ -1,12 +1,13 @@
 import { resolve } from "node:path";
+import { havuzOlustur } from "./cekirdek/db";
+import { guvenilirVekilCoz, kokenListesi } from "./cekirdek/guvenlik";
+import { PgIdempotencyDeposu } from "./cekirdek/idempotency-depo";
+import { gelistirmeOrtamiMi } from "./cekirdek/ortam";
 import { buildApp } from "./app";
-import { havuzOlustur } from "./db";
-import { pgDepolari, PgIdempotencyDeposu } from "./depo";
-import { guvenilirVekilCoz, kokenListesi } from "./guvenlik";
-import { epostaKodGondericiOlustur } from "./oturum/eposta-saglayici";
-import { yerTutmaSupurucusuBaslat } from "./servis/yer-tutma-supurucu";
-import { iyzicoOlustur } from "./odeme/iyzico";
-import { gelistirmeOrtamiMi, kodGondericiOlustur } from "./oturum/kod-gonderici";
+import { pgDepolari } from "./depolar";
+import { yerTutmaSupurucusuBaslat } from "./moduller/ders";
+import { epostaKodGondericiOlustur, kodGondericiOlustur } from "./moduller/kimlik";
+import { iyzicoOlustur } from "./moduller/paket";
 
 // Karar .env.local okunmadan verilir: dosya NODE_ENV'i belirleyemez (ortamda zaten varsa ezmez, yoksa bakılmaz).
 // Yalnız açık development/test: kök .env.local okunur. Diğer her değer (tanımsız dahil) üretim sayılır.

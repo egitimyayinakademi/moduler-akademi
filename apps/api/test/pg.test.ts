@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bakiyeHesapla, HAK_SATIR_TURLERI, iadeHesapla, satirGecerliMi, UygulamaHatasi } from "@akademi/shared";
+import { havuzOlustur, type Sql, withTransaction } from "../src/cekirdek/db";
 import { buildApp } from "../src/app";
+import { type Depolar, pgDepolari } from "../src/depolar";
+import { epostaNormalizeEt } from "../src/moduller/kimlik/kullanici-depo";
 import postgres from "postgres";
-import { havuzOlustur, withTransaction, type Sql } from "../src/db";
-import { epostaNormalizeEt, pgDepolari, type Depolar } from "../src/depo";
 import { TEST_AKTOR_AYARI, testAktoruHazirla } from "./test-aktor";
 
 // DATABASE_TEST_URL yoksa kök .env.local'den okunur (dosya git'e girmez); hâlâ yoksa testler ATLANIR.

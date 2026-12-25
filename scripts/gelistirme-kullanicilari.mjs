@@ -16,7 +16,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
-import { parolaOzetle } from '../apps/api/src/oturum/parola.ts';
+import { parolaOzetle } from '../apps/api/src/moduller/kimlik/parola.ts';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENV_LOCAL = path.join(KOK, '.env.local');
