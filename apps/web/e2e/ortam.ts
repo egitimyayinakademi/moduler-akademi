@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 export const KOK = resolve(import.meta.dirname, "..", "..", "..");
-export const API_PORT = 3101;
-export const WEB_PORT = 5275;
+/** Aynı makinede birden çok koşum: her biri kendi portu, TMPDIR ve *_test veritabanıyla (yoksa sabit varsayılanlar). */
+export const API_PORT = Number(process.env.E2E_API_PORT ?? 3101);
+export const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5275);
 export const API_KOKU = `http://127.0.0.1:${API_PORT}`;
 export const WEB_KOKU = `http://127.0.0.1:${WEB_PORT}`;
 

@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { KABUK_ILKESI } from "./pwa/ilke.ts";
 import { swEklentisi } from "./pwa/swEklentisi.ts";
 import { vekilAyarlari } from "./pwa/vekil.ts";
 
@@ -14,6 +15,7 @@ export default defineConfig({
     proxy: vekilAyarlari(API_HEDEF),
   },
   preview: {
+    headers: { "Content-Security-Policy": KABUK_ILKESI },
     proxy: vekilAyarlari(API_HEDEF),
   },
   test: {

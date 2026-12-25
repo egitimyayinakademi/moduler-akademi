@@ -8,6 +8,7 @@ import { API_KOKU, API_PORT, testVeritabaniAdresi, WEB_KOKU, WEB_PORT } from "./
  * Tek işçi: 6 GB bellekli makine ve hız sınırı sayaçları paylaşılıyor.
  */
 const KANAL = process.env.E2E_KANAL ?? "msedge";
+// E2E_DERLEME=1: önceden derlenmiş dist, üretimdeki CSP ile sunulur (`pnpm build` sonrası). Yoksa geliştirme sunucusu.
 testVeritabaniAdresi(); // adres yoksa ya da test veritabanı değilse sunucular açılmadan durur
 
 /**
@@ -67,7 +68,7 @@ export default defineConfig({
     },
     {
       name: "web",
-      command: `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
+      command: `node node_modules/vite/bin/vite.js ${process.env.E2E_DERLEME === "1" ? "preview " : ""}--host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       url: WEB_KOKU,
       reuseExistingServer: false,
       timeout: 60_000,

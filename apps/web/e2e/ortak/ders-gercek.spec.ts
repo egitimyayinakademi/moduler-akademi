@@ -42,6 +42,7 @@ test.describe("Kurs ve öğretmen (gerçek API)", () => {
     await s.dokun(kForm2.getByRole("button", { name: "Kaydet" }));
     await expect(kForm2.getByText("Bu ad zaten kullanılıyor. Başka bir ad yazın.")).toBeVisible();
     await s.dokun(kForm2.getByRole("button", { name: "Vazgeç" }));
+    await expect(kForm2).toHaveCount(0); // form kapanırken uygulama geri gider: bitmeden sayfa değiştirme
 
     await git(page, "/ogretmenler");
     await s.dokun(page.getByRole("button", { name: "Öğretmen ekle" }));
